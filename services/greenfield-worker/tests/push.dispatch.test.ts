@@ -40,6 +40,20 @@ describeLive('push dispatch (live Postgres)', () => {
   const goodToken = 'a'.repeat(64)
   const deadToken = 'b'.repeat(64)
 
+  const adminSendId = randomUUID()
+
+  async function insertAdminDelivery() {
+    const id = randomUUID()
+    await db.insertInto('push_deliveries').values({
+      id, recipient_actor_id: recipient, category: 'system', actor_id: sender,
+      title: 'Admin news', body: 'Hello from the admin', deep_link: 'modula://activity',
+      thread_id: null, data: {adminSendId, source: 'admin-send'}, admin_send_id: adminSendId,
+      status: 'queued', attempts: 0, next_attempt_at: new Date(), lease_expires_at: null, last_error: null, sent_count: 0,
+      created_at: new Date(), updated_at: new Date(),
+    } as any).execute()
+    return id
+  }
+
   beforeAll(async () => {
     await migrateUp(testDatabaseUrl as string)
     db = createDb(testDatabaseUrl as string)
@@ -56,11 +70,18 @@ describeLive('push dispatch (live Postgres)', () => {
         bundle_id: 'digital.modula.app.native', created_at: new Date(), updated_at: new Date(), last_seen_at: new Date(),
       } as any).execute()
     }
+    await db.insertInto('push_admin_sends').values({
+      id: adminSendId, sender_actor_id: sender, sender_account_id: senderAccount, sender_handle: 'admin',
+      title: 'Admin news', body: 'Hello from the admin', deep_link: 'modula://activity',
+      audience_type: 'all', audience: {type: 'all'}, audience_count: 1, enqueued_count: 1, skipped_count: 0,
+      content_hash: 'a'.repeat(64), created_at: new Date(),
+    } as any).execute()
   })
 
   afterAll(async () => {
     if (!db) return
     await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
+    await db.deleteFrom('push_admin_sends').where('id', '=', adminSendId).execute()
     await db.deleteFrom('push_device_tokens').where('actor_id', '=', recipient).execute()
     await db.deleteFrom('push_notification_preferences').where('actor_id', '=', recipient).execute()
     await db.deleteFrom('notifications').where('recipient_actor_id', '=', recipient).execute()
@@ -195,5 +216,51 @@ describeLive('push dispatch (live Postgres)', () => {
     } finally {
       await cleanupWebRecipient(rec)
     }
+
+  it('sends an admin-sent row through runPushPass', async () => {
+    await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
+    await db.insertInto('push_notification_preferences').values({actor_id: recipient, push_enabled: true, quiet_hours_enabled: false} as any)
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({push_enabled: true, quiet_hours_enabled: false, mentions_enabled: true} as any)).execute()
+    const deliveryId = await insertAdminDelivery()
+    const apns = new FakeSender()
+    const result = await runPushPass(db, apns)
+    expect(result).toMatchObject({sent: 1})
+    expect(apns.sent).toHaveLength(1)
+    const payload = apns.sent[0]!.payload as any
+    expect(payload.aps.alert.title).toBe('Admin news')
+    expect(payload.modula.deepLink).toBe('modula://activity')
+    const row = await db.selectFrom('push_deliveries').selectAll().where('id', '=', deliveryId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('sent')
+    expect(row.sent_count).toBe(1)
+    expect(row.admin_send_id).toBe(adminSendId)
+  })
+
+  it('suppresses an admin-sent row for a push-disabled recipient', async () => {
+    await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
+    await db.insertInto('push_notification_preferences').values({actor_id: recipient, push_enabled: false} as any)
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({push_enabled: false} as any)).execute()
+    const deliveryId = await insertAdminDelivery()
+    const apns = new FakeSender()
+    const result = await runPushPass(db, apns)
+    expect(result).toMatchObject({suppressed: 1, sent: 0})
+    expect(apns.sent).toHaveLength(0)
+    const row = await db.selectFrom('push_deliveries').selectAll().where('id', '=', deliveryId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('suppressed')
+    expect(row.last_error).toBe('disabled by preferences')
+  })
+
+  it('defers an admin-sent row during quiet hours', async () => {
+    await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
+    await db.insertInto('push_notification_preferences').values({actor_id: recipient, push_enabled: true, quiet_hours_enabled: true, quiet_hours_start: '00:00', quiet_hours_end: '23:59', timezone: 'UTC'} as any)
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({push_enabled: true, quiet_hours_enabled: true, quiet_hours_start: '00:00', quiet_hours_end: '23:59', timezone: 'UTC'} as any)).execute()
+    const deliveryId = await insertAdminDelivery()
+    const apns = new FakeSender()
+    const result = await runPushPass(db, apns, {now: () => new Date('2030-01-10T12:00:00Z')})
+    expect(result).toMatchObject({deferred: 1, sent: 0})
+    expect(apns.sent).toHaveLength(0)
+    const row = await db.selectFrom('push_deliveries').selectAll().where('id', '=', deliveryId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('queued')
+    expect(row.attempts).toBe(0)
+    expect(row.next_attempt_at.toISOString()).toBe('2030-01-10T23:59:00.000Z')
   })
 })

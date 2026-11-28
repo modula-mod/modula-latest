@@ -439,6 +439,7 @@ export interface Database {
     deep_link: string | null
     thread_id: string | null
     data: unknown
+    admin_send_id: string | null
     status: 'queued' | 'sending' | 'sent' | 'suppressed' | 'failed' | 'dead_letter'
     attempts: number
     next_attempt_at: Date
@@ -461,6 +462,22 @@ export interface Database {
     last_used_at: Date | null
     disabled_at: Date | null
     disabled_reason: string | null
+  }
+  push_admin_sends: {
+    id: string
+    sender_actor_id: string
+    sender_account_id: string
+    sender_handle: string
+    title: string
+    body: string
+    deep_link: string | null
+    audience_type: 'all' | 'accounts'
+    audience: unknown
+    audience_count: number
+    enqueued_count: number
+    skipped_count: number
+    content_hash: string
+    created_at: Date
   }
   notification_preferences: {
     id: string
