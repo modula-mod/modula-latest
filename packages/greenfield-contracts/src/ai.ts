@@ -236,6 +236,16 @@ export interface GreenfieldAIContextBuildResult {
   transientKeys: string[]
   systemInstructionRefs: string[]
   conversationHistoryRef?: string
+  /**
+   * Moliboo's first tools: the assembled Moliboo identity fragment
+   * (template `moliboo-identity-v1`, see `src/ai/moliboo-identity.ts`),
+   * carried through the policy-filtered context path so
+   * `buildProviderMessages` can render it as a provider-neutral `system`
+   * message. Absent when the account has no companion (notBorn) or the
+   * caller supplied none. Content is never written to ledger summaries —
+   * only its presence is recorded (see `contextSummary`).
+   */
+  molibooIdentityFragment?: string
 }
 
 export interface GreenfieldAIToolDeclaration {
