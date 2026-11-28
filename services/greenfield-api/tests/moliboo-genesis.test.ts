@@ -10,6 +10,7 @@ import {
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
   registerAuthorizedSigningIdentity,
+  revokeAuthorizedSigningIdentity,
   type AuthorizedPublicationRoleFixture,
 } from './helpers/authorized-publication-fixture.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
@@ -126,8 +127,8 @@ describeIfDb('Moliboo Genesis integration', () => {
   let authorityFixture: AuthorizedPublicationRoleFixture
   // Test signing keys, registered through the fixed database authority
   // (never by raw INSERT: the 094 integrity guard forbids that).
-  let signingKey: {keyId: string; privateKey: ReturnType<typeof generateKeyPairSync>['privateKey']; publicKeyPem: string}
-  let otherSigningKey: {keyId: string; privateKey: ReturnType<typeof generateKeyPairSync>['privateKey']; publicKeyPem: string}
+  let signingKey: {keyId: string; identityId: string; privateKey: ReturnType<typeof generateKeyPairSync>['privateKey']; publicKeyPem: string}
+  let otherSigningKey: {keyId: string; identityId: string; privateKey: ReturnType<typeof generateKeyPairSync>['privateKey']; publicKeyPem: string}
 
   async function latestMailCode(accountId: string, templateId: string): Promise<string> {
     const row = await db
@@ -200,7 +201,7 @@ describeIfDb('Moliboo Genesis integration', () => {
       const {publicKey, privateKey} = generateKeyPairSync('ed25519')
       const publicKeyPem = publicKey.export({type: 'spki', format: 'pem'}).toString()
       const keyId = `genesis-test-key-${uuidv7()}`
-      await registerAuthorizedSigningIdentity({
+      const registered = await registerAuthorizedSigningIdentity({
         authorityUrl: authorityFixture.urls.signingIdentityAuthority,
         publisherId,
         signingKeyId: keyId,
@@ -209,7 +210,7 @@ describeIfDb('Moliboo Genesis integration', () => {
         purpose,
         provider: 'DISPOSABLE_TEST',
       })
-      return {keyId, privateKey, publicKeyPem}
+      return {keyId, identityId: registered.identityId, privateKey, publicKeyPem}
     }
     signingKey = await registerTestKey('PUBLISHER', 'modula')
     // applySignature only requires an ACTIVE registered key; purpose is
@@ -225,6 +226,27 @@ describeIfDb('Moliboo Genesis integration', () => {
   })
 
   afterAll(async () => {
+    // Revoke the disposable test identities FIRST: the ACTIVE slot is
+    // unique per (publisher, purpose), and later suites in the shared CI
+    // database (moliboo-signed-packs, gf-mod-01) register their own ACTIVE
+    // ('modula', 'PUBLISHER') identity. Dropping the authority roles alone
+    // does not free the slot, so without this the next suite fails in
+    // beforeAll with a duplicate-key error on
+    // greenfield_online_signing_identity_active_purpose_idx.
+    if (authorityFixture && signingKey) {
+      await revokeAuthorizedSigningIdentity({
+        authorityUrl: authorityFixture.urls.signingIdentityAuthority,
+        identityId: signingKey.identityId,
+        reason: 'Moliboo Genesis disposable fixture cleanup',
+      }).catch(() => undefined)
+    }
+    if (authorityFixture && otherSigningKey) {
+      await revokeAuthorizedSigningIdentity({
+        authorityUrl: authorityFixture.urls.signingIdentityAuthority,
+        identityId: otherSigningKey.identityId,
+        reason: 'Moliboo Genesis disposable fixture cleanup',
+      }).catch(() => undefined)
+    }
     if (authorityFixture) await dropAuthorizedPublicationRoles(adminPool, authorityFixture).catch(() => undefined)
     await app?.close()
     await db?.destroy()
