@@ -47,7 +47,7 @@ try {
   const targets = JSON.parse(readFileSync(targetsPath, 'utf8'))
   const startedAt = new Date().toISOString()
 
-  const pulled = pull(setId, staging, target)
+  const pulled = await pull(setId, staging, target)
   record('off-host copy pulled and matches receipt + signed manifest', pulled.ok, `${pulled.fileCount} files, signature ${pulled.manifestSignature}`)
   if (pulled.manifestSignature !== 'valid') throw new Error('MODULA_RECOVERY_SIGNING_KEY is required so the drill verifies the manifest signature')
   const recoveryTool = join(repo, 'ops/backup/greenfield-backend-v1-recovery.mjs')
