@@ -87,7 +87,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 100 (100 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 101 (100 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -860,9 +860,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .where('identity_id', '=', rotatedIdentityId).execute())
   }, 60_000)
 
-  it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 096-098 can no longer be rolled back from here: 099/100 are
-    // forward-only, so migrateDown at tip 100 refuses and the tip stays 100.
+  it('rolls back 101 then rejects unsafe automated migration rollback without changing the ledger tip', async () => {
+    // 101 rolls back (it ships a down script), but 096-098 can no longer be
+    // rolled back from here: 099/100 are forward-only, so migrateDown at
+    // tip 100 refuses and the tip stays 100.
+    expect(await migrateDown(adminUrl!)).toBe('101_group_calls_and_call_ids')
     await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 100 is prohibited/i)
     const tip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(tip.rows[0]?.id).toBe('100_moliboo_genesis_first100_seed')
