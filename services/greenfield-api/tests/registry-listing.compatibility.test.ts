@@ -72,6 +72,8 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '096_social_gaps_v1',
       '097_messaging_features_4',
       '098_messaging_expiry_index_concurrently',
+      '099_moliboo_genesis_registry',
+      '100_moliboo_genesis_first100_seed',
     ])
 
     const created = await createServer(loadConfig())
