@@ -4,6 +4,7 @@ import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/
 
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
 export type ParticipantDto = {id: string; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
 export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string; kind?: MessageKind}
@@ -80,6 +81,12 @@ export type InMailThreadDto = {
   participants: ParticipantDto[]
   preview: string
   unread: boolean
+  /** Per-viewer folder: a system name or a custom folder id. */
+  folder: string
+  /** Inbox tab; null outside the inbox (NULL in the inbox reads as primary). */
+  category: InMailCategory | null
+  important: boolean
+  trashedAt: string | null
   updatedAt: string
 }
 export type ReactionDto = {emoji: string; count: number; mine: boolean}
@@ -260,7 +267,7 @@ export class MessagingService {
     const row = await this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'c.theme', 'c.disappearing_ttl_seconds', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
+      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
       .where('m.conversation_id', '=', conversationId)
       .where('m.actor_id', '=', actorId)
       .executeTakeFirst()
@@ -464,18 +471,40 @@ export class MessagingService {
     return {messageId, createdAt: now}
   }
 
-  private async listForViewer(viewer: string, kind: 'chat' | 'inmail', state: 'active' | 'pending', cursorRaw: unknown, limitRaw: unknown, archived: boolean | null = null) {
+  private async listForViewer(viewer: string, kind: 'chat' | 'inmail', state: 'active' | 'pending', cursorRaw: unknown, limitRaw: unknown, archived: boolean | null = null, inmail: InMailListFilters = {}) {
     const limit = clampLimit(limitRaw, 30, 50)
     const cursor = decodeCursor(typeof cursorRaw === 'string' ? cursorRaw : null)
     let query = this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level'])
+      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', state)
       .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group'] : ['inmail'])
     if (archived === true) query = query.where('m.archived_at', 'is not', null)
     if (archived === false) query = query.where('m.archived_at', 'is', null)
+    if (kind === 'inmail') {
+      if (inmail.folder === 'all') {
+        // All Mail: everything except spam and trash.
+        query = query.where('m.inmail_folder', 'not in', ['spam', 'trash'])
+      } else if (typeof inmail.folder === 'string' && inmail.folder.length > 0) {
+        query = query.where('m.inmail_folder', '=', inmail.folder)
+        if (inmail.folder === 'inbox') {
+          // The inbox defaults to the Primary tab; NULL reads as primary.
+          if (inmail.category === undefined || inmail.category === null) {
+            query = query.where(eb => eb.or([eb('m.inmail_category', 'is', null), eb('m.inmail_category', '=', 'primary')]))
+          } else {
+            query = query.where('m.inmail_category', '=', inmail.category)
+          }
+        }
+      } else if (inmail.category !== undefined && inmail.category !== null) {
+        query = query.where('m.inmail_category', '=', inmail.category)
+      }
+      if (inmail.important === true) query = query.where('m.inmail_important', '=', true)
+      if (inmail.unread === true) {
+        query = query.where(sql<boolean>`exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and msg.sender_actor_id <> ${viewer} and (m.last_read_at is null or msg.created_at > m.last_read_at))`)
+      }
+    }
     if (cursor) {
       query = query.where(eb =>
         eb.or([
@@ -1778,8 +1807,8 @@ export class MessagingService {
 
   // ---- In-Mail ---------------------------------------------------------
 
-  async listInMail(viewer: string, cursor: unknown, limit: unknown): Promise<Page<InMailThreadDto>> {
-    const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'inmail', 'active', cursor, limit)
+  async listInMail(viewer: string, cursor: unknown, limit: unknown, filters: InMailListFilters = {}): Promise<Page<InMailThreadDto>> {
+    const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'inmail', 'active', cursor, limit, null, filters)
     const ids = page.map(row => row.conversation_id)
     const [others, latest, unread] = await Promise.all([
       this.otherMembers(ids, viewer),
@@ -1793,6 +1822,10 @@ export class MessagingService {
       participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
       preview: (latest.get(row.conversation_id)?.body ?? '').slice(0, 280),
       unread: (unread.get(row.conversation_id) ?? 0) > 0,
+      folder: row.inmail_folder,
+      category: row.inmail_folder === 'inbox' ? (row.inmail_category ?? 'primary') : row.inmail_category,
+      important: row.inmail_important,
+      trashedAt: row.inmail_trashed_at ? row.inmail_trashed_at.toISOString() : null,
       updatedAt: row.last_message_at.toISOString(),
     }))
     return {items, nextCursor, hasMore}
@@ -1809,6 +1842,10 @@ export class MessagingService {
       participants: (others.get(threadId) ?? []).map(id => people.get(id)!),
       preview: (latest.get(threadId)?.body ?? '').slice(0, 280),
       unread,
+      folder: member.inmail_folder,
+      category: member.inmail_folder === 'inbox' ? (member.inmail_category ?? 'primary') : member.inmail_category,
+      important: member.inmail_important,
+      trashedAt: member.inmail_trashed_at ? member.inmail_trashed_at.toISOString() : null,
       updatedAt: member.last_message_at.toISOString(),
     }
   }
@@ -1829,8 +1866,8 @@ export class MessagingService {
       await trx
         .insertInto('greenfield_conversation_members')
         .values([
-          {conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now},
-          {conversation_id: threadId, actor_id: recipient, state: 'active', last_read_at: null, joined_at: now, updated_at: now},
+          {conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now, inmail_folder: 'sent'},
+          {conversation_id: threadId, actor_id: recipient, state: 'active', last_read_at: null, joined_at: now, updated_at: now, inmail_folder: 'inbox'},
         ])
         .execute()
       await trx

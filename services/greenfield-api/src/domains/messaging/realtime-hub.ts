@@ -22,6 +22,7 @@ export type MessagingRealtimeEvent =
   | {type: 'message.expired'; conversationId: string; messageIds: string[]}
   | {type: 'scheduled.updated'; conversationId: string; scheduledId: string; state: string; messageId: string | null}
   | {type: 'messaging.folders.updated'; at: string}
+  | {type: 'messaging.inmail.folders.updated'; at: string}
   | {type: 'messaging.quick-replies.updated'; at: string}
   | {type: 'presence'; actorId: string; status: 'online' | 'offline'; lastActiveAt: string}
   | {type: 'conversation.unread'; conversationId: string; actorId: string; markedUnread: boolean; at: string}

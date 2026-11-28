@@ -1430,6 +1430,19 @@ export interface Database {
     marked_unread_at: Generated<Date | null>
     pinned_at: Generated<Date | null>
     notify_level: Generated<'all' | 'mentions' | 'none'>
+    inmail_folder: Generated<string>
+    inmail_category: Generated<'primary' | 'social' | 'promotions' | 'updates' | 'forums' | null>
+    inmail_important: Generated<boolean>
+    inmail_trashed_at: Generated<Date | null>
+  }
+  greenfield_inmail_folders: {
+    folder_id: string
+    actor_id: string
+    name: string
+    parent_folder_id: string | null
+    colour: string | null
+    created_at: Date
+    updated_at: Date
   }
   greenfield_conversation_messages: {
     message_id: string

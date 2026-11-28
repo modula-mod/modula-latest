@@ -19,6 +19,14 @@ import {
 } from '../domains/messaging/features4.js'
 import type {MessagingRealtimeEvent, MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import type {MessageDto} from '../domains/messaging/service.js'
+import {
+  INMAIL_CATEGORIES,
+  INMAIL_FOLDER_DEPTH_MAX,
+  INMAIL_FOLDERS_MAX,
+  INMAIL_SYSTEM_FOLDERS,
+  INMAIL_TRASH_RETENTION_DAYS,
+  type InMailFolderService,
+} from '../domains/messaging/inmail-folders.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -36,6 +44,9 @@ export function messagingFeaturesCapabilities(features: MessagingFeaturesConfig)
       : off,
     disappearingMessages: features.disappearingMessages ? {enabled: true, ttlOptionsSeconds: [...DISAPPEARING_TTL_OPTIONS]} : off,
     chatFolders: features.chatFolders ? {enabled: true, maxFolders: CHAT_FOLDERS_MAX, maxChatsPerFolder: CHAT_FOLDER_ITEMS_MAX} : off,
+    inMailFolders: features.inMailFolders
+      ? {enabled: true, maxFolders: INMAIL_FOLDERS_MAX, maxDepth: INMAIL_FOLDER_DEPTH_MAX, systemFolders: [...INMAIL_SYSTEM_FOLDERS], categories: [...INMAIL_CATEGORIES], trashRetentionDays: INMAIL_TRASH_RETENTION_DAYS}
+      : off,
     chatPins: features.chatPins ? {enabled: true, max: CHAT_PINS_MAX} : off,
     notificationLevels: features.notificationLevels ? {enabled: true, levels: [...NOTIFICATION_LEVELS]} : off,
     quickReplies: features.quickReplies ? {enabled: true, max: QUICK_REPLIES_MAX} : off,
@@ -63,6 +74,8 @@ export type MessagingFeaturesHooks = {
   runScheduledOnce: (onlyId?: string) => Promise<number>
   /** Sweep expired disappearing messages once. */
   sweepExpiredOnce: () => Promise<number>
+  /** Sweep In-Mail threads trashed more than 30 days ago once. */
+  sweepTrashedInMailOnce: () => Promise<number>
 }
 
 export function registerMessagingFeaturesRoutes(
@@ -70,6 +83,8 @@ export function registerMessagingFeaturesRoutes(
   db: ModulaDb,
   options: {
     messaging: MessagingFeaturesService
+    /** In-Mail folder service (migration 106); absent means the trash sweep is a no-op. */
+    inmailFolders?: InMailFolderService
     hub: MessagingRealtimeHub
     features?: Partial<MessagingFeaturesConfig>
     mediaEnabled: boolean
@@ -79,7 +94,7 @@ export function registerMessagingFeaturesRoutes(
     notify: (senderActorId: string, conversationId: string, message: MessageDto, mentioned: string[]) => Promise<void>
   },
 ): MessagingFeaturesHooks {
-  const {messaging, hub, read, write, toMembers, notify} = options
+  const {messaging, inmailFolders, hub, read, write, toMembers, notify} = options
   const features: MessagingFeaturesConfig = {...MESSAGING_FEATURES_ALL_OFF, ...(options.features ?? {})}
   const now = () => new Date().toISOString()
   const disabled = (reply: any, request: any, key: FeatureKey) => {
@@ -199,6 +214,14 @@ export function registerMessagingFeaturesRoutes(
       hub.publish(await messaging.realtimeRecipients(item.conversationId, '', {includeActor: true}), {type: 'message.expired', conversationId: item.conversationId, messageIds: item.messageIds})
     }
     return count
+  }
+  const sweepTrashedInMailOnce = async () => {
+    if (!inmailFolders) return 0
+    const result = await inmailFolders.purgeTrashedInMail()
+    for (const actorId of result.actorIds) {
+      hub.publish([actorId], {type: 'messaging.inmail.folders.updated', at: now()})
+    }
+    return result.purgedMemberships
   }
 
   const scheduledRoute = async (request: any, reply: any, fn: (actorId: string) => Promise<any>, fallback: string, status = 200) => {
@@ -380,16 +403,17 @@ export function registerMessagingFeaturesRoutes(
 
   // ---- background work -------------------------------------------------------
 
-  // The timer only runs when a feature that needs it is switched on (both are off by default).
+  // The timer only runs when a feature that needs it is switched on (all are off by default).
   const interval = features.schedulerIntervalMs
-  if (interval > 0 && (features.scheduledMessages || features.disappearingMessages)) {
+  if (interval > 0 && (features.scheduledMessages || features.disappearingMessages || features.inMailFolders)) {
     const timer = setInterval(() => {
       if (features.scheduledMessages) runScheduledOnce().catch(error => app.log.warn({error: error?.message}, 'scheduled message dispatch failed'))
       sweepExpiredOnce().catch(error => app.log.warn({error: error?.message}, 'disappearing message sweep failed'))
+      if (features.inMailFolders) sweepTrashedInMailOnce().catch(error => app.log.warn({error: error?.message}, 'in-mail trash purge failed'))
     }, interval)
     timer.unref()
     app.addHook('onClose', async () => clearInterval(timer))
   }
   void db
-  return {runScheduledOnce, sweepExpiredOnce}
+  return {runScheduledOnce, sweepExpiredOnce, sweepTrashedInMailOnce}
 }
