@@ -241,7 +241,7 @@ describeIfDb('synthetic authorized module intelligence path', () => {
     const events = await service.ledger(accountA, mission.id)
     const planning = events.find(event => event.type === 'mission.planning_started')
     expect(planning?.payload).toMatchObject({
-      planner: 'deterministic-test-v0',
+      planner: 'dynamic-deterministic-v0',
       missionRuntime: 'injected',
       router: 'selection-only',
       selectedProviderId: DETERMINISTIC_TEST_PROVIDER_ID,

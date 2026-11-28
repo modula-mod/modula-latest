@@ -31,8 +31,10 @@ export type MissionRuntimeBudget = {
 }
 
 export const DEFAULT_MISSION_RUNTIME_BUDGET: MissionRuntimeBudget = {
-  maxPlanSteps: 1,
-  maxIterations: 12,
+  // GAI-02: multi-step plans. 8 steps x 2 phase iterations + planning = 17,
+  // inside the 32-iteration budget; the 30s duration budget is unchanged.
+  maxPlanSteps: 8,
+  maxIterations: 32,
   maxDurationMs: 30_000,
 }
 
@@ -56,7 +58,19 @@ export type MissionToolGateway = {
     accountId: string,
     workspaceId: string | undefined,
     proposal: ModulaActionProposal,
-  ): Promise<{registered: boolean; schemaValid: boolean; permissionGranted: boolean; workspaceAccess: boolean}>
+  ): Promise<{
+    registered: boolean
+    schemaValid: boolean
+    permissionGranted: boolean
+    workspaceAccess: boolean
+    /**
+     * GAI-02: the matched advertised capability descriptor, when the proposal
+     * is registered. verifyPhase turns it into AKI evidence (source + hash),
+     * so verification no longer records NO_EVIDENCE for registered actions.
+     */
+    descriptor?: GaiaAvailableAction
+    descriptorHash?: string
+  }>
   execute(input: {accountId: string; proposal: ModulaActionProposal; signal: AbortSignal}): Promise<unknown>
 }
 
@@ -256,7 +270,13 @@ export class MissionRuntime {
       await this.record(cycle, blocked, 'mission.blocked', {reasonCode: 'APPROVAL_REJECTED'}, {proposalId: approval.proposalId, approvalId})
       return blocked
     }
-    return this.run(principal, missionId, async active => this.dispatch(active, await this.owned(principal, missionId)))
+    // GAI-02: an approved step may leave more steps. Keep driving so the
+    // mission does not park in awaiting_verification with no driver.
+    return this.run(principal, missionId, async active => {
+      const after = await this.dispatch(active, await this.owned(principal, missionId))
+      if (after.status === 'awaiting_verification') return this.drive(active)
+      return after
+    })
   }
 
   async execute(principal: VerifiedPrincipal, missionId: string, proposalId: string): Promise<IntelligenceMission> {
@@ -274,7 +294,13 @@ export class MissionRuntime {
     if (mission.status !== 'awaiting_authorization' && mission.status !== 'awaiting_approval') {
       throw new IntelligenceError('INVALID_MISSION_STATE', `Mission cannot execute from ${mission.status}`)
     }
-    return this.run(principal, missionId, cycle => this.dispatch(cycle, mission))
+    // GAI-02: dispatch the named proposal (only the current step may run)
+    // and keep driving when more steps remain.
+    return this.run(principal, missionId, async cycle => {
+      const after = await this.dispatch(cycle, mission, proposalId)
+      if (after.status === 'awaiting_verification') return this.drive(cycle)
+      return after
+    })
   }
 
   async events(principal: VerifiedPrincipal, missionId: string): Promise<readonly IntelligenceLedgerEvent[]> {
@@ -358,28 +384,37 @@ export class MissionRuntime {
       }))
       throw new Error('unreachable')
     }
-    const step = plan.steps[0]
-    if (!step) {
+    if (plan.steps.length === 0) {
       await this.fail(cycle, mission, new IntelligenceError('EXECUTION_FAILED', 'Planner returned no proposal', {reason: 'EMPTY_PLAN'}))
       throw new Error('unreachable')
     }
-    const assessed = assessProposal({...step.actionProposal, missionId: mission.id}, actions)
-    const routeUnregistered = isProposalRejection(assessed) &&
-      assessed.code === 'CAPABILITY_UNKNOWN' &&
-      this.unregisteredCapabilities === 'verify'
-    if (isProposalRejection(assessed) && !routeUnregistered) {
-      await this.block(cycle, assessed.code, assessed.message)
-      throw new Error('unreachable')
+    // GAI-02: bind every step before any of them runs. A hard refusal
+    // (shell/SQL, malformed schema) blocks the whole mission with zero
+    // executions; an unregistered capability is kept as a raw proposal so
+    // AKI and the Governor record its fail-closed denial at its turn.
+    const boundSteps: GaiaPlan['steps'] = []
+    for (const step of plan.steps) {
+      const assessed = assessProposal({...step.actionProposal, missionId: mission.id}, actions)
+      const routeUnregistered = isProposalRejection(assessed) &&
+        assessed.code === 'CAPABILITY_UNKNOWN' &&
+        this.unregisteredCapabilities === 'verify'
+      if (isProposalRejection(assessed) && !routeUnregistered) {
+        await this.block(cycle, assessed.code, assessed.message)
+        throw new Error('unreachable')
+      }
+      const bound = isProposalRejection(assessed) ? step.actionProposal : assessed.proposal
+      const proposal: ModulaActionProposal = {
+        ...bound,
+        missionId: mission.id,
+        idempotencyKey: bound.idempotencyKey ?? `mission:${mission.id}:proposal:${bound.id}`,
+      }
+      boundSteps.push({...step, actionProposal: proposal, capability: proposal.capability})
     }
-    const bound = isProposalRejection(assessed) ? step.actionProposal : assessed.proposal
-    const proposal: ModulaActionProposal = {
-      ...bound,
-      missionId: mission.id,
-      idempotencyKey: bound.idempotencyKey ?? `mission:${mission.id}:proposal:${bound.id}`,
+    const boundPlan: GaiaPlan = {...plan, missionId: mission.id, steps: boundSteps}
+    for (const step of boundSteps) {
+      await this.store.writeProposal(step.actionProposal)
+      await this.record(cycle, mission, 'proposal.created', {family: step.actionProposal.family, capability: step.actionProposal.capability}, {proposalId: step.actionProposal.id})
     }
-    const boundPlan: GaiaPlan = {...plan, missionId: mission.id, steps: [{...step, actionProposal: proposal, capability: proposal.capability}]}
-    await this.store.writeProposal(proposal)
-    await this.record(cycle, mission, 'proposal.created', {family: proposal.family, capability: proposal.capability}, {proposalId: proposal.id})
     await this.rememberPlan(cycle, mission, boundPlan, stored ? 'plan.revised' : 'plan.created')
     await this.commit(cycle, 'awaiting_verification')
     return 'continue'
@@ -387,9 +422,20 @@ export class MissionRuntime {
 
   private async verifyPhase(cycle: Cycle, mission: IntelligenceMission): Promise<PhaseStop> {
     if (await this.wasCancelled(cycle)) return 'stop'
-    const proposal = await this.primaryProposal(mission.id)
+    const proposal = await this.currentProposal(mission.id)
     const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
     const {risk, reversibility} = classifyActionRisk(proposal.family)
+    // GAI-02: AKI gets real evidence — the live catalog descriptor for the
+    // proposal's capability, with its content hash. Evidence is supplied,
+    // never required: gateways that cannot provide a descriptor (in-memory
+    // test tools, older adapters) must keep verifying exactly as before,
+    // and AKI must not abstain a valid read for lack of it. Whether AKI
+    // should ever *require* evidence is a separate policy decision.
+    // "Model reasoning" is still not evidence; this is the registered
+    // descriptor itself, verified live at revalidation time.
+    const evidence = boundary.descriptor && boundary.descriptorHash
+      ? [{id: this.ids(), kind: 'derived' as const, sourceId: `catalog:${proposal.capability}`, hash: boundary.descriptorHash, capturedAt: this.clock.nowIso()}]
+      : []
     const decisionResult = await this.decisions.evaluate({
       mission,
       proposal,
@@ -398,6 +444,7 @@ export class MissionRuntime {
       permissionGranted: boundary.permissionGranted,
       risk,
       reversibility,
+      evidence,
       policyAllowed: risk !== 'financial',
     })
     if (await this.wasCancelled(cycle)) return 'stop'
@@ -417,7 +464,7 @@ export class MissionRuntime {
 
   private async authorizePhase(cycle: Cycle, mission: IntelligenceMission): Promise<PhaseStop> {
     if (await this.wasCancelled(cycle)) return 'stop'
-    const proposal = await this.primaryProposal(mission.id)
+    const proposal = await this.currentProposal(mission.id)
     const aki = await this.store.readDecision(proposal.id)
     if (!aki) {
       await this.fail(cycle, mission, new IntelligenceError('EXECUTION_FAILED', 'Verification decision is missing'))
@@ -451,8 +498,11 @@ export class MissionRuntime {
       await this.block(cycle, 'GOVERNOR_BLOCKED', 'Proposal is not authorized for dispatch', proposal.id)
       throw new Error('unreachable')
     }
-    await this.dispatch(cycle, await this.owned(cycle.principal, cycle.missionId))
-    return 'stop'
+    // GAI-02: dispatch may leave more steps. A mission that returns to
+    // awaiting_verification keeps driving through the next step; otherwise
+    // the mission is complete and the cycle stops.
+    const dispatched = await this.dispatch(cycle, await this.owned(cycle.principal, cycle.missionId))
+    return dispatched.status === 'awaiting_verification' ? 'continue' : 'stop'
   }
 
   private async requestApproval(cycle: Cycle, mission: IntelligenceMission, proposal: ModulaActionProposal, reason: string): Promise<void> {
@@ -472,9 +522,11 @@ export class MissionRuntime {
     await this.commit(cycle, 'awaiting_approval')
   }
 
-  private async dispatch(cycle: Cycle, mission: IntelligenceMission): Promise<IntelligenceMission> {
+  private async dispatch(cycle: Cycle, mission: IntelligenceMission, onlyProposalId?: string): Promise<IntelligenceMission> {
     if (await this.wasCancelled(cycle)) return this.owned(cycle.principal, cycle.missionId)
-    const proposal = await this.primaryProposal(mission.id)
+    const proposal = onlyProposalId
+      ? await this.namedProposal(mission.id, onlyProposalId)
+      : await this.currentProposal(mission.id)
     const existing = await this.store.readExecution(proposal.id)
     if (existing) return this.settleExisting(existing)
     const authorization = await this.store.readAuthorization(proposal.id)
@@ -561,6 +613,12 @@ export class MissionRuntime {
     const current = await this.owned(cycle.principal, cycle.missionId)
     await this.record(cycle, current, 'execution.completed', {result: redactedRecord(redacted)}, {proposalId: proposal.id, executionId: execution.id})
     await this.record(cycle, current, 'artifact.created', {kind: artifact.kind, mediaType: artifact.mediaType}, {proposalId: proposal.id, executionId: execution.id, artifactId: artifact.id})
+    // GAI-02: a multi-step mission returns to awaiting_verification for the
+    // next step instead of completing. The drive loop (or the approval /
+    // execute entry that dispatched) continues from there.
+    if (await this.hasRemainingSteps(mission.id)) {
+      return this.commit(cycle, 'awaiting_verification')
+    }
     return this.commit(cycle, 'completed', {type: 'mission.completed', payload: {status: 'completed'}, refs: {proposalId: proposal.id, executionId: execution.id, artifactId: artifact.id}})
   }
 
@@ -599,10 +657,50 @@ export class MissionRuntime {
   }
 
   private async primaryProposal(missionId: string): Promise<ModulaActionProposal> {
+    return this.currentProposal(missionId)
+  }
+
+  /**
+   * GAI-02: the step the mission is on — the first plan step, in order,
+   * whose proposal has no completed execution. Every phase operates on this
+   * proposal, so each step is independently verified, authorized, approved,
+   * and revalidated before its own execution.
+   */
+  private async currentProposal(missionId: string): Promise<ModulaActionProposal> {
+    const plan = await this.store.readPlan(missionId)
+    if (plan) {
+      for (const step of plan.steps) {
+        const execution = await this.store.readExecution(step.actionProposal.id)
+        if (!execution || execution.status !== 'completed') return step.actionProposal
+      }
+    }
     const proposals = await this.store.listProposals(missionId)
     const proposal = proposals[0]
     if (!proposal) throw new IntelligenceError('MISSION_NOT_FOUND', 'Mission proposal not found')
     return proposal
+  }
+
+  /**
+   * GAI-02: the governed re-execution entry may only dispatch the current
+   * step. Executing a later step out of order would skip the earlier steps'
+   * verification and authorization.
+   */
+  private async namedProposal(missionId: string, proposalId: string): Promise<ModulaActionProposal> {
+    const current = await this.currentProposal(missionId)
+    if (current.id !== proposalId) {
+      throw new IntelligenceError('INVALID_MISSION_STATE', 'Proposal is not the current plan step')
+    }
+    return current
+  }
+
+  private async hasRemainingSteps(missionId: string): Promise<boolean> {
+    const plan = await this.store.readPlan(missionId)
+    if (!plan) return false
+    for (const step of plan.steps) {
+      const execution = await this.store.readExecution(step.actionProposal.id)
+      if (!execution || execution.status !== 'completed') return true
+    }
+    return false
   }
 
   private async enforceDeadline(cycle: Cycle, mission: IntelligenceMission): Promise<void> {

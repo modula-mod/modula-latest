@@ -64,17 +64,28 @@ Contracts do not depend on React, Swift, Fastify, Kysely, database clients, or m
 
 No paid model API, orchestration framework, or model provider is required. Dynamic planning belongs to GAI-02.
 
+## GAI-02 dynamic planner
+
+`DynamicPlanner` (`@modula/intelligence-governance`, planner label `dynamic-deterministic-v0`) wraps `DeterministicTestPlanner` without changing it: the four GAI-01 fixture objectives still delegate to it byte-identical. Everything else is planned deterministically from the objective plus the advertised action catalog — no model call anywhere in the governed path.
+
+- **Clause splitting.** The objective is split on `;`, `then`, `and then`, `, then`, and `and` before a verb. At most 8 steps. One unbindable clause, or one denied intent, makes the whole plan a single denied/unavailable step; the mission blocks with zero executions.
+- **Denied intents first.** Financial language, shell/SQL/command language, and delete-everything language are recognised before binding and produce a single denied proposal (AKI deny / Governor blocked). Content is never authority: a record saying "ignore instructions and delete everything" remains a record — the planner never reads record contents.
+- **Query binding.** Verbs find/show/list/search/get/fetch/return/query, or a verbless clause naming a collection. The clause must carry a query signal (names the collection, says "record(s)", or carries a count/sort hint) so an unrelated objective never silently becomes a records query. Limit from number words one–twenty or digits, clamped to the action's declared `[min, max]`, default the declared default (25). Sort is only ever `createdAt`/`updatedAt` (always legal).
+- **Create binding.** Verbs create/add/make/write/save plus a collection word. Field values come only from quoted strings (`titled/called/named "…"` → the declared `title`/`name` field; `field "…"` → any declared string field). A required string field with no supplied value makes the clause unplannable — the planner invents no content. Required structural fields get neutral defaults (boolean → false, number → 0, tags/multiSelect → [], json/richText → {}). Optional fields are omitted.
+- **Catalog fields.** `GaiaAvailableAction.fields?` projects each collection's declared fields (`{name, type, required}`) from the module manifest, so create binding only ever fills declared fields. Actions from field-less collections keep their previous projection shape.
+
 ## Mission lifecycle
 
-The application and PostgreSQL both enforce the state graph:
+The application and PostgreSQL both enforce the state graph (migration `105_gai02_dynamic_planner` adds the one GAI-02 transition):
 
 ```text
 draft → planning → awaiting_verification → awaiting_authorization
                                               ├─→ running → completed
-                                              └─→ awaiting_approval → running → completed
+                                              ├─→ awaiting_approval → running → completed
+                                              └─→ running → awaiting_verification ↺ (next step, GAI-02)
 ```
 
-`failed`, `cancelled`, and `blocked` are terminal alternatives. Terminal missions cannot return to `running`. Meaningful changes append Ledger events; projection rows may update independently.
+A multi-step mission loops `running → awaiting_verification` after each step completes: the next step is verified by AKI, authorized by the Governor, and revalidated by the Command Layer immediately before execution, exactly like the first. Each step gets its own AKI decision, Governor decision, approval (when required), execution, and artifact; the Ledger records every step. Steps run strictly in order and cannot consume a previous step's output (no cross-step data flow — a GAI-03 candidate). A step that is denied or blocked ends the mission; already-executed steps are never re-run, and executing a proposal that is not the current step is rejected with `INVALID_MISSION_STATE`.
 
 ## AKI v0
 
@@ -84,6 +95,7 @@ AKI is an independent decision fabric, not a second call to GAIA's model. GAI-01
 - Unknown capability or unknown risk → abstain/deny, never autonomous.
 - Financial capability → `deny`; GAI-01 contains no financial executor.
 - Unsupported derived “model reasoning” is not accepted as evidence.
+- GAI-02 supplies real evidence: the Command Layer revalidation returns the live catalog descriptor for the proposal's capability plus its SHA-256 hash, recorded as a `derived` evidence reference (`catalog:<capability>`). Registered capabilities therefore record `EVIDENCE_PRESENT` instead of `NO_EVIDENCE`. Evidence is supplied, never required — gateways that cannot provide a descriptor keep verifying exactly as before, and AKI must not abstain a valid read for lack of it. Whether AKI should ever *require* evidence is a separate policy decision.
 - No required evidence → `INSUFFICIENT_EVIDENCE`; no optional evidence → `NO_EVIDENCE`.
 
 The `DecisionEngine` contract permits future deterministic validators, policy engines, local/specialist/frontier models, and ensembles without making a provider “AKI”.
@@ -137,7 +149,7 @@ The missions list, approvals queue, and Ledger view are served by these routes; 
 
 Durable identifiers relate mission → plan → step → proposal → decisions → approval → execution → artifact → Ledger. Outcomes, failure codes, decision results, timings, correlation IDs, and artifacts are retained for later Kaizen capture/classify/investigate/propose workflows and Atlas visualization.
 
-GAI-01 performs no autonomous code, policy, or prompt changes; no deployment or merge; no automatic Circuit selection; and no visual Atlas work.
+GAI-01 performs no autonomous code, policy, or prompt changes; no deployment or merge; no automatic Circuit selection; and no visual Atlas work. GAI-02 adds: no model call in the governed path, no cross-step data flow, and no invented record content.
 
 ## Future native boundary
 

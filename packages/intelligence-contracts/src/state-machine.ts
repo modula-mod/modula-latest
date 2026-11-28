@@ -9,7 +9,10 @@ const TRANSITIONS: Readonly<Record<IntelligenceMissionStatus, readonly Intellige
   awaiting_verification: ['awaiting_authorization', 'failed', 'cancelled', 'blocked'],
   awaiting_authorization: ['awaiting_approval', 'running', 'failed', 'cancelled', 'blocked'],
   awaiting_approval: ['running', 'failed', 'cancelled', 'blocked'],
-  running: ['completed', 'failed', 'cancelled', 'blocked'],
+  // GAI-02: after a step executes, a multi-step mission returns to
+  // awaiting_verification for the next step instead of completing.
+  // Terminal states are untouched; this is the only added transition.
+  running: ['completed', 'failed', 'cancelled', 'blocked', 'awaiting_verification'],
   completed: [],
   failed: [],
   cancelled: [],

@@ -627,6 +627,113 @@ describe('mission runtime cycle', () => {
   })
 })
 
+describe('multi-step missions (GAI-02)', () => {
+  it('executes a two-step read-only plan in order and records per-step events', async () => {
+    const [queryAction, createAction] = syntheticActions()
+    const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 5}), id: 'proposal-step-1'},
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 1}), id: 'proposal-step-2'},
+    ]))
+    const {runtime, tools, store} = harness({planner})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-001'})
+    const completed = await runtime.start(principal, created.id)
+    expect(completed.status).toBe('completed')
+    expect(tools.executions).toHaveLength(2)
+    expect(tools.executions[0]).toMatchObject({id: 'proposal-step-1', input: {limit: 5}})
+    expect(tools.executions[1]).toMatchObject({id: 'proposal-step-2', input: {limit: 1}})
+    expect(await store.listExecutions(created.id)).toHaveLength(2)
+    const types = (await runtime.events(principal, created.id)).map(event => event.type)
+    for (const type of ['proposal.created', 'aki.decision_created', 'governor.authorization_created', 'execution.started', 'execution.completed'] as const) {
+      expect(types.filter(item => item === type)).toHaveLength(2)
+    }
+    expect(types.filter(item => item === 'mission.completed')).toHaveLength(1)
+    const sequences = (await runtime.events(principal, created.id)).map(event => event.payload.sequence)
+    for (let index = 1; index < sequences.length; index += 1) {
+      expect(sequences[index]).toBeGreaterThan(sequences[index - 1])
+    }
+    // Re-executing the first step stays idempotent after the mission completes.
+    await runtime.execute(principal, created.id, 'proposal-step-1')
+    expect(tools.executions).toHaveLength(2)
+  })
+
+  it('parks after the first step when the second step needs approval, then completes on approval', async () => {
+    const [queryAction, createAction] = syntheticActions()
+    const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 5}), id: 'proposal-step-1'},
+      {...proposalFor(input.mission.id, createAction!, {collection: 'widget', data: {name: 'second-step'}}), id: 'proposal-step-2'},
+    ]))
+    const {runtime, tools, store} = harness({planner})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-approval-001'})
+    const pending = await runtime.start(principal, created.id)
+    expect(pending.status).toBe('awaiting_approval')
+    expect(tools.executions).toHaveLength(1)
+    expect(tools.executions[0]?.id).toBe('proposal-step-1')
+    expect(await store.listExecutions(created.id)).toHaveLength(1)
+    const approvalId = (await runtime.events(principal, created.id)).find(event => event.type === 'approval.requested')?.approvalId
+    expect(approvalId).toBeTruthy()
+    const completed = await runtime.decideApproval(principal, created.id, approvalId!, 'approved')
+    expect(completed.status).toBe('completed')
+    expect(tools.executions).toHaveLength(2)
+    expect(tools.executions[1]).toMatchObject({id: 'proposal-step-2', family: 'record.create'})
+  })
+
+  it('blocks a later denied step after the first step executed, with zero executions for the denied step', async () => {
+    const [queryAction] = syntheticActions()
+    const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 5}), id: 'proposal-step-1'},
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget'}), id: 'proposal-step-2', family: 'financial.fixture', capability: 'financial.fixture', moduleId: undefined},
+    ]))
+    const tools = new StepAwareTools()
+    const {runtime, store} = harness({planner, tools, unregisteredCapabilities: 'verify'})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-deny-001'})
+    await expect(runtime.start(principal, created.id)).rejects.toMatchObject({code: 'AKI_DENIED'})
+    expect((await store.readMission(created.id))?.status).toBe('blocked')
+    expect(tools.executions).toHaveLength(1)
+    expect(tools.executions[0]?.id).toBe('proposal-step-1')
+    const types = (await runtime.events(principal, created.id)).map(event => event.type)
+    expect(types.filter(item => item === 'execution.started')).toHaveLength(1)
+    expect(types).toEqual(expect.arrayContaining(['execution.completed', 'aki.decision_created', 'governor.authorization_created', 'mission.blocked']))
+  })
+
+  it('rejects executing a proposal that is not the current step', async () => {
+    const [queryAction, createAction] = syntheticActions()
+    const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
+      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 5}), id: 'proposal-step-1'},
+      {...proposalFor(input.mission.id, createAction!, {collection: 'widget', data: {name: 'second-step'}}), id: 'proposal-step-2'},
+    ]))
+    const {runtime, tools} = harness({planner})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-order-001'})
+    const pending = await runtime.start(principal, created.id)
+    expect(pending.status).toBe('awaiting_approval')
+    await expect(runtime.execute(principal, created.id, 'not-a-proposal')).rejects.toMatchObject({code: 'INVALID_MISSION_STATE'})
+    expect(tools.executions).toHaveLength(1)
+  })
+
+  it('fails the mission when the default step budget is exceeded', async () => {
+    const [queryAction] = syntheticActions()
+    const planner = new ScriptedPlanner(input => planWith(input.mission.id,
+      Array.from({length: 9}, (_, index) => ({...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 1}), id: `proposal-step-${index + 1}`})),
+    ))
+    const {runtime, tools, store} = harness({planner})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-budget-001'})
+    await expect(runtime.start(principal, created.id)).rejects.toMatchObject({
+      code: 'EXECUTION_FAILED',
+      details: {reason: 'BUDGET_EXCEEDED', maxPlanSteps: 8, planSteps: 9},
+    })
+    expect(tools.executions).toHaveLength(0)
+    expect((await store.readMission(created.id))?.status).toBe('failed')
+  })
+})
+
+class StepAwareTools extends RecordingTools {
+  override async revalidate(accountId: string, workspaceId: string | undefined, proposal: ModulaActionProposal) {
+    if (proposal.family === 'financial.fixture') {
+      return {registered: false, schemaValid: false, permissionGranted: false, workspaceAccess: true}
+    }
+    return this.revalidateResult
+  }
+}
+
 function walk(directory: string): string[] {
   return readdirSync(directory).flatMap(entry => {
     const path = join(directory, entry)
