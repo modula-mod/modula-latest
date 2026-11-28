@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-28T21:00:28.856Z",
+  "capturedAt": "2026-11-28T21:55:04.514Z",
   "source": {
-    "branch": "serverfix/group-calls-ids",
-    "headAtCapture": "5ed555adb3757cf5ddf58815b8fd1c5d8294b67d",
+    "branch": "feature/cloud-model-providers",
+    "headAtCapture": "6fef0fa3c8be4de416f40ef03fe3a4ebaf4085f1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9c554265d1e81bb333e84cb36d106f5fbbd3787e1b14595e8390e1d69828dc4c"
+    "apiSourceSha256": "29c19f834d5931b9c17a40cc1fd499f32fba2f5c6a08dedbb3711a12f23bdd93"
   },
   "runtimeRoutes": [
     {
@@ -4902,6 +4902,69 @@
       "method": "HEAD",
       "url": "/v1/ai/models",
       "path": "/v1/ai/models",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/preferences",
+      "path": "/v1/ai/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/preferences",
+      "path": "/v1/ai/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/preferences",
+      "path": "/v1/ai/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/providers/:providerId/credentials",
+      "path": "/v1/ai/providers/:providerId/credentials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/providers/:providerId/credentials",
+      "path": "/v1/ai/providers/:providerId/credentials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/providers/:providerId/credentials",
+      "path": "/v1/ai/providers/:providerId/credentials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/ai/providers/:providerId/credentials",
+      "path": "/v1/ai/providers/:providerId/credentials",
       "prefix": "",
       "schema": null,
       "config": null,
