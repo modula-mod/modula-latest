@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-28T21:55:04.514Z",
+  "capturedAt": "2026-11-28T22:55:49.378Z",
   "source": {
-    "branch": "feature/cloud-model-providers",
-    "headAtCapture": "6fef0fa3c8be4de416f40ef03fe3a4ebaf4085f1",
+    "branch": "serverfix/nodus-model-patch",
+    "headAtCapture": "69cae3d2c4badd81063b62653d2b211c743f0e36",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "29c19f834d5931b9c17a40cc1fd499f32fba2f5c6a08dedbb3711a12f23bdd93"
+    "apiSourceSha256": "d1aca6aeeccdc5c121fed06bd619f6bc1936e74b65233817f2a40c04294cf412"
   },
   "runtimeRoutes": [
     {
@@ -10627,6 +10627,145 @@
       "method": "HEAD",
       "url": "/v1/reels/:id",
       "path": "/v1/reels/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/releases",
+      "path": "/v1/intelligence/nodus/releases",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/releases",
+      "path": "/v1/intelligence/nodus/releases",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/releases/:version",
+      "path": "/v1/intelligence/nodus/releases/:version",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/releases/:version",
+      "path": "/v1/intelligence/nodus/releases/:version",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/releases/:version/manifest",
+      "path": "/v1/intelligence/nodus/releases/:version/manifest",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/releases/:version/manifest",
+      "path": "/v1/intelligence/nodus/releases/:version/manifest",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/releases/:version/files/*",
+      "path": "/v1/intelligence/nodus/releases/:version/files/*",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/releases/:version/files/*",
+      "path": "/v1/intelligence/nodus/releases/:version/files/*",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/releases",
+      "path": "/v1/admin/intelligence/nodus/releases",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/releases",
+      "path": "/v1/admin/intelligence/nodus/releases",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/releases",
+      "path": "/v1/admin/intelligence/nodus/releases",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/releases/:version/publish",
+      "path": "/v1/admin/intelligence/nodus/releases/:version/publish",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/releases/:version/rollback",
+      "path": "/v1/admin/intelligence/nodus/releases/:version/rollback",
       "prefix": "",
       "schema": null,
       "config": null,
