@@ -195,6 +195,12 @@ export class SearchRepository {
       .where('status', '=', 'active')
       .where('visibility', '=', 'public')
       .where('entity_type', 'in', ['profile', 'module'])
+      .where(sql<boolean>`NOT EXISTS (
+        SELECT 1
+        FROM greenfield_accounts
+        WHERE greenfield_accounts.account_id = search_documents.account_id
+          AND greenfield_accounts.is_test_account
+      )`)
       .where(({eb, or}) =>
         or([
           eb(sql`lower(coalesce(title, ''))`, 'like', pattern),
@@ -619,6 +625,12 @@ function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext)
   const {tagFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, likePattern} = searchFilterValues(input)
   return sql`
     status = 'active'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM greenfield_accounts
+            WHERE greenfield_accounts.account_id = search_documents.account_id
+              AND greenfield_accounts.is_test_account
+          )
           AND (${input.ownerId ?? null}::text IS NULL OR owner_id = ${input.ownerId ?? null})
           AND (${input.accountId ?? null}::text IS NULL OR account_id = ${input.accountId ?? null})
           AND (${createdAfter}::timestamptz IS NULL OR created_at >= ${createdAfter})

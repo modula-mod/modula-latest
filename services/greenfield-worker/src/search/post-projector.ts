@@ -8,6 +8,7 @@ export async function projectPost(db: ModulaWorkerDb, projector: SearchProjector
     .selectFrom('posts')
     .innerJoin('actors', 'actors.id', 'posts.author_actor_id')
     .leftJoin('profiles', 'profiles.actor_id', 'posts.author_actor_id')
+    .leftJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'actors.account_id')
     .select([
       'posts.id',
       'posts.author_actor_id',
@@ -27,9 +28,29 @@ export async function projectPost(db: ModulaWorkerDb, projector: SearchProjector
       'actors.account_id',
       'profiles.handle',
       'profiles.display_name',
+      'greenfield_accounts.is_test_account',
     ])
     .where('posts.id', '=', postId)
     .executeTakeFirst()
+
+  // Test-marked accounts stay in the database for operators but never
+  // surface in search: their posts are tombstoned (withheld, not deleted)
+  // instead of indexed. This runs on a reindex of an already-indexed post
+  // as well as on a fresh projection.
+  if (row?.is_test_account) {
+    await projector.tombstone(
+      {...context, entityId: postId},
+      {
+        sourceVersion: projector.sourceVersionFor(context, row.version),
+        accountId: row.account_id ?? context.event.accountId ?? null,
+        ownerId: row.author_actor_id ?? context.event.actorId ?? null,
+        visibility: 'private',
+        status: 'unavailable',
+        updatedAt: row.updated_at,
+      },
+    )
+    return
+  }
 
   if (!row || context.event.eventType === 'post.deleted' || row.deleted_at) {
     await projector.tombstone(

@@ -772,6 +772,7 @@ export interface Database {
     account_id: string
     primary_handle: string
     status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'
+    is_test_account: Generated<boolean>
     created_at: Date
     updated_at: Date
   }
