@@ -10,6 +10,8 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
+import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
+import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
 
 // #192 (Sentinel FLOWS-01 MOD-08): DELETE /v1/modules/:id/install with choice deleteData
 // must use the server-side step-up policy, never a client-asserted body.recentAuth.
@@ -31,6 +33,10 @@ describeIfDb('#192 module data deletion requires server-side step-up', () => {
     db = created.db
     await db.deleteFrom('greenfield_auth_rate_limits').where('purpose', '=', 'email_verification').execute()
     await app.ready()
+    // Registry publication (migration 092+) requires the first-party publisher
+    // and its namespace to be pre-authorized by registry policy, and releases
+    // to be published through the restricted publication authority.
+    await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'test.modula')
     account = await registerAccount()
   })
 
@@ -84,7 +90,7 @@ describeIfDb('#192 module data deletion requires server-side step-up', () => {
   async function installEnabled(accountId: string, label: string) {
     const moduleId = `test.modula.fix192-${label}-${suffix}`
     const manifest = fixtureManifest(moduleId, '1.0.0')
-    const releases = new GreenfieldModuleReleaseService(db)
+    const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     await releases.importPendingReview(manifest)
     const published = await releases.publishRelease(moduleId, '1.0.0')
     const installationId = `installation:${moduleId}:${accountId}`
