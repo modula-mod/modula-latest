@@ -208,6 +208,34 @@ describeIfDb('#192 module data deletion requires server-side step-up', () => {
     expect(await installationStatus(installationId)).toBe('enabled')
   })
 
+  it('refuses exportThenDelete on a 7-day-old session, the same as deleteData', async () => {
+    const session = await signIn()
+    const {moduleId, installationId} = await installEnabled(session.accountId, 'export-stale')
+    await ageSessions(session.accountId, SEVEN_DAYS_MS)
+    const refused = await uninstall(session.token, moduleId, {choice: 'exportThenDelete', confirmDelete: true, recentAuth: true})
+    expect(refused.statusCode).toBe(401)
+    expect(refused.json().error.code).toBe('STEP_UP_REQUIRED')
+    expect(await installationStatus(installationId)).toBe('enabled')
+  })
+
+  it('still requires explicit confirmDelete for exportThenDelete on a fresh session', async () => {
+    const session = await signIn()
+    const {moduleId, installationId} = await installEnabled(session.accountId, 'export-confirm')
+    const refused = await uninstall(session.token, moduleId, {choice: 'exportThenDelete'})
+    expect(refused.statusCode).toBe(400)
+    expect(refused.json().error.code).toBe('VALIDATION_FAILED')
+    expect(await installationStatus(installationId)).toBe('enabled')
+  })
+
+  it('accepts exportThenDelete on a fresh session with confirmDelete', async () => {
+    const session = await signIn()
+    const {moduleId, installationId} = await installEnabled(session.accountId, 'export-fresh')
+    const accepted = await uninstall(session.token, moduleId, {choice: 'exportThenDelete', confirmDelete: true})
+    expect(accepted.statusCode).toBe(202)
+    expect(accepted.json().data.status).toBe('uninstalling')
+    expect(await installationStatus(installationId)).toBe('uninstalling')
+  })
+
   it('leaves keepData unchanged: no step-up needed, even on a 7-day-old session', async () => {
     const session = await signIn()
     const {moduleId, installationId} = await installEnabled(session.accountId, 'keep')

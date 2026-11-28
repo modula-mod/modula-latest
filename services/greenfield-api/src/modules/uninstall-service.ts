@@ -53,7 +53,8 @@ export class GreenfieldModuleUninstallService {
     const choice = input.choice ?? 'keepData'
     if (choice === 'cancel') return {cancelled: true}
     // Validate a data deletion before anything is enqueued (including dependants).
-    if (choice === 'deleteData' && (!input.confirmDelete || !input.recentAuthVerified)) {
+    // exportThenDelete deletes the same records after export, so it takes the same gate.
+    if ((choice === 'deleteData' || choice === 'exportThenDelete') && (!input.confirmDelete || !input.recentAuthVerified)) {
       throw moduleError('VALIDATION_FAILED', 'Deleting module records requires recent authentication and explicit confirmation')
     }
     const preview = await this.preview(accountId, canonicalId)

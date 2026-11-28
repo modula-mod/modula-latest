@@ -1094,7 +1094,8 @@ export async function registerModuleRoutes(
       const body = (request.body as any) ?? {}
       // #192: deleting module data needs server-side recent authentication (the session's
       // auth time, refreshed by login or /v1/auth/step-up/*). Any body.recentAuth is ignored.
-      const deletesData = body.choice === 'deleteData'
+      // exportThenDelete deletes the same records after export, so it takes the same gate.
+      const deletesData = body.choice === 'deleteData' || body.choice === 'exportThenDelete'
       if (deletesData && !requireStepUp('delete_module_data', auth, reply, request.id)) return
       return reply.code(202).send(
         successEnvelope(
