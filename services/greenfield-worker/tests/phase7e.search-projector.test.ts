@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import type {GreenfieldDomainEvent} from '@modula/greenfield-contracts'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
 import {handleSearchIndex} from '../src/search/index.js'
@@ -14,6 +15,19 @@ describe('Phase 7E search projector source', () => {
     expect(projector).toContain('sanitised_details')
     expect(index).toContain('isSearchOperationalEvent')
     expect(index).toContain('handleSearchReindex')
+  })
+
+  it('excludes all distribution-acceptance fixture module families from the index', () => {
+    const projector = readFileSync(new URL('../src/search/projector.ts', import.meta.url), 'utf8')
+    const moduleReleaseProjector = readFileSync(new URL('../src/search/module-release-projector.ts', import.meta.url), 'utf8')
+    const moduleProjector = readFileSync(new URL('../src/search/module-projector.ts', import.meta.url), 'utf8')
+    expect(projector).toContain('export function isSearchFixtureModuleId')
+    expect(projector).toContain('audit-[0-9a-f]+')
+    expect(projector).toContain('test\\.modula\\.distribution-[0-9a-f]+')
+    expect(moduleReleaseProjector).toContain('isSearchFixtureModuleId')
+    expect(moduleReleaseProjector).not.toContain('isGeneratedSearchFixtureModuleId')
+    expect(moduleProjector).toContain('isSearchFixtureModuleId')
+    expect(moduleProjector).not.toContain('isGeneratedSearchFixtureModuleId')
   })
 })
 
@@ -91,6 +105,39 @@ describeLive('Phase 7E search projector worker (live database)', () => {
     const rows = await db.selectFrom('search_documents').select(['document_id', 'source_version']).where('entity_type', '=', 'post').where('entity_id', '=', postId).execute()
     expect(rows).toHaveLength(1)
     expect(Number(rows[0]!.source_version)).toBe(2)
+  })
+
+  it('tombstones a distribution-acceptance fixture release instead of indexing it', async () => {
+    const fixtureModuleId = `test.modula.distribution-${suffix}`
+    const releaseId = `worker-search-fixture-release-${suffix}`
+    await seedModuleRelease(db, {moduleId: fixtureModuleId, releaseId, tag: `fixture-${suffix}`, manifestName: 'MODULE-DISTRIBUTION-03 isolated acceptance', version: '1.1.0'})
+    const event = moduleEvent(`event-worker-search-fixture-release-${suffix}`, 'module.release.published', 'moduleRelease', releaseId, {releaseId, moduleId: fixtureModuleId, sourceVersion: 1}, accountId, actorId)
+    await insertDomainEventRow(db, event)
+    await handleSearchIndex(db, {event, projectorId: 'search.module-release-projector'})
+    const row = await db.selectFrom('search_documents').select(['status', 'title']).where('entity_type', '=', 'module-release').where('entity_id', '=', releaseId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('unavailable')
+    expect(row.title).toBeNull()
+  })
+
+  it('tombstones an audit distribution-acceptance fixture module', async () => {
+    const fixtureModuleId = `audit-${suffix}.module.distribution`
+    const event = moduleEvent(`event-worker-search-fixture-module-${suffix}`, 'module.updated', 'module', fixtureModuleId, {moduleId: fixtureModuleId, sourceVersion: 1}, accountId, actorId)
+    await insertDomainEventRow(db, event)
+    await handleSearchIndex(db, {event, projectorId: 'search.module-projector'})
+    const row = await db.selectFrom('search_documents').select(['status']).where('entity_type', '=', 'module').where('entity_id', '=', fixtureModuleId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('unavailable')
+  })
+
+  it('still projects a normal published module release as active', async () => {
+    const moduleId = `digital.modula.control-notes-${suffix}`
+    const releaseId = `worker-search-control-release-${suffix}`
+    await seedModuleRelease(db, {moduleId, releaseId, tag: `control-${suffix}`, manifestName: 'Control Notes', version: '1.1.0'})
+    const event = moduleEvent(`event-worker-search-control-release-${suffix}`, 'module.release.published', 'moduleRelease', releaseId, {releaseId, moduleId, sourceVersion: 1}, accountId, actorId)
+    await insertDomainEventRow(db, event)
+    await handleSearchIndex(db, {event, projectorId: 'search.module-release-projector'})
+    const row = await db.selectFrom('search_documents').select(['status', 'title']).where('entity_type', '=', 'module-release').where('entity_id', '=', releaseId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('active')
+    expect(row.title).toBe('Control Notes 1.1.0')
   })
 })
 
@@ -191,6 +238,97 @@ async function insertDomainEvent(db: ModulaWorkerDb, eventId: string, postId: st
       classification: 'internal',
       payload: {postId, sourceVersion},
       metadata: {},
+      occurred_at: now,
+      recorded_at: now,
+    })
+    .execute()
+}
+
+async function seedModuleRelease(
+  db: ModulaWorkerDb,
+  input: {moduleId: string; releaseId: string; tag: string; manifestName: string; version: string},
+): Promise<void> {
+  const now = new Date()
+  const publisherId = `search-fixture-publisher-${input.tag}`
+  const extensionId = `search-fixture-extension-${input.tag}`
+  const extensionVersionId = `search-fixture-extension-version-${input.tag}`
+  const moduleVersionId = `search-fixture-module-version-${input.tag}`
+  const manifest = {
+    manifestVersion: 1,
+    moduleId: input.moduleId,
+    name: input.manifestName,
+    description: `Search fixture release ${input.tag}`,
+    version: input.version,
+    publisher: {publisherId, displayName: 'Search Fixture'},
+    compatibility: {},
+    extensions: {},
+  }
+  await db.insertInto('greenfield_publishers').values({publisher_id: publisherId, display_name: 'Search Fixture', website: null, status: 'verified', trust_level: 'firstParty', created_at: now, updated_at: now, verified_at: now, suspended_at: null, revoked_at: null}).execute()
+  await db.insertInto('greenfield_extensions').values({extension_id: extensionId, slug: input.moduleId, publisher_account_id: null, status: 'published', created_at: now, updated_at: now}).execute()
+  await db.insertInto('greenfield_extension_versions').values({extension_version_id: extensionVersionId, extension_id: extensionId, version: input.version, manifest, status: 'published', created_at: now}).execute()
+  await db.insertInto('greenfield_module_versions').values({module_version_id: moduleVersionId, extension_version_id: extensionVersionId, module_id: input.moduleId, version: input.version, publisher_id: publisherId, manifest, status: 'published', created_at: now, updated_at: now}).execute()
+  await db.insertInto('greenfield_module_releases').values({release_id: input.releaseId, module_version_id: moduleVersionId, extension_id: extensionId, extension_version_id: extensionVersionId, module_id: input.moduleId, version: input.version, publisher_id: publisherId, release_state: 'published', source_repository: 'modula-mod/search-fixture', source_commit: 'a'.repeat(40), manifest_path: 'module.manifest.json', manifest_sha256: 'b'.repeat(64), release_sha256: 'c'.repeat(64), signature_key_id: null, signature: null, compatibility: {}, license_status: 'firstParty', trust_level: 'firstParty', product_kind: 'module', extension_product: {}, published_at: now, quarantined_at: null, revoked_at: null, superseded_at: null, created_at: now, updated_at: now}).execute()
+}
+
+function moduleEvent(
+  eventId: string,
+  eventType: string,
+  aggregateType: string,
+  aggregateId: string,
+  payload: Record<string, unknown>,
+  accountId: string,
+  actorId: string,
+): GreenfieldDomainEvent<Record<string, unknown>> {
+  return {
+    eventId,
+    eventType,
+    eventVersion: '1.0.0',
+    aggregateType,
+    aggregateId,
+    aggregateVersion: 1,
+    accountId,
+    actorId,
+    producerKind: 'service',
+    producerId: 'service.greenfield-worker.test',
+    traceId: `corr-${eventId}`,
+    requestId: `req-${eventId}`,
+    correlationId: `corr-${eventId}`,
+    occurredAt: new Date().toISOString(),
+    recordedAt: new Date().toISOString(),
+    visibility: 'public',
+    classification: 'internal',
+    payload,
+    metadata: {},
+  }
+}
+
+async function insertDomainEventRow(db: ModulaWorkerDb, event: GreenfieldDomainEvent<Record<string, unknown>>): Promise<void> {
+  const now = new Date()
+  await db
+    .insertInto('greenfield_domain_events')
+    .values({
+      event_id: event.eventId,
+      event_type: event.eventType,
+      event_version: event.eventVersion,
+      aggregate_type: event.aggregateType,
+      aggregate_id: event.aggregateId,
+      aggregate_version: event.aggregateVersion ?? null,
+      account_id: event.accountId ?? null,
+      actor_id: event.actorId ?? null,
+      producer_kind: event.producerKind,
+      producer_id: event.producerId,
+      product_id: event.productId ?? null,
+      installation_id: event.installationId ?? null,
+      release_id: event.releaseId ?? null,
+      trace_id: event.traceId,
+      request_id: event.requestId,
+      correlation_id: event.correlationId,
+      causation_id: event.causationId ?? null,
+      idempotency_key: null,
+      visibility: event.visibility,
+      classification: event.classification,
+      payload: event.payload,
+      metadata: event.metadata ?? {},
       occurred_at: now,
       recorded_at: now,
     })

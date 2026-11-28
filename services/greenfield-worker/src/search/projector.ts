@@ -5,6 +5,20 @@ import type {GreenfieldSearchEntityType, ModulaWorkerDb} from '../database.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 
+/**
+ * Generated acceptance-fixture module families. These modules are created by
+ * automated distribution-acceptance runs (MODULE-DISTRIBUTION-03 and its
+ * predecessors); their releases must never surface in Universal Search, so
+ * the projectors tombstone them instead of indexing them.
+ */
+export function isSearchFixtureModuleId(moduleId: string): boolean {
+  return (
+    /^digital\.modula\.search-[0-9a-f]+$/i.test(moduleId) ||
+    /^audit-[0-9a-f]+\.module\.distribution$/i.test(moduleId) ||
+    /^test\.modula\.distribution-[0-9a-f]+$/i.test(moduleId)
+  )
+}
+
 export type SearchProjectionContext = {
   projectorId: string
   event: GreenfieldDomainEvent<Record<string, unknown>>

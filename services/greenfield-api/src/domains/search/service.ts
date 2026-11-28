@@ -75,6 +75,10 @@ export class GreenfieldSearchService {
     if (actor.accountId) await this.repository.recordRecent(actor.accountId, parsed, limits)
     return {
       results,
+      // Totals are pre-policy-filter counts: the SQL visibility predicate
+      // matches the page query, but the per-row policy check above can
+      // still drop individual rows before they reach the page.
+      totals: page.totals,
       nextCursor: page.nextCursor,
       requestId: actor.requestId,
       tookMs,

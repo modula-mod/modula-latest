@@ -1,10 +1,10 @@
 import type {GreenfieldSearchDocument} from '@modula/greenfield-contracts'
 import type {ModulaWorkerDb} from '../database.js'
-import {entityIdFromEvent, SearchProjector, type SearchProjectionContext} from './projector.js'
+import {entityIdFromEvent, isSearchFixtureModuleId, SearchProjector, type SearchProjectionContext} from './projector.js'
 
 export async function projectModule(db: ModulaWorkerDb, projector: SearchProjector, context: SearchProjectionContext): Promise<void> {
   const moduleId = moduleIdFromEvent(context)
-  if (isGeneratedSearchFixtureModuleId(moduleId)) {
+  if (isSearchFixtureModuleId(moduleId)) {
     await projector.tombstone({...context, entityId: moduleId}, {
       sourceVersion: projector.sourceVersionFor(context, Date.now()),
       visibility: 'public',
@@ -117,6 +117,3 @@ function arrayOfStrings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
-function isGeneratedSearchFixtureModuleId(moduleId: string): boolean {
-  return /^digital\.modula\.search-[0-9a-f]+$/i.test(moduleId)
-}
