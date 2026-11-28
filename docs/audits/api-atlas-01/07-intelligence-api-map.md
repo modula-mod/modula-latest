@@ -54,30 +54,3 @@ Reusable mission/plan/proposal/evidence/decision/approval/ledger contracts are a
 ## Real-time surface
 
 `GET /v1/ai/executions/:executionId/stream` is SSE event replay. It is not a persistent social/intelligence socket, nginx has no WebSocket upgrade and no APNs/web-push subscription infrastructure was discovered.
-
-`GET /v1/ai/executions/:executionId/stream` is SSE event replay. It is not a persistent social/intelligence socket, nginx has no WebSocket upgrade and no APNs/web-push subscription infrastructure was discovered.
-
-## Nodus Kaizen (self-evolving Nodus, server side)
-
-Nine authenticated routes under `/v1/intelligence/nodus/kaizen` (migration
-104): settings GET/PUT, friction POST (batch, max 25), proposals GET
-list/detail, approve POST, reject POST, applied GET, dataset-candidates GET.
-The device sends only friction metadata — kind, timestamp, opaque
-interaction id, SHA-256 question hash, confidence band, NODUS-01D rating,
-optional mission link, and user-approved short texts in a closed-shape
-detail object. No raw prompt/answer text is ever stored; unknown detail
-fields are stripped by the route schema before storage.
-
-Classification is a pure deterministic function (no model call): corrections
-become `memory_add`/`memory_correct` proposals, guidance requests become
-`persona_guidance` (one active ≤400-char string per account), a trailing-7-day
-abstention cluster proposes bounded retrieval tuning (`memory_top_k` 5→10,
-`prefer_global_memory`), and training-eligible corrections file hash-only
-dataset candidates at `pending_review`. Proposals are approve-or-reject by
-the user; approve applies in one transaction (memory row / persona activation
-/ tuning activation / dataset filing) and is audited in the append-only
-`nodus_kaizen_proposal_events` table. The GAI-01 Ledger is never written by
-Kaizen — it is not a mission actor. All three consent switches
-(`friction_sharing`, `server_memory_sync`, `dataset_sharing`) default off;
-absent settings mean all off. No autonomous retraining, no autonomous
-code/policy/prompt changes, no model call anywhere in the loop.
