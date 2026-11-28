@@ -614,6 +614,7 @@ jobs:
           tests/publisher-first-party-policy.test.ts
           tests/moliboo-game.integration.test.ts
           tests/moliboo-signed-packs.integration.test.ts
+          tests/moliboo-genesis.test.ts
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
@@ -637,6 +638,7 @@ jobs:
           tests/publisher-first-party-policy.test.ts
           tests/moliboo-game.integration.test.ts
           tests/moliboo-signed-packs.integration.test.ts
+          tests/moliboo-genesis.test.ts
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
