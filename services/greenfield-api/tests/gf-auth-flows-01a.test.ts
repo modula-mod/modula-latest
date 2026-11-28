@@ -213,6 +213,8 @@ describeIf('GF-AUTH-FLOWS-01a integration', () => {
     const routes = [
       '/v1/accounts/resend-verification',
       '/v1/accounts/forgot-password',
+      '/v1/accounts/recovery/request',
+      '/v1/accounts/recovery/complete',
       '/v1/sessions/refresh',
       '/v1/accounts/register',
       '/v1/accounts/verify-email',

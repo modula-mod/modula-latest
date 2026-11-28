@@ -30,6 +30,8 @@ const BODY_REQUIRED_CREDENTIAL_ROUTES = new Set([
   '/v1/accounts/resend-verification',
   '/v1/accounts/forgot-password',
   '/v1/accounts/reset-password',
+  '/v1/accounts/recovery/request',
+  '/v1/accounts/recovery/complete',
   '/v1/sessions',
   '/v1/sessions/refresh',
   '/v1/sessions/email-code/request',
