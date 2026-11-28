@@ -23,6 +23,7 @@ export type BackendCapability =
   | 'atproto:import'
   | 'admin:moderation'
   | 'admin:ops'
+  | 'nodus:backup'
 
 export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:read',
@@ -46,6 +47,7 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'atproto:connect',
   'atproto:publish',
   'atproto:import',
+  'nodus:backup',
 ]
 
 export const STANDARD_SESSION_CAPABILITIES = PREVIEW_ACTOR_CAPABILITIES
