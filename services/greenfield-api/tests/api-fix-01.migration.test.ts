@@ -138,7 +138,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '074_greenfield_v1_query_indexes', '075_greenfield_messaging',
       '076_greenfield_premium_entitlements', '077_optional_package_media',
       '078_gubic_game_catalogue', '079_story_attachment_pipeline', '080_push_notifications', '081_messaging_v2', '082_gubic_play_platform', '083_moliboo_game_systems',
-      '084_moliboo_signed_packs', '085_publisher_release_console', '086_greenfield_communities', '087_greenfield_collections_and_drafts', '088_greenfield_premium_apple_sandbox', '089_messaging_v3', '090_calls_v1', '091_greenfield_online_signing_authority', '092_publisher_release_runner_boundary', '093_publisher_release_governance_integrity', '094_publisher_signing_governance_hardening', '095_publisher_signing_integration_completion', '104_nodus_kaizen',
+      '084_moliboo_signed_packs', '085_publisher_release_console', '086_greenfield_communities', '087_greenfield_collections_and_drafts', '088_greenfield_premium_apple_sandbox', '089_messaging_v3', '090_calls_v1', '091_greenfield_online_signing_authority', '092_publisher_release_runner_boundary', '093_publisher_release_governance_integrity', '094_publisher_signing_governance_hardening', '095_publisher_signing_integration_completion', '096_social_gaps_v1', '097_messaging_features_4', '098_messaging_expiry_index_concurrently', '099_moliboo_genesis_registry', '100_moliboo_genesis_first100_seed', '101_group_calls_and_call_ids', '102_cloud_model_providers', '103_nodus_model_releases', '104_nodus_kaizen',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -483,7 +483,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     expect(await migrateUp(qaUrl)).toEqual([
       '076_greenfield_premium_entitlements', '077_optional_package_media', '078_gubic_game_catalogue',
       '079_story_attachment_pipeline', '080_push_notifications', '081_messaging_v2', '082_gubic_play_platform', '083_moliboo_game_systems',
-      '084_moliboo_signed_packs', '085_publisher_release_console', '086_greenfield_communities', '087_greenfield_collections_and_drafts', '088_greenfield_premium_apple_sandbox', '089_messaging_v3', '090_calls_v1', '091_greenfield_online_signing_authority', '092_publisher_release_runner_boundary', '093_publisher_release_governance_integrity', '094_publisher_signing_governance_hardening', '095_publisher_signing_integration_completion', '104_nodus_kaizen',
+      '084_moliboo_signed_packs', '085_publisher_release_console', '086_greenfield_communities', '087_greenfield_collections_and_drafts', '088_greenfield_premium_apple_sandbox', '089_messaging_v3', '090_calls_v1', '091_greenfield_online_signing_authority', '092_publisher_release_runner_boundary', '093_publisher_release_governance_integrity', '094_publisher_signing_governance_hardening', '095_publisher_signing_integration_completion', '096_social_gaps_v1', '097_messaging_features_4', '098_messaging_expiry_index_concurrently', '099_moliboo_genesis_registry', '100_moliboo_genesis_first100_seed', '101_group_calls_and_call_ids', '102_cloud_model_providers', '103_nodus_model_releases', '104_nodus_kaizen',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
