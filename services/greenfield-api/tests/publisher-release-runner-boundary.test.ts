@@ -870,5 +870,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(tip.rows[0]?.id).toBe('100_moliboo_genesis_first100_seed')
     const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(version.rows[0]?.value).toBe('100')
+    // Leave the shared primary database at the tip, as the suite found it.
+    expect(await migrateUp(adminUrl!)).toEqual(['101_group_calls_and_call_ids'])
   })
 })
