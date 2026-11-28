@@ -1,15 +1,15 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 103 ordered up migrations, latest `103_nodus_model_releases.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 104 ordered up migrations, latest `104_nodus_kaizen.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 409
-- Tables with API/worker source references: 386
+- Production tables: 417
+- Tables with API/worker source references: 394
 - Orphan candidates requiring manual confirmation: 23
-- Write-only candidates: 40
+- Write-only candidates: 41
 - Read-only candidates: 35
 
 ## Table inventory
@@ -6162,9 +6162,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`, `completed_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: none observed
+- Routes reading: `POST /v1/intelligence/nodus/kaizen/friction`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -6455,6 +6455,142 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `DELETE /v1/profiles/:profileId/mute`, `POST /v1/profiles/:profileId/mute`
 - API/worker source reads: `services/greenfield-api/src/domains/comments/live.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/discovery/repository.ts`, `services/greenfield-api/src/domains/moderation/repository.ts`, `services/greenfield-api/src/domains/notifications/repository.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moderation/repository.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_dataset_candidates`
+
+- Purpose: application state for nodus kaizen dataset candidates
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `GET /v1/intelligence/nodus/kaizen/dataset-candidates`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_friction_events`
+
+- Purpose: application state for nodus kaizen friction events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `POST /v1/intelligence/nodus/kaizen/friction`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/friction`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_memories`
+
+- Purpose: application state for nodus kaizen memories
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `GET /v1/intelligence/nodus/kaizen/applied`, `POST /v1/intelligence/nodus/kaizen/friction`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_persona_guidance`
+
+- Purpose: application state for nodus kaizen persona guidance
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `GET /v1/intelligence/nodus/kaizen/applied`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_proposal_events`
+
+- Purpose: application state for nodus kaizen proposal events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: none observed
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/friction`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/reject`
+- API/worker source reads: none observed
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: WRITE-ONLY CANDIDATE
+
+### `nodus_kaizen_proposals`
+
+- Purpose: application state for nodus kaizen proposals
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `GET /v1/intelligence/nodus/kaizen/applied`, `POST /v1/intelligence/nodus/kaizen/friction`, `GET /v1/intelligence/nodus/kaizen/proposals`, `GET /v1/intelligence/nodus/kaizen/proposals/:proposalId`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/reject`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/friction`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/reject`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_settings`
+
+- Purpose: application state for nodus kaizen settings
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `POST /v1/intelligence/nodus/kaizen/friction`, `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`, `GET /v1/intelligence/nodus/kaizen/settings`, `PUT /v1/intelligence/nodus/kaizen/settings`
+- Routes writing: `PUT /v1/intelligence/nodus/kaizen/settings`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `nodus_kaizen_tuning`
+
+- Purpose: application state for nodus kaizen tuning
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `104_nodus_kaizen.sql`
+- Routes reading: `GET /v1/intelligence/nodus/kaizen/applied`, `POST /v1/intelligence/nodus/kaizen/friction`
+- Routes writing: `POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve`
+- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/kaizen/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `notification_preferences`
