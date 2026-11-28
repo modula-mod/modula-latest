@@ -860,6 +860,20 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  web_push_subscriptions: {
+    id: string
+    account_id: string
+    actor_id: string
+    endpoint: string
+    p256dh: string
+    auth: string
+    user_agent: string | null
+    created_at: Date
+    updated_at: Date
+    last_used_at: Date | null
+    disabled_at: Date | null
+    disabled_reason: string | null
+  }
   notification_preferences: {
     id: string
     actor_id: string

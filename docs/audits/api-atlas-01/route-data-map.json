@@ -11071,6 +11071,50 @@
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
     ]
   },
+  "GET /v1/push/web-push/public-key": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "DELETE /v1/push/web-subscriptions": {
+    "reads": [],
+    "writes": [
+      "web_push_subscriptions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/web-push.ts#unsubscribe"
+    ]
+  },
+  "GET /v1/push/web-subscriptions": {
+    "reads": [
+      "web_push_subscriptions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/web-push.ts#list"
+    ]
+  },
+  "POST /v1/push/web-subscriptions": {
+    "reads": [],
+    "writes": [
+      "web_push_subscriptions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/web-push.ts#subscribe"
+    ]
+  },
   "GET /v1/reels": {
     "reads": [
       "attachments",

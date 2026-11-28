@@ -1,7 +1,8 @@
 import {createPublicKey, generateKeyPairSync, verify} from 'node:crypto'
 import {describe, expect, it} from 'vitest'
 import {classifyApnsResponse, createProviderToken, loadApnsConfig, parseP8} from '../src/push/apns.js'
-import {apnsCategoryFor, buildApnsPayload, deepLinkFor, pushBackoffMs} from '../src/push/dispatch.js'
+import {apnsCategoryFor, buildApnsPayload, buildWebPushPayload, deepLinkFor, pushBackoffMs} from '../src/push/dispatch.js'
+import {classifyWebPushResponse, loadWebPushConfig} from '../src/push/webpush.js'
 import {quietHoursEnd} from '../src/push/quiet-hours.js'
 
 const {privateKey} = generateKeyPairSync('ec', {namedCurve: 'prime256v1'})
@@ -98,5 +99,35 @@ describe('payloads, categories and deep links', () => {
     expect(deepLinkFor({...row, category: 'likes'})).toBe('modula://post/p1')
     expect(deepLinkFor({...row, category: 'moliboo_care', data: {notificationId: 'n9'}})).toBe('modula://notifications/n9')
     expect(deepLinkFor({...row, category: 'messages', deep_link: 'modula://messages/c1'})).toBe('modula://messages/c1')
+  })
+})
+
+describe('Web Push config, classification and payload', () => {
+  it('loads VAPID config only when all three values are set', () => {
+    expect(loadWebPushConfig({})).toBeNull()
+    expect(loadWebPushConfig({MODULA_WEBPUSH_VAPID_SUBJECT: 'mailto:x@example.com'})).toBeNull()
+    expect(loadWebPushConfig({
+      MODULA_WEBPUSH_VAPID_SUBJECT: 'mailto:x@example.com',
+      MODULA_WEBPUSH_VAPID_PUBLIC_KEY: 'BPub',
+      MODULA_WEBPUSH_VAPID_PRIVATE_KEY: 'priv',
+    })).toEqual({subject: 'mailto:x@example.com', publicKey: 'BPub', privateKey: 'priv'})
+  })
+  it('classifies push-service responses for pruning and retry', () => {
+    expect(classifyWebPushResponse({status: 201})).toBe('sent')
+    expect(classifyWebPushResponse({status: 200})).toBe('sent')
+    expect(classifyWebPushResponse({status: 410})).toBe('gone')
+    expect(classifyWebPushResponse({status: 404})).toBe('gone')
+    expect(classifyWebPushResponse({status: 429})).toBe('retry')
+    expect(classifyWebPushResponse({status: 503})).toBe('retry')
+    expect(classifyWebPushResponse({status: 0})).toBe('retry')
+    expect(classifyWebPushResponse({status: 400})).toBe('rejected')
+  })
+  it('builds a web payload with the same deep link as APNs', () => {
+    const row = {
+      id: 'd1', recipient_actor_id: 'r', category: 'comments', actor_id: 'a1', title: null, body: 'commented on your post',
+      deep_link: null, thread_id: 'comments:p1', data: {notificationId: 'n1', resourceType: 'post', resourceId: 'p1'}, attempts: 1,
+    }
+    const payload = buildWebPushPayload(row, {title: '@alice', badge: 3}) as any
+    expect(payload).toMatchObject({title: '@alice', body: 'commented on your post', badge: 3, deepLink: 'modula://post/p1/comments', notificationId: 'n1', resourceId: 'p1'})
   })
 })

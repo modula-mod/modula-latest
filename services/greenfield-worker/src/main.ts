@@ -14,6 +14,7 @@ import {infrastructureBackoffMs} from './jobs/retry.js'
 import {metrics} from './observability/metrics.js'
 import {runAttachmentCleanup} from './media/cleanup.js'
 import {ApnsSender, loadApnsConfig} from './push/apns.js'
+import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
 
@@ -49,6 +50,8 @@ async function main() {
   let lastPush = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
+  const webPushConfig = loadWebPushConfig()
+  const webpush = webPushConfig ? new WebPushSender(webPushConfig) : null
   const pushIntervalMs = Number(process.env.MODULA_WORKER_PUSH_INTERVAL_MS ?? 2_000)
   const voipKey = loadVoipTokenKey()
   const voipIntervalMs = Number(process.env.MODULA_WORKER_VOIP_INTERVAL_MS ?? 500)
@@ -66,7 +69,7 @@ async function main() {
       await delay(voipIntervalMs)
     }
   })() : Promise.resolve()
-  log.info({apnsConfigured: Boolean(apns), apnsEnvironment: apnsConfig?.defaultEnvironment}, 'push dispatcher')
+  log.info({apnsConfigured: Boolean(apns), apnsEnvironment: apnsConfig?.defaultEnvironment, webPushConfigured: Boolean(webpush)}, 'push dispatcher')
   const startedAt = new Date()
   const releaseSha = process.env.MODULA_RELEASE_SHA ?? null
   let consecutiveInfrastructureFailures = 0
@@ -112,10 +115,10 @@ async function main() {
           log.error({operation: 'media.cleanup', error}, 'attachment cleanup pass failed')
         }
       }
-      if (apns && now - lastPush >= pushIntervalMs) {
+      if ((apns || webpush) && now - lastPush >= pushIntervalMs) {
         lastPush = now
         try {
-          const result = await runPushPass(db, apns, {defaultEnvironment: apnsConfig?.defaultEnvironment, onAuthError: () => apns.invalidateProviderToken()})
+          const result = await runPushPass(db, apns, {defaultEnvironment: apnsConfig?.defaultEnvironment, onAuthError: () => apns?.invalidateProviderToken(), webpush})
           if (result.claimed > 0) log.info({operation: 'push.dispatch', ...result}, 'push pass')
         } catch (error) {
           log.error({operation: 'push.dispatch', error}, 'push pass failed')
@@ -171,6 +174,7 @@ async function main() {
   await voipLoop
   await heartbeat.stop()
   apns?.close()
+  webpush?.close()
   await db.destroy()
   if (shutdownTimer) clearTimeout(shutdownTimer)
   log.info('modula worker stopped')

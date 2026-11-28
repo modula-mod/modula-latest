@@ -15,6 +15,9 @@ const envSchema = z.object({
   MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
   MODULA_REVOCATION_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
   APNS_BUNDLE_ID: z.string().min(1).default('digital.modula.app.native'),
+  // VAPID public key served to web clients (GET /v1/push/web-push/public-key).
+  // The private half lives only in the worker env, never here.
+  MODULA_WEBPUSH_VAPID_PUBLIC_KEY: z.string().optional(),
   MODULA_DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   MODULA_ALLOWED_ORIGINS: z.string().min(1),
   MODULA_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -303,6 +306,8 @@ export type AppConfig = {
   port: number
   publicApiUrl: string
   pushBundleId: string
+  /** VAPID public key for Web Push (null until configured). */
+  webPushVapidPublicKey: string | null
   publicWebUrl: string
   databaseUrl: string
   /** Dedicated fixed-operation credential; never shared with the ordinary API pool. */
@@ -619,6 +624,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: raw.MODULA_API_PORT,
     publicApiUrl: raw.MODULA_PUBLIC_API_URL,
     pushBundleId: raw.APNS_BUNDLE_ID,
+    webPushVapidPublicKey: raw.MODULA_WEBPUSH_VAPID_PUBLIC_KEY ?? null,
     publicWebUrl,
     databaseUrl: raw.MODULA_DATABASE_URL,
     signingIdentityAuthorityDatabaseUrl: raw.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL ?? null,

@@ -2,6 +2,7 @@ import type {FastifyInstance} from 'fastify'
 
 import type {ModulaDb} from '../database/client.js'
 import {PushDeviceService, PushPreferencesService} from '../domains/push/service.js'
+import {validateWebPushSubscription, WebPushSubscriptionService} from '../domains/push/web-push.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -11,6 +12,34 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
   return reply.code(statusForError('SERVER_ERROR')).send(failureEnvelope('SERVER_ERROR', fallback, requestId))
+}
+
+const subscriptionBody = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['endpoint', 'keys'],
+  properties: {
+    endpoint: {type: 'string', minLength: 1, maxLength: 2000},
+    keys: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['p256dh', 'auth'],
+      properties: {
+        p256dh: {type: 'string', minLength: 1, maxLength: 200},
+        auth: {type: 'string', minLength: 1, maxLength: 100},
+      },
+    },
+    userAgent: {type: 'string', maxLength: 512},
+  },
+}
+
+const unsubscribeBody = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['endpoint'],
+  properties: {
+    endpoint: {type: 'string', minLength: 1, maxLength: 2000},
+  },
 }
 
 const deviceBody = {
@@ -40,10 +69,11 @@ const deviceBody = {
 export async function registerPushRoutes(
   app: FastifyInstance,
   db: ModulaDb,
-  options: {bundleId: string; profileConfig: Record<string, any>; writeConfig: Record<string, any>},
+  options: {bundleId: string; profileConfig: Record<string, any>; writeConfig: Record<string, any>; webPushVapidPublicKey: string | null},
 ): Promise<void> {
   const devices = new PushDeviceService(db, options.bundleId)
   const preferences = new PushPreferencesService(db)
+  const webPush = new WebPushSubscriptionService(db)
 
   app.post('/v1/push/devices', {...options.writeConfig, schema: {body: deviceBody}}, async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
@@ -99,5 +129,44 @@ export async function registerPushRoutes(
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to update push preferences')
     }
+  })
+
+  app.post('/v1/push/web-subscriptions', {...options.writeConfig, schema: {body: subscriptionBody}}, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const subscription = await webPush.subscribe(auth, validateWebPushSubscription(request.body ?? {}))
+      return reply.code(201).send(successEnvelope({subscription}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to register web push subscription')
+    }
+  })
+
+  app.get('/v1/push/web-subscriptions', options.profileConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope({subscriptions: await webPush.list(auth.actorId)}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to list web push subscriptions')
+    }
+  })
+
+  app.delete('/v1/push/web-subscriptions', {...options.writeConfig, schema: {body: unsubscribeBody}}, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {endpoint} = request.body as {endpoint: string}
+      const removed = await webPush.unsubscribe(auth.actorId, endpoint)
+      return reply.send(successEnvelope({removed}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to unregister web push subscription')
+    }
+  })
+
+  app.get('/v1/push/web-push/public-key', async (request, reply) => {
+    const publicKey = options.webPushVapidPublicKey
+    if (!publicKey) return reply.code(statusForError('CAPABILITY_UNAVAILABLE')).send(failureEnvelope('CAPABILITY_UNAVAILABLE', 'Web Push is not configured', request.id))
+    return reply.send(successEnvelope({publicKey}, request.id))
   })
 }

@@ -2790,7 +2790,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, bundleId: config.pushBundleId,
     messagingHub, hooks: callHooks,
   })
-  await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig})
+  await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
   await registerNativeEndpointRoutes(app, db, config.publicApiUrl, {feedConfig}, {
     ...nativeEndpointOptionsFromEnv(),

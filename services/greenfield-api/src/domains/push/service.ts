@@ -278,8 +278,9 @@ export interface EnqueuePushInput {
 /**
  * Enqueue a push for events that do not create an in-app notification row
  * (messages, stories, Moliboo care, GUBIC invites). In-app notification rows
- * are enqueued by the notifications_push_enqueue trigger (migration 080).
- * Recipients without a registered device are skipped.
+ * are enqueued by the notifications_push_enqueue trigger (migration 080,
+ * widened by 110). Recipients without a registered device or an active
+ * web push subscription are skipped.
  */
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
   if (input.actorId && input.actorId === input.recipientActorId) return false
@@ -290,6 +291,9 @@ export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promis
            ${input.threadId ?? null}, ${JSON.stringify(input.data ?? {})}::jsonb
     WHERE EXISTS (
       SELECT 1 FROM push_device_tokens
+      WHERE actor_id = ${input.recipientActorId} AND disabled_at IS NULL
+    ) OR EXISTS (
+      SELECT 1 FROM web_push_subscriptions
       WHERE actor_id = ${input.recipientActorId} AND disabled_at IS NULL
     )
     RETURNING id
