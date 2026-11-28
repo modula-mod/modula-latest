@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-28T22:55:49.378Z",
+  "capturedAt": "2026-11-28T23:23:36.259Z",
   "source": {
-    "branch": "serverfix/nodus-model-patch",
-    "headAtCapture": "69cae3d2c4badd81063b62653d2b211c743f0e36",
+    "branch": "serverfix/nodus-kaizen",
+    "headAtCapture": "b75407d08ad32baaf6693dc2f91d1c63ebe0a541",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "d1aca6aeeccdc5c121fed06bd619f6bc1936e74b65233817f2a40c04294cf412"
+    "apiSourceSha256": "449d4b9cafab5284795b0563d5693d723645d3b47ab90b2044fa108cdb1b5edb"
   },
   "runtimeRoutes": [
     {
@@ -4515,6 +4515,349 @@
       "method": "POST",
       "url": "/v1/intelligence/missions/:missionId/proposals/:proposalId/execute",
       "path": "/v1/intelligence/missions/:missionId/proposals/:proposalId/execute",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/kaizen/settings",
+      "path": "/v1/intelligence/nodus/kaizen/settings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/kaizen/settings",
+      "path": "/v1/intelligence/nodus/kaizen/settings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/intelligence/nodus/kaizen/settings",
+      "path": "/v1/intelligence/nodus/kaizen/settings",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "frictionSharing": {
+              "type": "boolean"
+            },
+            "serverMemorySync": {
+              "type": "boolean"
+            },
+            "datasetSharing": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/friction",
+      "path": "/v1/intelligence/nodus/kaizen/friction",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events"
+          ],
+          "properties": {
+            "events": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 25,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "occurredAt"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "wrong_answer",
+                      "correction",
+                      "repeated_question",
+                      "abstention",
+                      "rating",
+                      "guidance_request"
+                    ]
+                  },
+                  "occurredAt": {
+                    "type": "string"
+                  },
+                  "interactionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "questionHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confidenceBand": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "wrong",
+                      "unsure",
+                      "outdated",
+                      "hallucinated"
+                    ]
+                  },
+                  "missionId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                  },
+                  "detail": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "correctedText": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "candidateText": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 400
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "personReference",
+                          "project",
+                          "preference",
+                          "generalFact",
+                          "instruction"
+                        ]
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "global",
+                          "conversation"
+                        ]
+                      },
+                      "correctsMemoryId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "conversationId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "shareForTraining": {
+                        "type": "boolean"
+                      },
+                      "privacyClass": {
+                        "type": "string",
+                        "enum": [
+                          "public_data",
+                          "internal_non_secret",
+                          "personal",
+                          "private"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "originalAnswerHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "verifiedAnswerHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "sourceVerificationId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/kaizen/proposals",
+      "path": "/v1/intelligence/nodus/kaizen/proposals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/kaizen/proposals",
+      "path": "/v1/intelligence/nodus/kaizen/proposals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/kaizen/proposals/:proposalId",
+      "path": "/v1/intelligence/nodus/kaizen/proposals/:proposalId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "proposalId"
+          ],
+          "properties": {
+            "proposalId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/kaizen/proposals/:proposalId",
+      "path": "/v1/intelligence/nodus/kaizen/proposals/:proposalId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "proposalId"
+          ],
+          "properties": {
+            "proposalId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve",
+      "path": "/v1/intelligence/nodus/kaizen/proposals/:proposalId/approve",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "proposalId"
+          ],
+          "properties": {
+            "proposalId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject",
+      "path": "/v1/intelligence/nodus/kaizen/proposals/:proposalId/reject",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "proposalId"
+          ],
+          "properties": {
+            "proposalId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/kaizen/applied",
+      "path": "/v1/intelligence/nodus/kaizen/applied",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/kaizen/applied",
+      "path": "/v1/intelligence/nodus/kaizen/applied",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/nodus/kaizen/dataset-candidates",
+      "path": "/v1/intelligence/nodus/kaizen/dataset-candidates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/nodus/kaizen/dataset-candidates",
+      "path": "/v1/intelligence/nodus/kaizen/dataset-candidates",
       "prefix": "",
       "schema": null,
       "config": null,

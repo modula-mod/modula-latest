@@ -6212,6 +6212,149 @@
       "services/greenfield-api/src/intelligence/service.ts#start"
     ]
   },
+  "GET /v1/intelligence/nodus/kaizen/applied": {
+    "reads": [
+      "nodus_kaizen_memories",
+      "nodus_kaizen_persona_guidance",
+      "nodus_kaizen_proposals",
+      "nodus_kaizen_tuning"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#getAppliedState"
+    ]
+  },
+  "GET /v1/intelligence/nodus/kaizen/dataset-candidates": {
+    "reads": [
+      "nodus_kaizen_dataset_candidates"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#listDatasetCandidates"
+    ]
+  },
+  "POST /v1/intelligence/nodus/kaizen/friction": {
+    "reads": [
+      "intelligence_missions",
+      "nodus_kaizen_friction_events",
+      "nodus_kaizen_memories",
+      "nodus_kaizen_proposals",
+      "nodus_kaizen_settings",
+      "nodus_kaizen_tuning"
+    ],
+    "writes": [
+      "nodus_kaizen_friction_events",
+      "nodus_kaizen_proposal_events",
+      "nodus_kaizen_proposals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#appendEvent",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#createOrAbsorb",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#getSettings",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#submitFriction"
+    ]
+  },
+  "GET /v1/intelligence/nodus/kaizen/proposals": {
+    "reads": [
+      "nodus_kaizen_proposals"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#listProposals"
+    ]
+  },
+  "GET /v1/intelligence/nodus/kaizen/proposals/:proposalId": {
+    "reads": [
+      "nodus_kaizen_proposals"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#getProposal"
+    ]
+  },
+  "POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/approve": {
+    "reads": [
+      "nodus_kaizen_memories",
+      "nodus_kaizen_persona_guidance",
+      "nodus_kaizen_proposals",
+      "nodus_kaizen_settings"
+    ],
+    "writes": [
+      "nodus_kaizen_dataset_candidates",
+      "nodus_kaizen_memories",
+      "nodus_kaizen_persona_guidance",
+      "nodus_kaizen_proposal_events",
+      "nodus_kaizen_proposals",
+      "nodus_kaizen_tuning"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#appendEvent",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#applyProposal",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#approveProposal",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#settingsIn"
+    ]
+  },
+  "POST /v1/intelligence/nodus/kaizen/proposals/:proposalId/reject": {
+    "reads": [
+      "nodus_kaizen_proposals"
+    ],
+    "writes": [
+      "nodus_kaizen_proposal_events",
+      "nodus_kaizen_proposals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#appendEvent",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#rejectProposal"
+    ]
+  },
+  "GET /v1/intelligence/nodus/kaizen/settings": {
+    "reads": [
+      "nodus_kaizen_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#getSettings"
+    ]
+  },
+  "PUT /v1/intelligence/nodus/kaizen/settings": {
+    "reads": [
+      "nodus_kaizen_settings"
+    ],
+    "writes": [
+      "nodus_kaizen_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#getSettings",
+      "services/greenfield-api/src/intelligence/kaizen/service.ts#updateSettings"
+    ]
+  },
   "GET /v1/intelligence/nodus/releases": {
     "reads": [],
     "writes": [],

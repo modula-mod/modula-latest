@@ -55,6 +55,8 @@ Reusable mission/plan/proposal/evidence/decision/approval/ledger contracts are a
 
 `GET /v1/ai/executions/:executionId/stream` is SSE event replay. It is not a persistent social/intelligence socket, nginx has no WebSocket upgrade and no APNs/web-push subscription infrastructure was discovered.
 
+`GET /v1/ai/executions/:executionId/stream` is SSE event replay. It is not a persistent social/intelligence socket, nginx has no WebSocket upgrade and no APNs/web-push subscription infrastructure was discovered.
+
 ## Nodus Kaizen (self-evolving Nodus, server side)
 
 Nine authenticated routes under `/v1/intelligence/nodus/kaizen` (migration
