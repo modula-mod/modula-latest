@@ -152,15 +152,27 @@ function routeAuth(handlerText, path, file, extraCapabilities = []) {
   const internalBuildService = path.startsWith('/v1/internal/build-service/')
   const greenfield = /requireGreenfieldAuth/.test(handlerText) || wrappedGreenfield || adminWrapper
   const legacy = /requireAuth\s*\(|requireCapability\s*\(/.test(handlerText)
+  const serviceAssertion = backendAssertion || signedModuleIngress || internalBuildService
   // A wrapper that answers 401 when no session could be resolved enforces a
   // session just as surely as requireAuth/requireCapability do. The Moliboo
   // game routes (handle()) and the Gubic routes (authed()) both hide their
-  // auth inside such a wrapper, so the Atlas read them as anonymous.
-  const mandatorySession = /if\s*\(\s*!auth\b[\s\S]{0,200}?\.code\(\s*401\s*\)/.test(handlerText)
+  // auth inside such a wrapper, so the Atlas read them as anonymous. The
+  // rejection need not name the variable `auth` nor spell the status as a
+  // literal 401: the publisher console wrapper answers through
+  // send(..., 'UNAUTHENTICATED', ...) (the envelope maps the code to 401),
+  // and the calls signalling socket answers through
+  // reply.code(statusForError('UNAUTHENTICATED')) on a `binding` that came
+  // from a consumed ticket. Match either spelling, on any rejected
+  // identifier, within the same short rejection statement.
+  // A service-assertion route rejects with UNAUTHENTICATED too (the backend
+  // fabric authenticate() and the module-runtime credential check), but it
+  // guards a service assertion or runtime credential, not a user session,
+  // and user bearer tokens are explicitly forbidden there, so the signal
+  // does not apply to service-assertion routes.
+  const mandatorySession = !serviceAssertion && /if\s*\(\s*!\w+\b[\s\S]{0,200}?(?:\.code\(\s*401\s*\)|UNAUTHENTICATED)/.test(handlerText)
   const moduleInstallation = /runtimeAccess\.resolve|requireInstallation|installationId|assertInstalled/.test(handlerText)
   const modulePermission = /permission|capabilit|requireAssertionOperation/.test(handlerText) && path.includes('/modules/')
   const verifiedEmail = /verified_at|emailVerified|requireVerified/.test(handlerText)
-  const serviceAssertion = backendAssertion || signedModuleIngress || internalBuildService
   const optional = !greenfield && !legacy && !mandatorySession && !serviceAssertion && /request\.auth\?/.test(handlerText)
   const sessionRequired = greenfield || legacy || mandatorySession
   const sessionKind = greenfield
@@ -169,6 +181,8 @@ function routeAuth(handlerText, path, file, extraCapabilities = []) {
       ? 'legacy or bridged bearer session'
       : mandatorySession && /resolveAccess/.test(handlerText)
         ? 'greenfield bearer access session'
+        : mandatorySession && /ticket/i.test(handlerText)
+          ? 'single-use signalling ticket (bearer session)'
         : mandatorySession
           ? 'bearer session'
           : signedModuleIngress
