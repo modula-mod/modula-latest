@@ -387,12 +387,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 098
+      - name: Primary CI database remains at schema 100
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 098_messaging_expiry_index_concurrently
+          scripts/verify-migration-tip.ts 100_moliboo_genesis_first100_seed
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -614,6 +614,7 @@ jobs:
           tests/publisher-first-party-policy.test.ts
           tests/moliboo-game.integration.test.ts
           tests/moliboo-signed-packs.integration.test.ts
+          tests/moliboo-genesis.test.ts
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
@@ -637,6 +638,7 @@ jobs:
           tests/publisher-first-party-policy.test.ts
           tests/moliboo-game.integration.test.ts
           tests/moliboo-signed-packs.integration.test.ts
+          tests/moliboo-genesis.test.ts
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
@@ -700,4 +702,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 098_messaging_expiry_index_concurrently
+          scripts/verify-migration-tip.ts 100_moliboo_genesis_first100_seed
