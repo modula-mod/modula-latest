@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-28T19:39:01.186Z",
+  "capturedAt": "2026-11-28T21:00:28.856Z",
   "source": {
-    "branch": "feature/moliboo-genesis-certificates",
-    "headAtCapture": "1568c4c1653687f74d4e34aac3b75ea35874dcc8",
+    "branch": "serverfix/group-calls-ids",
+    "headAtCapture": "5ed555adb3757cf5ddf58815b8fd1c5d8294b67d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "589daee96bf5964bf98ce17279d0d6f5bcae7f95f0fac7499d565c08618e6214"
+    "apiSourceSha256": "9c554265d1e81bb333e84cb36d106f5fbbd3787e1b14595e8390e1d69828dc4c"
   },
   "runtimeRoutes": [
     {
@@ -9703,6 +9703,111 @@
           }
         },
         "hide": true
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/ids",
+      "path": "/v1/calls/ids",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/calls/ids/me",
+      "path": "/v1/calls/ids/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/calls/ids/me",
+      "path": "/v1/calls/ids/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/calls/ids/me",
+      "path": "/v1/calls/ids/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/calls/ids/:code",
+      "path": "/v1/calls/ids/:code",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/calls/ids/:code",
+      "path": "/v1/calls/ids/:code",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/calls/ids/:code/calls",
+      "path": "/v1/calls/ids/:code/calls",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+            }
+          }
+        }
       },
       "config": null,
       "handler": ""

@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/moliboo-genesis-certificates",
-      "sourceSha256": "589daee96bf5964bf98ce17279d0d6f5bcae7f95f0fac7499d565c08618e6214",
-      "capturedAt": "2026-11-28T19:39:01.186Z",
-      "routeCount": 959
+      "branch": "serverfix/group-calls-ids",
+      "sourceSha256": "9c554265d1e81bb333e84cb36d106f5fbbd3787e1b14595e8390e1d69828dc4c",
+      "capturedAt": "2026-11-28T21:00:28.856Z",
+      "routeCount": 966
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 959,
-    "applicationRuntimeRoutes": 676,
-    "mappedApplicationRoutes": 676,
+    "runtimeMethodRoutes": 966,
+    "applicationRuntimeRoutes": 681,
+    "mappedApplicationRoutes": 681,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 676,
+    "sourceRoutes": 681,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 283,
+    "explicitlyExcludedFrameworkRoutes": 285,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1116,6 +1116,16 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/calls/ids/me",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/calls/ids/:code",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/me/call-settings",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -1441,7 +1451,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "959 = 676 application + 283 framework-derived"
+    "equation": "966 = 681 application + 285 framework-derived"
   },
   "routes": [
     {
@@ -21107,7 +21117,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 158
+        "line": 165
       },
       "handler": "inline",
       "controllerServices": [
@@ -21172,6 +21182,7 @@
       ],
       "data": {
         "reads": [
+          "greenfield_call_participants",
           "greenfield_calls",
           "profiles"
         ],
@@ -21183,9 +21194,11 @@
           "greenfield_calls"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#roleOf",
@@ -21228,7 +21241,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 182
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -21300,6 +21313,7 @@
           "blocks",
           "greenfield_accounts",
           "greenfield_call_events",
+          "greenfield_call_participants",
           "greenfield_calls",
           "profiles",
           "push_device_tokens"
@@ -21313,11 +21327,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
           "services/greenfield-api/src/domains/calls/service.ts#command",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
@@ -21360,7 +21376,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 182
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -21432,6 +21448,7 @@
           "blocks",
           "greenfield_accounts",
           "greenfield_call_events",
+          "greenfield_call_participants",
           "greenfield_calls",
           "profiles",
           "push_device_tokens"
@@ -21445,11 +21462,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
           "services/greenfield-api/src/domains/calls/service.ts#command",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
@@ -21492,7 +21511,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 182
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -21564,6 +21583,7 @@
           "blocks",
           "greenfield_accounts",
           "greenfield_call_events",
+          "greenfield_call_participants",
           "greenfield_calls",
           "profiles",
           "push_device_tokens"
@@ -21577,11 +21597,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
           "services/greenfield-api/src/domains/calls/service.ts#command",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
@@ -21624,7 +21646,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 182
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -21696,6 +21718,7 @@
           "blocks",
           "greenfield_accounts",
           "greenfield_call_events",
+          "greenfield_call_participants",
           "greenfield_calls",
           "profiles",
           "push_device_tokens"
@@ -21709,11 +21732,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
           "services/greenfield-api/src/domains/calls/service.ts#command",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
@@ -21756,7 +21781,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 209
+        "line": 216
       },
       "handler": "inline",
       "controllerServices": [
@@ -21876,7 +21901,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 286
+        "line": 360
       },
       "handler": "inline",
       "controllerServices": [
@@ -21887,10 +21912,13 @@
         "calls.socketSnapshot",
         "calls.stillAuthorized",
         "limiter.take",
+        "participants.find",
+        "participants.some",
         "recheck.unref",
         "signalling.allowCandidate",
         "signalling.firstSeen",
         "signalling.join",
+        "signalling.offerOwner",
         "signalling.relay",
         "socket.close",
         "socket.on",
@@ -21970,11 +21998,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
           "services/greenfield-api/src/domains/calls/service.ts#command",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
           "services/greenfield-api/src/domains/calls/service.ts#lockCall",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#reportMedia",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
@@ -21988,6 +22018,7 @@
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#firstSeen",
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#frame",
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#join",
+          "services/greenfield-api/src/domains/calls/signalling-hub.ts#offerOwner",
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#relay",
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#room",
           "services/greenfield-api/src/domains/calls/signalling-hub.ts#take"
@@ -22029,7 +22060,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 198
+        "line": 205
       },
       "handler": "inline",
       "controllerServices": [
@@ -22097,6 +22128,7 @@
       "data": {
         "reads": [
           "blocks",
+          "greenfield_call_participants",
           "greenfield_calls",
           "push_device_tokens"
         ],
@@ -22133,6 +22165,576 @@
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
       "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/calls/ids",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/calls/ids",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/calls/ids",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-calls-routes.ts",
+        "line": 237
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "calls.mintCallId"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_call_ids"
+        ],
+        "writes": [
+          "greenfield_call_ids"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#mintCallId",
+          "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/calls/ids/:code",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/calls/ids/:code",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/calls/ids/:code",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-calls-routes.ts",
+        "line": 274
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "calls.resolveCallId"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{code: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "blocks",
+          "greenfield_accounts",
+          "greenfield_call_ids",
+          "greenfield_call_settings",
+          "greenfield_conversation_members",
+          "greenfield_conversations",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
+          "services/greenfield-api/src/domains/calls/service.ts#lookupCallableByCode",
+          "services/greenfield-api/src/domains/calls/service.ts#profiles",
+          "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
+          "services/greenfield-api/src/domains/calls/service.ts#resolveCallId",
+          "services/greenfield-api/src/domains/calls/service.ts#settingsFor"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/calls/ids/:code/calls",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/calls/ids/:code/calls",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/calls/ids/:code/calls",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-calls-routes.ts",
+        "line": 285
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "calls.startByCallId"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{code: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "blocks",
+          "greenfield_accounts",
+          "greenfield_call_ids",
+          "greenfield_call_participants",
+          "greenfield_call_push_tokens",
+          "greenfield_call_settings",
+          "greenfield_calls",
+          "greenfield_conversation_members",
+          "greenfield_conversations",
+          "profiles",
+          "push_device_tokens"
+        ],
+        "writes": [
+          "greenfield_call_device_invitations",
+          "greenfield_call_events",
+          "greenfield_call_participants",
+          "greenfield_call_signalling_tickets",
+          "greenfield_calls"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
+          "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
+          "services/greenfield-api/src/domains/calls/service.ts#callPeers",
+          "services/greenfield-api/src/domains/calls/service.ts#dto",
+          "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
+          "services/greenfield-api/src/domains/calls/service.ts#lookupCallableByCode",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
+          "services/greenfield-api/src/domains/calls/service.ts#profiles",
+          "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
+          "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
+          "services/greenfield-api/src/domains/calls/service.ts#settingsFor",
+          "services/greenfield-api/src/domains/calls/service.ts#start",
+          "services/greenfield-api/src/domains/calls/service.ts#startByCallId",
+          "services/greenfield-api/src/domains/calls/service.ts#toDto",
+          "services/greenfield-api/src/domains/calls/service.ts#transition"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "DELETE /v1/calls/ids/me",
+      "domain": "Platform",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/calls/ids/me",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/calls/ids/me",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-calls-routes.ts",
+        "line": 263
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "calls.revokeCallId"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [
+          "greenfield_call_ids"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
+          "services/greenfield-api/src/domains/calls/service.ts#revokeCallId"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/calls/ids/me",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/calls/ids/me",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/calls/ids/me",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-calls-routes.ts",
+        "line": 253
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "calls.myCallId"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_call_ids"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#myCallId",
+          "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
       "contract": null
     },
     {
@@ -27367,7 +27969,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 144
+        "line": 151
       },
       "handler": "inline",
       "controllerServices": [
@@ -27455,10 +28057,12 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
-          "services/greenfield-api/src/domains/calls/service.ts#directPeers",
+          "services/greenfield-api/src/domains/calls/service.ts#callPeers",
           "services/greenfield-api/src/domains/calls/service.ts#dto",
           "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#requireOwnedDevice",
@@ -36741,6 +37345,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -36842,6 +37447,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -36947,6 +37553,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -37051,6 +37658,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -37155,6 +37763,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -37259,6 +37868,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -37362,6 +37972,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts"
         ]
@@ -43006,7 +43617,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 227
+        "line": 301
       },
       "handler": "inline",
       "controllerServices": [
@@ -43110,7 +43721,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 237
+        "line": 311
       },
       "handler": "inline",
       "controllerServices": [
@@ -43219,7 +43830,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 171
+        "line": 178
       },
       "handler": "inline",
       "controllerServices": [
@@ -43282,13 +43893,16 @@
       ],
       "data": {
         "reads": [
+          "greenfield_call_participants",
           "greenfield_calls",
           "greenfield_conversation_members",
           "profiles"
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/domains/calls/service.ts#answeredHereFor",
           "services/greenfield-api/src/domains/calls/service.ts#history",
+          "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
           "services/greenfield-api/src/domains/calls/service.ts#profiles",
           "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
           "services/greenfield-api/src/domains/calls/service.ts#toDto"
@@ -71827,7 +72441,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 257
+        "line": 331
       },
       "handler": "inline",
       "controllerServices": [
@@ -71930,7 +72544,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 247
+        "line": 321
       },
       "handler": "inline",
       "controllerServices": [
@@ -72039,7 +72653,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-calls-routes.ts",
-        "line": 267
+        "line": 341
       },
       "handler": "inline",
       "controllerServices": [
@@ -80852,6 +81466,8 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/comments/:commentId/replies",
         "POST /v1/communities",
         "PATCH /v1/communities/:communityId",
@@ -84743,6 +85359,8 @@
         "POST /v1/calls/:callId/media-credentials",
         "GET /v1/calls/:callId/signalling",
         "POST /v1/calls/:callId/signalling-ticket",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "GET /v1/comments/:commentId/replies",
         "POST /v1/comments/:commentId/replies",
         "DELETE /v1/connections/:connectionId",
@@ -86046,6 +86664,8 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "POST /v1/developer/organisations/:organisationId/members",
         "GET /v1/gubic/games/:gameId/lobbies",
@@ -88908,6 +89528,7 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
       ],
       "orphanCandidate": false,
@@ -88949,7 +89570,43 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
+      ],
+      "orphanCandidate": false,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
+      "name": "greenfield_call_ids",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "application state for greenfield call ids",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "101_group_calls_and_call_ids.sql",
+      "sourceReads": [
+        "services/greenfield-api/src/domains/calls/service.ts"
+      ],
+      "sourceWrites": [
+        "services/greenfield-api/src/domains/calls/service.ts"
+      ],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [
+        "POST /v1/calls/ids",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
+        "GET /v1/calls/ids/me"
+      ],
+      "routeWrites": [
+        "POST /v1/calls/ids",
+        "DELETE /v1/calls/ids/me"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -88977,9 +89634,17 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/calls/:callId",
+        "POST /v1/calls/:callId/accept",
+        "POST /v1/calls/:callId/cancel",
+        "POST /v1/calls/:callId/decline",
+        "POST /v1/calls/:callId/end",
         "POST /v1/calls/:callId/media-credentials",
         "GET /v1/calls/:callId/signalling",
-        "POST /v1/conversations/:id/calls"
+        "POST /v1/calls/:callId/signalling-ticket",
+        "POST /v1/calls/ids/:code/calls",
+        "POST /v1/conversations/:id/calls",
+        "GET /v1/me/calls"
       ],
       "routeWrites": [
         "GET /v1/calls/:callId",
@@ -88989,6 +89654,7 @@
         "POST /v1/calls/:callId/end",
         "POST /v1/calls/:callId/media-credentials",
         "GET /v1/calls/:callId/signalling",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
       ],
       "orphanCandidate": false,
@@ -89023,6 +89689,7 @@
         "services/greenfield-worker/src/push/voip.ts"
       ],
       "routeReads": [
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "GET /v1/push/voip-devices",
         "POST /v1/push/voip-devices"
@@ -89058,6 +89725,8 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/calls/:callId/media-credentials",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "GET /v1/me/call-settings",
         "PATCH /v1/me/call-settings"
@@ -89097,6 +89766,7 @@
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
         "POST /v1/calls/:callId/signalling-ticket",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
       ],
       "orphanCandidate": false,
@@ -89136,6 +89806,7 @@
         "POST /v1/calls/:callId/media-credentials",
         "GET /v1/calls/:callId/signalling",
         "POST /v1/calls/:callId/signalling-ticket",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "GET /v1/me/calls"
       ],
@@ -89146,6 +89817,7 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
       ],
       "orphanCandidate": false,
@@ -91546,6 +92218,8 @@
       "jobWrites": [],
       "routeReads": [
         "GET /v1/attachments/:attachmentId/content",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "GET /v1/me/calls"
       ],
@@ -91611,6 +92285,8 @@
       "jobWrites": [],
       "routeReads": [
         "GET /v1/attachments/:attachmentId/content",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls"
       ],
       "routeWrites": [],
@@ -124151,6 +124827,8 @@
         "POST /v1/calls/:callId/decline",
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
+        "GET /v1/calls/ids/:code",
+        "POST /v1/calls/ids/:code/calls",
         "DELETE /v1/comments/:commentId/pin",
         "PUT /v1/comments/:commentId/pin",
         "PUT /v1/comments/:commentId/poll/vote",
@@ -124272,6 +124950,7 @@
         "POST /v1/calls/:callId/end",
         "GET /v1/calls/:callId/signalling",
         "POST /v1/calls/:callId/signalling-ticket",
+        "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
         "GET /v1/push/devices",
         "POST /v1/push/voip-devices"
