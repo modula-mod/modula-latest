@@ -8,7 +8,7 @@ import {createDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModulePublisherService} from '../src/modules/publisher-service.js'
 import {adapterManifest, configureRegistryTestEnv, registerAccount} from './helpers/registry-fixtures.js'
-import {registerAuthorizedSigningIdentity} from './helpers/authorized-publication-fixture.js'
+import {registerAuthorizedSigningIdentity, revokeAuthorizedSigningIdentity} from './helpers/authorized-publication-fixture.js'
 import {buildSignedV2Descriptor, fakeFileSha256, fakeModelBlob, makeNodusTestKey} from './helpers/nodus-release-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -65,6 +65,7 @@ function fixtureOrigin(files: Map<string, Buffer>, smart: boolean): Promise<{ser
 describeIfDb('Nodus model releases: draft -> publish -> supersede -> rollback, verified Range downloads', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: ReturnType<typeof createDb>
+  let signingIdentityId: string | null = null
   let baseUrl = ''
   let admin: {accountId: string; token: string}
   let user: {accountId: string; token: string}
@@ -119,13 +120,14 @@ describeIfDb('Nodus model releases: draft -> publish -> supersede -> rollback, v
     db = createDb(databaseUrl!)
     const bootstrapManifest = adapterManifest(`nodus.registry.${suffix}`, '1.0.0')
     await new GreenfieldModulePublisherService(db).ensurePublisherForManifest(bootstrapManifest)
-    await registerAuthorizedSigningIdentity({
+    const registered = await registerAuthorizedSigningIdentity({
       authorityUrl: process.env.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL!,
       publisherId: 'modula',
       signingKeyId: key.keyId,
       publicKeyPem: key.publicKeyPem,
       providerKeyRef: `test/nodus-model-releases/${suffix}`,
     })
+    signingIdentityId = registered.identityId
     smartOrigin = await fixtureOrigin(files, true)
     dumbOrigin = await fixtureOrigin(files, false)
     const created = await createServer(loadConfig())
@@ -139,6 +141,19 @@ describeIfDb('Nodus model releases: draft -> publish -> supersede -> rollback, v
   })
 
   afterAll(async () => {
+    // Revoke the disposable test identity FIRST: the ACTIVE slot is unique
+    // per (publisher, purpose), and later suites in the shared CI database
+    // (registry-trust.signing, moliboo-signed-packs, moliboo-genesis)
+    // register their own ACTIVE ('modula', 'PUBLISHER') identity. Without
+    // this the next suite fails in beforeAll with a duplicate-key error on
+    // greenfield_online_signing_identity_active_purpose_idx.
+    if (signingIdentityId) {
+      await revokeAuthorizedSigningIdentity({
+        authorityUrl: process.env.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL!,
+        identityId: signingIdentityId,
+        reason: 'Nodus model releases fixture cleanup',
+      })
+    }
     await app?.close()
     await db?.destroy()
     smartOrigin?.server.close()
