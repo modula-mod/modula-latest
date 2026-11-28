@@ -75,6 +75,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '099_moliboo_genesis_registry',
       '100_moliboo_genesis_first100_seed',
       '101_group_calls_and_call_ids',
+      '102_cloud_model_providers',
     ])
 
     const created = await createServer(loadConfig())
