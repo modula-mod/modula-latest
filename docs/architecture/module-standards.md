@@ -108,6 +108,37 @@ Forge (draft) → SDK package → Fusion / Registry → Marketplace → sandboxe
 
 Forge Preview in the app drafts manifests only. It does not publish or execute modules.
 
+Forge codegen + publish (server side, migration 107) now covers draft →
+deterministic codegen → validation → review gate → signed release →
+registry, for first-party modules only (Founder Alpha):
+
+- Codegen is a pure function of the draft + the pinned template: it emits
+  the registry adapter manifest (Greenfield Module Manifest v2,
+  Standard **2.1.0** — the live contract; the boilerplate template in
+  `templates/modula-module/` still ships Standard 1.0.0 and is stale as a
+  manifest source, so codegen generates the v2 manifest directly and uses
+  the template only for the scaffold shape and the source-commit pin),
+  the MPS 1.0 product manifest (`productStandard` `1.0-RC`, frontend
+  artifact `schemaVersion` `1.0.0`), and the canonical package bytes
+  whose SHA-256 the publisher signs. Same draft + same template pin →
+  byte-identical package. No model, no network.
+- Validation runs the live manifest validator plus the MP02 contract,
+  the permission-scheme check, and both size limits (the 10 MiB
+  generator limit binds; Distribution 03 allows 50 MiB).
+- The review gate is real: no registry write without a recorded approval
+  bound to the exact package hash, by an admin reviewer (Founder Alpha:
+  Andrei only, via `MODULA_ADMIN_HANDLES`); approval is single-use and
+  voided by any byte change.
+- The server never signs. Publish requires an externally-made Ed25519
+  signature over `modula.publisher-release.v1`, verified against a
+  registered ACTIVE key, then writes through the existing publisher path
+  (`importPendingReview` → `verifyRelease` → `publishRelease`). Unsigned,
+  unreviewed, bad-signature, stale-approval and duplicate-version
+  publishes are refused by code.
+- The studio UI still says "Draft only" until the Mac wires it to
+  `POST /v1/forge/*`: the server endpoints are the build; no native code
+  in this change. The sandbox stays inactive.
+
 ---
 
 ## skill.md — module digital DNA

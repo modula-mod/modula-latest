@@ -3,6 +3,15 @@
 Machine-readable capability declaration for GAIA, AKI, and the AGI Governor.  
 Companion to `modula.module.json` (`GreenfieldModuleManifest`).
 
+> Forge codegen consumes this template (migration 107): the generator
+> records the template commit pin (`templates/modula-module@<commit>`) on
+> every draft, and a pin change forces regeneration before the draft can
+> validate or publish. Note the template itself is stale as a manifest
+> source — it ships Standard 1.0.0 while the live registry contract is
+> Standard 2.1.0 — so codegen generates the v2 adapter manifest directly
+> and uses this template only for the scaffold shape. Refreshing the
+> template to 2.1.0 is a separate, open decision.
+
 ## Identity
 
 - **moduleId:** `digital.modula.example`
