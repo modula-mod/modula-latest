@@ -16,9 +16,15 @@ describe('messaging features 4 config and capabilities', () => {
     expect(caps.chatThemes).toEqual({enabled: false})
     expect(caps.pinnedMessages).toEqual({enabled: true, max: 10, groupAdminsOnly: true})
     expect(caps.disappearingMessages).toEqual({enabled: true, ttlOptionsSeconds: [3600, 86400, 604800, 7776000]})
+    expect(caps.inMailFolders).toEqual({
+      enabled: true, maxFolders: 50, maxDepth: 5,
+      systemFolders: ['inbox', 'sent', 'drafts', 'spam', 'trash', 'archive'],
+      categories: ['primary', 'social', 'promotions', 'updates', 'forums'], trashRetentionDays: 30,
+    })
     expect(Object.keys(caps).sort()).toEqual([
       'chatFolders', 'chatPins', 'chatThemes', 'disappearingMessages', 'editHistory', 'forwarding',
-      'notificationLevels', 'pinnedMessages', 'quickReplies', 'savedMessages', 'scheduledMessages',
+      'inMailFolders', 'notificationLevels', 'pinnedMessages', 'quickReplies', 'savedMessages',
+      'scheduledMessages',
     ])
   })
 })
