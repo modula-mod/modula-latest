@@ -4,93 +4,112 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Send a notification — Modula</title>
+  <link rel="stylesheet" href="/site.css?v=20261129-3">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0b0b10">
-  <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0 1rem 3rem; max-width: 640px; margin-inline: auto; line-height: 1.5; }
-    header { padding: 2rem 0 0.5rem; }
-    h1 { font-size: 1.6rem; margin: 0; }
-    p.sub { color: #888; margin: 0.25rem 0 1.5rem; }
-    .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
-    button { font: inherit; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #8886; background: #2f6fed; color: #fff; cursor: pointer; }
-    button.secondary { background: transparent; color: inherit; }
-    button:disabled { opacity: 0.5; cursor: default; }
-    input, textarea { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #8886; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
-    textarea { min-height: 5rem; resize: vertical; }
-    label { font-size: 0.9rem; }
-    .count { font-size: 0.8rem; color: #888; float: right; }
-    .count.over { color: #c0392b; }
-    #status { font-size: 0.9rem; }
-    .muted { color: #888; font-size: 0.9rem; }
-    .send { border-bottom: 1px solid #8883; padding: 0.6rem 0; }
-    .send time { display: block; font-size: 0.8rem; color: #888; }
-    .counts { font-size: 0.9rem; }
-    .error { color: #c0392b; }
-    fieldset { border: 1px solid #8884; border-radius: 8px; margin: 0.25rem 0 0.75rem; padding: 0.75rem; }
-    fieldset label { display: block; margin: 0.25rem 0; }
-    fieldset input { width: auto; margin: 0 0.4rem 0 0; }
-  </style>
 </head>
 <body>
-  <header>
-    <h1>Send a notification</h1>
-    <p class="sub">Compose a notification and send it to the Modula phone app. Only admins can send. Delivery still respects each person's notification settings and quiet hours.</p>
-  </header>
-
-  <section class="card" id="signin-card">
-    <h2>Sign in</h2>
-    <form id="signin-form">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" required>
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-      <button type="submit">Sign in</button>
-    </form>
-    <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk.</p>
-  </section>
-
-  <section class="card" id="admin-only-card" hidden>
-    <h2>Admin only</h2>
-    <p>This page is for Modula admins. The account you signed in with is not an admin, so you cannot send notifications.</p>
-    <p><button id="signout-btn" type="button" class="secondary">Sign out</button></p>
-  </section>
-
-  <section class="card" id="compose-card" hidden>
-    <h2>Compose</h2>
-    <form id="compose-form">
-      <label for="title">Title <span class="count" id="title-count">0 / 120</span></label>
-      <input id="title" type="text" maxlength="120" required>
-      <label for="body">Message <span class="count" id="body-count">0 / 1000</span></label>
-      <textarea id="body" maxlength="1000" required></textarea>
-      <label for="deep-link">Deep link (optional)</label>
-      <input id="deep-link" type="text" maxlength="500" placeholder="modula://activity" autocomplete="off">
-      <p class="muted">A deep link must start with <code>modula://</code> — for example <code>modula://post/123</code> or <code>modula://profile/alex</code>. Leave it blank to open the activity screen.</p>
-      <fieldset>
-        <legend>Who should receive it?</legend>
-        <label><input type="radio" name="audience" value="all" checked> Everyone with push notifications on</label>
-        <label><input type="radio" name="audience" value="accounts"> Specific people</label>
-      </fieldset>
-      <div id="accounts-wrap" hidden>
-        <label for="accounts">Handles or account ids, one per line (up to 100)</label>
-        <textarea id="accounts" placeholder="alex&#10;sam&#10;550e8400-e29b-41d4-a716-446655440000"></textarea>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+        <div>
+          <h1>Send a notification</h1>
+          <p class="sub">Compose a notification and send it to the Modula phone app. Only admins can send. Delivery still respects each person's notification settings and quiet hours.</p>
+        </div>
       </div>
-      <p><button id="send-btn" type="submit">Send notification</button></p>
-      <p id="status" role="status"></p>
-    </form>
-  </section>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/">Notifications</a>
+        <a href="/send.html" aria-current="page">Send <span class="tag">Admin</span></a>
+        <a href="/triggers.html">Automations <span class="tag">Admin</span></a>
+        <a href="/status.html">Status</a>
+      </nav>
+    </header>
 
-  <section class="card" id="delivery-card" hidden>
-    <h2>Delivery</h2>
-    <div id="delivery"><p class="muted">Nothing sent yet.</p></div>
-  </section>
+    <main id="main">
+      <p class="notice" id="notice" hidden></p>
 
-  <section class="card" id="recent-card" hidden>
-    <h2>Recent sends</h2>
-    <div id="recent"><p class="muted">Loading…</p></div>
-  </section>
+      <section class="card" id="signin-card">
+        <h2>Sign in</h2>
+        <form id="signin-form">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <label class="checkbox"><input type="checkbox" id="remember-me"> Stay signed in on this browser <span class="hint">— keeps you signed in for 30 days. Only use this on your own device.</span></label>
+          <p class="error" id="signin-error" role="alert" hidden></p>
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk. Sign in with your normal Modula account — the same email and password as the Modula app.</p>
+      </section>
 
-  <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/">Notifications home</a></p>
-  <script src="/send.js" defer></script>
+      <section class="card" id="admin-only-card" hidden>
+        <h2>Admin only</h2>
+        <p>This page is for Modula admins. The account you signed in with is not an admin, so you cannot send notifications.</p>
+        <p><button id="signout-btn" type="button" class="secondary">Sign out</button></p>
+      </section>
+
+      <section class="card" id="compose-card" hidden>
+        <h2>Compose</h2>
+        <form id="compose-form">
+          <label for="title">Title <span class="count" id="title-count">0 / 120</span></label>
+          <input id="title" type="text" maxlength="120" required>
+          <label for="body">Message <span class="count" id="body-count">0 / 1000</span></label>
+          <textarea id="body" maxlength="1000" required></textarea>
+          <label for="deep-link">Deep link (optional)</label>
+          <input id="deep-link" type="text" maxlength="500" placeholder="modula://activity" autocomplete="off">
+          <p class="muted">A deep link must start with <code>modula://</code> — for example <code>modula://post/123</code> or <code>modula://profile/alex</code>. Leave it blank to open the activity screen.</p>
+          <fieldset>
+            <legend>Who should receive it?</legend>
+            <label><input type="radio" name="audience" value="all" checked> Everyone with the Modula phone app and push on</label>
+            <label><input type="radio" name="audience" value="accounts"> Specific people</label>
+          </fieldset>
+          <p class="muted">"Everyone" means people with the phone app registered for push. People who only use Modula in a browser are not included yet — that is a known server gap, being fixed separately.</p>
+          <div id="accounts-wrap" hidden>
+            <label for="accounts">Handles or account ids, one per line (up to 100)</label>
+            <textarea id="accounts" placeholder="alex&#10;sam&#10;550e8400-e29b-41d4-a716-446655440000"></textarea>
+          </div>
+          <p><button id="send-btn" type="submit">Review before sending</button></p>
+          <p id="status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card" id="confirm-card" hidden>
+        <h2>Check before you send</h2>
+        <div id="confirm-body"></div>
+        <p class="row">
+          <button id="confirm-send-btn" type="button">Send notification</button>
+          <button id="confirm-back-btn" type="button" class="secondary">Go back and edit</button>
+        </p>
+      </section>
+
+      <section class="card" id="templates-card" hidden>
+        <h2>Templates</h2>
+        <p class="muted">Templates are saved in this browser only — handy for messages you send often.</p>
+        <div class="row">
+          <input id="template-name" type="text" maxlength="80" placeholder="Template name" style="flex:1;margin:0">
+          <button id="save-template-btn" type="button" class="secondary">Save current as template</button>
+        </div>
+        <div id="templates" style="margin-top:0.5rem"><p class="muted">No templates saved yet.</p></div>
+      </section>
+
+      <section class="card" id="delivery-card" hidden>
+        <h2>Delivery</h2>
+        <div id="delivery"><p class="muted">Nothing sent yet.</p></div>
+      </section>
+
+      <section class="card" id="recent-card" hidden>
+        <h2>Recent sends</h2>
+        <div id="recent"><p class="muted">Loading…</p></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/">Notifications home</a> · <a href="/status.html">Service status</a></p>
+    </footer>
+  </div>
+  <script src="/common.js?v=20261129-3" defer></script>
+  <script src="/send.js?v=20261129-3" defer></script>
 </body>
 </html>
