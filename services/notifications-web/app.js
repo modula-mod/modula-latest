@@ -272,7 +272,14 @@ function renderNotifications () {
     btn.type = 'button'
     btn.className = 'list-item' + (item.readAt ? '' : ' unread')
     var title = document.createElement('div')
-    title.textContent = TYPE_LABELS[item.type] || item.type || 'Notification'
+    title.className = 'item-title'
+    if (!item.readAt) {
+      var dot = document.createElement('span')
+      dot.className = 'unread-dot'
+      dot.setAttribute('aria-hidden', 'true')
+      title.appendChild(dot)
+    }
+    title.appendChild(document.createTextNode(TYPE_LABELS[item.type] || item.type || 'Notification'))
     if (item.category) {
       var pill = document.createElement('span')
       pill.className = 'pill'
@@ -582,10 +589,99 @@ async function loadPreferences () {
   }
 }
 
+/* Your profile, at the top of the centre. Two calls, both already live:
+ * GET /v1/accounts/me (primaryHandle, email, status, member since) then
+ * GET /v1/profiles/:handle (displayName, avatarUri, bio, counts, verified,
+ * premium tier). avatarUri is a public HTTPS URL when set; when it is not
+ * set we show initials — never a placeholder face. If either call fails the
+ * card stays hidden and the rest of the centre still works. */
+async function loadProfile () {
+  var card = $('profile-card')
+  var container = $('profile')
+  if (!card || !container) return
+  try {
+    var account = await ModulaCentre.api('/v1/accounts/me')
+    var handle = account && account.primaryHandle
+    if (!handle) return
+    var profile = await ModulaCentre.api('/v1/profiles/' + encodeURIComponent(handle))
+    container.innerHTML = ''
+    var wrap = document.createElement('div')
+    wrap.className = 'profile'
+    if (profile.avatarUri) {
+      var img = document.createElement('img')
+      img.className = 'avatar'
+      img.src = profile.avatarUri
+      img.alt = ''
+      img.loading = 'lazy'
+      wrap.appendChild(img)
+    } else {
+      var initials = document.createElement('div')
+      initials.className = 'avatar avatar-initials'
+      initials.setAttribute('aria-hidden', 'true')
+      var source = profile.displayName || profile.handle || '?'
+      initials.textContent = source.trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0) }).join('').toUpperCase()
+      wrap.appendChild(initials)
+    }
+    var info = document.createElement('div')
+    var name = document.createElement('p')
+    name.className = 'profile-name'
+    name.textContent = profile.displayName || profile.handle
+    if (profile.isVerified) {
+      var tick = document.createElement('span')
+      tick.className = 'verified'
+      tick.textContent = ' ✓'
+      tick.title = 'Verified'
+      name.appendChild(tick)
+    }
+    var handleEl = document.createElement('div')
+    handleEl.className = 'profile-handle'
+    handleEl.textContent = '@' + profile.handle
+    info.appendChild(name)
+    info.appendChild(handleEl)
+    if (profile.bio) {
+      var bio = document.createElement('p')
+      bio.className = 'profile-bio'
+      bio.textContent = profile.bio
+      info.appendChild(bio)
+    }
+    var stats = document.createElement('div')
+    stats.className = 'profile-stats'
+    ;[
+      ['Followers', profile.followerCount],
+      ['Following', profile.followingCount],
+      ['Posts', profile.postCount]
+    ].forEach(function (pair) {
+      var span = document.createElement('span')
+      var b = document.createElement('b')
+      b.textContent = String(pair[1] == null ? 0 : pair[1])
+      span.appendChild(b)
+      span.appendChild(document.createTextNode(pair[0]))
+      stats.appendChild(span)
+    })
+    info.appendChild(stats)
+    var meta = document.createElement('div')
+    meta.className = 'profile-meta'
+    var bits = []
+    if (profile.joinedAt) bits.push('Member since ' + new Date(profile.joinedAt).toLocaleDateString('en-GB'))
+    else if (account.createdAt) bits.push('Member since ' + new Date(account.createdAt).toLocaleDateString('en-GB'))
+    if (account.email) bits.push(account.email)
+    if (account.status && account.status !== 'active') bits.push('Account: ' + account.status)
+    if (profile.premiumTier) bits.push('Premium: ' + profile.premiumTier)
+    meta.textContent = bits.join(' · ')
+    info.appendChild(meta)
+    wrap.appendChild(info)
+    container.appendChild(wrap)
+    card.hidden = false
+  } catch (error) {
+    card.hidden = true
+  }
+}
+
 function signOut () {
   ModulaCentre.clearTokens()
   signinCard.hidden = false
   heroEl.hidden = false
+  $('profile-card').hidden = true
   pushCard.hidden = true
   listCard.hidden = true
   prefsCard.hidden = true
@@ -595,6 +691,7 @@ function signOut () {
 function showSignedIn () {
   signinCard.hidden = true
   heroEl.hidden = true
+  loadProfile()
   pushCard.hidden = false
   listCard.hidden = false
   prefsCard.hidden = false
