@@ -28,6 +28,7 @@ describe('Phase 7E search projector source', () => {
     expect(moduleReleaseProjector).not.toContain('isGeneratedSearchFixtureModuleId')
     expect(moduleProjector).toContain('isSearchFixtureModuleId')
     expect(moduleProjector).not.toContain('isGeneratedSearchFixtureModuleId')
+  })
   it('excludes test-marked accounts from the search index', () => {
     const profileProjector = readFileSync(new URL('../src/search/profile-projector.ts', import.meta.url), 'utf8')
     const postProjector = readFileSync(new URL('../src/search/post-projector.ts', import.meta.url), 'utf8')
@@ -150,6 +151,7 @@ describeLive('Phase 7E search projector worker (live database)', () => {
     const row = await db.selectFrom('search_documents').select(['status', 'title']).where('entity_type', '=', 'module-release').where('entity_id', '=', releaseId).executeTakeFirstOrThrow()
     expect(row.status).toBe('active')
     expect(row.title).toBe('Control Notes 1.1.0')
+  })
   it('tombstones a test-account profile instead of indexing it', async () => {
     const testEventId = `event-worker-search-test-profile-${suffix}`
     await insertSearchDomainEvent(db, {eventId: testEventId, eventType: 'profile.updated', aggregateType: 'profile', aggregateId: testProfileId, aggregateVersion: 1, accountId: testAccountId, actorId: testActorId, payload: {profileId: testProfileId, sourceVersion: 1}})

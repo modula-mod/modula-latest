@@ -192,6 +192,7 @@ describeIfDb('Phase 7E unified search platform', () => {
     })
     const directResult = await search.search({query: `directmark comet ${suffix}`, entityTypes: ['post']}, actorContext(null, null, `req-search-testmark-direct-${suffix}`))
     expect(directResult.results.some(result => result.entityId === `directmark-${suffix}`)).toBe(false)
+    expect(directResult.totals.post).toBe(0)
     await new SearchRepository(db).upsertDocument({
       documentId: `profile:directmark-${suffix}`, schemaVersion: '1.0.0', entityType: 'profile', entityId: `profile-directmark-${suffix}`,
       sourceVersion: 1, accountId: testAccountId, ownerId: testActorId, title: `Directmark Profile ${suffix}`,

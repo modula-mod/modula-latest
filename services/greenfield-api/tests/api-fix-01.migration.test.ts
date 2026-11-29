@@ -194,7 +194,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(hardenedTip.rows[0]?.id).toBe('109_nodus_encrypted_backup')
+    expect(hardenedTip.rows[0]?.id).toBe('109_search_test_account_marker')
     expect(hardenedVersion.rows[0]?.value).toBe('109')
     await hardened.end()
 
