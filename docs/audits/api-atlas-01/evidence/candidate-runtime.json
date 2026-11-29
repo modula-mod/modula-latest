@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T11:30:35.523Z",
+  "capturedAt": "2026-11-29T12:19:03.155Z",
   "source": {
-    "branch": "feature/forge-codegen-publish",
-    "headAtCapture": "c322f1a31db1f82a5f26581acdca00ad47766a72",
+    "branch": "feat/nodus-encrypted-backup",
+    "headAtCapture": "59f3885e644a36c08afd087ed2454100411b35d1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f0f2e261d2db695467f9cb7ba915a2b3e9b8c4cbf2a18a0256a6d86784e77474"
+    "apiSourceSha256": "565786fadaf55f78329753dc33f6c45f84f62b511825c15f1458d63aa5e5fd00"
   },
   "runtimeRoutes": [
     {
@@ -12133,6 +12133,215 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/nodus/backup",
+      "path": "/v1/me/nodus/backup",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/nodus/backup",
+      "path": "/v1/me/nodus/backup",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/nodus/backup/opt-in",
+      "path": "/v1/me/nodus/backup/opt-in",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keySalt",
+            "keyVersion"
+          ],
+          "properties": {
+            "keySalt": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{22}$"
+            },
+            "keyVersion": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/nodus/backup/opt-out",
+      "path": "/v1/me/nodus/backup/opt-out",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "path": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "clientId"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^(memory|conversation)$"
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ciphertext",
+            "nonce",
+            "keyVersion",
+            "clientUpdatedAt"
+          ],
+          "properties": {
+            "ciphertext": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1398102
+            },
+            "nonce": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16}$"
+            },
+            "keyVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "clientUpdatedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "path": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "clientId"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^(memory|conversation)$"
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "path": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "clientId"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^(memory|conversation)$"
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "path": "/v1/me/nodus/backup/snapshots/:kind/:clientId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "clientId"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^(memory|conversation)$"
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$"
             }
           }
         }

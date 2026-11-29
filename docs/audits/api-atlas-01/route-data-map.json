@@ -7252,6 +7252,94 @@
       "services/greenfield-api/src/domains/moliboos/service.ts#ownership"
     ]
   },
+  "GET /v1/me/nodus/backup": {
+    "reads": [
+      "greenfield_nodus_backup_consents",
+      "greenfield_nodus_backup_snapshots"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#getStatus"
+    ]
+  },
+  "POST /v1/me/nodus/backup/opt-in": {
+    "reads": [
+      "greenfield_nodus_backup_consents"
+    ],
+    "writes": [
+      "greenfield_nodus_backup_consents"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#lockAccount",
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#optIn"
+    ]
+  },
+  "POST /v1/me/nodus/backup/opt-out": {
+    "reads": [
+      "greenfield_nodus_backup_consents"
+    ],
+    "writes": [
+      "greenfield_nodus_backup_consents",
+      "greenfield_nodus_backup_snapshots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#lockAccount",
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#optOut"
+    ]
+  },
+  "DELETE /v1/me/nodus/backup/snapshots/:kind/:clientId": {
+    "reads": [
+      "greenfield_nodus_backup_consents"
+    ],
+    "writes": [
+      "greenfield_nodus_backup_snapshots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#deleteSnapshot"
+    ]
+  },
+  "GET /v1/me/nodus/backup/snapshots/:kind/:clientId": {
+    "reads": [
+      "greenfield_nodus_backup_consents",
+      "greenfield_nodus_backup_snapshots"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#getSnapshot"
+    ]
+  },
+  "PUT /v1/me/nodus/backup/snapshots/:kind/:clientId": {
+    "reads": [
+      "greenfield_nodus_backup_consents",
+      "greenfield_nodus_backup_snapshots",
+      "the"
+    ],
+    "writes": [
+      "greenfield_nodus_backup_snapshots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#lockAccount",
+      "services/greenfield-api/src/domains/nodus-backup/service.ts#upsertSnapshot"
+    ]
+  },
   "GET /v1/me/verification": {
     "reads": [
       "greenfield_verification_appeals",
