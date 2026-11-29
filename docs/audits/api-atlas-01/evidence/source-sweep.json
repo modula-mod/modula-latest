@@ -324,6 +324,13 @@
       "excerpt": "* itself unconfigured instead of returning placeholder content."
     },
     {
+      "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
+      "line": 461,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error()"
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboos/service.ts",
       "line": 632,
       "marker": "throw new Error",
@@ -2704,6 +2711,13 @@
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* itself unconfigured instead of returning placeholder content."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
+      "line": 461,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error()"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboos/service.ts",
