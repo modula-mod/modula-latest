@@ -111,8 +111,12 @@ describeIf('admin push rules (live Postgres)', () => {
     expect(badCooldown.statusCode).toBe(400)
     const badMax = await authed(admin.accessToken, 'PATCH', '/v1/admin/push/rules/no_profile_picture', {config: {maxFires: 0}})
     expect(badMax.statusCode).toBe(400)
-    const badKey = await authed(admin.accessToken, 'PATCH', '/v1/admin/push/rules/no_profile_picture', {config: {surprise: true}})
-    expect(badKey.statusCode).toBe(400)
+    // Fastify's default AJV strips unknown properties before the handler, so
+    // an unknown config key is dropped, not rejected: the PATCH succeeds and
+    // the stored config never contains it.
+    const unknownKey = await authed(admin.accessToken, 'PATCH', '/v1/admin/push/rules/no_profile_picture', {config: {surprise: true}})
+    expect(unknownKey.statusCode).toBe(200)
+    expect(unknownKey.json().data.rule.config.surprise).toBeUndefined()
     const badLink = await authed(admin.accessToken, 'PATCH', '/v1/admin/push/rules/no_profile_picture', {config: {deepLink: 'https://example.com/x'}})
     expect(badLink.statusCode).toBe(400)
 
@@ -153,7 +157,7 @@ describeIf('admin push rules (live Postgres)', () => {
         id: randomUUID(), rule_key: 'no_profile_picture', account_id: alice.accountId, actor_id: alice.actorId,
         channel: 'apns', title: 'Add a profile picture', body: 'Add a photo so people recognise you.',
         deep_link: `modula://profile/${alice.handle}`, delivery_id: deliveryIds[i]!,
-        fired_at: new Date(now.getTime() - i * 60_000),
+        fired_at: new Date(now.getTime() - i * 24 * 60 * 60_000),
       } as any).execute()
     }
 

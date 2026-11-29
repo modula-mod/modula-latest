@@ -37,7 +37,7 @@ CREATE INDEX notification_rule_fires_rule_account_idx ON notification_rule_fires
 CREATE INDEX notification_rule_fires_actor_idx ON notification_rule_fires (actor_id, fired_at DESC);
 -- Same-day dedup backstop for the sweep (the 7-day cooldown is enforced in
 -- code; this only guards against two sweeps racing on the same day).
-CREATE UNIQUE INDEX notification_rule_fires_daily_uidx ON notification_rule_fires (rule_key, actor_id, (fired_at::date));
+CREATE UNIQUE INDEX notification_rule_fires_daily_uidx ON notification_rule_fires (rule_key, actor_id, ((fired_at AT TIME ZONE 'UTC')::date));
 
 GRANT SELECT, INSERT, UPDATE ON notification_rules, notification_rule_fires TO modula_api, modula_worker;
 GRANT SELECT ON notification_rules, notification_rule_fires TO modula_backup;

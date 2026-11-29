@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto'
+import {randomBytes, randomUUID} from 'node:crypto'
 import {afterAll, afterEach, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
@@ -12,7 +12,6 @@ type User = {accountId: string; actorId: string; handle: string}
 describeLive('notification rules sweep (live Postgres)', () => {
   let db: ModulaWorkerDb
   const seeded: User[] = []
-  const goodToken = 'a'.repeat(64)
 
   async function seedUser(options: {avatar?: string | null; testAccount?: boolean; status?: string} = {}): Promise<User> {
     const suffix = randomUUID().replace(/-/g, '').slice(0, 20)
@@ -37,10 +36,11 @@ describeLive('notification rules sweep (live Postgres)', () => {
   async function seedSecondActor(user: User, options: {avatar?: string | null} = {}): Promise<string> {
     const suffix = randomUUID().replace(/-/g, '').slice(0, 20)
     const actorId = `rule-actor2-${suffix}`
+    const secondHandle = `rule2${suffix}`.slice(0, 24)
     const now = new Date(Date.now() + 1000)
     await db.insertInto('actors').values({id: actorId, account_id: user.accountId, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1} as any).execute()
     await db.insertInto('profiles').values({
-      id: `rule-profile2-${suffix}`, actor_id: actorId, handle: `${user.handle}2`.slice(0, 24), display_name: user.handle, kind: 'person', bio: '',
+      id: `rule-profile2-${suffix}`, actor_id: actorId, handle: secondHandle, display_name: user.handle, kind: 'person', bio: '',
       avatar_url: options.avatar ?? null, cover_url: null, cover_colour: null, pronouns: null, location_label: null, location_visibility: null,
       website_label: null, website_url: null, website_domain: null, website_visibility: null, focus_status_id: 'available',
       focus_status_label: 'Available', focus_status_message: '', focus_status_updated_at: now, visibility: 'public', module_count: 0,
@@ -51,7 +51,7 @@ describeLive('notification rules sweep (live Postgres)', () => {
 
   async function seedApns(user: User) {
     await db.insertInto('push_device_tokens').values({
-      id: randomUUID(), account_id: user.accountId, actor_id: user.actorId, token: goodToken, platform: 'ios', environment: 'development',
+      id: randomUUID(), account_id: user.accountId, actor_id: user.actorId, token: randomBytes(32).toString('hex'), platform: 'ios', environment: 'development',
       bundle_id: 'digital.modula.app.native', created_at: new Date(), updated_at: new Date(), last_seen_at: new Date(),
     } as any).execute()
   }
