@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/records-contains-operator",
+      "branch": "feat/mail-hestia-api-bridge",
       "sourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472",
-      "capturedAt": "2026-11-29T13:57:25.527Z",
+      "capturedAt": "2026-11-29T14:14:44.925Z",
       "routeCount": 1031
     },
     "status": "PASS"

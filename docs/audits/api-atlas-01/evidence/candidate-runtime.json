@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T13:57:25.527Z",
+  "capturedAt": "2026-11-29T14:14:44.925Z",
   "source": {
-    "branch": "serverfix/records-contains-operator",
-    "headAtCapture": "d22b2068acff5e18e2583a722d22570faf6486b2",
+    "branch": "feat/mail-hestia-api-bridge",
+    "headAtCapture": "e29886b01d23b19e82197cc9455138d75caf0d93",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472"
   },
