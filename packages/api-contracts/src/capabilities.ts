@@ -25,6 +25,7 @@ export type BackendCapability =
   | 'admin:ops'
   | 'nodus:backup'
   | 'moduleReviews'
+  | 'moliboo:bonding'
 
 export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:read',
@@ -50,6 +51,7 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'atproto:import',
   'nodus:backup',
   'moduleReviews',
+  'moliboo:bonding',
 ]
 
 export const STANDARD_SESSION_CAPABILITIES = PREVIEW_ACTOR_CAPABILITIES
