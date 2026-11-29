@@ -212,6 +212,26 @@ describe('mission runtime cycle', () => {
     expect(tools.executions[0]?.family).toBe('record.create')
   })
 
+  it('expires an approval past its 24h TTL instead of approving it', async () => {
+    const clock = new ManualClock()
+    const {runtime, tools, store} = harness({planner: new RegisteredCapabilityPlanner(ids(), 'record.create'), clock})
+    const created = await runtime.createMission(principal, {...request, correlationId: 'corr-approval-expired-01'})
+    const pending = await runtime.start(principal, created.id)
+    expect(pending.status).toBe('awaiting_approval')
+    const approvalId = (await runtime.events(principal, created.id)).find(event => event.type === 'approval.requested')?.approvalId
+    expect(approvalId).toBeTruthy()
+    // Age the approval past its 24h TTL; the decision must refuse it
+    // before writing anything, not approve it and strand the mission.
+    clock.advance(25 * 60 * 60_000)
+    await expect(runtime.decideApproval(principal, created.id, approvalId!, 'approved')).rejects.toMatchObject({code: 'APPROVAL_REJECTED'})
+    expect((await store.readApproval(approvalId!))?.status).toBe('expired')
+    expect((await store.readMission(created.id))?.status).toBe('blocked')
+    expect(tools.executions).toHaveLength(0)
+    const types = (await runtime.events(principal, created.id)).map(event => event.type)
+    expect(types).toEqual(expect.arrayContaining(['approval.expired', 'execution.blocked', 'mission.blocked']))
+    expect(types).not.toContain('approval.approved')
+  })
+
   it('rejects an unregistered proposal and records the refusal without dispatch', async () => {
     const action = syntheticActions()[0]!
     const planner = new ScriptedPlanner(input => planWith(input.mission.id, [{

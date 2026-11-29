@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-28T23:23:36.259Z",
+  "capturedAt": "2026-11-29T00:14:39.853Z",
   "source": {
-    "branch": "serverfix/nodus-kaizen",
-    "headAtCapture": "b75407d08ad32baaf6693dc2f91d1c63ebe0a541",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "449d4b9cafab5284795b0563d5693d723645d3b47ab90b2044fa108cdb1b5edb"
+    "branch": "feature/intelligence-ui-server",
+    "headAtCapture": "8810b4a20c1c926ee67192ba5f1e0bd0df7f39d0",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "024790edd8d0089c317f9cc4f96fa5b62f1dbe92c3d2e803311040f1f5682136"
   },
   "runtimeRoutes": [
     {
@@ -4380,6 +4380,24 @@
       "method": "HEAD",
       "url": "/v1/intelligence/missions",
       "path": "/v1/intelligence/missions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/approvals",
+      "path": "/v1/intelligence/approvals",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/approvals",
+      "path": "/v1/intelligence/approvals",
       "prefix": "",
       "schema": null,
       "config": null,

@@ -118,6 +118,8 @@ jobs:
         run: CI=true pnpm --filter @modula/greenfield-module-ui-contracts test
       - name: Intelligence governance tests
         run: CI=true pnpm --filter @modula/intelligence-governance test
+      - name: MAR runtime tests
+        run: CI=true pnpm --filter @modula/mar-runtime test
       - name: API typecheck
         run: CI=true pnpm --filter @modula/greenfield-api typecheck
       - name: Worker typecheck
@@ -677,6 +679,7 @@ jobs:
           tests/pvp-platform-2.extension-fabric.test.ts
           tests/support-status.integration.test.ts
           tests/synthetic-module-intelligence.integration.test.ts
+          tests/intelligence-ui-readiness.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-phase7-api-vitest.json
@@ -699,6 +702,7 @@ jobs:
           tests/pvp-platform-2.extension-fabric.test.ts
           tests/support-status.integration.test.ts
           tests/synthetic-module-intelligence.integration.test.ts
+          tests/intelligence-ui-readiness.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

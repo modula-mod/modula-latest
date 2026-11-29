@@ -9,6 +9,14 @@ export type CommandRevalidation = {
   workspaceAccess: boolean
   schemaValid: boolean
   executionCompleted: boolean
+  /**
+   * Epoch ms the expiry check reads as "now". Defaults to Date.now().
+   * The runtime passes its own clock so the dispatch-time expiry check
+   * agrees with the decideApproval check; otherwise a caller on a
+   * different clock could approve an approval the boundary then refuses
+   * as expired (or vice versa).
+   */
+  nowMs?: number
 }
 
 export function assertCommandBoundary(input: CommandRevalidation): void {
@@ -27,7 +35,7 @@ export function assertCommandBoundary(input: CommandRevalidation): void {
     if (!approval || approval.proposalId !== proposal.id || approval.status !== 'approved') {
       throw new IntelligenceError('APPROVAL_REQUIRED', 'A current approval is required')
     }
-    if (approval.expiresAt && Date.parse(approval.expiresAt) <= Date.now()) {
+    if (approval.expiresAt && Date.parse(approval.expiresAt) <= (input.nowMs ?? Date.now())) {
       throw new IntelligenceError('APPROVAL_REQUIRED', 'Approval has expired')
     }
   }

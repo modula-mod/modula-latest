@@ -36,6 +36,17 @@ export const DEFAULT_MISSION_RUNTIME_BUDGET: MissionRuntimeBudget = {
   maxDurationMs: 30_000,
 }
 
+// Approvals expire 24h after request. requestApproval sets expiresAt to
+// requestedAt + APPROVAL_EXPIRY_MS, and decideApproval enforces it on the
+// live approve/reject path: a decision on an expired approval marks the
+// approval expired, blocks the mission, and throws APPROVAL_REJECTED —
+// before anything is written, so no false `approved` row or
+// approval.approved event can land. Rows stored without expiresAt
+// (pre-fix rows with expires_at NULL) fall back to requestedAt + 24h, so
+// they expire too. The repository's resolveApproval has the same expired
+// branch but currently has no callers; it is not the enforcement point.
+export const APPROVAL_EXPIRY_MS = 24 * 60 * 60_000
+
 export type CapabilityCatalog = {
   list(accountId: string, workspaceId?: string): Promise<GaiaAvailableAction[]>
 }
@@ -209,6 +220,27 @@ export class MissionRuntime {
       throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Cannot resolve another account approval')
     }
     if (approval.status !== 'pending') throw new IntelligenceError('INVALID_MISSION_STATE', 'Approval is not pending')
+    // Expiry fires here, before anything is written: an approval past its
+    // 24h TTL is expired, never approved or rejected. (The repository's
+    // resolveApproval has the same branch but no callers, so this is the
+    // enforcement point; assertCommandBoundary re-checks expiry in
+    // dispatch with the same clock as a second gate, but without the
+    // check here it would refuse only after decideApproval had already
+    // written `approved` + approval.approved and stranded the mission
+    // in awaiting_approval.) A missing expiresAt falls back to
+    // requestedAt + 24h so pre-fix rows stored with expires_at NULL
+    // expire too instead of sitting pending forever.
+    const expiresMs = approval.expiresAt ? Date.parse(approval.expiresAt) : Date.parse(approval.requestedAt) + APPROVAL_EXPIRY_MS
+    if (expiresMs <= this.clock.nowMs()) {
+      const expired: IntelligenceApproval = {...approval, status: 'expired', resolvedAt: this.clock.nowIso()}
+      await this.store.writeApproval(expired)
+      const cycle = this.cycleFor(principal, missionId, new AbortController().signal)
+      await this.record(cycle, mission, 'approval.expired', {status: 'expired', approvalWaitDurationMs: this.clock.nowMs() - Date.parse(approval.requestedAt)}, {proposalId: approval.proposalId, approvalId})
+      const blocked = await this.commit(cycle, 'blocked')
+      await this.record(cycle, blocked, 'execution.blocked', {reasonCode: 'APPROVAL_REJECTED'}, {proposalId: approval.proposalId, approvalId})
+      await this.record(cycle, blocked, 'mission.blocked', {reasonCode: 'APPROVAL_REJECTED'}, {proposalId: approval.proposalId, approvalId})
+      throw new IntelligenceError('APPROVAL_REJECTED', 'Approval has expired')
+    }
     const resolved: IntelligenceApproval = {
       ...approval,
       status: decision,
@@ -433,6 +465,7 @@ export class MissionRuntime {
       reason,
       status: 'pending',
       requestedAt: now,
+      expiresAt: new Date(this.clock.nowMs() + APPROVAL_EXPIRY_MS).toISOString(),
     }
     await this.store.writeApproval(approval)
     await this.record(cycle, mission, 'approval.requested', {reason, status: 'pending'}, {proposalId: proposal.id, approvalId: approval.id})
@@ -460,6 +493,7 @@ export class MissionRuntime {
         workspaceAccess: boundary.workspaceAccess,
         schemaValid: boundary.registered && boundary.schemaValid,
         executionCompleted: false,
+        nowMs: this.clock.nowMs(),
       })
     } catch (error) {
       if (error instanceof IntelligenceError && error.code !== 'APPROVAL_REQUIRED') {
