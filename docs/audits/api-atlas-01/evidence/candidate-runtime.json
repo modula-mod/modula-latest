@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T02:10:19.331Z",
+  "capturedAt": "2026-11-29T10:50:30.874Z",
   "source": {
-    "branch": "fix/f3-calendar-month-budget",
-    "headAtCapture": "b1f73c6f63ba584729738a0595b3928dd5d9fe4e",
+    "branch": "feature/inmail-folders",
+    "headAtCapture": "686b881311ec050e9689abbd04d20cd61be78c10",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "6d2dcd20d624cd8ed56ba061d0173bcb58f3a2b3d919867d640d4a6e51632511"
+    "apiSourceSha256": "732d5f52431419f34ff48086a7c3b77b0d3be849a94685c76a62610ea58a40c6"
   },
   "runtimeRoutes": [
     {
@@ -9877,6 +9877,129 @@
       "method": "POST",
       "url": "/v1/in-mail/:id/replies",
       "path": "/v1/in-mail/:id/replies",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/in-mail/:id/move",
+      "path": "/v1/in-mail/:id/move",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/in-mail/:id/important",
+      "path": "/v1/in-mail/:id/important",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/in-mail/folders",
+      "path": "/v1/in-mail/folders",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/in-mail/folders",
+      "path": "/v1/in-mail/folders",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/in-mail/folders",
+      "path": "/v1/in-mail/folders",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/in-mail/folders/:id",
+      "path": "/v1/in-mail/folders/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/in-mail/folders/:id",
+      "path": "/v1/in-mail/folders/:id",
       "prefix": "",
       "schema": {
         "params": {

@@ -6,6 +6,7 @@ import {CommentService} from '../domains/comments/service.js'
 import {MessagingRealtimeHub, POST_TOPICS_MAX_PER_SOCKET, type MessagingRealtimeEvent, type MessagingSubscriber} from '../domains/messaging/realtime-hub.js'
 import {MESSAGING_FEATURES_ALL_OFF, SOCIAL_FEATURES_ALL_OFF, type MessagingFeaturesConfig, type SocialFeaturesConfig} from '../config/env.js'
 import {MessagingFeaturesService} from '../domains/messaging/features4.js'
+import {InMailFolderService} from '../domains/messaging/inmail-folders.js'
 import {messagingFeaturesCapabilities, registerMessagingFeaturesRoutes, type MessagingFeaturesHooks} from './register-messaging-features-routes.js'
 import {
   GROUP_MAX_MEMBERS,
@@ -78,6 +79,7 @@ export async function registerMessagingRoutes(
   },
 ): Promise<{hub: MessagingRealtimeHub; messaging: MessagingService; featureHooks: MessagingFeaturesHooks}> {
   const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl})
+  const inmailFolders = new InMailFolderService(db, {publicApiUrl: options.publicApiUrl})
   const messagingFeatures: MessagingFeaturesConfig = {...MESSAGING_FEATURES_ALL_OFF, ...(options.messagingFeatures ?? {})}
   const hub = options.hub ?? new MessagingRealtimeHub()
   const mediaEnabled = options.mediaEnabled === true
@@ -94,9 +96,19 @@ export async function registerMessagingRoutes(
   const read = (extra: Record<string, any> = {}) => ({...feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...writeConfig, ...extra})
   const featureHooks = registerMessagingFeaturesRoutes(app, db, {
-    messaging, hub, features: messagingFeatures, mediaEnabled, read, write, toMembers,
+    messaging, inmailFolders, hub, features: messagingFeatures, mediaEnabled, read, write, toMembers,
     notify: (sender, conversationId, message, mentioned) => notifyConversationMembers(db, messaging, sender, conversationId, message, mentioned),
   })
+
+  /** In-Mail folders are behind the messaging-features switch, like the chat folders. */
+  const inmailFoldersDisabled = (reply: any, request: any) => {
+    if (messagingFeatures.inMailFolders) return false
+    reply.code(statusForError('CAPABILITY_DISABLED')).send(failureEnvelope('CAPABILITY_DISABLED', 'In-Mail folders are not available', request.id))
+    return true
+  }
+  const publishInMailFoldersUpdated = (actorId: string) => {
+    hub.publish([actorId], {type: 'messaging.inmail.folders.updated', at: new Date().toISOString()})
+  }
 
   app.get('/v1/conversations', read(), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
@@ -660,9 +672,12 @@ export async function registerMessagingRoutes(
   app.get('/v1/in-mail', read(), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
-    const q = request.query as {cursor?: string; limit?: string}
+    const q = request.query as {cursor?: string; limit?: string; folder?: unknown; category?: unknown; important?: unknown; unread?: unknown}
+    const folderParams = q.folder !== undefined || q.category !== undefined || q.important !== undefined || q.unread !== undefined
+    if (folderParams && inmailFoldersDisabled(reply, request)) return
     try {
-      return reply.send(successEnvelope(await messaging.listInMail(auth.actorId, q.cursor, q.limit), request.id))
+      const filters = await inmailFolders.resolveListFilter(auth.actorId, q)
+      return reply.send(successEnvelope(await messaging.listInMail(auth.actorId, q.cursor, q.limit, filters), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load In-Mail')
     }
@@ -701,6 +716,82 @@ export async function registerMessagingRoutes(
       return reply.code(201).send(successEnvelope({message}, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to send reply')
+    }
+  })
+
+  // ---- In-Mail folders (migration 106) -----------------------------------
+
+  app.post('/v1/in-mail/:id/move', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    const {id} = request.params as {id: string}
+    try {
+      const result = await inmailFolders.moveThread(auth.actorId, id, (request.body ?? {}) as Record<string, unknown>)
+      publishInMailFoldersUpdated(auth.actorId)
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to move In-Mail thread')
+    }
+  })
+
+  app.post('/v1/in-mail/:id/important', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    const {id} = request.params as {id: string}
+    try {
+      const result = await inmailFolders.setImportant(auth.actorId, id, (request.body ?? {}) as Record<string, unknown>)
+      publishInMailFoldersUpdated(auth.actorId)
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to update Important flag')
+    }
+  })
+
+  app.get('/v1/in-mail/folders', read(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    try {
+      return reply.send(successEnvelope(await inmailFolders.listFolders(auth.actorId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load In-Mail folders')
+    }
+  })
+
+  app.post('/v1/in-mail/folders', write(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    try {
+      const folder = await inmailFolders.createFolder(auth.actorId, (request.body ?? {}) as Record<string, unknown>)
+      publishInMailFoldersUpdated(auth.actorId)
+      return reply.code(201).send(successEnvelope({folder}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to create In-Mail folder')
+    }
+  })
+
+  app.patch('/v1/in-mail/folders/:id', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    const {id} = request.params as {id: string}
+    try {
+      const folder = await inmailFolders.updateFolder(auth.actorId, id, (request.body ?? {}) as Record<string, unknown>)
+      publishInMailFoldersUpdated(auth.actorId)
+      return reply.send(successEnvelope({folder}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to update In-Mail folder')
+    }
+  })
+
+  app.delete('/v1/in-mail/folders/:id', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth || inmailFoldersDisabled(reply, request)) return
+    const {id} = request.params as {id: string}
+    try {
+      const result = await inmailFolders.deleteFolder(auth.actorId, id)
+      publishInMailFoldersUpdated(auth.actorId)
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to delete In-Mail folder')
     }
   })
 

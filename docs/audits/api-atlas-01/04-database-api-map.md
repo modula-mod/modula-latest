@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 105 ordered up migrations, latest `105_gai02_dynamic_planner.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 106 ordered up migrations, latest `106_inmail_folders.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 417
-- Tables with API/worker source references: 394
+- Production tables: 418
+- Tables with API/worker source references: 395
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 41
 - Read-only candidates: 35
@@ -1623,10 +1623,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `075_greenfield_messaging.sql`
-- Routes reading: `GET /v1/attachments/:attachmentId/content`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `GET /v1/me/calls`
-- Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- Routes reading: `GET /v1/attachments/:attachmentId/content`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/calls`
+- Routes writing: `POST /v1/in-mail/:id/important`, `POST /v1/in-mail/:id/move`, `DELETE /v1/in-mail/folders/:id`
+- API/worker source reads: `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_conversation_messages`
@@ -1640,9 +1640,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `075_greenfield_messaging.sql`
-- Routes reading: `GET /v1/attachments/:attachmentId/content`
+- Routes reading: `GET /v1/attachments/:attachmentId/content`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -1657,10 +1657,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `075_greenfield_messaging.sql`
-- Routes reading: `GET /v1/attachments/:attachmentId/content`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`
+- Routes reading: `GET /v1/attachments/:attachmentId/content`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_creator_ledger_entries`
@@ -2953,6 +2953,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `POST /v1/modules/:moduleId/functions/:functionId/:version/invoke`, `GET /v1/modules/:moduleId/host-function-executors/:executorId/requests`, `GET /v1/modules/:moduleId/host-function-requests/:requestId`, `POST /v1/modules/:moduleId/host-function-requests/:requestId/cancel`, `POST /v1/modules/:moduleId/host-function-requests/:requestId/complete`
 - API/worker source reads: `services/greenfield-api/src/modules/governed-function-service.ts`
 - API/worker source writes: `services/greenfield-api/src/modules/governed-function-service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_inmail_folders`
+
+- Purpose: application state for greenfield inmail folders
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `106_inmail_folders.sql`
+- Routes reading: `GET /v1/in-mail`, `POST /v1/in-mail/:id/move`, `GET /v1/in-mail/folders`, `POST /v1/in-mail/folders`, `DELETE /v1/in-mail/folders/:id`, `PATCH /v1/in-mail/folders/:id`
+- Routes writing: `POST /v1/in-mail/folders`, `DELETE /v1/in-mail/folders/:id`, `PATCH /v1/in-mail/folders/:id`
+- API/worker source reads: `services/greenfield-api/src/domains/messaging/inmail-folders.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/messaging/inmail-folders.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_inter_module_action_requests`

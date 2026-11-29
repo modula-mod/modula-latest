@@ -6053,12 +6053,17 @@
     "evidence": []
   },
   "GET /v1/in-mail": {
-    "reads": [],
+    "reads": [
+      "greenfield_inmail_folders"
+    ],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "unresolved",
-    "evidence": []
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseBool",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveListFilter"
+    ]
   },
   "POST /v1/in-mail": {
     "reads": [],
@@ -6076,6 +6081,36 @@
     "confidence": "unresolved",
     "evidence": []
   },
+  "POST /v1/in-mail/:id/important": {
+    "reads": [],
+    "writes": [
+      "Important",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#activeInMail",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#setImportant"
+    ]
+  },
+  "POST /v1/in-mail/:id/move": {
+    "reads": [
+      "greenfield_inmail_folders"
+    ],
+    "writes": [
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#activeInMail",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#moveThread",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveTarget"
+    ]
+  },
   "POST /v1/in-mail/:id/replies": {
     "reads": [],
     "writes": [],
@@ -6083,6 +6118,82 @@
     "jobs": [],
     "confidence": "unresolved",
     "evidence": []
+  },
+  "GET /v1/in-mail/folders": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_inmail_folders"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#folderCounts",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#listFolders"
+    ]
+  },
+  "POST /v1/in-mail/folders": {
+    "reads": [
+      "greenfield_inmail_folders"
+    ],
+    "writes": [
+      "greenfield_inmail_folders"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#assertNoDuplicateName",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#createFolder",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#folderDepth",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseColour",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseParent"
+    ]
+  },
+  "DELETE /v1/in-mail/folders/:id": {
+    "reads": [
+      "greenfield_inmail_folders"
+    ],
+    "writes": [
+      "greenfield_conversation_members",
+      "greenfield_inmail_folders"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#deleteFolder",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#ownFolder"
+    ]
+  },
+  "PATCH /v1/in-mail/folders/:id": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages",
+      "greenfield_conversations",
+      "greenfield_inmail_folders",
+      "the"
+    ],
+    "writes": [
+      "In",
+      "greenfield_inmail_folders"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#assertNoDuplicateName",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#folderCounts",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#folderDepth",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#ownFolder",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseColour",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseParent",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#subtreeHeight",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#updateFolder"
+    ]
   },
   "GET /v1/intelligence/approvals": {
     "reads": [],
