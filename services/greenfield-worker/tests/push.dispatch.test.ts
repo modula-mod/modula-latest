@@ -216,6 +216,7 @@ describeLive('push dispatch (live Postgres)', () => {
     } finally {
       await cleanupWebRecipient(rec)
     }
+  })
 
   it('sends an admin-sent row through runPushPass', async () => {
     await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
