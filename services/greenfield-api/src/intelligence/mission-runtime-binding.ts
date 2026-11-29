@@ -3,7 +3,7 @@ import {IntelligenceError} from '@modula/intelligence-contracts'
 import type {IntelligenceProviderRegistry} from '@modula/intelligence-core'
 import {
   DeterministicAkiDecisionFabric,
-  DeterministicTestPlanner,
+  DynamicPlanner,
   GovernorV0,
 } from '@modula/intelligence-governance'
 import {
@@ -88,7 +88,9 @@ export function createGreenfieldMissionRuntimePorts(
 ): {store: GreenfieldMissionRuntimeStore; ports: Omit<MissionRuntimeDependencies, 'store' | 'ids' | 'clock' | 'budget'>; boundary: IntelligenceActionBoundary; trace: MissionRuntimePortTrace} {
   const store = options?.store ?? new GreenfieldMissionRuntimeStore(db)
   const boundary = new IntelligenceActionBoundary(db, config)
-  const planner = new DeterministicTestPlanner(uuidv7)
+  // GAI-02: the dynamic planner. The four GAI-01 fixture objectives still
+  // delegate to DeterministicTestPlanner inside it, byte-identical.
+  const planner = new DynamicPlanner(uuidv7)
   const decisions = new DeterministicAkiDecisionFabric()
   const governor = new GovernorV0()
   const trace: MissionRuntimePortTrace = {
@@ -134,6 +136,8 @@ export function createGreenfieldMissionRuntimePorts(
           schemaValid: result.schemaValid,
           permissionGranted: result.permissionGranted,
           workspaceAccess: result.workspaceAccess,
+          descriptor: result.descriptor,
+          descriptorHash: result.descriptorHash,
         }
       },
       execute: async input => {

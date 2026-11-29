@@ -77,7 +77,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '101_group_calls_and_call_ids',
       '102_cloud_model_providers',
       '103_nodus_model_releases',
-      '104_nodus_kaizen',
+      '104_nodus_kaizen', '105_gai02_dynamic_planner',
     ])
 
     const created = await createServer(loadConfig())

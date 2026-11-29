@@ -34,7 +34,7 @@ User: “Review client conversations and send follow-ups.”
 3. **AKI** verifies recipients, permissions, claims  
 4. **Governor** decides approval mode (individual / batch)  
 5. User reviews proposed actions  
-6. **GAIA** executes via permitted modules  
+6. **Runtime** executes via permitted modules  
 7. **Ledger** records everything  
 8. **Kaizen** later evaluates friction  
 
@@ -67,7 +67,7 @@ Full phase checklist: `docs/architecture/intelligence-phases.md`.
 
 ## Product Preview surfaces
 
-Host Preview routes (no production intelligence runtime yet):
+Host Preview routes (the governed server runtime — missions, AKI, Governor, Ledger — is live under `/v1/intelligence`; the `/product/*` pages below are still preview surfaces):
 
 | Layer | Route |
 | --- | --- |

@@ -421,6 +421,10 @@ export class GreenfieldMissionRuntimeStore implements MissionRuntimeStore {
             completed_at: execution.completedAt ? new Date(execution.completedAt) : null,
             error_code: execution.errorCode ?? null,
           }).execute()
+          // GAI-02: keep the plan step's state truthful so detail() shows
+          // multi-step progress. (Previously only the legacy repository,
+          // which has no callers, updated plan step state.)
+          await trx.updateTable('intelligence_plan_steps').set({state: 'running', updated_at: new Date()}).where('step_id', '=', proposal.step_id).execute()
         }
       } else {
         await trx.updateTable('intelligence_runs').set({
@@ -434,6 +438,12 @@ export class GreenfieldMissionRuntimeStore implements MissionRuntimeStore {
           completed_at: execution.completedAt ? new Date(execution.completedAt) : null,
           error_code: execution.errorCode ?? null,
         }).where('execution_id', '=', execution.id).execute()
+        if (execution.status === 'completed' || execution.status === 'failed' || execution.status === 'blocked') {
+          const proposal = await trx.selectFrom('intelligence_proposals').select('step_id').where('proposal_id', '=', execution.proposalId).executeTakeFirst()
+          if (proposal?.step_id) {
+            await trx.updateTable('intelligence_plan_steps').set({state: execution.status, updated_at: new Date()}).where('step_id', '=', proposal.step_id).execute()
+          }
+        }
       }
       await this.flushEvents(trx, pending)
     })

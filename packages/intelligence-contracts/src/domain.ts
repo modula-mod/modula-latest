@@ -55,6 +55,12 @@ export type GaiaPlan = {
   createdAt: string
 }
 
+export type GaiaAvailableActionField = {
+  name: string
+  type: string
+  required: boolean
+}
+
 export type GaiaAvailableAction = {
   family: string
   capability: string
@@ -66,6 +72,12 @@ export type GaiaAvailableAction = {
     max?: number
     default?: number
   }
+  /**
+   * GAI-02: declared fields of the action's collection, projected from the
+   * module manifest's collection definition. The planner may only fill
+   * declared fields; the boundary revalidates them at verify/execute time.
+   */
+  fields?: GaiaAvailableActionField[]
 }
 
 export type GaiaPlanningInput = {

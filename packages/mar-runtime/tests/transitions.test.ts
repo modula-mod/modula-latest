@@ -29,7 +29,9 @@ const LEGAL: Record<IntelligenceMissionStatus, readonly IntelligenceMissionStatu
   awaiting_verification: ['awaiting_authorization', 'failed', 'cancelled', 'blocked'],
   awaiting_authorization: ['awaiting_approval', 'running', 'failed', 'cancelled', 'blocked'],
   awaiting_approval: ['running', 'failed', 'cancelled', 'blocked'],
-  running: ['completed', 'failed', 'cancelled', 'blocked'],
+  // GAI-02: a multi-step mission returns from running to
+  // awaiting_verification for its next step. Terminal states are untouched.
+  running: ['completed', 'failed', 'cancelled', 'blocked', 'awaiting_verification'],
   completed: [],
   failed: [],
   cancelled: [],

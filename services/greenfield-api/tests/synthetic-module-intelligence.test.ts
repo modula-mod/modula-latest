@@ -35,7 +35,7 @@ describe('generic intelligence discovery and router selection', () => {
     expect(providers.get(DETERMINISTIC_TEST_PROVIDER_ID)).toBeInstanceOf(DeterministicTestProvider)
     const selection = await selectGovernedIntelligenceProvider(router)
     expect(selection).toMatchObject({
-      planner: 'deterministic-test-v0',
+      planner: 'dynamic-deterministic-v0',
       router: 'selection-only',
       selectedProviderId: DETERMINISTIC_TEST_PROVIDER_ID,
       selectedProviderExecution: 'local',

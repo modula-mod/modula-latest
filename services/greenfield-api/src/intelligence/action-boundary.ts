@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import type {GaiaAvailableAction, ModulaActionProposal} from '@modula/intelligence-contracts'
 import type {GreenfieldModuleCollectionDefinition, GreenfieldModuleFieldDefinition} from '@modula/greenfield-module-ui-contracts'
 import type {ModulaDb} from '../database/client.js'
@@ -15,6 +16,14 @@ export type ResolvedProposalBoundary = {
   permissionGranted: boolean
   workspaceAccess: boolean
   collection?: GreenfieldModuleCollectionDefinition
+  /**
+   * GAI-02: the matched advertised capability descriptor and its content
+   * hash. Present only when the proposal is registered; the runtime turns
+   * them into AKI evidence, so verification no longer records NO_EVIDENCE
+   * for registered actions.
+   */
+  descriptor?: GaiaAvailableAction
+  descriptorHash?: string
 }
 
 export type DeclaredActionProjectionInput = {
@@ -81,12 +90,14 @@ export class IntelligenceActionBoundary {
         collections,
         grantedPermissions: context.grantedPermissions,
       }).find(action => actionMatchesProposal(action, proposal, collectionName))
+      const registered = Boolean(declared) && Boolean(collection) && proposal.capability === expected
       return {
-        registered: Boolean(declared) && Boolean(collection) && proposal.capability === expected,
+        registered,
         schemaValid: Boolean(declared) && Boolean(collection) && validateProposalInput(proposal, collection!, declared),
         permissionGranted: context.grantedPermissions.includes(proposal.capability),
         workspaceAccess: await this.hasWorkspaceAccess(accountId, workspaceId),
         collection,
+        ...(registered && declared ? {descriptor: declared, descriptorHash: descriptorHash(declared)} : {}),
       }
     } catch {
       return {registered: false, schemaValid: false, permissionGranted: false, workspaceAccess: await this.hasWorkspaceAccess(accountId, workspaceId)}
@@ -166,6 +177,9 @@ function mapDeclaredEntry(
   const capability = collectionPermission(input.moduleId, collection, family === 'record.query' ? 'read' : 'write')
   if (!input.grantedPermissions.includes(capability)) return undefined
   const limits = limitsFromSchema(schemaSource?.inputSchema ?? entry.inputSchema)
+  // GAI-02: advertise the collection's declared fields so the planner can
+  // fill a record.create only with fields the collection actually declares.
+  const collectionDef = input.collections.find(item => item.collection === collection)
   return {
     family,
     capability,
@@ -173,6 +187,9 @@ function mapDeclaredEntry(
     actionId,
     collection,
     ...(limits ? {limits} : {}),
+    // Omit `fields` when the collection declares none, so projections for
+    // field-less collections keep their previous shape.
+    ...(collectionDef && collectionDef.fields.length > 0 ? {fields: collectionDef.fields.map(field => ({name: field.name, type: field.type, required: Boolean(field.required)}))} : {}),
   }
 }
 
@@ -232,6 +249,17 @@ function parseCollectionPermission(value: unknown, moduleId: string): string | u
   const separator = remainder.lastIndexOf(':')
   if (separator <= 0) return undefined
   return remainder.slice(0, separator)
+}
+
+function descriptorHash(descriptor: GaiaAvailableAction): string {
+  return createHash('sha256').update(canonicalJson(descriptor)).digest('hex')
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  const recordValue = value as Record<string, unknown>
+  return `{${Object.keys(recordValue).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(recordValue[key])}`).join(',')}}`
 }
 
 function limitsFromSchema(schema: unknown): GaiaAvailableAction['limits'] | undefined {

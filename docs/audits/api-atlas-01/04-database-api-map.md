@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 104 ordered up migrations, latest `104_nodus_kaizen.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 105 ordered up migrations, latest `105_gai02_dynamic_planner.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
