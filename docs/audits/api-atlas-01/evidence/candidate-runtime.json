@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T14:47:17.494Z",
+  "capturedAt": "2026-11-29T15:10:41.245Z",
   "source": {
-    "branch": "serverfix/atlas-auth-labels",
-    "headAtCapture": "5b665841bb2aff2be5683b0d29d2d37eea29196e",
+    "branch": "mosaic/stepup-client-contract",
+    "headAtCapture": "186dd0eafb41b4a40cd3c3646343bc4b26a57a66",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472"
+    "apiSourceSha256": "2be5d0490b9440aee5003d912831fc9499e161745585b3bd96d103d919b3d9c5"
   },
   "runtimeRoutes": [
     {
