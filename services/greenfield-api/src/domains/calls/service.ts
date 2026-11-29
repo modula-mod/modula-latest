@@ -7,6 +7,10 @@ import {encryptWithKey} from '../../security/crypto.js'
 import {
   CALL_CREDENTIALS_PER_HOUR,
   CALL_HISTORY_MAX_LIMIT,
+  CALL_ID_CLAIMS_PER_DAY,
+  CALL_ID_MAX_LENGTH,
+  CALL_ID_MIN_LENGTH,
+  CALL_ID_RELEASE_COOLDOWN_MS,
   CALL_SIGNALLING_PROTOCOL_VERSION,
   CALL_START_PER_HOUR,
   CALL_START_PER_MINUTE,
@@ -17,10 +21,10 @@ import {
   canTransition,
   deadlineFor,
   expiryOutcome,
-  formatCallIdCode,
   hashPushToken,
   hashTicket,
   iceServersFor,
+  isReservedCallIdCode,
   isTerminal,
   isValidIdempotencyKey,
   newCallIdCode,
@@ -44,6 +48,7 @@ export type CallErrorReason =
   | 'CALL_NOT_ALLOWED' | 'CALL_BUSY' | 'CALL_REVISION_CONFLICT' | 'CALL_ALREADY_ANSWERED'
   | 'CALL_ALREADY_TERMINAL' | 'CALL_RING_EXPIRED' | 'CALLS_UNAVAILABLE' | 'VOIP_UNAVAILABLE'
   | 'IDEMPOTENCY_KEY_REUSED' | 'RATE_LIMITED' | 'CALL_GROUP_TOO_LARGE' | 'CALL_ID_NOT_FOUND'
+  | 'CALL_ID_TAKEN' | 'CALL_ID_RESERVED'
 
 export class CallError extends Error {
   constructor(
@@ -112,13 +117,7 @@ export type CallTransition = {call: CallRow; previousState: CallState | null; ev
 /** One invitee the start call could not invite, and why. */
 export type NotInvitedEntry = {actorId: string; reason: 'busy' | 'blocked' | 'unavailable' | 'call_settings'}
 
-export type CallIdDto = {code: string; formatted: string; createdAt: string}
-
 export type CallIdCalleeDto = CallParticipantDto & {callable: true}
-
-function callIdDto(row: Database['greenfield_call_ids']): CallIdDto {
-  return {code: row.code, formatted: formatCallIdCode(row.code), createdAt: row.created_at.toISOString()}
-}
 
 function iso(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null
@@ -616,7 +615,7 @@ export class CallsService {
   async startByCallId(actor: CallActor, rawCode: unknown, rawBody: unknown, idempotencyKey: unknown, requestId: string):
     Promise<{call: CallDto; replay: boolean; glare: boolean; transition: CallTransition | null; notInvited: NotInvitedEntry[]}> {
     this.requireEnabled()
-    const code = normalizeCallIdCode(rawCode) ?? fail('VALIDATION_FAILED', 'A call ID is 8 digits')
+    const code = normalizeCallIdCode(rawCode) ?? fail('VALIDATION_FAILED', `A call ID is ${CALL_ID_MIN_LENGTH}-${CALL_ID_MAX_LENGTH} digits`)
     const found = await this.lookupCallableByCode(actor, code) ?? fail('NOT_FOUND', 'Call ID not found', 'CALL_ID_NOT_FOUND')
     return this.start(actor, found.conversationId, rawBody, idempotencyKey, requestId)
   }
@@ -1101,21 +1100,23 @@ export class CallsService {
    * Mint my call ID, or return the live one. Naturally idempotent: one live
    * code per account, so a repeated mint returns the same code (the
    * Idempotency-Key is validated by the route but needs no stored replay).
+   * Minted codes are random 8-digit codes; the response is the plain digits
+   * the app decodes as `callId`.
    */
-  async mintCallId(actor: CallActor): Promise<{callId: CallIdDto; isNew: boolean}> {
+  async mintCallId(actor: CallActor): Promise<{callId: string; isNew: boolean}> {
     this.requireEnabled()
     const existing = await this.db.selectFrom('greenfield_call_ids').selectAll()
       .where('actor_id', '=', actor.actorId).where('revoked_at', 'is', null).executeTakeFirst()
-    if (existing) return {callId: callIdDto(existing), isNew: false}
+    if (existing) return {callId: existing.code, isNew: false}
     const now = new Date()
     for (let attempt = 0; attempt < 10; attempt++) {
       const code = newCallIdCode()
       try {
         const row = await this.db.insertInto('greenfield_call_ids').values({
           code, actor_id: actor.actorId, account_id: actor.accountId,
-          created_at: now, revoked_at: null, revoked_reason: null,
+          created_at: now, revoked_at: null, revoked_reason: null, released_at: null,
         }).returningAll().executeTakeFirstOrThrow()
-        return {callId: callIdDto(row), isNew: true}
+        return {callId: row.code, isNew: true}
       } catch (error: any) {
         if (error?.code !== '23505') throw error
       }
@@ -1123,38 +1124,94 @@ export class CallsService {
     throw new CallError('SERVER_ERROR', 'Unable to issue a call ID')
   }
 
-  async myCallId(actor: CallActor): Promise<CallIdDto> {
+  /** My live call ID as the plain digits the app decodes, or null when I have none. */
+  async myCallId(actor: CallActor): Promise<string | null> {
     this.requireEnabled()
     const row = await this.db.selectFrom('greenfield_call_ids').selectAll()
       .where('actor_id', '=', actor.actorId).where('revoked_at', 'is', null).executeTakeFirst()
-    if (!row) fail('NOT_FOUND', 'No call ID', 'CALL_ID_NOT_FOUND')
-    return callIdDto(row!)
+    return row?.code ?? null
+  }
+
+  /**
+   * Claim a user-chosen call ID (PUT /v1/calls/ids/me). The code is 4-10
+   * digits, first digit 1-9, not reserved, and not held by anyone else.
+   * Replaying the code the actor already holds returns it (200); claiming a
+   * different code replaces the live one — the old code is revoked and only
+   * becomes claimable again after the release cooldown. A revoked code can
+   * never be re-claimed inside its cooldown, by anyone including its previous
+   * owner. Successful claims are rate-limited per account (rolling 24h);
+   * replays do not count towards the limit.
+   */
+  async claimCallId(actor: CallActor, rawBody: unknown): Promise<{callId: string; isNew: boolean}> {
+    this.requireEnabled()
+    const body = strictBody(rawBody, ['callId'])
+    const code = normalizeCallIdCode(body.callId)
+      ?? fail('VALIDATION_FAILED', `A call ID is ${CALL_ID_MIN_LENGTH}-${CALL_ID_MAX_LENGTH} digits`)
+    if (isReservedCallIdCode(code)) fail('VALIDATION_FAILED', 'That call ID is reserved', 'CALL_ID_RESERVED')
+    const now = new Date()
+    return this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(actor.actorId)}, 0))`.execute(trx)
+      const existing = await trx.selectFrom('greenfield_call_ids').selectAll()
+        .where('actor_id', '=', actor.actorId).where('revoked_at', 'is', null).executeTakeFirst()
+      if (existing?.code === code) return {callId: code, isNew: false}
+      const recent = await trx.selectFrom('greenfield_call_ids').select(eb => eb.fn.countAll<number>().as('count'))
+        .where('actor_id', '=', actor.actorId).where('created_at', '>', new Date(now.getTime() - 24 * 60 * 60 * 1000))
+        .executeTakeFirstOrThrow()
+      if (Number(recent.count) >= CALL_ID_CLAIMS_PER_DAY) fail('RATE_LIMITED', 'Too many call ID claims; try again tomorrow')
+      if (existing) {
+        await trx.updateTable('greenfield_call_ids')
+          .set({revoked_at: now, revoked_reason: 'user_removed', released_at: new Date(now.getTime() + CALL_ID_RELEASE_COOLDOWN_MS)})
+          .where('code', '=', existing.code).execute()
+      }
+      const taken = await trx.selectFrom('greenfield_call_ids').selectAll().where('code', '=', code).executeTakeFirst()
+      if (taken) {
+        if (taken.revoked_at === null || taken.released_at === null || taken.released_at > now) {
+          fail('CONFLICT', 'Call ID is already taken', 'CALL_ID_TAKEN')
+        }
+        // The cooldown expired: the old reservation lapses and the code is free.
+        await trx.deleteFrom('greenfield_call_ids').where('code', '=', code).execute()
+      }
+      try {
+        const row = await trx.insertInto('greenfield_call_ids').values({
+          code, actor_id: actor.actorId, account_id: actor.accountId,
+          created_at: now, revoked_at: null, revoked_reason: null, released_at: null,
+        }).returningAll().executeTakeFirstOrThrow()
+        return {callId: row.code, isNew: true}
+      } catch (error: any) {
+        if (error?.code === '23505') fail('CONFLICT', 'Call ID is already taken', 'CALL_ID_TAKEN')
+        throw error
+      }
+    })
   }
 
   async revokeCallId(actor: CallActor): Promise<void> {
     this.requireEnabled()
     const now = new Date()
     const result = await this.db.updateTable('greenfield_call_ids')
-      .set({revoked_at: now, revoked_reason: 'user_removed'})
+      .set({revoked_at: now, revoked_reason: 'user_removed', released_at: new Date(now.getTime() + CALL_ID_RELEASE_COOLDOWN_MS)})
       .where('actor_id', '=', actor.actorId).where('revoked_at', 'is', null)
       .executeTakeFirst()
     if (Number(result.numUpdatedRows) === 0) fail('NOT_FOUND', 'No call ID', 'CALL_ID_NOT_FOUND')
   }
 
-  /** Public resolve: the callee card only. The DM id stays internal (see lookupCallableByCode). */
-  async resolveCallId(viewer: CallActor, rawCode: unknown): Promise<{callee: CallIdCalleeDto}> {
+  /**
+   * Public resolve: the owner's public card plus the existing 1:1 chat id, if
+   * any. Lookup never creates a DM — the app opens a chat first.
+   */
+  async resolveCallId(viewer: CallActor, rawCode: unknown): Promise<{callId: string; owner: CallParticipantDto; conversationId: string | null}> {
     this.requireEnabled()
-    const code = normalizeCallIdCode(rawCode) ?? fail('VALIDATION_FAILED', 'A call ID is 8 digits')
-    const found = await this.lookupCallableByCode(viewer, code) ?? fail('NOT_FOUND', 'Call ID not found', 'CALL_ID_NOT_FOUND')
-    return {callee: found.callee}
+    const code = normalizeCallIdCode(rawCode) ?? fail('VALIDATION_FAILED', `A call ID is ${CALL_ID_MIN_LENGTH}-${CALL_ID_MAX_LENGTH} digits`)
+    const found = await this.lookupPersonByCode(viewer, code) ?? fail('NOT_FOUND', 'Call ID not found', 'CALL_ID_NOT_FOUND')
+    return {callId: code, owner: found.owner, conversationId: found.conversationId}
   }
 
   /**
-   * Resolve a code to a callable person. Every failure mode returns null so
-   * the caller cannot distinguish unknown, revoked, blocked, unavailable,
-   * call-rejecting, or no-accepted-DM — the endpoint is not an existence oracle.
+   * Resolve a code to its owner. Every failure mode returns null so the
+   * caller cannot distinguish unknown, revoked, blocked, hidden, or inactive
+   * — the endpoint is not an existence oracle. A missing 1:1 chat does NOT
+   * hide the owner: lookup returns conversationId null instead.
    */
-  private async lookupCallableByCode(viewer: CallActor, code: string): Promise<{callee: CallIdCalleeDto; conversationId: string} | null> {
+  private async lookupPersonByCode(viewer: CallActor, code: string): Promise<{owner: CallParticipantDto; conversationId: string | null} | null> {
     const row = await this.db.selectFrom('greenfield_call_ids').selectAll()
       .where('code', '=', code).where('revoked_at', 'is', null).executeTakeFirst()
     if (!row || row.actor_id === viewer.actorId) return null
@@ -1165,12 +1222,23 @@ export class CallsService {
     const directKey = [viewer.actorId, row.actor_id].sort().join(':')
     const conversation = await this.db.selectFrom('greenfield_conversations').select('conversation_id')
       .where('direct_key', '=', directKey).where('kind', '=', 'direct').executeTakeFirst()
-    if (!conversation) return null
-    const members = await this.db.selectFrom('greenfield_conversation_members').select(['actor_id', 'state'])
-      .where('conversation_id', '=', conversation.conversation_id).execute()
-    if (members.length !== 2 || members.some(m => m.state !== 'active')) return null
     const person = (await this.profiles([row.actor_id])).get(row.actor_id)!
-    return {callee: {...person, callable: true as const}, conversationId: conversation.conversation_id}
+    return {owner: person, conversationId: conversation?.conversation_id ?? null}
+  }
+
+  /**
+   * Resolve a code to a callable person: the owner plus the existing accepted
+   * DM. Every failure mode returns null so the caller cannot distinguish
+   * unknown, revoked, blocked, unavailable, call-rejecting, or no-accepted-DM
+   * — the endpoint is not an existence oracle.
+   */
+  private async lookupCallableByCode(viewer: CallActor, code: string): Promise<{callee: CallIdCalleeDto; conversationId: string} | null> {
+    const found = await this.lookupPersonByCode(viewer, code)
+    if (!found || !found.conversationId) return null
+    const members = await this.db.selectFrom('greenfield_conversation_members').select(['actor_id', 'state'])
+      .where('conversation_id', '=', found.conversationId).execute()
+    if (members.length !== 2 || members.some(m => m.state !== 'active')) return null
+    return {callee: {...found.owner, callable: true as const}, conversationId: found.conversationId}
   }
 
   // ---- call settings ---------------------------------------------------------------------------

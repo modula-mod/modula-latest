@@ -1663,6 +1663,7 @@ export interface Database {
     created_at: Date
     revoked_at: Date | null
     revoked_reason: 'user_removed' | null
+    released_at: Date | null
   }
   greenfield_communities: {
     community_id: string

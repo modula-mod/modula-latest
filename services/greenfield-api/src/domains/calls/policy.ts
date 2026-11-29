@@ -30,8 +30,15 @@ export const CALL_HISTORY_MAX_LIMIT = 50
 export const CALL_GROUP_MIN_PARTICIPANTS = 3
 /** Hard mesh ceiling; the configured cap (MODULA_CALLS_GROUP_MAX_PARTICIPANTS) never exceeds this. */
 export const CALL_GROUP_MAX_PARTICIPANTS = 8
-/** Dialable call-ID codes are 8 digits, first digit 1-9, displayed as "XXXX XXXX". */
+/** Minted dialable call-ID codes are 8 digits, first digit 1-9, displayed as "XXXX XXXX". */
 export const CALL_ID_CODE_LENGTH = 8
+/** A user-chosen call ID is 4-10 digits, first digit 1-9 — the bounds the app advertises as callIds minLength/maxLength. */
+export const CALL_ID_MIN_LENGTH = 4
+export const CALL_ID_MAX_LENGTH = 10
+/** At most this many successful call-ID claims per account per rolling 24 hours (claim rate limit). */
+export const CALL_ID_CLAIMS_PER_DAY = 5
+/** A revoked or replaced code becomes claimable again only after this cooldown, so a recently shared ID cannot be hijacked. */
+export const CALL_ID_RELEASE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000
 
 export const LIVE_CALL_STATES: readonly CallState[] = ['ringing', 'connecting', 'active', 'reconnecting']
 export const TERMINAL_CALL_STATES: readonly CallState[] = ['declined', 'cancelled', 'missed', 'ended', 'failed']
@@ -201,14 +208,30 @@ export function newCallIdCode(): string {
   return String(randomInt(10_000_000, 100_000_000))
 }
 
-/** Accept "12345678", "1234 5678" or "1234-5678"; anything else is null. */
+/**
+ * Accept a dialable call-ID code: 4-10 digits, first digit 1-9, with an
+ * optional space or dash separator ("4821", "1234 5678", "1234-5678").
+ * Anything else is null. The canonical stored form is the compact digits.
+ */
 export function normalizeCallIdCode(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const compact = value.replace(/[\s-]/g, '')
-  return /^[1-9][0-9]{7}$/.test(compact) ? compact : null
+  return /^[1-9][0-9]{3,9}$/.test(compact) ? compact : null
 }
 
-/** Display form of a stored code: "1234 5678". */
+/**
+ * Reserved codes are never claimable: every digit the same ("1111",
+ * "77777777") or starting with an emergency prefix ("112…", "911…",
+ * "999…"). Sequential codes ("1234") are deliberately NOT reserved — the
+ * app's own example claim is a short numeric code, and guessing is bounded
+ * by the claim rate limit, not by the pattern list.
+ */
+export function isReservedCallIdCode(code: string): boolean {
+  if (/^([0-9])\1+$/.test(code)) return true
+  return code.startsWith('112') || code.startsWith('911') || code.startsWith('999')
+}
+
+/** Display form of a stored code: 8-digit codes read as "1234 5678"; any other length reads as the digits themselves. */
 export function formatCallIdCode(code: string): string {
-  return `${code.slice(0, 4)} ${code.slice(4)}`
+  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code
 }
