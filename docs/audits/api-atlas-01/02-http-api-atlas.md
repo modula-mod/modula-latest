@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-29T21:34:18.628Z for branch `mosaic/fix-192-module-delete-stepup`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-29T21:57:03.785Z for branch `mosaic/gubic-connect-self`; this does not claim deployment.
 
 - Runtime method routes: 1073
 - Application routes: 754
