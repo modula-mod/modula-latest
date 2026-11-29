@@ -386,6 +386,126 @@ describeLive('Phase 7E notification worker', () => {
     await db.deleteFrom('greenfield_accounts').where('account_id', '=', secondActorAccountId).execute()
   })
 
+  it('writes admin announcements with title and deep link, in-app only', async () => {
+    const dedupeKey = 'admin-send:send-phase7e:' + recipientActorId
+    await handleNotificationCreate(db, {
+      recipientActorId,
+      actorId,
+      type: 'admin_announcement',
+      resourceType: 'admin_send',
+      resourceId: 'send-phase7e',
+      dedupeKey,
+      body: 'Hi there',
+      title: 'Hello',
+      deepLink: 'modula://activity',
+      category: 'system',
+      channels: ['in-app'],
+      deliveryMode: 'idempotent',
+    })
+
+    const rows = await db
+      .selectFrom('notifications')
+      .select(['type', 'category', 'channels', 'title', 'deep_link', 'body', 'aggregate_count', 'resource_type', 'resource_id'])
+      .where('recipient_actor_id', '=', recipientActorId)
+      .where('dedupe_key', '=', dedupeKey)
+      .execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      type: 'admin_announcement',
+      category: 'system',
+      title: 'Hello',
+      deep_link: 'modula://activity',
+      body: 'Hi there',
+      aggregate_count: 1,
+      resource_type: 'admin_send',
+      resource_id: 'send-phase7e',
+    })
+    expect(rows[0]?.channels).toEqual(['in-app'])
+  })
+
+  it('delivers an admin announcement idempotently on retry', async () => {
+    const dedupeKey = 'admin-send:send-phase7e-retry:' + recipientActorId
+    const payload = {
+      recipientActorId,
+      actorId,
+      type: 'admin_announcement' as const,
+      resourceType: 'admin_send',
+      resourceId: 'send-phase7e-retry',
+      dedupeKey,
+      body: 'Hi there',
+      title: 'Hello',
+      deepLink: 'modula://activity',
+      category: 'system' as const,
+      channels: ['in-app' as const],
+      deliveryMode: 'idempotent' as const,
+    }
+    await handleNotificationCreate(db, payload)
+    await handleNotificationCreate(db, payload)
+
+    const rows = await db
+      .selectFrom('notifications')
+      .select(['title', 'deep_link', 'body', 'aggregate_count'])
+      .where('recipient_actor_id', '=', recipientActorId)
+      .where('dedupe_key', '=', dedupeKey)
+      .execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({title: 'Hello', deep_link: 'modula://activity', body: 'Hi there', aggregate_count: 1})
+  })
+
+  it('suppresses admin announcements when the recipient opts out', async () => {
+    const cases: {label: string; patch: Record<string, unknown>; dedupeKey: string}[] = [
+      {label: 'admin_announcement_enabled', patch: {admin_announcement_enabled: false}, dedupeKey: 'admin-send:optout-type:' + recipientActorId},
+      {label: 'in_app_enabled', patch: {in_app_enabled: false}, dedupeKey: 'admin-send:optout-inapp:' + recipientActorId},
+      {label: 'category system', patch: {category_preferences: {AI: true, social: true, module: true, system: false}}, dedupeKey: 'admin-send:optout-category:' + recipientActorId},
+    ]
+    for (const {patch, dedupeKey} of cases) {
+      await db.updateTable('notification_preferences').set({...patch, updated_at: new Date()}).where('actor_id', '=', recipientActorId).execute()
+      await handleNotificationCreate(db, {
+        recipientActorId,
+        actorId,
+        type: 'admin_announcement',
+        resourceType: 'admin_send',
+        resourceId: 'send-phase7e-optout',
+        dedupeKey,
+        body: 'Hi there',
+        title: 'Hello',
+        category: 'system',
+        channels: ['in-app'],
+        deliveryMode: 'idempotent',
+      })
+      const suppressed = await db
+        .selectFrom('notifications')
+        .select('id')
+        .where('recipient_actor_id', '=', recipientActorId)
+        .where('dedupe_key', '=', dedupeKey)
+        .executeTakeFirst()
+      expect(suppressed).toBeUndefined()
+      await db.updateTable('notification_preferences').set({
+        admin_announcement_enabled: true,
+        in_app_enabled: true,
+        category_preferences: {AI: true, social: true, module: true},
+        updated_at: new Date(),
+      }).where('actor_id', '=', recipientActorId).execute()
+    }
+  })
+
+  it('rejects unknown notification types and non-Modula deep links', async () => {
+    await expect(handleNotificationCreate(db, {
+      recipientActorId,
+      actorId,
+      type: 'bogus',
+      dedupeKey: 'admin-send:bogus:' + recipientActorId,
+    })).rejects.toThrow(/Unsupported notification type/)
+    await expect(handleNotificationCreate(db, {
+      recipientActorId,
+      actorId,
+      type: 'admin_announcement',
+      dedupeKey: 'admin-send:badlink:' + recipientActorId,
+      deepLink: 'https://example.com/x',
+      deliveryMode: 'idempotent',
+    })).rejects.toThrow(/deepLink must start with modula:\/\//)
+  })
+
   it('suppresses generic and social notifications across a block in either direction', async () => {
     await db.insertInto('blocks').values({
       id: randomUUID(),

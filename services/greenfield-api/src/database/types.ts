@@ -37,7 +37,7 @@ export type AuthenticationChallengeState = 'pending' | 'verified' | 'consumed' |
 export type AuthenticationChallengeResult = 'succeeded' | 'failed' | 'expired' | 'replayed' | 'rate_limited' | 'locked'
 export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauthn' | 'recovery' | 'internal' | 'external'
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
-export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event'
+export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
 export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
@@ -796,6 +796,8 @@ export interface Database {
     resource_type: string | null
     resource_id: string | null
     body: string
+    title: string | null
+    deep_link: string | null
     read_at: Date | null
     created_at: Date
     updated_at: Date
@@ -904,6 +906,7 @@ export interface Database {
     mention_enabled: boolean
     module_event_enabled: boolean
     extension_enabled: boolean
+    admin_announcement_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean

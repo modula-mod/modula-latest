@@ -1,6 +1,6 @@
 import type {ModulaProfileDto} from './profiles.js'
 
-export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event'
+export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 
 export type NotificationBundleStyle = 'individual' | 'focus' | 'digest'
 export type NotificationCategory = 'social' | 'module' | 'AI' | 'connector' | 'automation' | 'security' | 'system' | 'DIMON' | 'marketplace'
@@ -26,6 +26,8 @@ export type NotificationDto = {
   resourceType?: string
   resourceId?: string
   body: string
+  title?: string
+  deepLink?: string
   readAt?: string | null
   createdAt: string
 }
@@ -41,6 +43,7 @@ export type NotificationPreferencesDto = {
   mentionEnabled: boolean
   moduleEventEnabled: boolean
   extensionEnabled: boolean
+  adminAnnouncementEnabled?: boolean
   inAppEnabled?: boolean
   emailEnabled?: boolean
   webPushEnabled?: boolean

@@ -44,6 +44,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   mentionEnabled: true,
   moduleEventEnabled: false,
   extensionEnabled: false,
+  adminAnnouncementEnabled: true,
   inAppEnabled: true,
   emailEnabled: false,
   webPushEnabled: false,
@@ -143,6 +144,7 @@ function mapPreferences(row: NotificationPreferenceRow): NotificationPreferences
     mentionEnabled: row.mention_enabled,
     moduleEventEnabled: row.module_event_enabled,
     extensionEnabled: row.extension_enabled,
+    adminAnnouncementEnabled: row.admin_announcement_enabled,
     inAppEnabled: row.in_app_enabled,
     emailEnabled: row.email_enabled,
     webPushEnabled: row.web_push_enabled,
@@ -205,6 +207,9 @@ export class NotificationPreferencesService {
       extension_enabled: isBoolean(patch.extensionEnabled)
         ? patch.extensionEnabled
         : current.extension_enabled,
+      admin_announcement_enabled: isBoolean(patch.adminAnnouncementEnabled)
+        ? patch.adminAnnouncementEnabled
+        : current.admin_announcement_enabled,
       in_app_enabled: isBoolean(patch.inAppEnabled) ? patch.inAppEnabled : current.in_app_enabled,
       email_enabled: isBoolean(patch.emailEnabled) ? patch.emailEnabled : current.email_enabled,
       web_push_enabled: isBoolean(patch.webPushEnabled) ? patch.webPushEnabled : current.web_push_enabled,
@@ -257,6 +262,7 @@ export class NotificationPreferencesService {
         mentionEnabled: next.mention_enabled,
         moduleEventEnabled: next.module_event_enabled,
         extensionEnabled: next.extension_enabled,
+        adminAnnouncementEnabled: next.admin_announcement_enabled,
         inAppEnabled: next.in_app_enabled,
         emailEnabled: next.email_enabled,
         webPushEnabled: next.web_push_enabled,
@@ -305,6 +311,7 @@ export class NotificationPreferencesService {
         mention_enabled: DEFAULT_NOTIFICATION_PREFERENCES.mentionEnabled,
         module_event_enabled: DEFAULT_NOTIFICATION_PREFERENCES.moduleEventEnabled,
         extension_enabled: DEFAULT_NOTIFICATION_PREFERENCES.extensionEnabled,
+        admin_announcement_enabled: DEFAULT_NOTIFICATION_PREFERENCES.adminAnnouncementEnabled,
         in_app_enabled: DEFAULT_NOTIFICATION_PREFERENCES.inAppEnabled,
         email_enabled: DEFAULT_NOTIFICATION_PREFERENCES.emailEnabled,
         web_push_enabled: DEFAULT_NOTIFICATION_PREFERENCES.webPushEnabled,
