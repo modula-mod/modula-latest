@@ -1,1 +1,1 @@
-{"apnsSender":"not_deployed","message":"Everything is up. Web push is live and email is working again. Admin sending goes live once the server update now deploying finishes.","service":"notifications.modula.digital","status":"operational","updatedAt":"2026-11-29T20:25:00Z","webPush":"operational","website":"operational"}
+{"apnsSender":"operational","message":"Everything is up. Web push and admin sending are live.","service":"notifications.modula.digital","status":"operational","updatedAt":"2026-11-29T20:34:00Z","webPush":"operational","website":"operational"}
