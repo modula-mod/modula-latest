@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T12:55:15.066Z",
+  "capturedAt": "2026-11-29T13:15:11.862Z",
   "source": {
-    "branch": "feature/moliboo-tools",
-    "headAtCapture": "d410b4ee9fab03702e1d92324097999db1d45c44",
+    "branch": "feature/offhost-s3-backups",
+    "headAtCapture": "2283ab51efa5078b43edb68353b6acc57f8bdf45",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "c28fa3087b85c1d0f0334ad03e87f81b3784639f996cfc6a2e4342b58477c93f"
   },

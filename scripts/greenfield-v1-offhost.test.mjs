@@ -1,34 +1,38 @@
 #!/usr/bin/env node
 // GF-OPS-02 tests for ops/backup/greenfield-v1-offhost.mjs against a local fake remote (no age, no DB, no network).
 import assert from 'node:assert/strict'
-import {spawnSync} from 'node:child_process'
-import {createHash, createHmac, randomBytes} from 'node:crypto'
+import {spawn, spawnSync} from 'node:child_process'
+import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto'
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
+import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {AGE_MAGIC, inspectSet, list, parseTarget, pull, push, sshPushCommands} from '../ops/backup/greenfield-v1-offhost.mjs'
+import {AGE_MAGIC, inspectSet, list, parseTarget, probe, prune, pull, push, sshPushCommands} from '../ops/backup/greenfield-v1-offhost.mjs'
+import {buildS3Url, s3ConfigFromEnv} from '../ops/backup/greenfield-v1-s3.mjs'
 
 const tool = 'ops/backup/greenfield-v1-offhost.mjs'
 const key = randomBytes(32).toString('base64url')
 const SET = 'gbv1-recovery-20261113T120000000Z'
+const FAKE_S3_ACCESS = 'test-access-key-id'
+const FAKE_S3_SECRET = 'test-secret-access-key'
 
-function fixture({payloadBody = AGE_MAGIC + 'ciphertext-bytes', extra} = {}) {
+function fixture({payloadBody = AGE_MAGIC + 'ciphertext-bytes', extra, setId = SET, createdAt = '2026-11-13T12:00:00.000Z'} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gf-ops-02-'))
-  const dir = join(root, 'local', SET)
+  const dir = join(root, 'local', setId)
   mkdirSync(join(dir, 'payloads'), {recursive: true})
   const files = {'payloads/database-greenfield-core.dump.age': payloadBody, 'payloads/assets-greenfield-media.tar.gz.age': AGE_MAGIC + 'asset-ciphertext'}
   const payloads = Object.entries(files).map(([file, body]) => {
     writeFileSync(join(dir, file), body)
     return {id: file.includes('database') ? 'greenfield-core' : 'greenfield-media', kind: file.includes('database') ? 'DATABASE' : 'ASSETS', file, sha256: createHash('sha256').update(body).digest('hex')}
   })
-  const manifest = `${JSON.stringify({format: 'modula.greenfield.recovery.v1', backupSetId: SET, createdAt: '2026-11-13T12:00:00.000Z', sourceRevision: 'a'.repeat(40), encryption: {algorithm: 'age'}, payloads}, null, 2)}\n`
+  const manifest = `${JSON.stringify({format: 'modula.greenfield.recovery.v1', backupSetId: setId, createdAt, sourceRevision: 'a'.repeat(40), encryption: {algorithm: 'age'}, payloads}, null, 2)}\n`
   writeFileSync(join(dir, 'manifest.json'), manifest)
   writeFileSync(join(dir, 'manifest.hmac'), `${createHmac('sha256', key).update(manifest).digest('hex')}\n`)
   writeFileSync(join(dir, 'checksums.sha256'), payloads.map(p => `${p.sha256}  ${p.file}`).join('\n') + '\n')
   if (extra) writeFileSync(join(dir, extra), 'plaintext')
   const remote = join(root, 'offhost', 'greenfield-v1')
-  return {root, dir, remote, target: parseTarget(`file://${remote}`), cleanup: () => rmSync(root, {recursive: true, force: true})}
+  return {root, dir, remote, setId, target: parseTarget(`file://${remote}`), cleanup: () => rmSync(root, {recursive: true, force: true})}
 }
 
 test('disabled by default: CLI does nothing without MODULA_OFFHOST_BACKUP_ENABLED=1', () => {
@@ -52,59 +56,59 @@ test('target parsing rejects embedded credentials, unsupported schemes and broad
   assert.deepEqual(parseTarget('ssh://backup@offhost.example:2222/srv/modula/greenfield-v1'), {kind: 'ssh', host: 'backup@offhost.example', port: '2222', path: '/srv/modula/greenfield-v1', display: 'ssh://backup@offhost.example:2222/srv/modula/greenfield-v1'})
 })
 
-test('dry-run validates but writes nothing; push commits receipt last; pull verifies', () => {
+test('dry-run validates but writes nothing; push commits receipt last; pull verifies', async () => {
   const f = fixture()
   try {
-    const plan = push(f.dir, f.target, {dryRun: true, signingKey: key})
+    const plan = await push(f.dir, f.target, {dryRun: true, signingKey: key})
     assert.equal(plan.dryRun, true)
     assert.equal(plan.fileCount, 5)
     assert.equal(existsSync(f.remote), false)
-    const pushed = push(f.dir, f.target, {signingKey: key})
+    const pushed = await push(f.dir, f.target, {signingKey: key})
     assert.equal(pushed.ok, true)
     assert.deepEqual(readdirSync(f.remote).sort(), [SET, `${SET}.receipt.json`])
     const receipt = JSON.parse(readFileSync(join(f.remote, `${SET}.receipt.json`), 'utf8'))
     assert.equal(receipt.manifestSignature, 'valid')
     assert.equal(receipt.files.length, 5)
-    assert.deepEqual(list(f.target), [SET])
-    assert.throws(() => push(f.dir, f.target, {signingKey: key}), /already committed/)
+    assert.deepEqual(await list(f.target), [SET])
+    await assert.rejects(push(f.dir, f.target, {signingKey: key}), /already committed/)
     rmSync(f.dir, {recursive: true})
     const restoreStage = join(f.root, 'restore-drill-stage')
-    const pulled = pull(SET, restoreStage, f.target, {signingKey: key})
+    const pulled = await pull(SET, restoreStage, f.target, {signingKey: key})
     assert.equal(pulled.ok, true)
     assert.equal(pulled.manifestSignature, 'valid')
-    assert.throws(() => pull(SET, restoreStage, f.target, {signingKey: key}), /must be empty/)
+    await assert.rejects(pull(SET, restoreStage, f.target, {signingKey: key}), /must be empty/)
   } finally { f.cleanup() }
 })
 
-test('tampered off-host ciphertext is rejected on pull', () => {
+test('tampered off-host ciphertext is rejected on pull', async () => {
   const f = fixture()
   try {
-    push(f.dir, f.target, {signingKey: key})
+    await push(f.dir, f.target, {signingKey: key})
     writeFileSync(join(f.remote, SET, 'payloads/database-greenfield-core.dump.age'), AGE_MAGIC + 'tampered')
-    assert.throws(() => pull(SET, join(f.root, 'restore-a'), f.target, {signingKey: key}), /payload checksum mismatch/)
+    await assert.rejects(pull(SET, join(f.root, 'restore-a'), f.target, {signingKey: key}), /payload checksum mismatch/)
   } finally { f.cleanup() }
 })
 
-test('uncommitted (no receipt) off-host copy is not pullable', () => {
+test('uncommitted (no receipt) off-host copy is not pullable', async () => {
   const f = fixture()
   try {
-    push(f.dir, f.target, {signingKey: key})
+    await push(f.dir, f.target, {signingKey: key})
     rmSync(join(f.remote, `${SET}.receipt.json`))
-    assert.deepEqual(list(f.target), [])
-    assert.throws(() => pull(SET, join(f.root, 'restore-b'), f.target, {signingKey: key}), /no committed off-host copy/)
+    assert.deepEqual(await list(f.target), [])
+    await assert.rejects(pull(SET, join(f.root, 'restore-b'), f.target, {signingKey: key}), /no committed off-host copy/)
   } finally { f.cleanup() }
 })
 
-test('refuses plaintext payloads, undeclared files and bad signatures', () => {
+test('refuses plaintext payloads, undeclared files and bad signatures', async () => {
   const plain = fixture({payloadBody: 'PGDMP plaintext dump'})
-  try { assert.throws(() => push(plain.dir, plain.target, {signingKey: key}), /not age ciphertext/) } finally { plain.cleanup() }
+  try { await assert.rejects(push(plain.dir, plain.target, {signingKey: key}), /not age ciphertext/) } finally { plain.cleanup() }
   const stray = fixture({extra: 'payloads/notes.txt'})
-  try { assert.throws(() => push(stray.dir, stray.target, {signingKey: key}), /not declared by the signed manifest/) } finally { stray.cleanup() }
+  try { await assert.rejects(push(stray.dir, stray.target, {signingKey: key}), /not declared by the signed manifest/) } finally { stray.cleanup() }
   const forged = fixture()
-  try { assert.throws(() => push(forged.dir, forged.target, {signingKey: randomBytes(32).toString('base64url')}), /signature invalid/) } finally { forged.cleanup() }
+  try { await assert.rejects(push(forged.dir, forged.target, {signingKey: randomBytes(32).toString('base64url')}), /signature invalid/) } finally { forged.cleanup() }
 })
 
-test('fails closed without a signing key: no unverified manifest is inspected, pushed or pulled', () => {
+test('fails closed without a signing key: no unverified manifest is inspected, pushed or pulled', async () => {
   const f = fixture()
   const saved = process.env.MODULA_RECOVERY_SIGNING_KEY
   delete process.env.MODULA_RECOVERY_SIGNING_KEY
@@ -112,11 +116,11 @@ test('fails closed without a signing key: no unverified manifest is inspected, p
     const refused = /MODULA_RECOVERY_SIGNING_KEY is required: refusing a recovery set whose manifest signature cannot be verified/
     for (const signingKey of [undefined, '', null, 0]) assert.throws(() => inspectSet(f.dir, {signingKey}), refused, String(signingKey))
     assert.throws(() => inspectSet(f.dir), refused)
-    assert.throws(() => push(f.dir, f.target), refused)
-    assert.throws(() => push(f.dir, f.target, {dryRun: true}), refused)
+    await assert.rejects(push(f.dir, f.target), refused)
+    await assert.rejects(push(f.dir, f.target, {dryRun: true}), refused)
     assert.equal(existsSync(f.remote), false)
-    push(f.dir, f.target, {signingKey: key})
-    assert.throws(() => pull(SET, join(f.root, 'restore-nokey'), f.target), refused)
+    await push(f.dir, f.target, {signingKey: key})
+    await assert.rejects(pull(SET, join(f.root, 'restore-nokey'), f.target), refused)
     assert.equal(existsSync(join(f.root, 'restore-nokey')), false, 'nothing staged without a key')
     const env = {...process.env, MODULA_OFFHOST_BACKUP_ENABLED: '1', MODULA_OFFHOST_BACKUP_TARGET: `file://${f.remote}`}
     delete env.MODULA_RECOVERY_SIGNING_KEY
@@ -252,4 +256,346 @@ test('local drill is parameterised with safe defaults and refuses non-loopback d
     assert.match(noPg.stderr, /pg not found under GF_OPS02_NODE_MODULES/)
     assert.deepEqual(readdirSync(scratch), [], 'refused runs create nothing')
   } finally { rmSync(scratch, {recursive: true, force: true}) }
+})
+
+// ---- Fake S3: in-process, filesystem-backed, validates SigV4 ----
+
+function encodeRfc3986(value) {
+  return encodeURIComponent(String(value)).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+function canonicalUri(pathname) {
+  return pathname.split('/').map(segment => encodeRfc3986(segment)).join('/')
+}
+function escapeXml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[char]))
+}
+function decodeXml(value) {
+  return String(value).replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ({amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"}[name]))
+}
+
+function fakeS3SignatureValid(req, url, body, secret, accessKeyId) {
+  const match = (req.headers.authorization || '').match(/^AWS4-HMAC-SHA256 Credential=([^,]+), SignedHeaders=([^,]+), Signature=([0-9a-f]+)$/)
+  if (!match) return false
+  const [, credential, signedHeadersList, signature] = match
+  const parts = credential.split('/')
+  if (parts.length !== 5 || parts[0] !== accessKeyId || parts[3] !== 's3' || parts[4] !== 'aws4_request') return false
+  const [, dateStamp, region] = parts
+  const canonicalQuery = [...url.searchParams.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, value]) => `${encodeRfc3986(name)}=${encodeRfc3986(value)}`).join('&')
+  const signedNames = signedHeadersList.split(';')
+  const headers = {}
+  for (const name of signedNames) {
+    const value = req.headers[name]
+    if (value === undefined) return false
+    headers[name] = String(value).trim()
+  }
+  const payloadHash = createHash('sha256').update(body).digest('hex')
+  if (headers['x-amz-content-sha256'] !== payloadHash) return false
+  const canonicalHeaders = signedNames.slice().sort().map(name => `${name}:${headers[name]}\n`).join('')
+  const canonicalRequest = [req.method, canonicalUri(url.pathname), canonicalQuery, canonicalHeaders, signedNames.slice().sort().join(';'), payloadHash].join('\n')
+  const scope = `${dateStamp}/${region}/s3/aws4_request`
+  const stringToSign = ['AWS4-HMAC-SHA256', headers['x-amz-date'], scope, createHash('sha256').update(canonicalRequest).digest('hex')].join('\n')
+  const signingKey = ['AWS4' + secret, dateStamp, region, 's3', 'aws4_request'].reduce((key, value) => createHmac('sha256', key).update(value).digest())
+  const expected = createHmac('sha256', signingKey).update(stringToSign).digest('hex')
+  const a = Buffer.from(signature, 'utf8')
+  const b = Buffer.from(expected, 'utf8')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+function startFakeS3({secret = FAKE_S3_SECRET, accessKeyId = FAKE_S3_ACCESS, failDeleteMultiple = false} = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'gf-ops-02-fakes3-'))
+  const objectPath = (bucket, key) => {
+    const segments = [bucket, ...key.split('/').filter(Boolean)]
+    if (segments.some(segment => segment === '..' || segment.includes('\0'))) throw new Error('bad key')
+    return join(root, ...segments.map(segment => decodeURIComponent(segment)))
+  }
+  const collectKeys = bucket => {
+    const out = []
+    const bucketRoot = join(root, bucket)
+    if (!existsSync(bucketRoot)) return out
+    ;(function walk(dir) {
+      for (const entry of readdirSync(dir, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+        const path = join(dir, entry.name)
+        if (entry.isDirectory()) walk(path)
+        else out.push(path.slice(bucketRoot.length + 1).split('/').join('/'))
+      }
+    })(bucketRoot)
+    return out.sort()
+  }
+  const server = createServer((req, res) => {
+    const chunks = []
+    req.on('data', chunk => chunks.push(chunk))
+    req.on('end', () => {
+      try {
+        const body = Buffer.concat(chunks)
+        const url = new URL(req.url, 'http://localhost')
+        if (!fakeS3SignatureValid(req, url, body, secret, accessKeyId)) {
+          res.writeHead(403, {'Content-Type': 'application/xml'})
+          res.end('<?xml version="1.0" encoding="UTF-8"?><Error><Code>SignatureDoesNotMatch</Code><Message>The request signature we calculated does not match the signature you provided.</Message></Error>')
+          return
+        }
+        const parts = url.pathname.split('/').filter(Boolean).map(segment => decodeURIComponent(segment))
+        const bucket = parts[0]
+        const key = parts.slice(1).join('/')
+        if (!bucket) { res.writeHead(400); res.end(); return }
+        const xmlError = (status, code, message) => {
+          res.writeHead(status, {'Content-Type': 'application/xml'})
+          res.end(`<?xml version="1.0" encoding="UTF-8"?><Error><Code>${code}</Code><Message>${escapeXml(message)}</Message></Error>`)
+        }
+        if (req.method === 'HEAD' && !key) { res.writeHead(200); res.end(); return }
+        if (req.method === 'HEAD') {
+          if (!existsSync(objectPath(bucket, key))) { res.writeHead(404); res.end(); return }
+          res.writeHead(200); res.end(); return
+        }
+        if (req.method === 'GET' && !key && url.searchParams.get('list-type') === '2') {
+          const prefix = url.searchParams.get('prefix') ?? ''
+          const maxKeys = Number(url.searchParams.get('max-keys') ?? '1000')
+          const start = Number(url.searchParams.get('continuation-token') ?? '0')
+          const all = collectKeys(bucket).filter(name => name.startsWith(prefix))
+          const page = all.slice(start, start + maxKeys)
+          const truncated = start + maxKeys < all.length
+          res.writeHead(200, {'Content-Type': 'application/xml'})
+          res.end(`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>${escapeXml(bucket)}</Name><Prefix>${escapeXml(prefix)}</Prefix><KeyCount>${page.length}</KeyCount><MaxKeys>${maxKeys}</MaxKeys><IsTruncated>${truncated}</IsTruncated>${truncated ? `<NextContinuationToken>${start + maxKeys}</NextContinuationToken>` : ''}${page.map(name => `<Contents><Key>${escapeXml(name)}</Key></Contents>`).join('')}</ListBucketResult>`)
+          return
+        }
+        if (req.method === 'GET') {
+          const path = objectPath(bucket, key)
+          if (!existsSync(path)) { xmlError(404, 'NoSuchKey', 'The specified key does not exist.'); return }
+          res.writeHead(200, {'ETag': `"${createHash('md5').update(readFileSync(path)).digest('hex')}"`})
+          res.end(readFileSync(path))
+          return
+        }
+        if (req.method === 'PUT') {
+          const path = objectPath(bucket, key)
+          mkdirSync(join(path, '..'), {recursive: true})
+          writeFileSync(path, body)
+          res.writeHead(200, {'ETag': `"${createHash('md5').update(body).digest('hex')}"`})
+          res.end()
+          return
+        }
+        if (req.method === 'DELETE') {
+          rmSync(objectPath(bucket, key), {force: true})
+          res.writeHead(204)
+          res.end()
+          return
+        }
+        if (req.method === 'POST' && url.searchParams.has('delete')) {
+          if (failDeleteMultiple) { xmlError(500, 'InternalError', 'We encountered an internal error. Please try again.'); return }
+          const text = body.toString('utf8')
+          for (const match of text.matchAll(/<Key>(.*?)<\/Key>/gs)) rmSync(objectPath(bucket, decodeXml(match[1])), {force: true})
+          res.writeHead(200, {'Content-Type': 'application/xml'})
+          res.end('<?xml version="1.0" encoding="UTF-8"?><DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"></DeleteResult>')
+          return
+        }
+        res.writeHead(400)
+        res.end()
+      } catch (error) {
+        res.writeHead(500, {'Content-Type': 'application/xml'})
+        res.end(`<?xml version="1.0" encoding="UTF-8"?><Error><Code>InternalError</Code><Message>${escapeXml(error instanceof Error ? error.message : String(error))}</Message></Error>`)
+      }
+    })
+  })
+  return new Promise(resolve => {
+    server.listen(0, '127.0.0.1', () => {
+      const {port} = server.address()
+      resolve({
+        root, url: `http://127.0.0.1:${port}`,
+        s3Env: (overrides = {}) => ({...process.env, MODULA_OFFHOST_S3_ENDPOINT: `http://127.0.0.1:${port}`, MODULA_OFFHOST_S3_REGION: 'us-east-1', MODULA_OFFHOST_S3_ACCESS_KEY_ID: FAKE_S3_ACCESS, MODULA_OFFHOST_S3_SECRET_ACCESS_KEY: FAKE_S3_SECRET, ...overrides}),
+        target: parseTarget('s3://test-bucket/greenfield-v1'),
+        close: () => new Promise(done => { server.closeAllConnections?.(); server.close(() => { rmSync(root, {recursive: true, force: true}); done() }) }),
+      })
+    })
+  })
+}
+
+// ---- S3 target parsing + client config ----
+
+test('s3 target parsing: valid, rejects credentials/query/fragment, bad buckets and broad prefixes', () => {
+  assert.deepEqual(parseTarget('s3://my-bucket/greenfield-v1'), {kind: 's3', bucket: 'my-bucket', prefix: 'greenfield-v1', display: 's3://my-bucket/greenfield-v1'})
+  assert.deepEqual(parseTarget('s3://my.bucket-2/a/b/c/'), {kind: 's3', bucket: 'my.bucket-2', prefix: 'a/b/c', display: 's3://my.bucket-2/a/b/c'})
+  assert.throws(() => parseTarget('s3://user@bucket/greenfield-v1'), /must not embed credentials/)
+  assert.throws(() => parseTarget('s3://user:secret@bucket/greenfield-v1'), /must not embed credentials/)
+  assert.throws(() => parseTarget('s3://bucket/greenfield-v1?x=1'), /must not embed credentials, query or fragment/)
+  assert.throws(() => parseTarget('s3://bucket/greenfield-v1#frag'), /must not embed credentials, query or fragment/)
+  assert.throws(() => parseTarget('s3://UPPER/greenfield-v1'), /DNS-compatible/)
+  assert.throws(() => parseTarget('s3://ab/greenfield-v1'), /DNS-compatible/)
+  assert.throws(() => parseTarget('s3://192.168.0.1/greenfield-v1'), /DNS-compatible/)
+  assert.throws(() => parseTarget('s3://a..b/greenfield-v1'), /DNS-compatible/)
+  assert.throws(() => parseTarget('s3://-bad-/greenfield-v1'), /DNS-compatible/)
+  assert.throws(() => parseTarget('s3://bucket'), /dedicated absolute directory/)
+  assert.throws(() => parseTarget('s3://bucket/'), /dedicated absolute directory/)
+  assert.throws(() => parseTarget('s3://bucket/tmp'), /dedicated absolute directory/)
+  assert.throws(() => parseTarget('s3://bucket:9000/greenfield-v1'), /must not include a port/)
+  assert.throws(() => parseTarget('s3://bucket/my prefix'), /unsupported characters/)
+  assert.throws(() => parseTarget('s3:bucket/greenfield-v1'), /must be s3:\/\//)
+})
+
+test('s3 client config: env-only credentials, sane defaults, fail-closed validation', () => {
+  const base = {MODULA_OFFHOST_S3_ENDPOINT: 'https://s3.example:9000', MODULA_OFFHOST_S3_ACCESS_KEY_ID: 'AKID', MODULA_OFFHOST_S3_SECRET_ACCESS_KEY: 'SECRET'}
+  const config = s3ConfigFromEnv(base)
+  assert.equal(config.endpoint, 'https://s3.example:9000')
+  assert.equal(config.region, 'us-east-1')
+  assert.equal(config.pathStyle, true)
+  assert.equal(s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_REGION: 'eu-west-2', MODULA_OFFHOST_S3_FORCE_PATH_STYLE: '0'}).pathStyle, false)
+  assert.throws(() => s3ConfigFromEnv({}), /MODULA_OFFHOST_S3_ENDPOINT is required/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_ENDPOINT: 'ftp://s3.example'}), /must be http\(s\)/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_ENDPOINT: 'https://user:pw@s3.example'}), /must not embed credentials/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_ENDPOINT: 'https://s3.example/prefix'}), /bare origin/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_ACCESS_KEY_ID: ''}), /required for s3/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_SECRET_ACCESS_KEY: undefined}), /required for s3/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_REGION: 'eu west 2'}), /REGION is invalid/)
+  assert.throws(() => s3ConfigFromEnv({...base, MODULA_OFFHOST_S3_FORCE_PATH_STYLE: '2'}), /must be 0 or 1/)
+  // URL shapes: path-style by default, virtual-hosted only on explicit opt-out.
+  assert.equal(buildS3Url(config, 'bkt', 'a/b/c.age'), 'https://s3.example:9000/bkt/a/b/c.age')
+  assert.equal(buildS3Url({...config, pathStyle: false}, 'bkt', 'a/b/c.age'), 'https://bkt.s3.example:9000/a/b/c.age')
+  assert.equal(buildS3Url(config, 'bkt', '', {'list-type': '2', 'prefix': 'a/b'}), 'https://s3.example:9000/bkt/?list-type=2&prefix=a%2Fb')
+})
+
+// ---- S3 round-trips against the fake server ----
+
+test('s3 round-trip: probe, push with write-back verification, list, pull', async () => {
+  const s3 = await startFakeS3()
+  const f = fixture()
+  try {
+    const env = s3.s3Env()
+    const probed = await probe(s3.target, {env})
+    assert.equal(probed.ok, true)
+    assert.equal(probed.bucket, 'test-bucket')
+    assert.equal(probed.endpoint, s3.url)
+    assert.equal(probed.region, 'us-east-1')
+    assert.deepEqual(await list(s3.target, {env}), [])
+    const plan = await push(f.dir, s3.target, {dryRun: true, signingKey: key, env})
+    assert.equal(plan.dryRun, true)
+    assert.deepEqual(await list(s3.target, {env}), [], 'dry-run writes nothing')
+    const pushed = await push(f.dir, s3.target, {signingKey: key, env})
+    assert.equal(pushed.ok, true)
+    assert.equal(pushed.target, 's3://test-bucket/greenfield-v1')
+    assert.deepEqual(await list(s3.target, {env}), [SET])
+    await assert.rejects(push(f.dir, s3.target, {signingKey: key, env}), /already committed/)
+    rmSync(f.dir, {recursive: true})
+    const pulled = await pull(SET, join(f.root, 'restore-s3'), s3.target, {signingKey: key, env})
+    assert.equal(pulled.ok, true)
+    assert.equal(pulled.manifestSignature, 'valid')
+  } finally { f.cleanup(); await s3.close() }
+})
+
+test('fake S3 rejects a wrong secret: SigV4 signing is actually checked', async () => {
+  const s3 = await startFakeS3()
+  const f = fixture()
+  try {
+    const wrongSecret = s3.s3Env({MODULA_OFFHOST_S3_SECRET_ACCESS_KEY: 'wrong-secret'})
+    await assert.rejects(probe(s3.target, {env: wrongSecret}), /HTTP 403/)
+    await assert.rejects(push(f.dir, s3.target, {signingKey: key, env: wrongSecret}), /HTTP 403/)
+    assert.deepEqual(await list(s3.target, {env: s3.s3Env()}), [], 'failed push committed nothing')
+  } finally { f.cleanup(); await s3.close() }
+})
+
+test('tampered S3 ciphertext is rejected on pull', async () => {
+  const s3 = await startFakeS3()
+  const f = fixture()
+  try {
+    const env = s3.s3Env()
+    await push(f.dir, s3.target, {signingKey: key, env})
+    writeFileSync(join(s3.root, 'test-bucket', 'greenfield-v1', SET, 'payloads/database-greenfield-core.dump.age'), AGE_MAGIC + 'tampered')
+    await assert.rejects(pull(SET, join(f.root, 'restore-tampered'), s3.target, {signingKey: key, env}), /payload checksum mismatch/)
+  } finally { f.cleanup(); await s3.close() }
+})
+
+test('s3 prune safety: newest kept, orphans kept, dry-run writes nothing, invalid receipt fails closed', async () => {
+  const s3 = await startFakeS3()
+  const fixtures = []
+  try {
+    const env = s3.s3Env({MODULA_OFFHOST_RETENTION_DAILY: '1', MODULA_OFFHOST_RETENTION_WEEKLY: '0', MODULA_OFFHOST_RETENTION_MONTHLY: '0'})
+    const old = fixture({setId: 'gbv1-recovery-20261101T120000000Z', createdAt: '2026-11-01T12:00:00.000Z'})
+    const mid = fixture({setId: 'gbv1-recovery-20261108T120000000Z', createdAt: '2026-11-08T12:00:00.000Z'})
+    const newest = fixture({setId: 'gbv1-recovery-20261113T120000000Z', createdAt: '2026-11-13T12:00:00.000Z'})
+    fixtures.push(old, mid, newest)
+    for (const item of fixtures) await push(item.dir, s3.target, {signingKey: key, env})
+    // Orphans: a set directory with no receipt, and a stray probe leftover.
+    const orphanSet = 'gbv1-recovery-20261105T120000000Z'
+    mkdirSync(join(s3.root, 'test-bucket', 'greenfield-v1', orphanSet, 'payloads'), {recursive: true})
+    writeFileSync(join(s3.root, 'test-bucket', 'greenfield-v1', orphanSet, 'payloads/x.age'), AGE_MAGIC + 'orphan')
+    writeFileSync(join(s3.root, 'test-bucket', 'greenfield-v1', '.offhost-probe-deadbeef'), 'modula-offhost-probe-v1\n')
+    const before = await list(s3.target, {env})
+    assert.deepEqual(before, ['gbv1-recovery-20261101T120000000Z', 'gbv1-recovery-20261108T120000000Z', 'gbv1-recovery-20261113T120000000Z'])
+    const dry = await prune(s3.target, {env})
+    assert.equal(dry.mode, 'dry-run')
+    assert.deepEqual(dry.kept, ['gbv1-recovery-20261113T120000000Z'])
+    assert.deepEqual(dry.removed, ['gbv1-recovery-20261101T120000000Z', 'gbv1-recovery-20261108T120000000Z'])
+    assert.ok(dry.orphans.some(name => name.includes(orphanSet)), 'orphan set reported')
+    assert.ok(dry.orphans.some(name => name.includes('.offhost-probe-deadbeef')), 'stray probe key reported')
+    assert.deepEqual(await list(s3.target, {env}), before, 'dry-run writes nothing')
+    assert.equal(existsSync(join(s3.root, 'test-bucket', 'greenfield-v1', orphanSet, 'payloads/x.age')), true)
+    const applied = await prune(s3.target, {apply: true, env})
+    assert.equal(applied.mode, 'apply')
+    assert.deepEqual(applied.removed, dry.removed)
+    assert.deepEqual(await list(s3.target, {env}), ['gbv1-recovery-20261113T120000000Z'], 'newest survives --apply')
+    assert.equal(existsSync(join(s3.root, 'test-bucket', 'greenfield-v1', orphanSet, 'payloads/x.age')), true, 'orphans are never deleted')
+    assert.equal(existsSync(join(s3.root, 'test-bucket', 'greenfield-v1', '.offhost-probe-deadbeef')), true)
+    // Zero retention still never prunes the newest (only) set.
+    const zero = await prune(s3.target, {env: s3.s3Env({MODULA_OFFHOST_RETENTION_DAILY: '0', MODULA_OFFHOST_RETENTION_WEEKLY: '0', MODULA_OFFHOST_RETENTION_MONTHLY: '0'})})
+    assert.deepEqual(zero.removed, [])
+    // An unreadable receipt fails the whole prune closed with nothing deleted.
+    writeFileSync(join(s3.root, 'test-bucket', 'greenfield-v1', 'gbv1-recovery-20261113T120000000Z.receipt.json'), 'not json')
+    await assert.rejects(prune(s3.target, {apply: true, env}), /refusing to prune/)
+    assert.deepEqual(await list(s3.target, {env}), ['gbv1-recovery-20261113T120000000Z'])
+    await assert.rejects(prune(s3.target, {env: s3.s3Env({MODULA_OFFHOST_RETENTION_DAILY: 'x'})}), /must be a non-negative integer/)
+  } finally { for (const item of fixtures) item.cleanup(); await s3.close() }
+})
+
+test('s3 CLI spawn: probe and prune with fake credentials only', async () => {
+  const s3 = await startFakeS3()
+  const f = fixture()
+  // Async spawn, NOT spawnSync: the fake S3 server lives in this process,
+  // and spawnSync blocks the event loop the server needs to answer on.
+  const runCli = (args, env) => new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(process.execPath, [tool, ...args], {env})
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', chunk => { stdout += chunk })
+    child.stderr.on('data', chunk => { stderr += chunk })
+    const timer = setTimeout(() => { child.kill('SIGKILL'); rejectPromise(new Error(`CLI timed out: ${args.join(' ')}`)) }, 30000)
+    child.on('error', error => { clearTimeout(timer); rejectPromise(error) })
+    child.on('close', status => { clearTimeout(timer); resolvePromise({status, stdout, stderr}) })
+  })
+  try {
+    const env = {...s3.s3Env(), MODULA_OFFHOST_BACKUP_ENABLED: '1', MODULA_OFFHOST_BACKUP_TARGET: 's3://test-bucket/greenfield-v1', MODULA_RECOVERY_SIGNING_KEY: key}
+    const probed = await runCli(['probe'], env)
+    assert.equal(probed.status, 0, probed.stderr)
+    assert.match(probed.stdout, /"operation":"probe"/)
+    assert.doesNotMatch(probed.stdout, /test-secret-access-key/)
+    const pushed = await runCli(['push', '--backup-dir', f.dir], env)
+    assert.equal(pushed.status, 0, pushed.stderr)
+    const pruned = await runCli(['prune'], {...env, MODULA_OFFHOST_RETENTION_DAILY: '0', MODULA_OFFHOST_RETENTION_WEEKLY: '0', MODULA_OFFHOST_RETENTION_MONTHLY: '0'})
+    assert.equal(pruned.status, 0, pruned.stderr)
+    assert.match(pruned.stdout, /"mode":"dry-run"/)
+    assert.match(pruned.stdout, /"removed":\[\]/)
+    const badProbe = await runCli(['probe'], {...env, MODULA_OFFHOST_S3_SECRET_ACCESS_KEY: 'wrong-secret'})
+    assert.equal(badProbe.status, 1)
+    assert.match(badProbe.stderr, /HTTP 403/)
+  } finally { f.cleanup(); await s3.close() }
+})
+
+test('s3 prune --apply converges when multi-object Delete fails (single-delete fallback)', async () => {
+  const s3 = await startFakeS3({failDeleteMultiple: true})
+  const fixtures = []
+  try {
+    const env = s3.s3Env({MODULA_OFFHOST_RETENTION_DAILY: '1', MODULA_OFFHOST_RETENTION_WEEKLY: '0', MODULA_OFFHOST_RETENTION_MONTHLY: '0'})
+    const old = fixture({setId: 'gbv1-recovery-20261101T120000000Z', createdAt: '2026-11-01T12:00:00.000Z'})
+    const newest = fixture({setId: 'gbv1-recovery-20261113T120000000Z', createdAt: '2026-11-13T12:00:00.000Z'})
+    fixtures.push(old, newest)
+    for (const item of fixtures) await push(item.dir, s3.target, {signingKey: key, env})
+    const applied = await prune(s3.target, {apply: true, env})
+    assert.equal(applied.mode, 'apply')
+    assert.deepEqual(applied.removed, ['gbv1-recovery-20261101T120000000Z'])
+    assert.deepEqual(await list(s3.target, {env}), ['gbv1-recovery-20261113T120000000Z'])
+    // S3 has no real directories; the filesystem-backed fake leaves empty
+    // parent dirs behind, so assert on objects (files), not the directory.
+    const remaining = []
+    const setRoot = join(s3.root, 'test-bucket', 'greenfield-v1', 'gbv1-recovery-20261101T120000000Z')
+    if (existsSync(setRoot)) {
+      ;(function walk(dir) { for (const name of readdirSync(dir, {withFileTypes: true})) { const path = join(dir, name.name); if (name.isDirectory()) walk(path); else remaining.push(path) } })(setRoot)
+    }
+    assert.deepEqual(remaining, [], 'old set objects fully gone via fallback')
+    assert.equal(existsSync(join(s3.root, 'test-bucket', 'greenfield-v1', 'gbv1-recovery-20261101T120000000Z.receipt.json')), false, 'old receipt gone via fallback')
+  } finally { for (const item of fixtures) item.cleanup(); await s3.close() }
 })
