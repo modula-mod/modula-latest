@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T13:15:11.862Z",
+  "capturedAt": "2026-11-29T13:35:34.791Z",
   "source": {
-    "branch": "feature/offhost-s3-backups",
-    "headAtCapture": "2283ab51efa5078b43edb68353b6acc57f8bdf45",
+    "branch": "forge/gf-auth-flows-01a",
+    "headAtCapture": "beab0a9ac59a62582bc0b3feb1279def6134ff6e",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c28fa3087b85c1d0f0334ad03e87f81b3784639f996cfc6a2e4342b58477c93f"
+    "apiSourceSha256": "2d975552b2d73b073414bbac8a9b66d44e0a5fb7bb742492a072b77ce46da018"
   },
   "runtimeRoutes": [
     {
