@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T14:47:17.494Z",
+  "capturedAt": "2026-11-29T15:23:16.472Z",
   "source": {
-    "branch": "serverfix/atlas-auth-labels",
-    "headAtCapture": "5b665841bb2aff2be5683b0d29d2d37eea29196e",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472"
+    "branch": "feature/daily-digest",
+    "headAtCapture": "80d1e7e687d53cc7daecd642648abbd440261330",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "08f2faa9d5a3c8b1365ec517999d4727c266f6d0bbbb7d15e8815da8b3157411"
   },
   "runtimeRoutes": [
     {
@@ -12133,6 +12133,46 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/digest/daily",
+      "path": "/v1/me/digest/daily",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/digest/daily",
+      "path": "/v1/me/digest/daily",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             }
           }
         }

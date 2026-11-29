@@ -6960,6 +6960,32 @@
       "services/greenfield-api/src/domains/collections/service.ts#removeItem"
     ]
   },
+  "GET /v1/me/digest/daily": {
+    "reads": [
+      "actors",
+      "greenfield_comments",
+      "greenfield_extension_installations",
+      "greenfield_mentions",
+      "greenfield_module_releases",
+      "greenfield_moliboo_genesis_certificates",
+      "greenfield_moliboo_genesis_instances",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/daily-digest/service.ts#actorIdsForAccount",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#getDailyDigest",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#handlesForActors",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listModuleUpdates",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listMolibooEvents",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#listReplies"
+    ]
+  },
   "GET /v1/me/drafts": {
     "reads": [
       "greenfield_post_drafts"
