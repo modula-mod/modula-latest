@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T17:20:53.549Z",
+  "capturedAt": "2026-11-29T18:46:25.252Z",
   "source": {
-    "branch": "feature/web-push-notifications",
-    "headAtCapture": "d73a115f58c50cfb104e1b74a62a51423bc62cff",
-    "worktreeDirtyAtCapture": false,
+    "branch": "serverfix/push-dispatch-regression",
+    "headAtCapture": "869b0484b2c3eca7dd26a47dca2371f4365a6e3b",
+    "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "ea7958e638ecd2128f03b70494aadbb359067f08e2415c141c328f1c719f082e"
   },
   "runtimeRoutes": [

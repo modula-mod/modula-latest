@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/web-push-notifications",
+      "branch": "serverfix/push-dispatch-regression",
       "sourceSha256": "ea7958e638ecd2128f03b70494aadbb359067f08e2415c141c328f1c719f082e",
-      "capturedAt": "2026-11-29T17:20:53.549Z",
+      "capturedAt": "2026-11-29T18:46:25.252Z",
       "routeCount": 1037
     },
     "status": "PASS"
