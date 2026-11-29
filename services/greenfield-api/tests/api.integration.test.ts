@@ -1,3 +1,4 @@
+import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
@@ -62,6 +63,19 @@ describeIf('Modula API integration', () => {
     const res = await app.inject({method: 'GET', url: '/v1/health/ready'})
     expect(res.statusCode).toBe(200)
     expect(res.json().data.status).toBe('ready')
+  })
+
+  it('stays ready when the schema is ahead of the code', async () => {
+    // A rollback runs old code on a newer schema: the applied tip is a
+    // migration the code does not know. Readiness must tolerate that.
+    await sql`INSERT INTO schema_migrations (id, name) VALUES ('999_readiness_probe', '999_readiness_probe.sql')`.execute(db)
+    try {
+      const res = await app.inject({method: 'GET', url: '/v1/health/ready'})
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.status).toBe('ready')
+    } finally {
+      await sql`DELETE FROM schema_migrations WHERE id = '999_readiness_probe'`.execute(db)
+    }
   })
 
   it('exposes release identity without secrets', async () => {

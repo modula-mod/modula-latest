@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T21:57:03.785Z",
+  "capturedAt": "2026-11-29T22:17:14.525Z",
   "source": {
-    "branch": "mosaic/gubic-connect-self",
-    "headAtCapture": "7abe062284703b2c612cd3580c95c233c807d777",
+    "branch": "serverfix/readiness-unknown-migrations",
+    "headAtCapture": "0e60457e68d5cacb42c3f2925556b0b67a5fdc74",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f2e96f21ea7f6228ffb3c16444ac3201b70f77111c39f4b985ad20353a7ca0a6"
+    "apiSourceSha256": "a3fea3e9602043c2c98b7256f55d905dff23d09216cbeacc97e5175a9180dde1"
   },
   "runtimeRoutes": [
     {
