@@ -64,10 +64,10 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "api:atlas": "node tools/api-atlas/generate.mjs",
+    "api:atlas": "API_ATLAS_RUNTIME_EVIDENCE=candidate node tools/api-atlas/generate.mjs",
     "api:atlas:capture-candidate": "node tools/api-atlas/capture-candidate.mjs && node tools/api-atlas/generate.mjs",
-    "api:atlas:verify": "node tools/api-atlas/verify.mjs",
-    "api:atlas:secrets": "node tools/api-atlas/secrets.mjs",
+    "api:atlas:verify": "API_ATLAS_RUNTIME_EVIDENCE=candidate node tools/api-atlas/verify.mjs",
+    "api:atlas:secrets": "API_ATLAS_RUNTIME_EVIDENCE=candidate node tools/api-atlas/secrets.mjs",
     "api:atlas:acceptance": "node tools/api-atlas/acceptance.mjs",
     "api:atlas:credentials": "node tools/api-atlas/create-secret-env.mjs",
     "api:atlas:lineage": "node tools/api-atlas/release-lineage.mjs",
@@ -76,7 +76,7 @@
     "api:functional-parity:reconcile": "node tools/api-atlas/reconcile-functional-parity.mjs",
     "verify:module-distribution-nginx": "node scripts/verify-module-distribution-nginx.mjs",
     "verify:greenfield-v1-offhost-backup": "node --test scripts/greenfield-v1-offhost.test.mjs",
-    "verify:api-atlas": "node tools/api-atlas/verify.mjs",
+    "verify:api-atlas": "API_ATLAS_RUNTIME_EVIDENCE=candidate node tools/api-atlas/verify.mjs",
     "start": "EXPO_UNSTABLE_MCP_SERVER=1 expo start --web",
     "start:clear": "EXPO_UNSTABLE_MCP_SERVER=1 expo start --web --clear",
     "web": "EXPO_UNSTABLE_MCP_SERVER=1 expo start --web",
