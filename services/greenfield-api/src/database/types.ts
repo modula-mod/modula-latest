@@ -893,6 +893,28 @@ export interface Database {
     content_hash: string
     created_at: Date
   }
+  notification_rules: {
+    key: string
+    name: string
+    description: string
+    enabled: boolean
+    config: unknown
+    created_at: Date
+    updated_at: Date
+  }
+  notification_rule_fires: {
+    id: string
+    rule_key: string
+    account_id: string
+    actor_id: string
+    channel: 'web' | 'apns' | 'both'
+    title: string
+    body: string
+    deep_link: string | null
+    delivery_id: string
+    fired_at: Date
+    created_at: Date
+  }
   notification_preferences: {
     id: string
     actor_id: string
