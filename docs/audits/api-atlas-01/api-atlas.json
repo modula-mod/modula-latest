@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/moliboo-marketplace",
-      "sourceSha256": "58dc48456f9c102ab9f6bf5a676110c737c96666c28ec3824831fb94b65e62e7",
-      "capturedAt": "2026-11-29T20:02:12.026Z",
+      "sourceSha256": "577e776c75646450cfbf1d97ff8adadc542e340629edfc84550d991c8b5bea20",
+      "capturedAt": "2026-11-29T20:28:29.322Z",
       "routeCount": 1073
     },
     "status": "PASS"

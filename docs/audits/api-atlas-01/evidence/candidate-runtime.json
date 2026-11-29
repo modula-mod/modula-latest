@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T20:02:12.026Z",
+  "capturedAt": "2026-11-29T20:28:29.322Z",
   "source": {
     "branch": "feature/moliboo-marketplace",
-    "headAtCapture": "745ea41100ea2968a3a2733544169e99f2935931",
+    "headAtCapture": "0a1ae841e5240b9ee7afce9d0c7698563fd4c4a0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "58dc48456f9c102ab9f6bf5a676110c737c96666c28ec3824831fb94b65e62e7"
+    "apiSourceSha256": "577e776c75646450cfbf1d97ff8adadc542e340629edfc84550d991c8b5bea20"
   },
   "runtimeRoutes": [
     {
