@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "forge/gf-auth-flows-01b",
-      "sourceSha256": "f3a2c9708576e4bf04d641f5e8cfaa2e9ef4d6090c02dec6789c7d55a5c80bf0",
-      "capturedAt": "2026-11-29T21:08:59.878Z",
+      "branch": "mosaic/fix-192-module-delete-stepup",
+      "sourceSha256": "903723045609f625f880dafbc0b2be30911763275cd82e21daa481584c920e46",
+      "capturedAt": "2026-11-29T21:34:18.628Z",
       "routeCount": 1073
     },
     "status": "PASS"
@@ -2629,7 +2629,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 653
+        "line": 640
       },
       "handler": "inline",
       "controllerServices": [
@@ -2717,7 +2717,8 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
-          "services/greenfield-api/src/app/credential-routes.ts"
+          "services/greenfield-api/src/app/credential-routes.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts"
         ],
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
@@ -2734,6 +2735,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
@@ -2791,7 +2793,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 539
+        "line": 526
       },
       "handler": "inline",
       "controllerServices": [
@@ -2907,7 +2909,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 557
+        "line": 544
       },
       "handler": "inline",
       "controllerServices": [
@@ -3009,7 +3011,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 561
+        "line": 548
       },
       "handler": "inline",
       "controllerServices": [
@@ -3112,7 +3114,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 569
+        "line": 556
       },
       "handler": "inline",
       "controllerServices": [
@@ -3196,7 +3198,8 @@
           "src/features/settings/screens/ModulaMailSettingsScreen.tsx"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts"
         ],
         "tests": [
           "scripts/verify-phase6-greenfield-frontend.mjs",
@@ -3209,6 +3212,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
@@ -3260,7 +3264,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 615
+        "line": 602
       },
       "handler": "inline",
       "controllerServices": [
@@ -3351,7 +3355,8 @@
           "src/features/settings/screens/ModulaMailSettingsScreen.tsx"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts"
         ],
         "tests": [
           "scripts/verify-phase6-greenfield-frontend.mjs",
@@ -3364,6 +3369,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
@@ -3974,7 +3980,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 624
+        "line": 611
       },
       "handler": "inline",
       "controllerServices": [
@@ -4082,7 +4088,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 574
+        "line": 561
       },
       "handler": "inline",
       "controllerServices": [
@@ -4188,7 +4194,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 589
+        "line": 576
       },
       "handler": "inline",
       "controllerServices": [
@@ -4306,7 +4312,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 579
+        "line": 566
       },
       "handler": "inline",
       "controllerServices": [
@@ -4535,7 +4541,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2109
+        "line": 2096
       },
       "handler": "inline",
       "controllerServices": [
@@ -4645,7 +4651,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2119
+        "line": 2106
       },
       "handler": "inline",
       "controllerServices": [
@@ -4761,7 +4767,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 635
+        "line": 622
       },
       "handler": "inline",
       "controllerServices": [
@@ -4877,7 +4883,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 667
+        "line": 654
       },
       "handler": "inline",
       "controllerServices": [
@@ -4962,8 +4968,11 @@
           "src/api/local/routes/authRoutes.ts",
           "src/data/repositories/api/ApiAuthRepository.ts"
         ],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/auth/step-up/policy.ts"
+        ],
         "tests": [
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
@@ -4987,7 +4996,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 662
+        "line": 649
       },
       "handler": "inline",
       "controllerServices": [
@@ -5064,8 +5073,11 @@
           "src/api/local/routes/authRoutes.ts",
           "src/data/repositories/api/ApiAuthRepository.ts"
         ],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/auth/step-up/policy.ts"
+        ],
         "tests": [
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
@@ -5318,7 +5330,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 486
+        "line": 473
       },
       "handler": "inline",
       "controllerServices": [
@@ -5419,6 +5431,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
@@ -5488,7 +5501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 522
+        "line": 509
       },
       "handler": "inline",
       "controllerServices": [
@@ -5599,7 +5612,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 548
+        "line": 535
       },
       "handler": "inline",
       "controllerServices": [
@@ -5717,7 +5730,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 508
+        "line": 495
       },
       "handler": "inline",
       "controllerServices": [
@@ -5825,6 +5838,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
@@ -5880,7 +5894,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2257
+        "line": 2244
       },
       "handler": "inline",
       "controllerServices": [
@@ -8218,7 +8232,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2013
+        "line": 2000
       },
       "handler": "inline",
       "controllerServices": [
@@ -8322,7 +8336,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2031
+        "line": 2018
       },
       "handler": "inline",
       "controllerServices": [
@@ -8426,7 +8440,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2042
+        "line": 2029
       },
       "handler": "inline",
       "controllerServices": [
@@ -8536,7 +8550,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2060
+        "line": 2047
       },
       "handler": "inline",
       "controllerServices": [
@@ -10250,7 +10264,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2420
+        "line": 2407
       },
       "handler": "inline",
       "controllerServices": [
@@ -10359,7 +10373,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2412
+        "line": 2399
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10459,7 +10473,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2714
+        "line": 2701
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10561,7 +10575,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2404
+        "line": 2391
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10661,7 +10675,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2558
+        "line": 2545
       },
       "handler": "inline",
       "controllerServices": [
@@ -10769,7 +10783,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2568
+        "line": 2555
       },
       "handler": "inline",
       "controllerServices": [
@@ -10880,7 +10894,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2681
+        "line": 2668
       },
       "handler": "inline",
       "controllerServices": [
@@ -10993,7 +11007,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2656
+        "line": 2643
       },
       "handler": "inline",
       "controllerServices": [
@@ -11105,7 +11119,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2701
+        "line": 2688
       },
       "handler": "inline",
       "controllerServices": [
@@ -11214,7 +11228,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2537
+        "line": 2524
       },
       "handler": "inline",
       "controllerServices": [
@@ -11319,7 +11333,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2475
+        "line": 2462
       },
       "handler": "inline",
       "controllerServices": [],
@@ -11419,7 +11433,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2446
+        "line": 2433
       },
       "handler": "inline",
       "controllerServices": [
@@ -11531,7 +11545,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2440
+        "line": 2427
       },
       "handler": "inline",
       "controllerServices": [
@@ -11633,7 +11647,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2626
+        "line": 2613
       },
       "handler": "inline",
       "controllerServices": [
@@ -11772,7 +11786,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2491
+        "line": 2478
       },
       "handler": "inline",
       "controllerServices": [
@@ -11881,7 +11895,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2432
+        "line": 2419
       },
       "handler": "inline",
       "controllerServices": [],
@@ -11979,7 +11993,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2591
+        "line": 2578
       },
       "handler": "inline",
       "controllerServices": [
@@ -12079,7 +12093,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2613
+        "line": 2600
       },
       "handler": "inline",
       "controllerServices": [
@@ -12183,7 +12197,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2548
+        "line": 2535
       },
       "handler": "inline",
       "controllerServices": [
@@ -12283,7 +12297,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2581
+        "line": 2568
       },
       "handler": "inline",
       "controllerServices": [
@@ -12383,7 +12397,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2601
+        "line": 2588
       },
       "handler": "inline",
       "controllerServices": [
@@ -12487,7 +12501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 360
+        "line": 361
       },
       "handler": "inline",
       "controllerServices": [
@@ -13878,7 +13892,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 395
+        "line": 396
       },
       "handler": "inline",
       "controllerServices": [
@@ -13986,7 +14000,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1747
+        "line": 1753
       },
       "handler": "inline",
       "controllerServices": [
@@ -14111,7 +14125,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1849
+        "line": 1855
       },
       "handler": "inline",
       "controllerServices": [
@@ -14217,7 +14231,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1854
+        "line": 1860
       },
       "handler": "inline",
       "controllerServices": [
@@ -14329,7 +14343,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1865
+        "line": 1871
       },
       "handler": "inline",
       "controllerServices": [
@@ -14442,7 +14456,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1846
+        "line": 1852
       },
       "handler": "inline",
       "controllerServices": [
@@ -14547,7 +14561,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1843
+        "line": 1849
       },
       "handler": "inline",
       "controllerServices": [
@@ -14652,7 +14666,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1833
+        "line": 1839
       },
       "handler": "inline",
       "controllerServices": [
@@ -14759,7 +14773,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1836
+        "line": 1842
       },
       "handler": "inline",
       "controllerServices": [
@@ -14872,7 +14886,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1839
+        "line": 1845
       },
       "handler": "inline",
       "controllerServices": [
@@ -14981,7 +14995,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1794
+        "line": 1800
       },
       "handler": "inline",
       "controllerServices": [
@@ -15114,7 +15128,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1791
+        "line": 1797
       },
       "handler": "inline",
       "controllerServices": [
@@ -15236,7 +15250,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1760
+        "line": 1766
       },
       "handler": "inline",
       "controllerServices": [
@@ -15356,7 +15370,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1780
+        "line": 1786
       },
       "handler": "inline",
       "controllerServices": [
@@ -16927,7 +16941,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2267
+        "line": 2254
       },
       "handler": "inline",
       "controllerServices": [
@@ -17034,7 +17048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2332
+        "line": 2319
       },
       "handler": "inline",
       "controllerServices": [
@@ -17149,7 +17163,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2344
+        "line": 2331
       },
       "handler": "inline",
       "controllerServices": [
@@ -17260,7 +17274,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2356
+        "line": 2343
       },
       "handler": "inline",
       "controllerServices": [
@@ -17369,7 +17383,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2379
+        "line": 2366
       },
       "handler": "inline",
       "controllerServices": [
@@ -17474,7 +17488,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2299
+        "line": 2286
       },
       "handler": "inline",
       "controllerServices": [
@@ -17597,7 +17611,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2274
+        "line": 2261
       },
       "handler": "inline",
       "controllerServices": [
@@ -17710,7 +17724,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2365
+        "line": 2352
       },
       "handler": "inline",
       "controllerServices": [
@@ -17815,7 +17829,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2372
+        "line": 2359
       },
       "handler": "inline",
       "controllerServices": [
@@ -18581,7 +18595,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 780
+        "line": 767
       },
       "handler": "inline",
       "controllerServices": [
@@ -18688,7 +18702,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 770
+        "line": 757
       },
       "handler": "inline",
       "controllerServices": [
@@ -18790,7 +18804,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 767
+        "line": 754
       },
       "handler": "inline",
       "controllerServices": [
@@ -18886,7 +18900,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 761
+        "line": 748
       },
       "handler": "inline",
       "controllerServices": [
@@ -18986,7 +19000,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 846
+        "line": 833
       },
       "handler": "inline",
       "controllerServices": [
@@ -19101,7 +19115,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 803
+        "line": 790
       },
       "handler": "inline",
       "controllerServices": [
@@ -19207,7 +19221,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 818
+        "line": 805
       },
       "handler": "inline",
       "controllerServices": [
@@ -19440,7 +19454,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 867
+        "line": 854
       },
       "handler": "inline",
       "controllerServices": [
@@ -19543,7 +19557,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 872
+        "line": 859
       },
       "handler": "inline",
       "controllerServices": [
@@ -19768,7 +19782,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 741
+        "line": 728
       },
       "handler": "inline",
       "controllerServices": [
@@ -19878,7 +19892,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 716
+        "line": 703
       },
       "handler": "inline",
       "controllerServices": [
@@ -19991,7 +20005,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 675
+        "line": 662
       },
       "handler": "inline",
       "controllerServices": [
@@ -20100,7 +20114,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 690
+        "line": 677
       },
       "handler": "inline",
       "controllerServices": [
@@ -23387,7 +23401,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1136
+        "line": 1123
       },
       "handler": "inline",
       "controllerServices": [
@@ -23494,7 +23508,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1146
+        "line": 1133
       },
       "handler": "inline",
       "controllerServices": [
@@ -29091,7 +29105,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1404
+        "line": 1391
       },
       "handler": "inline",
       "controllerServices": [
@@ -29191,7 +29205,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1488
+        "line": 1475
       },
       "handler": "inline",
       "controllerServices": [
@@ -29334,7 +29348,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1413
+        "line": 1400
       },
       "handler": "inline",
       "controllerServices": [
@@ -29436,7 +29450,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1431
+        "line": 1418
       },
       "handler": "inline",
       "controllerServices": [
@@ -29540,7 +29554,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1422
+        "line": 1409
       },
       "handler": "inline",
       "controllerServices": [
@@ -29644,7 +29658,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1440
+        "line": 1427
       },
       "handler": "inline",
       "controllerServices": [
@@ -29798,7 +29812,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1357
+        "line": 1344
       },
       "handler": "inline",
       "controllerServices": [
@@ -29903,7 +29917,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1360
+        "line": 1347
       },
       "handler": "inline",
       "controllerServices": [
@@ -30010,7 +30024,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1365
+        "line": 1352
       },
       "handler": "inline",
       "controllerServices": [
@@ -36420,7 +36434,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2252
+        "line": 2239
       },
       "handler": "inline",
       "controllerServices": [
@@ -36533,7 +36547,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1266
+        "line": 1253
       },
       "handler": "inline",
       "controllerServices": [
@@ -36641,7 +36655,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1274
+        "line": 1261
       },
       "handler": "inline",
       "controllerServices": [
@@ -37118,7 +37132,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1298
+        "line": 1285
       },
       "handler": "inline",
       "controllerServices": [
@@ -37234,7 +37248,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1286
+        "line": 1273
       },
       "handler": "inline",
       "controllerServices": [
@@ -37350,7 +37364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1308
+        "line": 1295
       },
       "handler": "inline",
       "controllerServices": [
@@ -37469,7 +37483,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 544
+        "line": 545
       },
       "handler": "inline",
       "controllerServices": [
@@ -37581,7 +37595,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 554
+        "line": 555
       },
       "handler": "inline",
       "controllerServices": [
@@ -37704,7 +37718,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 620
+        "line": 621
       },
       "handler": "inline",
       "controllerServices": [
@@ -37821,7 +37835,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 566
+        "line": 567
       },
       "handler": "inline",
       "controllerServices": [
@@ -37956,7 +37970,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 657
+        "line": 658
       },
       "handler": "inline",
       "controllerServices": [
@@ -38071,7 +38085,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 637
+        "line": 638
       },
       "handler": "inline",
       "controllerServices": [
@@ -38193,7 +38207,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1269
+        "line": 1256
       },
       "handler": "inline",
       "controllerServices": [
@@ -38296,7 +38310,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1281
+        "line": 1268
       },
       "handler": "inline",
       "controllerServices": [
@@ -38400,7 +38414,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1536
+        "line": 1523
       },
       "handler": "inline",
       "controllerServices": [
@@ -38529,7 +38543,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1567
+        "line": 1554
       },
       "handler": "inline",
       "controllerServices": [
@@ -38641,7 +38655,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1856
+        "line": 1843
       },
       "handler": "inline",
       "controllerServices": [
@@ -38749,7 +38763,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1832
+        "line": 1819
       },
       "handler": "inline",
       "controllerServices": [
@@ -38858,7 +38872,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1844
+        "line": 1831
       },
       "handler": "inline",
       "controllerServices": [
@@ -40031,7 +40045,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1334
+        "line": 1321
       },
       "handler": "inline",
       "controllerServices": [
@@ -40138,7 +40152,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1339
+        "line": 1326
       },
       "handler": "inline",
       "controllerServices": [
@@ -41483,7 +41497,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 230
+        "line": 231
       },
       "handler": "inline",
       "controllerServices": [
@@ -41586,7 +41600,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 212
+        "line": 213
       },
       "handler": "inline",
       "controllerServices": [
@@ -41691,7 +41705,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 203
+        "line": 204
       },
       "handler": "inline",
       "controllerServices": [
@@ -41795,7 +41809,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 248
+        "line": 249
       },
       "handler": "inline",
       "controllerServices": [
@@ -42000,7 +42014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 266
+        "line": 267
       },
       "handler": "inline",
       "controllerServices": [
@@ -42109,7 +42123,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 279
+        "line": 280
       },
       "handler": "inline",
       "controllerServices": [
@@ -42557,7 +42571,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 257
+        "line": 258
       },
       "handler": "inline",
       "controllerServices": [
@@ -43832,7 +43846,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 298
+        "line": 299
       },
       "handler": "inline",
       "controllerServices": [
@@ -43941,7 +43955,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 221
+        "line": 222
       },
       "handler": "inline",
       "controllerServices": [
@@ -44046,7 +44060,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 239
+        "line": 240
       },
       "handler": "inline",
       "controllerServices": [
@@ -48878,7 +48892,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2749
+        "line": 2736
       },
       "handler": "inline",
       "controllerServices": [],
@@ -54107,7 +54121,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2225
+        "line": 2212
       },
       "handler": "inline",
       "controllerServices": [
@@ -56311,7 +56325,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 529
+        "line": 530
       },
       "handler": "inline",
       "controllerServices": [
@@ -56426,7 +56440,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1647
+        "line": 1653
       },
       "handler": "inline",
       "controllerServices": [
@@ -56542,7 +56556,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1507
+        "line": 1494
       },
       "handler": "inline",
       "controllerServices": [
@@ -56622,6 +56636,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -56640,6 +56655,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -56681,7 +56697,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1521
+        "line": 1527
       },
       "handler": "inline",
       "controllerServices": [
@@ -56777,6 +56793,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -56795,6 +56812,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -56937,6 +56955,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -56955,6 +56974,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57098,6 +57118,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57116,6 +57137,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57260,6 +57282,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57278,6 +57301,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57319,7 +57343,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1685
+        "line": 1691
       },
       "handler": "inline",
       "controllerServices": [
@@ -57405,6 +57429,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57423,6 +57448,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57464,7 +57490,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1718
+        "line": 1724
       },
       "handler": "inline",
       "controllerServices": [
@@ -57553,6 +57579,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57571,6 +57598,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57612,7 +57640,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1696
+        "line": 1702
       },
       "handler": "inline",
       "controllerServices": [
@@ -57704,6 +57732,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57722,6 +57751,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57763,7 +57793,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1729
+        "line": 1735
       },
       "handler": "inline",
       "controllerServices": [
@@ -57845,6 +57875,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -57863,6 +57894,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -57904,7 +57936,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1707
+        "line": 1713
       },
       "handler": "inline",
       "controllerServices": [
@@ -57992,6 +58024,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58010,6 +58043,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58051,7 +58085,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1738
+        "line": 1744
       },
       "handler": "inline",
       "controllerServices": [
@@ -58133,6 +58167,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58151,6 +58186,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58192,7 +58228,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 678
+        "line": 679
       },
       "handler": "inline",
       "controllerServices": [
@@ -58282,6 +58318,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58300,6 +58337,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58341,7 +58379,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 693
+        "line": 694
       },
       "handler": "inline",
       "controllerServices": [
@@ -58435,6 +58473,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58453,6 +58492,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58494,7 +58534,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 708
+        "line": 709
       },
       "handler": "inline",
       "controllerServices": [
@@ -58583,6 +58623,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58601,6 +58642,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58642,7 +58684,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 722
+        "line": 723
       },
       "handler": "inline",
       "controllerServices": [
@@ -58741,6 +58783,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58759,6 +58802,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58800,7 +58844,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 738
+        "line": 739
       },
       "handler": "inline",
       "controllerServices": [
@@ -58896,6 +58940,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -58914,6 +58959,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -58955,7 +59001,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 921
+        "line": 922
       },
       "handler": "inline",
       "controllerServices": [
@@ -59050,6 +59096,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59068,6 +59115,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59109,7 +59157,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 908
+        "line": 909
       },
       "handler": "inline",
       "controllerServices": [
@@ -59214,6 +59262,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59232,6 +59281,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59273,7 +59323,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1664
+        "line": 1670
       },
       "handler": "inline",
       "controllerServices": [
@@ -59363,6 +59413,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59381,6 +59432,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59422,7 +59474,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1157
+        "line": 1163
       },
       "handler": "inline",
       "controllerServices": [
@@ -59505,6 +59557,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59523,6 +59576,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59564,7 +59618,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1542
+        "line": 1548
       },
       "handler": "inline",
       "controllerServices": [
@@ -59672,6 +59726,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59690,6 +59745,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59731,7 +59787,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1675
+        "line": 1681
       },
       "handler": "inline",
       "controllerServices": [
@@ -59823,6 +59879,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59841,6 +59898,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -59882,7 +59940,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1561
+        "line": 1567
       },
       "handler": "inline",
       "controllerServices": [
@@ -59970,6 +60028,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -59988,6 +60047,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60029,7 +60089,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1574
+        "line": 1580
       },
       "handler": "inline",
       "controllerServices": [
@@ -60120,6 +60180,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60138,6 +60199,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60179,7 +60241,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1585
+        "line": 1591
       },
       "handler": "inline",
       "controllerServices": [
@@ -60270,6 +60332,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60288,6 +60351,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60329,7 +60393,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1609
+        "line": 1615
       },
       "handler": "inline",
       "controllerServices": [
@@ -60421,6 +60485,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60439,6 +60504,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60480,7 +60546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1596
+        "line": 1602
       },
       "handler": "inline",
       "controllerServices": [
@@ -60580,6 +60646,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60598,6 +60665,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60639,7 +60707,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1089
+        "line": 1090
       },
       "handler": "inline",
       "controllerServices": [
@@ -60729,6 +60797,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60747,6 +60816,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60788,7 +60858,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 822
+        "line": 823
       },
       "handler": "inline",
       "controllerServices": [
@@ -60917,6 +60987,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -60935,6 +61006,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -60976,7 +61048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 869
+        "line": 870
       },
       "handler": "inline",
       "controllerServices": [
@@ -61066,6 +61138,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61084,6 +61157,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61125,7 +61199,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 787
+        "line": 788
       },
       "handler": "inline",
       "controllerServices": [
@@ -61229,6 +61303,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61247,6 +61322,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61288,7 +61364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 775
+        "line": 776
       },
       "handler": "inline",
       "controllerServices": [
@@ -61385,6 +61461,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61403,6 +61480,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61444,7 +61522,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 880
+        "line": 881
       },
       "handler": "inline",
       "controllerServices": [
@@ -61536,6 +61614,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61554,6 +61633,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61595,7 +61675,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 805
+        "line": 806
       },
       "handler": "inline",
       "controllerServices": [
@@ -61697,6 +61777,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61715,6 +61796,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61756,7 +61838,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1065
+        "line": 1066
       },
       "handler": "inline",
       "controllerServices": [
@@ -61852,6 +61934,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -61870,6 +61953,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -61911,7 +61995,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1244
+        "line": 1250
       },
       "handler": "inline",
       "controllerServices": [
@@ -62005,6 +62089,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62023,6 +62108,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62064,7 +62150,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1199
+        "line": 1205
       },
       "handler": "inline",
       "controllerServices": [
@@ -62150,6 +62236,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62168,6 +62255,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62209,7 +62297,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1233
+        "line": 1239
       },
       "handler": "inline",
       "controllerServices": [
@@ -62306,6 +62394,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62324,6 +62413,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62365,7 +62455,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1222
+        "line": 1228
       },
       "handler": "inline",
       "controllerServices": [
@@ -62456,6 +62546,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62474,6 +62565,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62515,7 +62607,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1210
+        "line": 1216
       },
       "handler": "inline",
       "controllerServices": [
@@ -62604,6 +62696,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62622,6 +62715,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62663,7 +62757,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1270
+        "line": 1276
       },
       "handler": "inline",
       "controllerServices": [
@@ -62750,6 +62844,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62768,6 +62863,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62809,7 +62905,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1281
+        "line": 1287
       },
       "handler": "inline",
       "controllerServices": [
@@ -62921,6 +63017,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -62939,6 +63036,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -62980,7 +63078,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1472
+        "line": 1478
       },
       "handler": "inline",
       "controllerServices": [
@@ -63089,6 +63187,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63107,6 +63206,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63148,7 +63248,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1299
+        "line": 1305
       },
       "handler": "inline",
       "controllerServices": [
@@ -63234,6 +63334,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63252,6 +63353,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63293,7 +63395,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1453
+        "line": 1459
       },
       "handler": "inline",
       "controllerServices": [
@@ -63406,6 +63508,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63424,6 +63527,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63465,7 +63569,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1321
+        "line": 1327
       },
       "handler": "inline",
       "controllerServices": [
@@ -63553,6 +63657,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63571,6 +63676,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63612,7 +63718,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1332
+        "line": 1338
       },
       "handler": "inline",
       "controllerServices": [
@@ -63715,6 +63821,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63733,6 +63840,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63774,7 +63882,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1365
+        "line": 1371
       },
       "handler": "inline",
       "controllerServices": [
@@ -63872,6 +63980,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -63890,6 +63999,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -63931,7 +64041,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1354
+        "line": 1360
       },
       "handler": "inline",
       "controllerServices": [
@@ -64031,6 +64141,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64049,6 +64160,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64090,7 +64202,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1343
+        "line": 1349
       },
       "handler": "inline",
       "controllerServices": [
@@ -64190,6 +64302,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64208,6 +64321,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64249,7 +64363,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1510
+        "line": 1516
       },
       "handler": "inline",
       "controllerServices": [
@@ -64349,6 +64463,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64367,6 +64482,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64408,7 +64524,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1418
+        "line": 1424
       },
       "handler": "inline",
       "controllerServices": [
@@ -64499,6 +64615,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64517,6 +64634,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64558,7 +64676,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1491
+        "line": 1497
       },
       "handler": "inline",
       "controllerServices": [
@@ -64671,6 +64789,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64689,6 +64808,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64730,7 +64850,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1436
+        "line": 1442
       },
       "handler": "inline",
       "controllerServices": [
@@ -64821,6 +64941,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64839,6 +64960,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -64880,7 +65002,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1376
+        "line": 1382
       },
       "handler": "inline",
       "controllerServices": [
@@ -64970,6 +65092,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -64988,6 +65111,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65029,7 +65153,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1401
+        "line": 1407
       },
       "handler": "inline",
       "controllerServices": [
@@ -65117,6 +65241,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65135,6 +65260,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65176,7 +65302,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1390
+        "line": 1396
       },
       "handler": "inline",
       "controllerServices": [
@@ -65263,6 +65389,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65281,6 +65408,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65322,7 +65450,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1310
+        "line": 1316
       },
       "handler": "inline",
       "controllerServices": [
@@ -65420,6 +65548,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65438,6 +65567,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65479,7 +65609,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1188
+        "line": 1194
       },
       "handler": "inline",
       "controllerServices": [
@@ -65564,6 +65694,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65582,6 +65713,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65623,7 +65755,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1178
+        "line": 1184
       },
       "handler": "inline",
       "controllerServices": [
@@ -65706,6 +65838,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65724,6 +65857,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65765,7 +65899,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1255
+        "line": 1261
       },
       "handler": "inline",
       "controllerServices": [
@@ -65860,6 +65994,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -65878,6 +66013,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -65919,7 +66055,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1035
+        "line": 1036
       },
       "handler": "inline",
       "controllerServices": [
@@ -66038,6 +66174,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66056,6 +66193,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66097,7 +66235,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 668
+        "line": 669
       },
       "handler": "inline",
       "controllerServices": [
@@ -66190,6 +66328,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66208,6 +66347,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66249,7 +66389,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1620
+        "line": 1626
       },
       "handler": "inline",
       "controllerServices": [
@@ -66337,6 +66477,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66355,6 +66496,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66396,7 +66538,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1634
+        "line": 1640
       },
       "handler": "inline",
       "controllerServices": [
@@ -66482,6 +66624,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66500,6 +66643,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66541,7 +66685,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 754
+        "line": 755
       },
       "handler": "inline",
       "controllerServices": [
@@ -66642,6 +66786,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66660,6 +66805,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66701,7 +66847,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1121
+        "line": 1127
       },
       "handler": "inline",
       "controllerServices": [
@@ -66784,6 +66930,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66802,6 +66949,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66843,7 +66991,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1131
+        "line": 1137
       },
       "handler": "inline",
       "controllerServices": [
@@ -66935,6 +67083,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -66953,6 +67102,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -66994,7 +67144,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1111
+        "line": 1117
       },
       "handler": "inline",
       "controllerServices": [
@@ -67076,6 +67226,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67094,6 +67245,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67135,7 +67287,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1079
+        "line": 1080
       },
       "handler": "inline",
       "controllerServices": [
@@ -67222,6 +67374,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67240,6 +67393,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67281,7 +67435,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 994
+        "line": 995
       },
       "handler": "inline",
       "controllerServices": [
@@ -67398,6 +67552,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67416,6 +67571,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67457,7 +67613,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 959
+        "line": 960
       },
       "handler": "inline",
       "controllerServices": [
@@ -67558,6 +67714,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67576,6 +67733,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67617,7 +67775,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 945
+        "line": 946
       },
       "handler": "inline",
       "controllerServices": [
@@ -67704,6 +67862,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67722,6 +67881,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67763,7 +67923,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 933
+        "line": 934
       },
       "handler": "inline",
       "controllerServices": [
@@ -67843,6 +68003,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -67861,6 +68022,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -67902,7 +68064,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1147
+        "line": 1153
       },
       "handler": "inline",
       "controllerServices": [
@@ -67988,6 +68150,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -68006,6 +68169,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -68047,7 +68211,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1167
+        "line": 1173
       },
       "handler": "inline",
       "controllerServices": [
@@ -68135,6 +68299,7 @@
         "server": [
           "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
           "services/greenfield-api/src/modules/install-descriptor-service.ts"
         ],
@@ -68153,6 +68318,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
@@ -68194,7 +68360,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1141
+        "line": 1147
       },
       "handler": "inline",
       "controllerServices": [
@@ -68300,7 +68466,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 976
+        "line": 977
       },
       "handler": "inline",
       "controllerServices": [
@@ -68421,7 +68587,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 515
+        "line": 516
       },
       "handler": "inline",
       "controllerServices": [
@@ -68544,7 +68710,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 521
+        "line": 522
       },
       "handler": "inline",
       "controllerServices": [
@@ -68654,7 +68820,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 894
+        "line": 895
       },
       "handler": "inline",
       "controllerServices": [
@@ -71846,7 +72012,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2078
+        "line": 2065
       },
       "handler": "inline",
       "controllerServices": [
@@ -71960,7 +72126,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2093
+        "line": 2080
       },
       "handler": "inline",
       "controllerServices": [
@@ -72073,7 +72239,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2102
+        "line": 2089
       },
       "handler": "inline",
       "controllerServices": [
@@ -72179,7 +72345,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1354
+        "line": 1341
       },
       "handler": "inline",
       "controllerServices": [
@@ -72277,7 +72443,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1596
+        "line": 1583
       },
       "handler": "inline",
       "controllerServices": [
@@ -72423,7 +72589,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1632
+        "line": 1619
       },
       "handler": "inline",
       "controllerServices": [
@@ -72561,7 +72727,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1589
+        "line": 1576
       },
       "handler": "inline",
       "controllerServices": [
@@ -72698,7 +72864,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1615
+        "line": 1602
       },
       "handler": "inline",
       "controllerServices": [
@@ -73141,7 +73307,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -73300,7 +73466,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -74032,7 +74198,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -74191,7 +74357,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -74350,7 +74516,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -74509,7 +74675,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1656
+        "line": 1643
       },
       "handler": "inline",
       "controllerServices": [
@@ -74668,7 +74834,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1697
+        "line": 1684
       },
       "handler": "inline",
       "controllerServices": [
@@ -75350,7 +75516,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 336
+        "line": 337
       },
       "handler": "inline",
       "controllerServices": [
@@ -75459,7 +75625,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 348
+        "line": 349
       },
       "handler": "inline",
       "controllerServices": [
@@ -75565,7 +75731,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1716
+        "line": 1703
       },
       "handler": "inline",
       "controllerServices": [
@@ -75713,7 +75879,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1740
+        "line": 1727
       },
       "handler": "inline",
       "controllerServices": [
@@ -75851,7 +76017,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1756
+        "line": 1743
       },
       "handler": "inline",
       "controllerServices": [
@@ -76123,7 +76289,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1724
+        "line": 1711
       },
       "handler": "inline",
       "controllerServices": [
@@ -76260,7 +76426,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1944
+        "line": 1931
       },
       "handler": "inline",
       "controllerServices": [
@@ -76396,7 +76562,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1928
+        "line": 1915
       },
       "handler": "inline",
       "controllerServices": [
@@ -76536,7 +76702,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1795
+        "line": 1782
       },
       "handler": "inline",
       "controllerServices": [
@@ -76681,7 +76847,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1772
+        "line": 1759
       },
       "handler": "inline",
       "controllerServices": [
@@ -76826,7 +76992,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1974
+        "line": 1961
       },
       "handler": "inline",
       "controllerServices": [
@@ -76962,7 +77128,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1959
+        "line": 1946
       },
       "handler": "inline",
       "controllerServices": [
@@ -77099,7 +77265,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1868
+        "line": 1855
       },
       "handler": "inline",
       "controllerServices": [
@@ -77238,7 +77404,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1913
+        "line": 1900
       },
       "handler": "inline",
       "controllerServices": [
@@ -77351,7 +77517,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1896
+        "line": 1883
       },
       "handler": "inline",
       "controllerServices": [
@@ -77467,7 +77633,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1913
+        "line": 1900
       },
       "handler": "inline",
       "controllerServices": [
@@ -77579,7 +77745,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1896
+        "line": 1883
       },
       "handler": "inline",
       "controllerServices": [
@@ -77694,7 +77860,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1818
+        "line": 1805
       },
       "handler": "inline",
       "controllerServices": [
@@ -80991,7 +81157,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2262
+        "line": 2249
       },
       "handler": "inline",
       "controllerServices": [
@@ -81211,7 +81377,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 461
+        "line": 462
       },
       "handler": "inline",
       "controllerServices": [
@@ -81317,7 +81483,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 185
+        "line": 186
       },
       "handler": "inline",
       "controllerServices": [
@@ -81450,7 +81616,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 309
+        "line": 310
       },
       "handler": "inline",
       "controllerServices": [
@@ -81583,7 +81749,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 496
+        "line": 497
       },
       "handler": "inline",
       "controllerServices": [
@@ -81705,7 +81871,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 406
+        "line": 407
       },
       "handler": "inline",
       "controllerServices": [
@@ -81832,7 +81998,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 415
+        "line": 416
       },
       "handler": "inline",
       "controllerServices": [
@@ -81965,7 +82131,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 194
+        "line": 195
       },
       "handler": "inline",
       "controllerServices": [
@@ -82079,7 +82245,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 318
+        "line": 319
       },
       "handler": "inline",
       "controllerServices": [
@@ -82195,7 +82361,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 327
+        "line": 328
       },
       "handler": "inline",
       "controllerServices": [
@@ -82304,7 +82470,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 508
+        "line": 509
       },
       "handler": "inline",
       "controllerServices": [
@@ -82404,7 +82570,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 425
+        "line": 426
       },
       "handler": "inline",
       "controllerServices": [
@@ -82505,7 +82671,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 435
+        "line": 436
       },
       "handler": "inline",
       "controllerServices": [
@@ -82632,7 +82798,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 474
+        "line": 475
       },
       "handler": "inline",
       "controllerServices": [
@@ -82756,7 +82922,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 449
+        "line": 450
       },
       "handler": "inline",
       "controllerServices": [
@@ -82871,7 +83037,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1989
+        "line": 1976
       },
       "handler": "inline",
       "controllerServices": [
@@ -82992,7 +83158,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2002
+        "line": 1989
       },
       "handler": "inline",
       "controllerServices": [
@@ -83096,7 +83262,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1157
+        "line": 1144
       },
       "handler": "inline",
       "controllerServices": [
@@ -83201,7 +83367,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1246
+        "line": 1233
       },
       "handler": "inline",
       "controllerServices": [
@@ -83307,7 +83473,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1255
+        "line": 1242
       },
       "handler": "inline",
       "controllerServices": [
@@ -83410,7 +83576,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1166
+        "line": 1153
       },
       "handler": "inline",
       "controllerServices": [
@@ -83513,7 +83679,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1180
+        "line": 1167
       },
       "handler": "inline",
       "controllerServices": [
@@ -83623,7 +83789,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1223
+        "line": 1210
       },
       "handler": "inline",
       "controllerServices": [
@@ -83737,7 +83903,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1172
+        "line": 1159
       },
       "handler": "inline",
       "controllerServices": [
@@ -83840,7 +84006,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1199
+        "line": 1186
       },
       "handler": "inline",
       "controllerServices": [
@@ -84063,7 +84229,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2135
+        "line": 2122
       },
       "handler": "inline",
       "controllerServices": [
@@ -84173,7 +84339,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2172
+        "line": 2159
       },
       "handler": "inline",
       "controllerServices": [
@@ -84278,7 +84444,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2152
+        "line": 2139
       },
       "handler": "inline",
       "controllerServices": [
@@ -84379,7 +84545,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2162
+        "line": 2149
       },
       "handler": "inline",
       "controllerServices": [
@@ -84482,7 +84648,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2183
+        "line": 2170
       },
       "handler": "inline",
       "controllerServices": [
@@ -84582,7 +84748,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2193
+        "line": 2180
       },
       "handler": "inline",
       "controllerServices": [
@@ -84686,7 +84852,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2214
+        "line": 2201
       },
       "handler": "inline",
       "controllerServices": [
@@ -84790,7 +84956,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2203
+        "line": 2190
       },
       "handler": "inline",
       "controllerServices": [
@@ -84898,7 +85064,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2144
+        "line": 2131
       },
       "handler": "inline",
       "controllerServices": [
@@ -84996,7 +85162,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 888
+        "line": 875
       },
       "handler": "inline",
       "controllerServices": [
@@ -85112,6 +85278,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.apple-auth.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
@@ -85171,7 +85338,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1125
+        "line": 1112
       },
       "handler": "inline",
       "controllerServices": [
@@ -85279,6 +85446,7 @@
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.apple-auth.test.ts",
           "services/greenfield-api/tests/greenfield-backend-v1.provider-fabric.test.ts",
@@ -85338,7 +85506,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1062
+        "line": 1049
       },
       "handler": "inline",
       "controllerServices": [
@@ -85457,7 +85625,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1050
+        "line": 1037
       },
       "handler": "inline",
       "controllerServices": [
@@ -85560,7 +85728,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1119
+        "line": 1106
       },
       "handler": "inline",
       "controllerServices": [
@@ -85674,7 +85842,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 938
+        "line": 925
       },
       "handler": "inline",
       "controllerServices": [
@@ -85786,7 +85954,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 923
+        "line": 910
       },
       "handler": "inline",
       "controllerServices": [
@@ -85896,7 +86064,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1529
+        "line": 1516
       },
       "handler": "inline",
       "controllerServices": [
@@ -85999,7 +86167,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1523
+        "line": 1510
       },
       "handler": "inline",
       "controllerServices": [],
@@ -86094,7 +86262,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1009
+        "line": 996
       },
       "handler": "inline",
       "controllerServices": [
@@ -86219,7 +86387,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 994
+        "line": 981
       },
       "handler": "inline",
       "controllerServices": [
@@ -86327,7 +86495,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 966
+        "line": 953
       },
       "handler": "inline",
       "controllerServices": [
@@ -86438,7 +86606,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1098
+        "line": 1085
       },
       "handler": "inline",
       "controllerServices": [
@@ -88989,7 +89157,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1320
+        "line": 1307
       },
       "handler": "inline",
       "controllerServices": [
@@ -89092,7 +89260,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1324
+        "line": 1311
       },
       "handler": "inline",
       "controllerServices": [
@@ -89293,7 +89461,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1504
+        "line": 1491
       },
       "handler": "inline",
       "controllerServices": [
