@@ -82,6 +82,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '109_search_test_account_marker',
       '110_web_push_subscriptions',
       '111_push_admin_sends',
+      '112_moliboo_marketplace',
     ])
 
     const created = await createServer(loadConfig())

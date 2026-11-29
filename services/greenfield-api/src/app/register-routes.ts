@@ -79,6 +79,7 @@ import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './re
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
+import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
@@ -2804,6 +2805,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooGameRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooGenesisRoutes(app, db, config, {feedConfig, writeConfig})
   await registerNodusBackupRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
