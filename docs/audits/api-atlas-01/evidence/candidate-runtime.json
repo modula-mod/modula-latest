@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T21:34:18.628Z",
+  "capturedAt": "2026-11-29T21:57:03.785Z",
   "source": {
-    "branch": "mosaic/fix-192-module-delete-stepup",
-    "headAtCapture": "51ce1599a4f4a1fec2690bba18df289b12cdcd94",
+    "branch": "mosaic/gubic-connect-self",
+    "headAtCapture": "7abe062284703b2c612cd3580c95c233c807d777",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "903723045609f625f880dafbc0b2be30911763275cd82e21daa481584c920e46"
+    "apiSourceSha256": "f2e96f21ea7f6228ffb3c16444ac3201b70f77111c39f4b985ad20353a7ca0a6"
   },
   "runtimeRoutes": [
     {

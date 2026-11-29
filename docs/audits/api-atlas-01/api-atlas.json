@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "mosaic/fix-192-module-delete-stepup",
-      "sourceSha256": "903723045609f625f880dafbc0b2be30911763275cd82e21daa481584c920e46",
-      "capturedAt": "2026-11-29T21:34:18.628Z",
+      "branch": "mosaic/gubic-connect-self",
+      "sourceSha256": "f2e96f21ea7f6228ffb3c16444ac3201b70f77111c39f4b985ad20353a7ca0a6",
+      "capturedAt": "2026-11-29T21:57:03.785Z",
       "routeCount": 1073
     },
     "status": "PASS"
