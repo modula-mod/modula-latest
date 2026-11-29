@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/nodus-encrypted-backup",
-      "sourceSha256": "565786fadaf55f78329753dc33f6c45f84f62b511825c15f1458d63aa5e5fd00",
-      "capturedAt": "2026-11-29T12:19:03.155Z",
+      "branch": "feature/moliboo-tools",
+      "sourceSha256": "c28fa3087b85c1d0f0334ad03e87f81b3784639f996cfc6a2e4342b58477c93f",
+      "capturedAt": "2026-11-29T12:55:15.066Z",
       "routeCount": 1031
     },
     "status": "PASS"

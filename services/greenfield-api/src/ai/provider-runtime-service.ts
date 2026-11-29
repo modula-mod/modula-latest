@@ -50,6 +50,15 @@ export type GreenfieldAIProviderRuntimeRequest = GreenfieldAIRequestContract & {
   routingStrategy?: GreenfieldAIProviderRoutingStrategy
   maxRetries?: number
   awaitStreaming?: boolean
+  /**
+   * Moliboo's first tools: an already-assembled Moliboo identity fragment
+   * (see `moliboo-identity.ts`), supplied by the caller from the Genesis
+   * companion. It travels through the context builder into
+   * `buildProviderMessages`, which renders it as a provider-neutral
+   * `system` message — adapters only translate wire shape. Absent when
+   * the account has no companion (notBorn).
+   */
+  molibooIdentityFragment?: string
 }
 
 export type AIProviderRuntimeLimits = {
@@ -208,6 +217,7 @@ export class GreenfieldAIProviderRuntimeService {
       grantedPermissions,
       requestId,
       correlationId,
+      molibooIdentityFragment: input.molibooIdentityFragment,
     })
     if ((context.allowedFragments?.length ?? 0) > this.limits.maxContextFragments) {
       throw new ProviderExecutionError('AI_CONTEXT_TOO_LARGE', 'AI context fragment limit exceeded', false)
@@ -219,6 +229,7 @@ export class GreenfieldAIProviderRuntimeService {
       moduleId: input.requestingModuleId,
       promptPurpose: prompt?.purpose,
       contextFragments: context.allowedFragments ?? [],
+      molibooIdentityFragment: context.molibooIdentityFragment,
     })
     const estimatedInputUnits = messages.reduce((sum, message) => sum + estimateTextUnits(message.content), 0)
     const maxOutputUnits = clampOutputUnits(input.policyContext?.maxOutputUnits, this.limits.maxOutputUnits)
@@ -979,12 +990,19 @@ function validatePromptVariables(required: readonly string[], variables: Record<
   }
 }
 
-function buildProviderMessages(input: {
+/**
+ * Provider-neutral message assembly. The Moliboo identity fragment, when
+ * present, is an ordinary `system` message immediately after the gateway
+ * system message — assembled provider-neutrally here, translated to wire
+ * shape only by the adapters. Exported for the identity-invariance test.
+ */
+export function buildProviderMessages(input: {
   promptTemplate?: string
   promptVariables: Record<string, unknown>
   moduleId: string
   promptPurpose?: string
   contextFragments: NonNullable<import('@modula/greenfield-contracts').GreenfieldAIContextBuildResult['allowedFragments']>
+  molibooIdentityFragment?: string
 }): ProviderExecutionRequest['messages'] {
   const messages: ProviderExecutionRequest['messages'] = [{
     role: 'system',
@@ -994,6 +1012,9 @@ function buildProviderMessages(input: {
       'Return only the requested user-visible result.',
     ].join(' '),
   }]
+  if (input.molibooIdentityFragment) {
+    messages.push({role: 'system', content: input.molibooIdentityFragment})
+  }
   messages.push({
     role: 'developer',
     content: `Module ${input.moduleId} requested AI for ${input.promptPurpose ?? 'declared module workflow'}. Provider selection, credentials, tools and policy are controlled by Greenfield.`,
@@ -1039,6 +1060,8 @@ function contextSummary(context: Awaited<ReturnType<GreenfieldAIContextBuilder['
     transientKeys: context.transientKeys,
     systemInstructionRefs: context.systemInstructionRefs,
     conversationHistoryRef: context.conversationHistoryRef,
+    // Identity content is never written to ledger summaries — presence only.
+    molibooIdentityAttached: Boolean(context.molibooIdentityFragment),
   }
 }
 

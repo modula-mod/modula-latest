@@ -33,6 +33,19 @@ export class GreenfieldAIContextBuilder {
     grantedPermissions?: string[]
     requestId: string
     correlationId: string
+    /**
+     * Moliboo's first tools: an already-assembled Moliboo identity
+     * fragment (see `moliboo-identity.ts`), supplied by the caller from
+     * the Genesis companion. The builder carries it through the
+     * policy-filtered context path — secret-redacted and token-counted
+     * like any other context — so `buildProviderMessages` can render it
+     * as a provider-neutral `system` message. The builder never invents
+     * a companion: absent input means no companion (notBorn). Identity
+     * is the user's own companion, not third-party content, so no policy
+     * evaluation applies to the fragment itself; the gateway's policy
+     * gate already ran on the request.
+     */
+    molibooIdentityFragment?: string
   }): Promise<GreenfieldAIContextBuildResult> {
     const allowedResources: GreenfieldAIContextResourceReference[] = []
     const redactedResources: Array<GreenfieldAIContextResourceReference & {reason: string}> = []
@@ -113,15 +126,20 @@ export class GreenfieldAIContextBuilder {
       })
     }
 
+    const molibooIdentityFragment = input.molibooIdentityFragment?.trim()
+      ? redactInlineSecrets(input.molibooIdentityFragment.trim())
+      : undefined
     return {
       allowedResources,
       redactedResources,
       allowedFragments,
       redactedFragments,
-      tokenEstimate: allowedFragments.reduce((sum, fragment) => sum + (fragment.tokenEstimate ?? 0), 0),
+      tokenEstimate: allowedFragments.reduce((sum, fragment) => sum + (fragment.tokenEstimate ?? 0), 0)
+        + (molibooIdentityFragment ? estimateTextUnits(molibooIdentityFragment) : 0),
       transientKeys: Object.keys(input.transient ?? {}).sort(),
       systemInstructionRefs: input.systemInstructionRefs ?? [],
       conversationHistoryRef: input.conversationHistoryRef,
+      ...(molibooIdentityFragment ? {molibooIdentityFragment} : {}),
     }
   }
 }

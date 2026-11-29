@@ -220,3 +220,177 @@ describe('generic AI-callable action projection', () => {
     expect(actions).toEqual([])
   })
 })
+
+// ---------------------------------------------------------------------------
+// Moliboo's first tools: catalog projection of the three tools' descriptors
+// with fields. The tools are declared manifest actions on synthetic modules
+// — no real module owns saved-items or schedule on main yet, and Vault
+// Notes declares every function aiCallable: false (modula-vault-notes
+// modula.module.json), so the real note.create needs a manifest change in
+// that repo first (follow-up for Andrei, not this PR).
+// ---------------------------------------------------------------------------
+
+const toolsModule = (moduleId: string, collection: string, fields: Array<{name: string; type: string; required?: boolean}>) => ({
+  moduleId,
+  collection: {
+    collection,
+    schemaRef: `schemas/${collection}.json`,
+    defaultVisibility: 'private' as const,
+    fields: fields.map(field => ({...field, fieldId: field.name, label: field.name})),
+    searchableFields: [],
+    filterableFields: [],
+    sortableFields: [],
+  },
+  read: `records:module.${moduleId}.${collection}:read`,
+  write: `records:module.${moduleId}.${collection}:write`,
+})
+
+function toolsManifest(moduleId: string, collection: string, families: Array<'record.query' | 'record.create'>) {
+  const functions = families.map(family => ({
+    id: `${moduleId}.function.${collection}.${family === 'record.query' ? 'query' : 'create'}`,
+    aiCallable: true,
+    sideEffects: [family],
+    permissions: [`records:module.${moduleId}.${collection}:${family === 'record.query' ? 'read' : 'write'}`],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        collection: {type: 'string', const: collection},
+        ...(family === 'record.query' ? {limit: {type: 'integer', minimum: 1, maximum: 100, default: 25}} : {}),
+      },
+    },
+  }))
+  return {
+    actions: functions.map(fn => ({
+      id: `${moduleId}.action.${collection}.${fn.sideEffects[0] === 'record.query' ? 'query' : 'create'}`,
+      functionId: fn.id,
+      permissions: fn.permissions,
+      sideEffects: fn.sideEffects,
+    })),
+    functions,
+    ai: [],
+  }
+}
+
+describe("Moliboo's first tools: three-tool catalog projection with fields", () => {
+  it('projects vault-notes note.create with its declared fields', () => {
+    const tool = toolsModule('test.modula.synthetic-vault-notes', 'note', [
+      {name: 'title', type: 'text', required: true},
+      {name: 'body', type: 'text', required: true},
+    ])
+    const actions = projectAiCallableAvailableActions({
+      moduleId: tool.moduleId,
+      collections: [tool.collection],
+      grantedPermissions: [tool.read, tool.write],
+      manifest: toolsManifest(tool.moduleId, tool.collection.collection, ['record.query', 'record.create']),
+    })
+    expect(actions).toContainEqual({
+      family: 'record.create',
+      capability: tool.write,
+      moduleId: tool.moduleId,
+      actionId: `${tool.moduleId}.action.note.create`,
+      collection: 'note',
+      fields: [
+        {name: 'title', type: 'text', required: true},
+        {name: 'body', type: 'text', required: true},
+      ],
+    })
+  })
+
+  it('projects saved-items list (query) and save (create) with fields', () => {
+    const tool = toolsModule('test.modula.synthetic-saved-items', 'saved-item', [
+      {name: 'url', type: 'text', required: true},
+      {name: 'title', type: 'text'},
+      {name: 'note', type: 'text'},
+    ])
+    const actions = projectAiCallableAvailableActions({
+      moduleId: tool.moduleId,
+      collections: [tool.collection],
+      grantedPermissions: [tool.read, tool.write],
+      manifest: toolsManifest(tool.moduleId, tool.collection.collection, ['record.query', 'record.create']),
+    })
+    expect(actions).toContainEqual(expect.objectContaining({
+      family: 'record.query',
+      capability: tool.read,
+      collection: 'saved-item',
+      limits: {min: 1, max: 100, default: 25},
+      fields: [
+        {name: 'url', type: 'text', required: true},
+        {name: 'title', type: 'text', required: false},
+        {name: 'note', type: 'text', required: false},
+      ],
+    }))
+    expect(actions).toContainEqual(expect.objectContaining({family: 'record.create', capability: tool.write, collection: 'saved-item'}))
+  })
+
+  it('projects schedule list (query) and create with fields', () => {
+    const tool = toolsModule('test.modula.synthetic-schedule', 'schedule-entry', [
+      {name: 'title', type: 'text', required: true},
+      {name: 'startTime', type: 'text', required: true},
+      {name: 'endTime', type: 'text'},
+      {name: 'description', type: 'text'},
+    ])
+    const actions = projectAiCallableAvailableActions({
+      moduleId: tool.moduleId,
+      collections: [tool.collection],
+      grantedPermissions: [tool.read, tool.write],
+      manifest: toolsManifest(tool.moduleId, tool.collection.collection, ['record.query', 'record.create']),
+    })
+    expect(actions).toContainEqual(expect.objectContaining({
+      family: 'record.create',
+      capability: tool.write,
+      collection: 'schedule-entry',
+      fields: [
+        {name: 'title', type: 'text', required: true},
+        {name: 'startTime', type: 'text', required: true},
+        {name: 'endTime', type: 'text', required: false},
+        {name: 'description', type: 'text', required: false},
+      ],
+    }))
+  })
+
+  it('does not project a declared create when the write permission is not granted', () => {
+    const tool = toolsModule('test.modula.synthetic-schedule', 'schedule-entry', [
+      {name: 'title', type: 'text', required: true},
+      {name: 'startTime', type: 'text', required: true},
+    ])
+    const actions = projectAiCallableAvailableActions({
+      moduleId: tool.moduleId,
+      collections: [tool.collection],
+      grantedPermissions: [tool.read],
+      manifest: toolsManifest(tool.moduleId, tool.collection.collection, ['record.query', 'record.create']),
+    })
+    expect(actions).toHaveLength(1)
+    expect(actions[0]?.family).toBe('record.query')
+  })
+
+  it('never projects destructive or financial families — there is no such tool', () => {
+    const tool = toolsModule('test.modula.synthetic-saved-items', 'saved-item', [
+      {name: 'url', type: 'text', required: true},
+    ])
+    const actions = projectAiCallableAvailableActions({
+      moduleId: tool.moduleId,
+      collections: [tool.collection],
+      grantedPermissions: [tool.read, tool.write],
+      manifest: {
+        functions: [
+          {
+            id: `${tool.moduleId}.function.saved-item.delete`,
+            aiCallable: true,
+            sideEffects: ['record.delete'],
+            permissions: [tool.write],
+            inputSchema: {type: 'object', properties: {collection: {const: 'saved-item'}}},
+          },
+          {
+            id: `${tool.moduleId}.function.saved-item.pay`,
+            aiCallable: true,
+            sideEffects: ['financial.charge'],
+            permissions: [tool.write],
+            inputSchema: {type: 'object', properties: {collection: {const: 'saved-item'}}},
+          },
+        ],
+        ai: [],
+      },
+    })
+    expect(actions).toEqual([])
+  })
+})

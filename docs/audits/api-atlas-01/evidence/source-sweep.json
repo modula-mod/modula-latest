@@ -2,8 +2,36 @@
   "methodology": "Literal marker scan. Findings are classified, not automatically treated as production defects.",
   "findings": [
     {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 83,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 84,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 106,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+    },
+    {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1084,
+      "line": 1107,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
@@ -2321,8 +2349,36 @@
   ],
   "productionReview": [
     {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 83,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 84,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 106,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+    },
+    {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1084,
+      "line": 1107,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
