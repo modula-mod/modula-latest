@@ -10,4 +10,4 @@ ALTER TABLE greenfield_conversation_members
   DROP COLUMN IF EXISTS inmail_category,
   DROP COLUMN IF EXISTS inmail_folder;
 
-UPDATE schema_metadata SET value = '098', updated_at = NOW() WHERE key = 'schema_version';
+UPDATE schema_metadata SET value = '105', updated_at = NOW() WHERE key = 'schema_version';
