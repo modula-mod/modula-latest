@@ -77,6 +77,7 @@ function renderRules (rules) {
     if (rule.description) bits.push(rule.description)
     var summary = configSummary(rule)
     if (summary) bits.push(summary)
+    if (rule.totalFires) bits.push('Sent ' + rule.totalFires + ' time' + (rule.totalFires > 1 ? 's' : ''))
     if (rule.lastFiredAt) bits.push('Last sent: ' + new Date(rule.lastFiredAt).toLocaleString('en-GB'))
     else bits.push('Never sent yet')
     desc.textContent = bits.join(' — ')
@@ -144,10 +145,16 @@ async function loadFires (rule) {
       var row = document.createElement('div')
       row.className = 'status-row'
       var who = document.createElement('span')
-      who.textContent = fire.accountHandle || fire.accountId || 'Someone'
+      /* The fires API returns accountId (a UUID), not a handle — there is
+       * no accountId → handle lookup yet (same gap as G13 for actors). Show
+       * the nudge title and a short account id, never a guessed handle. */
+      who.textContent = (fire.title || 'Nudge') + ' — account ' + String(fire.accountId || '').slice(0, 8)
       var when = document.createElement('span')
       when.className = 'muted small'
-      when.textContent = (fire.channel ? fire.channel + ' · ' : '') + (fire.firedAt ? new Date(fire.firedAt).toLocaleString('en-GB') : '') + (fire.status ? ' · ' + fire.status : '')
+      /* deliveryStatus, not status: the live push_deliveries state
+       * (queued/sending/sent/suppressed/failed/dead_letter), or null once
+       * the delivery row is pruned. */
+      when.textContent = (fire.channel ? fire.channel + ' · ' : '') + (fire.deliveryStatus ? fire.deliveryStatus + ' · ' : '') + (fire.firedAt ? new Date(fire.firedAt).toLocaleString('en-GB') : '')
       row.append(who, when)
       container.appendChild(row)
     })
