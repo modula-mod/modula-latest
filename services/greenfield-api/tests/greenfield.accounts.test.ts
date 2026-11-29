@@ -931,6 +931,65 @@ describeIf('Greenfield native accounts integration', () => {
     expect(String(mailed.text_body)).toMatch(/token=|[A-Za-z0-9_-]{43}/)
   })
 
+  it('never returns reset or verification tokens over HTTP without the test-only flag (C1)', async () => {
+    // Positive control: the suite's own server (NODE_ENV=test with
+    // MODULA_TEST_INBAND_AUTH_TOKENS=1, #194) still returns the
+    // verification token, which the recovery flow above depends on.
+    const testSuffix = `c1test${Date.now().toString(36)}`.slice(0, 18)
+    const testRegister = await app.inject({
+      method: 'POST',
+      url: '/v1/accounts/register',
+      payload: {email: `${testSuffix}@example.com`, password: 'secure-pass-word-1', handle: testSuffix, displayName: 'C1 Test User', acceptedTerms: true, inviteCode: 'test-invite'},
+    })
+    expect(testRegister.statusCode).toBe(201)
+    expect(testRegister.json().data.verificationToken).toBeTruthy()
+
+    // A second server built with NODE_ENV=development and WITHOUT the
+    // explicit MODULA_TEST_INBAND_AUTH_TOKENS=1 flag mirrors a
+    // staging/preview deployment: same MODULA_ENVIRONMENT, only NODE_ENV
+    // differs and the flag is off. Neither token may appear in any
+    // response, while the real delivery channel (the emailed verification
+    // challenge code) still works. (#194 subsumed C1's production-code
+    // change; this test pins the behaviour over HTTP.)
+    // NOTE: configEnv()'s stock MODULA_DATABASE_URL is a stale local-dev
+    // URL (role "modula", never created anywhere); the server must point at
+    // this suite's disposable test database instead.
+    const nonTest = await createServer(
+      loadConfig(configEnv({
+        NODE_ENV: 'development',
+        MODULA_API_PORT: '4023',
+        MODULA_PUBLIC_API_URL: 'http://127.0.0.1:4023',
+        MODULA_DATABASE_URL: databaseUrl,
+        MODULA_DATABASE_MIGRATOR_URL: databaseUrl,
+      })),
+    )
+    try {
+      await nonTest.app.ready()
+      const suffix = `c1${Date.now().toString(36)}`.slice(0, 18)
+      const email = `${suffix}@example.com`
+      const register = await nonTest.app.inject({
+        method: 'POST',
+        url: '/v1/accounts/register',
+        payload: {email, password: 'secure-pass-word-1', handle: suffix, displayName: 'C1 User', acceptedTerms: true, inviteCode: 'test-invite'},
+      })
+      expect(register.statusCode).toBe(201)
+      expect(register.json().data.verificationToken).toBeUndefined()
+      expect(register.json().data.verificationChallengeId).toBeTruthy()
+
+      const recovery = await nonTest.app.inject({
+        method: 'POST',
+        url: '/v1/accounts/forgot-password',
+        payload: {email},
+      })
+      expect(recovery.statusCode).toBe(200)
+      expect(recovery.json().data).toEqual({requested: true})
+      expect(recovery.json().data.recoveryToken).toBeUndefined()
+    } finally {
+      await nonTest.app.close()
+      await nonTest.db.destroy()
+    }
+  })
+
   it('enrolls authenticator MFA, generates recovery codes, steps up, and disables safely', async () => {
     const suffix = `mfa${Date.now().toString(36)}`.slice(0, 18)
     const email = `${suffix}@example.com`
