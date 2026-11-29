@@ -6,7 +6,7 @@ import {AIAccountPreferencesService} from '../src/ai/account-preferences.js'
 import {AIProviderCredentialService} from '../src/ai/credential-service.js'
 import type {AppConfig} from '../src/config/env.js'
 import {GreenfieldAIGatewayService} from '../src/ai/gateway-service.js'
-import {GreenfieldAIQuotaService} from '../src/ai/quota-service.js'
+import {bucketEndFor, bucketStartFor, GreenfieldAIQuotaService, MONTHLY_BUDGET_WINDOW_SECONDS} from '../src/ai/quota-service.js'
 import {GreenfieldAIRepository} from '../src/ai/repository.js'
 import {AnthropicGreenfieldAIProviderAdapter} from '../src/ai/providers/anthropic-provider.js'
 import {GeminiGreenfieldAIProviderAdapter} from '../src/ai/providers/gemini-provider.js'
@@ -508,6 +508,57 @@ describeIfDb('Cloud model preferences, routing gate and budget', () => {
     await preferences.setPreferences({accountId, monthlyBudgetMinorUnits: null})
   })
 
+  it('a monthly spend budget counts the whole calendar month, not just today', async () => {
+    // F3: the budget bucket used to reset daily, so spend accrued earlier
+    // in the month did not count. Spend is seeded directly into
+    // ai_quota_consumption (recordUsage always stamps "now") with the
+    // bucket start the service itself would compute for that month.
+    const limitId = `ai-limit-monthly-spend:${accountId}`
+    const input = {
+      accountId,
+      moduleId,
+      providerId: cloudProviderId,
+      modelId: cloudModelId,
+      estimatedInputUnits: 10,
+      requestedOutputUnits: 10,
+    }
+    const now = new Date()
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+    const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
+    const prevMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+    const seedSpend = (bucketStart: Date, bucketEnd: Date) => db
+      .insertInto('ai_quota_consumption')
+      .values({
+        consumption_id: `ai-quota-f3-${randomUUID()}`,
+        limit_id: limitId,
+        scope_type: 'account',
+        scope_id: accountId,
+        provider_id: cloudProviderId,
+        model_id: cloudModelId,
+        bucket_start: bucketStart,
+        bucket_end: bucketEnd,
+        unit: 'minor-currency-unit',
+        consumed_units: 100,
+        request_count: 1,
+        currency: 'USD',
+        updated_at: new Date(),
+      })
+      .execute()
+    // Start clean: the budget test above leaves spend in this month's bucket.
+    await db.deleteFrom('ai_quota_consumption').where('limit_id', '=', limitId).execute()
+    await preferences.setPreferences({accountId, allowRemoteCloud: true, monthlyBudgetMinorUnits: 100})
+    // Spend from earlier in the same calendar month counts, even though it
+    // was not accrued today.
+    await seedSpend(monthStart, nextMonthStart)
+    await expect(quotas.assertWithinLimits(input)).rejects.toMatchObject({code: 'AI_QUOTA_EXCEEDED'})
+    // ... but last month's spend does not count against this month's budget.
+    await db.deleteFrom('ai_quota_consumption').where('limit_id', '=', limitId).execute()
+    await seedSpend(prevMonthStart, monthStart)
+    await expect(quotas.assertWithinLimits(input)).resolves.toBeUndefined()
+    await db.deleteFrom('ai_quota_consumption').where('limit_id', '=', limitId).execute()
+    await preferences.setPreferences({accountId, monthlyBudgetMinorUnits: null})
+  })
+
   it('preferredProviderId must name an existing provider', async () => {
     await expect(preferences.setPreferences({accountId, preferredProviderId: 'provider:does-not-exist'}))
       .rejects.toMatchObject({code: 'VALIDATION_FAILED'})
@@ -628,3 +679,34 @@ async function seedProfileAccount(db: ModulaDb, accountId: string, actorId: stri
     })
     .execute()
 }
+
+describe('Calendar-month quota buckets (F3, no DB)', () => {
+  it('buckets a 30-day window to the UTC calendar-month start', () => {
+    expect(bucketStartFor(new Date('2026-01-31T23:59:59Z'), MONTHLY_BUDGET_WINDOW_SECONDS))
+      .toEqual(new Date('2026-01-01T00:00:00Z'))
+    expect(bucketStartFor(new Date('2026-02-01T00:00:00Z'), MONTHLY_BUDGET_WINDOW_SECONDS))
+      .toEqual(new Date('2026-02-01T00:00:00Z'))
+    expect(bucketStartFor(new Date('2026-02-28T12:00:00Z'), MONTHLY_BUDGET_WINDOW_SECONDS))
+      .toEqual(new Date('2026-02-01T00:00:00Z'))
+    // Late in one month and early the next land in different buckets.
+    expect(bucketStartFor(new Date('2026-01-31T23:59:59Z'), MONTHLY_BUDGET_WINDOW_SECONDS).getTime())
+      .not.toBe(bucketStartFor(new Date('2026-02-01T00:00:00Z'), MONTHLY_BUDGET_WINDOW_SECONDS).getTime())
+  })
+
+  it('ends a monthly bucket at the next calendar month, not start + 30 days', () => {
+    // February has 28 days in 2026: start + 30 days would spill to 3 March.
+    expect(bucketEndFor(new Date('2026-02-15T12:00:00Z'), MONTHLY_BUDGET_WINDOW_SECONDS))
+      .toEqual(new Date('2026-03-01T00:00:00Z'))
+    expect(bucketEndFor(new Date('2026-12-15T12:00:00Z'), MONTHLY_BUDGET_WINDOW_SECONDS))
+      .toEqual(new Date('2027-01-01T00:00:00Z'))
+  })
+
+  it('keeps daily and sub-day windows on their existing buckets', () => {
+    expect(bucketStartFor(new Date('2026-01-31T15:30:00Z'), 86_400))
+      .toEqual(new Date('2026-01-31T00:00:00Z'))
+    expect(bucketEndFor(new Date('2026-01-31T15:30:00Z'), 86_400))
+      .toEqual(new Date('2026-02-01T00:00:00Z'))
+    expect(bucketStartFor(new Date('2026-01-31T15:30:00Z'), 3600))
+      .toEqual(new Date('2026-01-31T15:00:00Z'))
+  })
+})

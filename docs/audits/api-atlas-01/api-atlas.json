@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/universal-search-fixtures-totals",
-      "sourceSha256": "6a4b2f00a57d18e5c0ef32e336ca25e18f6fd5ba86651ee724a0e37f285aa09f",
-      "capturedAt": "2026-11-29T01:44:12.343Z",
+      "branch": "fix/f3-calendar-month-budget",
+      "sourceSha256": "6d2dcd20d624cd8ed56ba061d0173bcb58f3a2b3d919867d640d4a6e51632511",
+      "capturedAt": "2026-11-29T02:10:19.331Z",
       "routeCount": 1002
     },
     "status": "PASS"

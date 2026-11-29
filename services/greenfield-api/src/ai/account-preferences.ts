@@ -2,7 +2,7 @@ import type {GreenfieldAIProviderRoutingStrategy} from '@modula/greenfield-contr
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {moduleError} from '../modules/module-errors.js'
-import {GreenfieldAIQuotaService} from './quota-service.js'
+import {GreenfieldAIQuotaService, MONTHLY_BUDGET_WINDOW_SECONDS} from './quota-service.js'
 
 export const CLOUD_ROUTING_STRATEGIES: readonly GreenfieldAIProviderRoutingStrategy[] = [
   'fixed',
@@ -12,8 +12,6 @@ export const CLOUD_ROUTING_STRATEGIES: readonly GreenfieldAIProviderRoutingStrat
   'privacy-first',
   'local-first',
 ]
-
-export const MONTHLY_BUDGET_WINDOW_SECONDS = 30 * 24 * 60 * 60
 
 export type AIAccountPreferences = {
   accountId: string
