@@ -12,6 +12,7 @@ export async function projectProfile(db: ModulaWorkerDb, projector: SearchProjec
   const row = await db
     .selectFrom('profiles')
     .innerJoin('actors', 'actors.id', 'profiles.actor_id')
+    .leftJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'actors.account_id')
     .select([
       'profiles.id',
       'profiles.actor_id',
@@ -30,9 +31,29 @@ export async function projectProfile(db: ModulaWorkerDb, projector: SearchProjec
       'profiles.deleted_at',
       'profiles.version',
       'actors.account_id',
+      'greenfield_accounts.is_test_account',
     ])
     .where('profiles.id', '=', profileId)
     .executeTakeFirst()
+
+  // Test-marked accounts stay in the database for operators but never
+  // surface in search: their profile is tombstoned (withheld, not deleted)
+  // instead of indexed. This runs on a reindex of an already-indexed
+  // profile as well as on a fresh projection.
+  if (row?.is_test_account) {
+    await projector.tombstone(
+      {...context, entityId: profileId},
+      {
+        sourceVersion: projector.sourceVersionFor(context, row.version),
+        accountId: row.account_id ?? context.event.accountId ?? null,
+        ownerId: row.actor_id ?? context.event.actorId ?? null,
+        visibility: 'private',
+        status: 'unavailable',
+        updatedAt: row.updated_at,
+      },
+    )
+    return
+  }
 
   if (!row || row.deleted_at) {
     await projector.tombstone({...context, entityId: profileId}, {

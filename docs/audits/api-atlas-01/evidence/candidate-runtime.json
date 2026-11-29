@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T15:10:41.245Z",
+  "capturedAt": "2026-11-29T16:55:40.433Z",
   "source": {
-    "branch": "mosaic/stepup-client-contract",
-    "headAtCapture": "186dd0eafb41b4a40cd3c3646343bc4b26a57a66",
+    "branch": "serverfix/search-test-account-marker",
+    "headAtCapture": "6bf8ff9c42665def2968125f15c9d83eb5a8fe98",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2be5d0490b9440aee5003d912831fc9499e161745585b3bd96d103d919b3d9c5"
+    "apiSourceSha256": "86b32bca1370dfdc19bf46d1385724dd868d3d688e339760d10c2062a586c8b0"
   },
   "runtimeRoutes": [
     {

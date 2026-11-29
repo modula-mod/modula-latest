@@ -29,6 +29,14 @@ describe('Phase 7E search projector source', () => {
     expect(moduleProjector).toContain('isSearchFixtureModuleId')
     expect(moduleProjector).not.toContain('isGeneratedSearchFixtureModuleId')
   })
+  it('excludes test-marked accounts from the search index', () => {
+    const profileProjector = readFileSync(new URL('../src/search/profile-projector.ts', import.meta.url), 'utf8')
+    const postProjector = readFileSync(new URL('../src/search/post-projector.ts', import.meta.url), 'utf8')
+    expect(profileProjector).toContain('is_test_account')
+    expect(postProjector).toContain('is_test_account')
+    expect(profileProjector).toContain("status: 'unavailable'")
+    expect(postProjector).toContain("status: 'unavailable'")
+  })
 })
 
 const testDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -41,11 +49,16 @@ describeLive('Phase 7E search projector worker (live database)', () => {
   const actorId = `worker-search-actor-${suffix}`
   const postId = `worker-search-post-${suffix}`
   const eventId = `event-worker-search-${suffix}`
+  const testAccountId = `worker-search-test-account-${suffix}`
+  const testActorId = `worker-search-test-actor-${suffix}`
+  const testPostId = `worker-search-test-post-${suffix}`
+  const testProfileId = `profile-${testActorId}`
 
   beforeAll(async () => {
     await migrateUp(testDatabaseUrl!)
     db = createDb(testDatabaseUrl!)
     await seedPost(db, accountId, actorId, postId, suffix)
+    await seedTestAccount(db, testAccountId, testActorId, testPostId, suffix)
   })
 
   afterAll(async () => {
@@ -138,6 +151,105 @@ describeLive('Phase 7E search projector worker (live database)', () => {
     const row = await db.selectFrom('search_documents').select(['status', 'title']).where('entity_type', '=', 'module-release').where('entity_id', '=', releaseId).executeTakeFirstOrThrow()
     expect(row.status).toBe('active')
     expect(row.title).toBe('Control Notes 1.1.0')
+  })
+  it('tombstones a test-account profile instead of indexing it', async () => {
+    const testEventId = `event-worker-search-test-profile-${suffix}`
+    await insertSearchDomainEvent(db, {eventId: testEventId, eventType: 'profile.updated', aggregateType: 'profile', aggregateId: testProfileId, aggregateVersion: 1, accountId: testAccountId, actorId: testActorId, payload: {profileId: testProfileId, sourceVersion: 1}})
+    await handleSearchIndex(db, {
+      event: {
+        eventId: testEventId,
+        eventType: 'profile.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'profile',
+        aggregateId: testProfileId,
+        aggregateVersion: 1,
+        accountId: testAccountId,
+        actorId: testActorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${testEventId}`,
+        requestId: `req-${testEventId}`,
+        correlationId: `corr-${testEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {profileId: testProfileId, sourceVersion: 1},
+        metadata: {},
+      },
+      projectorId: 'search.profile-projector',
+    })
+    const rows = await db.selectFrom('search_documents').select(['document_id', 'status', 'title']).where('entity_type', '=', 'profile').where('entity_id', '=', testProfileId).execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.status).toBe('unavailable')
+    expect(rows[0]!.title).toBeNull()
+  })
+
+  it('tombstones a test-account post instead of indexing it', async () => {
+    const testEventId = `event-worker-search-test-post-${suffix}`
+    await insertSearchDomainEvent(db, {eventId: testEventId, eventType: 'post.updated', aggregateType: 'post', aggregateId: testPostId, aggregateVersion: 1, accountId: testAccountId, actorId: testActorId, payload: {postId: testPostId, sourceVersion: 1}})
+    await handleSearchIndex(db, {
+      event: {
+        eventId: testEventId,
+        eventType: 'post.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'post',
+        aggregateId: testPostId,
+        aggregateVersion: 1,
+        accountId: testAccountId,
+        actorId: testActorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${testEventId}`,
+        requestId: `req-${testEventId}`,
+        correlationId: `corr-${testEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {postId: testPostId, sourceVersion: 1},
+        metadata: {},
+      },
+      projectorId: 'search.post-projector',
+    })
+    const rows = await db.selectFrom('search_documents').select(['document_id', 'status', 'title']).where('entity_type', '=', 'post').where('entity_id', '=', testPostId).execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.status).toBe('unavailable')
+    expect(rows[0]!.title).toBeNull()
+  })
+
+  it('still projects a normal account profile as active', async () => {
+    const profileId = `profile-${actorId}`
+    const profileEventId = `event-worker-search-profile-${suffix}`
+    await insertSearchDomainEvent(db, {eventId: profileEventId, eventType: 'profile.updated', aggregateType: 'profile', aggregateId: profileId, aggregateVersion: 1, accountId, actorId, payload: {profileId, sourceVersion: 1}})
+    await handleSearchIndex(db, {
+      event: {
+        eventId: profileEventId,
+        eventType: 'profile.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'profile',
+        aggregateId: profileId,
+        aggregateVersion: 1,
+        accountId,
+        actorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${profileEventId}`,
+        requestId: `req-${profileEventId}`,
+        correlationId: `corr-${profileEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {profileId, sourceVersion: 1},
+        metadata: {},
+      },
+      projectorId: 'search.profile-projector',
+    })
+    const rows = await db.selectFrom('search_documents').select(['document_id', 'status', 'title']).where('entity_type', '=', 'profile').where('entity_id', '=', profileId).execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.status).toBe('active')
+    expect(rows[0]!.title).toBe(`Worker Search ${suffix}`)
   })
 })
 
@@ -329,6 +441,108 @@ async function insertDomainEventRow(db: ModulaWorkerDb, event: GreenfieldDomainE
       classification: event.classification,
       payload: event.payload,
       metadata: event.metadata ?? {},
+      occurred_at: now,
+      recorded_at: now,
+    })
+    .execute()
+}
+async function seedTestAccount(db: ModulaWorkerDb, accountId: string, actorId: string, postId: string, suffix: string): Promise<void> {
+  const now = new Date()
+  await db.insertInto('greenfield_accounts').values({account_id: accountId, primary_handle: `testwrk${suffix}`, status: 'active', is_test_account: true, created_at: now, updated_at: now}).execute()
+  await db.insertInto('actors').values({id: actorId, account_id: accountId, kind: 'person', created_at: now, updated_at: now, deleted_at: null} as any).execute()
+  await db
+    .insertInto('profiles')
+    .values({
+      id: `profile-${actorId}`,
+      actor_id: actorId,
+      handle: `testwrk${suffix}`,
+      display_name: `Worker Search Test ${suffix}`,
+      kind: 'person',
+      bio: '',
+      avatar_url: null,
+      cover_url: null,
+      cover_colour: null,
+      pronouns: null,
+      location_label: null,
+      location_visibility: null,
+      website_label: null,
+      website_url: null,
+      website_domain: null,
+      website_visibility: null,
+      focus_status_id: 'available',
+      focus_status_label: 'Available',
+      focus_status_message: '',
+      focus_status_updated_at: now,
+      visibility: 'public',
+      module_count: 0,
+      featured_module_ids: [],
+      identity_claims: [],
+      joined_at: now,
+      created_at: now,
+      updated_at: now,
+      deleted_at: null,
+      version: 1,
+    })
+    .execute()
+  await db
+    .insertInto('posts')
+    .values({
+      id: postId,
+      author_actor_id: actorId,
+      kind: 'text',
+      text: `Worker test-account searchable ${suffix}`,
+      feed: 'following',
+      audience: 'public',
+      reply_permission: 'everyone',
+      idempotency_key: null,
+      link_domain: null,
+      link_title: null,
+      link_description: null,
+      link_image: null,
+      module_name: null,
+      module_action_label: null,
+      module_status: null,
+      glow_colour: null,
+      like_count: 0,
+      reaction_count: 0,
+      quote_count: 0,
+      reply_count: 0,
+      repost_count: 0,
+      created_at: now,
+      updated_at: now,
+      deleted_at: null,
+      version: 1,
+    })
+    .execute()
+}
+
+async function insertSearchDomainEvent(db: ModulaWorkerDb, input: {eventId: string; eventType: string; aggregateType: string; aggregateId: string; aggregateVersion: number; accountId: string; actorId: string; payload: Record<string, unknown>}): Promise<void> {
+  const now = new Date()
+  await db
+    .insertInto('greenfield_domain_events')
+    .values({
+      event_id: input.eventId,
+      event_type: input.eventType,
+      event_version: '1.0.0',
+      aggregate_type: input.aggregateType,
+      aggregate_id: input.aggregateId,
+      aggregate_version: input.aggregateVersion,
+      account_id: input.accountId,
+      actor_id: input.actorId,
+      producer_kind: 'service',
+      producer_id: 'service.greenfield-worker.test',
+      product_id: null,
+      installation_id: null,
+      release_id: null,
+      trace_id: `corr-${input.eventId}`,
+      request_id: `req-${input.eventId}`,
+      correlation_id: `corr-${input.eventId}`,
+      causation_id: null,
+      idempotency_key: null,
+      visibility: 'public',
+      classification: 'internal',
+      payload: input.payload,
+      metadata: {},
       occurred_at: now,
       recorded_at: now,
     })

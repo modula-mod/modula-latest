@@ -151,6 +151,69 @@ describeIfDb('Phase 7E unified search platform', () => {
     expect(recentOther.items.some(item => item.query === `owner-only recent ${suffix}`)).toBe(false)
   })
 
+  it('excludes test-marked accounts and their posts from search results and suggestions', async () => {
+    const testAccountId = `search-testmark-${suffix}`
+    const testActorId = `search-testmark-actor-${suffix}`
+    const testHandle = `srchtestmark${suffix}`.slice(0, 24)
+    await seedProfileAccount(db, testAccountId, testActorId, testHandle, `Search Testmark ${suffix}`)
+    await db.updateTable('greenfield_accounts').set({is_test_account: true}).where('account_id', '=', testAccountId).execute()
+
+    const testPost = await posts.create(testActorId, {
+      text: `Phase7E testmark comet ${suffix}`,
+      audience: 'public',
+      idempotencyKey: `testmark-${suffix}`,
+    }, {requestId: `req-search-testmark-post-${suffix}`})
+    await profiles.updateMe(testActorId, {
+      expectedVersion: 1,
+      displayName: `Search Testmark ${suffix}`,
+      bio: `Testmark profile ${suffix}`,
+      visibility: 'public',
+    }, {requestId: `req-search-testmark-profile-${suffix}`})
+    await drainSearchDeliveries()
+
+    // Projection layer: the test account's post and profile are tombstoned,
+    // so neither surfaces in search results or suggestions.
+    const postResult = await search.search({query: `testmark comet ${suffix}`, entityTypes: ['post']}, actorContext(null, null, `req-search-testmark-query-${suffix}`))
+    expect(postResult.results.some(result => result.entityId === testPost.id)).toBe(false)
+    const profileResult = await search.search({query: `Testmark ${suffix}`, entityTypes: ['profile']}, actorContext(null, null, `req-search-testmark-profile-query-${suffix}`))
+    expect(profileResult.results.some(result => result.entityType === 'profile' && result.metadata.handle === testHandle)).toBe(false)
+    const suggestions = await search.suggestions({query: testHandle}, actorContext(null, null, `req-search-testmark-suggest-${suffix}`))
+    expect(suggestions.suggestions.some(suggestion => suggestion.entityId === `profile-${testActorId}`)).toBe(false)
+
+    // Query-time layer: documents already in the index for a marked account
+    // stay invisible even though they are status active.
+    const now = new Date().toISOString()
+    await new SearchRepository(db).upsertDocument({
+      documentId: `post:directmark-${suffix}`, schemaVersion: '1.0.0', entityType: 'post', entityId: `directmark-${suffix}`,
+      sourceVersion: 1, accountId: testAccountId, ownerId: testActorId, title: `Directmark ${suffix}`,
+      body: `directmark comet ${suffix}`, summary: undefined, keywords: [`directmark${suffix}`], tags: [],
+      visibility: 'public', status: 'active', language: 'en', metadata: {},
+      createdAt: now, updatedAt: now, indexedAt: now,
+    })
+    const directResult = await search.search({query: `directmark comet ${suffix}`, entityTypes: ['post']}, actorContext(null, null, `req-search-testmark-direct-${suffix}`))
+    expect(directResult.results.some(result => result.entityId === `directmark-${suffix}`)).toBe(false)
+    expect(directResult.totals.post).toBe(0)
+    await new SearchRepository(db).upsertDocument({
+      documentId: `profile:directmark-${suffix}`, schemaVersion: '1.0.0', entityType: 'profile', entityId: `profile-directmark-${suffix}`,
+      sourceVersion: 1, accountId: testAccountId, ownerId: testActorId, title: `Directmark Profile ${suffix}`,
+      body: testHandle, summary: undefined, keywords: [testHandle], tags: [],
+      visibility: 'public', status: 'active', language: 'en', metadata: {handle: testHandle, kind: 'person'},
+      createdAt: now, updatedAt: now, indexedAt: now,
+    })
+    const directSuggestions = await search.suggestions({query: testHandle}, actorContext(null, null, `req-search-testmark-direct-suggest-${suffix}`))
+    expect(directSuggestions.suggestions.some(suggestion => suggestion.entityId === `profile-directmark-${suffix}`)).toBe(false)
+
+    // Control: a normal account's post with the same marker token is found.
+    const controlPost = await posts.create(ownerActorId, {
+      text: `Phase7E testmark control ${suffix}`,
+      audience: 'public',
+      idempotencyKey: `testmark-control-${suffix}`,
+    }, {requestId: `req-search-testmark-control-${suffix}`})
+    await drainSearchDeliveries()
+    const controlResult = await search.search({query: `testmark control ${suffix}`, entityTypes: ['post']}, actorContext(null, null, `req-search-testmark-control-query-${suffix}`))
+    expect(controlResult.results.some(result => result.entityId === controlPost.id)).toBe(true)
+  })
+
   it('projects module and release metadata and hides quarantined modules from normal search', async () => {
     const moduleId = `digital.modula.catalogue-search-${suffix}`
     await modules.importPendingReview(testManifest(moduleId, suffix))
