@@ -147,13 +147,22 @@ export function buildWebPushPayload(row: Row, options: {title: string | null; ba
 }
 
 async function claim(db: ModulaWorkerDb, batchSize: number, now: Date): Promise<Row[]> {
+  // Due bound carries a 1 ms tolerance: Postgres NOW() (which stamps
+  // trigger-enqueued rows) has microsecond precision, while the JS Date
+  // passed as now has only millisecond precision. A row enqueued and claimed
+  // inside the same millisecond would otherwise compare as not-yet-due (its
+  // next_attempt_at sits up to <1 ms past the truncated bound) and the pass
+  // would claim nothing. Claiming a row up to 1 ms early is immaterial for
+  // push delivery. (The tolerance is applied in JS: writing it as SQL
+  // `$1 + INTERVAL` leaves Postgres unable to infer the parameter type.)
+  const dueBy = new Date(now.getTime() + 1)
   const result = await sql<Row>`
     UPDATE push_deliveries d
     SET status = 'sending', attempts = d.attempts + 1,
         lease_expires_at = ${new Date(now.getTime() + LEASE_MS)}, updated_at = ${now}
     WHERE d.id IN (
       SELECT id FROM push_deliveries
-      WHERE (status = 'queued' AND next_attempt_at <= ${now})
+      WHERE (status = 'queued' AND next_attempt_at <= ${dueBy})
          OR (status = 'sending' AND lease_expires_at < ${now})
       ORDER BY next_attempt_at
       LIMIT ${batchSize}
