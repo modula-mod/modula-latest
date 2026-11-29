@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-29T00:51:14.014Z for branch `feature/gai02-dynamic-planner`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-29T01:14:28.869Z for branch `feature/gai02-dynamic-planner`; this does not claim deployment.
 
 - Runtime method routes: 1002
 - Application routes: 704

@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feature/gai02-dynamic-planner",
       "sourceSha256": "dbd2f20ba646d1a920abdb2940c74790a91cad8e639fdac424b54b9a63da1d87",
-      "capturedAt": "2026-11-29T00:51:14.014Z",
+      "capturedAt": "2026-11-29T01:14:28.869Z",
       "routeCount": 1002
     },
     "status": "PASS"

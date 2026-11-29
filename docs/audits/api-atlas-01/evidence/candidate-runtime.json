@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T00:51:14.014Z",
+  "capturedAt": "2026-11-29T01:14:28.869Z",
   "source": {
     "branch": "feature/gai02-dynamic-planner",
-    "headAtCapture": "a3ccf021d37ce06ee8bd9567300316d038f3b3d2",
+    "headAtCapture": "d46ca70e12287f0f22ab2db000befbb84a5cb038",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "dbd2f20ba646d1a920abdb2940c74790a91cad8e639fdac424b54b9a63da1d87"
   },

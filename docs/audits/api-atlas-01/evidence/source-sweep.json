@@ -1396,14 +1396,14 @@
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 493,
+      "line": 496,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('synthetic tool failure')"
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 540,
+      "line": 543,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('planner must not run')"
