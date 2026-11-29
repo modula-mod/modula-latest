@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "forge/gf-auth-flows-01a",
-      "sourceSha256": "2d975552b2d73b073414bbac8a9b66d44e0a5fb7bb742492a072b77ce46da018",
-      "capturedAt": "2026-11-29T13:35:34.791Z",
+      "branch": "serverfix/records-contains-operator",
+      "sourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472",
+      "capturedAt": "2026-11-29T13:57:25.527Z",
       "routeCount": 1031
     },
     "status": "PASS"

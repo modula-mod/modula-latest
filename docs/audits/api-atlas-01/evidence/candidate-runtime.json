@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T13:35:34.791Z",
+  "capturedAt": "2026-11-29T13:57:25.527Z",
   "source": {
-    "branch": "forge/gf-auth-flows-01a",
-    "headAtCapture": "beab0a9ac59a62582bc0b3feb1279def6134ff6e",
+    "branch": "serverfix/records-contains-operator",
+    "headAtCapture": "d22b2068acff5e18e2583a722d22570faf6486b2",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2d975552b2d73b073414bbac8a9b66d44e0a5fb7bb742492a072b77ce46da018"
+    "apiSourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472"
   },
   "runtimeRoutes": [
     {
