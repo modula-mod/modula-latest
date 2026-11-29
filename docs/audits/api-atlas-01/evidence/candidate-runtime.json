@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T22:42:38.193Z",
+  "capturedAt": "2026-11-29T23:15:51.089Z",
   "source": {
-    "branch": "feature/module-ratings-reviews",
-    "headAtCapture": "52f0e66742d34a30c9b7b2d30beba101686276a5",
+    "branch": "feature/saved-items-store",
+    "headAtCapture": "2709d71dcd7207eb98c78e1356d9770ac90d413b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9dac00642d7b102180df2fda00e28a451c3cfae8621ceb5ae2a1811c3b5ec72d"
+    "apiSourceSha256": "798f2314bbbc8629e0912ca6036b33acacbddc16a886a923e9901a690100f151"
   },
   "runtimeRoutes": [
     {
@@ -13776,6 +13776,187 @@
             "reviewId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/saved-items",
+      "path": "/v1/me/saved-items",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemType",
+            "itemId"
+          ],
+          "properties": {
+            "itemType": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "itemContext": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/saved-items",
+      "path": "/v1/me/saved-items",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/saved-items",
+      "path": "/v1/me/saved-items",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/saved-items/:itemType/:itemId",
+      "path": "/v1/me/saved-items/:itemType/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemType",
+            "itemId"
+          ],
+          "properties": {
+            "itemType": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/saved-items/:itemType/:itemId",
+      "path": "/v1/me/saved-items/:itemType/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemType",
+            "itemId"
+          ],
+          "properties": {
+            "itemType": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/saved-items/:itemType/:itemId",
+      "path": "/v1/me/saved-items/:itemType/:itemId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemType",
+            "itemId"
+          ],
+          "properties": {
+            "itemType": {
+              "type": "string",
+              "pattern": "^(post|module|record)$"
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             }
           }
         }
