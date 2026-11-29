@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T00:14:39.853Z",
+  "capturedAt": "2026-11-29T00:51:14.014Z",
   "source": {
-    "branch": "feature/intelligence-ui-server",
-    "headAtCapture": "8810b4a20c1c926ee67192ba5f1e0bd0df7f39d0",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "024790edd8d0089c317f9cc4f96fa5b62f1dbe92c3d2e803311040f1f5682136"
+    "branch": "feature/gai02-dynamic-planner",
+    "headAtCapture": "a3ccf021d37ce06ee8bd9567300316d038f3b3d2",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "dbd2f20ba646d1a920abdb2940c74790a91cad8e639fdac424b54b9a63da1d87"
   },
   "runtimeRoutes": [
     {
