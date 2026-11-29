@@ -11588,6 +11588,72 @@
       "services/greenfield-api/src/modules/marketplace-service.ts#submitRating"
     ]
   },
+  "GET /v1/registry/modules/:moduleId/reviews": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_releases",
+      "greenfield_module_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#aggregates",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#listReviews",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#requirePublishedModule",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#requirePublishedVersion"
+    ]
+  },
+  "POST /v1/registry/modules/:moduleId/reviews": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_releases",
+      "greenfield_module_reviews"
+    ],
+    "writes": [
+      "greenfield_module_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#createReview",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#getReviewOrThrow",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#requirePublishedVersion"
+    ]
+  },
+  "DELETE /v1/registry/modules/:moduleId/reviews/:reviewId": {
+    "reads": [
+      "greenfield_module_reviews"
+    ],
+    "writes": [
+      "greenfield_module_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#deleteReview"
+    ]
+  },
+  "PUT /v1/registry/modules/:moduleId/reviews/:reviewId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_reviews"
+    ],
+    "writes": [
+      "greenfield_module_reviews",
+      "your"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#getReviewOrThrow",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#updateReview"
+    ]
+  },
   "GET /v1/registry/modules/:moduleId/versions": {
     "reads": [
       "greenfield_module_releases",
