@@ -203,6 +203,34 @@ fieldset input { width: auto; min-height: auto; margin: 0 0.4rem 0 0; }
 footer.foot { margin-top: 1.5rem; }
 footer.foot a { color: var(--muted); }
 
+/* ---- profile header ---- */
+.profile { display: flex; gap: 1rem; align-items: flex-start; }
+.avatar {
+  width: 64px; height: 64px; flex: none; border-radius: 50%;
+  object-fit: cover; background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.avatar-initials {
+  display: grid; place-items: center;
+  font-size: 1.35rem; font-weight: 700; color: #fff;
+  background: var(--accent);
+}
+.profile-name { font-size: 1.2rem; font-weight: 700; margin: 0; line-height: 1.25; }
+.profile-name .verified { color: var(--accent); font-size: 1rem; }
+.profile-handle { color: var(--muted); font-size: 0.92rem; }
+.profile-bio { margin: 0.4rem 0 0; font-size: 0.95rem; }
+.profile-stats { display: flex; gap: 1.25rem; margin-top: 0.65rem; font-size: 0.9rem; flex-wrap: wrap; }
+.profile-stats span { color: var(--muted); }
+.profile-stats b { color: var(--text); font-size: 1rem; margin-right: 0.2rem; }
+.profile-meta { margin-top: 0.6rem; font-size: 0.85rem; color: var(--muted); }
+
+/* ---- notification items ---- */
+.list-item .item-title { font-size: 1rem; }
+.list-item .unread-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); margin-right: 0.45rem; vertical-align: 1px;
+}
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
 .skip { position: absolute; left: -9999px; }
