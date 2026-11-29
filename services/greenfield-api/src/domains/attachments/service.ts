@@ -6,6 +6,7 @@ import {Readable} from 'node:stream'
 import type {AttachmentDto} from '@modula/api-contracts'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
+import {derivativeKey, derivativeUrl, generateImageDerivatives, generateVideoPoster, type DerivativeKind} from './derivatives.js'
 import {AttachmentPolicy, domainError} from './policy.js'
 
 type UploadBody = Buffer | Uint8Array | AsyncIterable<Buffer | Uint8Array>
@@ -156,6 +157,10 @@ export class AttachmentService {
           width: dimensions?.width ?? null, height: dimensions?.height ?? null, updated_at: completedAt,
         }).where('attachment_id', '=', attachment.attachment_id).execute()
       })
+      // Derivatives are best-effort: a missing tool or a corrupt frame must
+      // never fail the original upload. The DTO below simply omits the URLs
+      // until the keys exist.
+      await this.generateDerivatives(attachment.attachment_id, finalPath, definition)
       return await this.requireDto(accountId, attachment.attachment_id)
     } catch (error) {
       await rm(tempPath, {force: true})
@@ -182,8 +187,29 @@ export class AttachmentService {
     }
   }
 
+  /**
+   * Open a generated derivative for streaming. The stored key must equal the
+   * key this service would have written for the attachment and kind; anything
+   * else is treated as absent so a tampered row can never escape the
+   * attachments directory.
+   */
+  async openDerivative(attachmentId: string, kind: DerivativeKind): Promise<{stream: ReturnType<typeof createReadStream>; contentType: string} | null> {
+    const row = await this.db.selectFrom('attachments').select(['status', 'thumbnail_key', 'preview_key'])
+      .where('attachment_id', '=', attachmentId).executeTakeFirst()
+    if (!row || row.status !== 'ready') return null
+    const key = kind === 'thumbnail' ? row.thumbnail_key : row.preview_key
+    if (!key || key !== derivativeKey(attachmentId, kind)) return null
+    try {
+      const storedPath = join(this.config.mediaRoot, 'attachments', key)
+      await access(storedPath)
+      return {stream: createReadStream(storedPath), contentType: 'image/jpeg'}
+    } catch {
+      return null
+    }
+  }
+
   async removeOrphan(accountId: string, attachmentId: string): Promise<void> {
-    const storageKey = await this.db.transaction().execute(async trx => {
+    const keys = await this.db.transaction().execute(async trx => {
       const row = await trx.selectFrom('attachments').selectAll().where('attachment_id', '=', attachmentId)
         .forUpdate().executeTakeFirst()
       if (!row) return null
@@ -193,9 +219,13 @@ export class AttachmentService {
         .where('attachment_id', '=', attachmentId).executeTakeFirst()
       if (draftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
-      return row.storage_key
+      return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })
-    if (storageKey) await rm(join(this.config.mediaRoot, 'attachments', storageKey), {force: true})
+    if (!keys) return
+    const directory = join(this.config.mediaRoot, 'attachments')
+    for (const key of [keys.storageKey, keys.thumbnailKey, keys.previewKey]) {
+      if (key) await rm(join(directory, key), {force: true})
+    }
   }
 
   private async requireDto(accountId: string, attachmentId: string): Promise<AttachmentDto> {
@@ -203,6 +233,33 @@ export class AttachmentService {
     if (!row) throw domainError('Attachment not found', 'NOT_FOUND')
     if (row.owner_account_id !== accountId) throw domainError('Attachment unavailable', 'FORBIDDEN')
     return toDto(row, this.config.publicApiUrl)
+  }
+
+  /**
+   * Generate the thumbnail + preview for a just-completed upload and record
+   * their keys. Never throws: any failure (missing tool, undecodable frame)
+   * leaves the attachment `ready` with the derivative URLs omitted.
+   */
+  private async generateDerivatives(
+    attachmentId: string,
+    sourcePath: string,
+    definition: {kind: string; mimeType: string},
+  ): Promise<void> {
+    try {
+      const attachmentsDir = join(this.config.mediaRoot, 'attachments')
+      const input = {attachmentsDir, attachmentId, sourcePath, mimeType: definition.mimeType}
+      const result = definition.kind === 'image'
+        ? await generateImageDerivatives(input)
+        : definition.kind === 'video'
+          ? await generateVideoPoster(input)
+          : null
+      if (!result) return
+      await this.db.updateTable('attachments').set({
+        thumbnail_key: result.thumbnailKey, preview_key: result.previewKey, updated_at: new Date(),
+      }).where('attachment_id', '=', attachmentId).where('status', '=', 'ready').execute()
+    } catch {
+      // The original upload is already `ready`; derivatives stay absent.
+    }
   }
 
   private async markFailed(attachmentId: string, uploadId: string) {
@@ -236,6 +293,32 @@ export function toDto(row: any, publicApiUrl: string): AttachmentDto {
     previewURL: row.preview_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/preview` : undefined,
     thumbnailURL: row.thumbnail_key ? `${publicApiUrl.replace(/\/+$/, '')}/v1/attachments/${row.attachment_id}/thumbnail` : undefined,
   }
+}
+
+/**
+ * Derivative URLs for a batch of attachments, keyed by attachment id. Only
+ * attachments whose keys are set are included, so callers never advertise a
+ * thumbnail/preview URL that would 404. Used by story and message DTOs,
+ * which embed attachments without going through {@link toDto}.
+ */
+export async function derivativeUrlsForAttachments(
+  db: ModulaDb,
+  publicApiUrl: string,
+  attachmentIds: (string | null | undefined)[],
+): Promise<Map<string, {thumbnailURL?: string; previewURL?: string}>> {
+  const urls = new Map<string, {thumbnailURL?: string; previewURL?: string}>()
+  const ids = [...new Set(attachmentIds.filter((id): id is string => Boolean(id)))]
+  if (ids.length === 0) return urls
+  const rows = await db.selectFrom('attachments')
+    .select(['attachment_id', 'thumbnail_key', 'preview_key'])
+    .where('attachment_id', 'in', ids).where('status', '=', 'ready').execute()
+  for (const row of rows) {
+    const entry: {thumbnailURL?: string; previewURL?: string} = {}
+    if (row.thumbnail_key) entry.thumbnailURL = derivativeUrl(publicApiUrl, row.attachment_id, 'thumbnail')
+    if (row.preview_key) entry.previewURL = derivativeUrl(publicApiUrl, row.attachment_id, 'preview')
+    if (entry.thumbnailURL || entry.previewURL) urls.set(row.attachment_id, entry)
+  }
+  return urls
 }
 
 async function readPrefix(path: string, byteCount = 32): Promise<Buffer> {

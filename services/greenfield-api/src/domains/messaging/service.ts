@@ -103,6 +103,9 @@ export type MessageAttachmentDto = {
   height: number | null
   /** Authenticated URL; requires the viewer's bearer token and active membership. */
   url: string
+  /** Generated derivatives; omitted until the thumbnail/preview exist. */
+  thumbnailUrl?: string
+  previewUrl?: string
 }
 export type MentionDto = {actorId: string; handle: string}
 export type GroupSummaryDto = {title: string; description: string | null; memberCount: number; myRole: GroupRole}
@@ -1010,7 +1013,7 @@ export class MessagingService {
       const files = await this.db
         .selectFrom('greenfield_message_attachments as ma')
         .innerJoin('attachments as a', 'a.attachment_id', 'ma.attachment_id')
-        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.byte_size', 'a.width', 'a.height'])
+        .select(['ma.message_id', 'ma.attachment_id', 'ma.position', 'ma.duration_ms', 'ma.waveform', 'a.kind', 'a.mime_type', 'a.byte_size', 'a.width', 'a.height', 'a.thumbnail_key', 'a.preview_key'])
         .where('ma.message_id', 'in', ids)
         .orderBy('ma.position')
         .execute()
@@ -1026,6 +1029,8 @@ export class MessagingService {
           width: f.width,
           height: f.height,
           url: `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/content`,
+          thumbnailUrl: f.thumbnail_key ? `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/thumbnail` : undefined,
+          previewUrl: f.preview_key ? `${this.publicApiUrl}/v1/attachments/${f.attachment_id}/preview` : undefined,
         })
         attachments.set(f.message_id, list)
       }
