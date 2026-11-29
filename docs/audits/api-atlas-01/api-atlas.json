@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/moliboo-tools",
+      "branch": "feature/offhost-s3-backups",
       "sourceSha256": "c28fa3087b85c1d0f0334ad03e87f81b3784639f996cfc6a2e4342b58477c93f",
-      "capturedAt": "2026-11-29T12:55:15.066Z",
+      "capturedAt": "2026-11-29T13:15:11.862Z",
       "routeCount": 1031
     },
     "status": "PASS"
