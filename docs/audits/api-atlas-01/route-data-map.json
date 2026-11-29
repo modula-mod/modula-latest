@@ -7614,6 +7614,60 @@
       "services/greenfield-api/src/domains/nodus-backup/service.ts#upsertSnapshot"
     ]
   },
+  "GET /v1/me/saved-items": {
+    "reads": [
+      "greenfield_saved_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/saved-items/service.ts#list"
+    ]
+  },
+  "POST /v1/me/saved-items": {
+    "reads": [
+      "greenfield_module_records",
+      "greenfield_module_releases",
+      "greenfield_saved_items",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_saved_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/saved-items/service.ts#assertTargetExists",
+      "services/greenfield-api/src/domains/saved-items/service.ts#save"
+    ]
+  },
+  "DELETE /v1/me/saved-items/:itemType/:itemId": {
+    "reads": [],
+    "writes": [
+      "greenfield_saved_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/saved-items/service.ts#unsave"
+    ]
+  },
+  "GET /v1/me/saved-items/:itemType/:itemId": {
+    "reads": [
+      "greenfield_saved_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/saved-items/service.ts#isSaved"
+    ]
+  },
   "GET /v1/me/verification": {
     "reads": [
       "greenfield_verification_appeals",
