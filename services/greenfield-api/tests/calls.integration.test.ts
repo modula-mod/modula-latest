@@ -62,7 +62,7 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
       ['POST', '/v1/conversations/c1/calls'], ['GET', `/v1/calls/${id}`], ['GET', '/v1/me/calls'],
       ['POST', `/v1/calls/${id}/accept`], ['POST', `/v1/calls/${id}/decline`], ['POST', `/v1/calls/${id}/cancel`], ['POST', `/v1/calls/${id}/end`],
       ['POST', `/v1/calls/${id}/signalling-ticket`], ['POST', `/v1/calls/${id}/media-credentials`],
-      ['POST', '/v1/calls/ids'], ['GET', '/v1/calls/ids/me'], ['DELETE', '/v1/calls/ids/me'],
+      ['POST', '/v1/calls/ids'], ['GET', '/v1/calls/ids/me'], ['PUT', '/v1/calls/ids/me'], ['DELETE', '/v1/calls/ids/me'],
       ['GET', '/v1/calls/ids/12345678'], ['POST', '/v1/calls/ids/12345678/calls'],
       ['GET', '/v1/me/call-settings'], ['PATCH', '/v1/me/call-settings'],
       ['POST', '/v1/push/voip-devices'], ['GET', '/v1/push/voip-devices'], ['DELETE', '/v1/push/voip-devices/r1'],
@@ -73,7 +73,7 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
     }
     const u = await user('cap')
     const caps = (await authed(u.accessToken, 'GET', '/v1/messaging/capabilities')).json().data
-    expect(caps.calls).toMatchObject({enabled: true, audio: true, video: true, voipPush: true, maxParticipants: 6, groupCalls: true, callIDs: {enabled: true, codeLength: 8, codeFormat: 'XXXX XXXX'}, ringTimeoutMs: 30_000, signallingProtocolVersion: 1})
+    expect(caps.calls).toMatchObject({enabled: true, audio: true, video: true, voipPush: true, maxParticipants: 6, groupCalls: true, callIDs: {enabled: true, codeLength: 8, codeFormat: 'XXXX XXXX', minLength: 4, maxLength: 10}, callIds: {enabled: true, minLength: 4, maxLength: 10}, ringTimeoutMs: 30_000, signallingProtocolVersion: 1})
   })
 
   it('runs ring, accept and end with idempotent commands, role checks and history', async () => {
@@ -406,34 +406,87 @@ describeIfDb('Calls v1: lifecycle, policy, TURN, VoIP registration and ticket-au
   it('mints, resolves and dials call IDs, and hides unresolvable codes', async () => {
     const [a, b, stranger] = [await user('ida'), await user('idb'), await user('ids')]
     const convo = await directChat(a, b)
-    expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/me')).statusCode).toBe(404)
+    expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/me')).json().data).toEqual({callId: null})
     const minted = await authed(b.accessToken, 'POST', '/v1/calls/ids', {}, idem())
     expect(minted.statusCode).toBe(201)
-    const code = minted.json().data.callId.code as string
+    const code = minted.json().data.callId as string
     expect(code).toMatch(/^[1-9][0-9]{7}$/)
-    expect(minted.json().data.callId.formatted).toBe(`${code.slice(0, 4)} ${code.slice(4)}`)
     const again = await authed(b.accessToken, 'POST', '/v1/calls/ids', {}, idem())
     expect(again.statusCode).toBe(200)
-    expect(again.json().data.callId.code).toBe(code)
+    expect(again.json().data.callId).toBe(code)
     const resolved = await authed(a.accessToken, 'GET', `/v1/calls/ids/${code.slice(0, 4)}%20${code.slice(4)}`)
     expect(resolved.statusCode, resolved.body).toBe(200)
-    expect(resolved.json().data.callee).toMatchObject({id: b.actorId, handle: b.handle, callable: true})
+    expect(resolved.json().data).toMatchObject({callId: code, owner: {id: b.actorId, handle: b.handle}, conversationId: convo})
     expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/12345678')).statusCode).toBe(404)
-    expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/1234')).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/1234')).statusCode).toBe(404)
+    expect((await authed(a.accessToken, 'GET', '/v1/calls/ids/123')).statusCode).toBe(400)
     const dialled = await authed(a.accessToken, 'POST', `/v1/calls/ids/${code}/calls`, {mediaKind: 'audio'}, idem())
     expect(dialled.statusCode, dialled.body).toBe(201)
     expect(dialled.json().data.call).toMatchObject({conversationId: convo, kind: 'direct', state: 'ringing'})
     await authed(a.accessToken, 'POST', `/v1/calls/${dialled.json().data.call.id}/cancel`, {}, idem())
     expect((await authed(stranger.accessToken, 'POST', '/v1/calls/ids', {}, idem())).statusCode).toBe(201)
-    const strangerCode = (await authed(stranger.accessToken, 'GET', '/v1/calls/ids/me')).json().data.callId.code as string
-    expect((await authed(a.accessToken, 'GET', `/v1/calls/ids/${strangerCode}`)).statusCode).toBe(404)
+    const strangerCode = (await authed(stranger.accessToken, 'GET', '/v1/calls/ids/me')).json().data.callId as string
+    const strangerResolved = await authed(a.accessToken, 'GET', `/v1/calls/ids/${strangerCode}`)
+    expect(strangerResolved.statusCode, strangerResolved.body).toBe(200)
+    expect(strangerResolved.json().data).toMatchObject({callId: strangerCode, owner: {id: stranger.actorId, handle: stranger.handle}, conversationId: null})
     expect((await authed(a.accessToken, 'POST', `/v1/calls/ids/${strangerCode}/calls`, {mediaKind: 'audio'}, idem())).statusCode).toBe(404)
     expect((await authed(b.accessToken, 'DELETE', '/v1/calls/ids/me')).statusCode).toBe(200)
-    expect((await authed(b.accessToken, 'GET', '/v1/calls/ids/me')).statusCode).toBe(404)
+    expect((await authed(b.accessToken, 'GET', '/v1/calls/ids/me')).json().data).toEqual({callId: null})
     expect((await authed(a.accessToken, 'GET', `/v1/calls/ids/${code}`)).statusCode).toBe(404)
     const reminted = await authed(b.accessToken, 'POST', '/v1/calls/ids', {}, idem())
     expect(reminted.statusCode).toBe(201)
-    expect(reminted.json().data.callId.code).not.toBe(code)
+    expect(reminted.json().data.callId).not.toBe(code)
+  })
+
+  it('claims user-chosen call IDs, replaces with a cooldown, and rate-limits claims', async () => {
+    const [a, b, c] = [await user('cla'), await user('clb'), await user('clc')]
+    const convo = await directChat(a, b)
+    // Fixed example codes would collide with earlier runs against the same
+    // disposable database, so the claim codes are derived from the run suffix.
+    const digits = String(parseInt(runSuffix, 36)).slice(-6).padStart(6, '0')
+    const code = (n: number) => `4${digits}${n}`
+    // Invalid claims: wrong shape, reserved values, missing key.
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: '123'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: '0123'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: '12345678901'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: 'abcd'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: '1111'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: '9112'}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1), extra: 1}, idem())).statusCode).toBe(400)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)})).statusCode).toBe(400)
+    // Happy path: claim, replay, read mine.
+    const claimed = await authed(b.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, idem())
+    expect(claimed.statusCode, claimed.body).toBe(201)
+    expect(claimed.json().data).toEqual({callId: code(1)})
+    expect((await authed(b.accessToken, 'GET', '/v1/calls/ids/me')).json().data).toEqual({callId: code(1)})
+    const replayKey = idem()
+    expect((await authed(b.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, replayKey)).statusCode).toBe(200)
+    expect((await authed(b.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, replayKey)).statusCode).toBe(200)
+    // Taken, and lookup shows the owner plus the existing DM id.
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, idem())).statusCode).toBe(409)
+    const resolved = await authed(a.accessToken, 'GET', `/v1/calls/ids/${code(1)}`)
+    expect(resolved.statusCode, resolved.body).toBe(200)
+    expect(resolved.json().data).toMatchObject({callId: code(1), owner: {id: b.actorId, handle: b.handle}, conversationId: convo})
+    // Lookup with no DM returns the owner with conversationId null; dial still needs the DM.
+    expect((await authed(c.accessToken, 'GET', `/v1/calls/ids/${code(1)}`)).json().data).toMatchObject({callId: code(1), conversationId: null})
+    expect((await authed(c.accessToken, 'POST', `/v1/calls/ids/${code(1)}/calls`, {mediaKind: 'audio'}, idem())).statusCode).toBe(404)
+    // Replace: the old code is revoked and stays taken inside its cooldown.
+    const replaced = await authed(b.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(2)}, idem())
+    expect(replaced.statusCode, replaced.body).toBe(201)
+    expect((await authed(b.accessToken, 'GET', '/v1/calls/ids/me')).json().data).toEqual({callId: code(2)})
+    expect((await authed(a.accessToken, 'GET', `/v1/calls/ids/${code(1)}`)).statusCode).toBe(404)
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, idem())).statusCode).toBe(409)
+    expect((await authed(b.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, idem())).statusCode).toBe(409)
+    // Once the cooldown lapses the code is free again (backdated here; production waits 30 days).
+    await db.updateTable('greenfield_call_ids').set({released_at: new Date(Date.now() - 1000)}).where('code', '=', code(1)).execute()
+    expect((await authed(a.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(1)}, idem())).statusCode).toBe(201)
+    // Rate limit: five successful claims per rolling day, replays excluded.
+    const d = await user('cld')
+    for (const n of [3, 4, 5, 6, 7]) {
+      expect((await authed(d.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(n)}, idem())).statusCode).toBe(201)
+    }
+    expect((await authed(d.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(8)}, idem())).statusCode).toBe(429)
+    expect((await authed(d.accessToken, 'PUT', '/v1/calls/ids/me', {callId: code(7)}, idem())).statusCode).toBe(200)
   })
 
   it('tells foreground devices about calls over the messaging socket', async () => {
