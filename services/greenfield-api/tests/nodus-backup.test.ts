@@ -196,9 +196,9 @@ describeIfDb('Nodus encrypted backup integration', () => {
     await db?.destroy()
   })
 
-  it('applies migration 110 and reports schema_version 110', async () => {
+  it('applies migration 111 and reports schema_version 111', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('110')
+    expect(version.value).toBe('111')
     expect(await backup.getStatus('no-such-account')).toEqual({
       optedIn: false, keySalt: null, keyVersion: null, enabledAt: null, snapshots: [],
     })

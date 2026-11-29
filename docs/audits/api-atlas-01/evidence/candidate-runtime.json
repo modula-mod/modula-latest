@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T18:46:25.252Z",
+  "capturedAt": "2026-11-29T19:34:04.671Z",
   "source": {
-    "branch": "serverfix/push-dispatch-regression",
-    "headAtCapture": "869b0484b2c3eca7dd26a47dca2371f4365a6e3b",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ea7958e638ecd2128f03b70494aadbb359067f08e2415c141c328f1c719f082e"
+    "branch": "feature/apns-sender",
+    "headAtCapture": "15f45791ba7ecfdc3f76d8917388b585d30ce70b",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "238321ccedb58d33ddb21f77d5d108b6cd19ef6bccd08be3648960d5db918026"
   },
   "runtimeRoutes": [
     {
@@ -10717,6 +10717,157 @@
       "path": "/v1/push/web-push/public-key",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/push/sends",
+      "path": "/v1/admin/push/sends",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "body",
+            "audience"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "deepLink": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "^modula://"
+            },
+            "audience": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "accounts"
+                  ]
+                },
+                "accounts": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/push/sends",
+      "path": "/v1/admin/push/sends",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/push/sends",
+      "path": "/v1/admin/push/sends",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/push/sends/:id",
+      "path": "/v1/admin/push/sends/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/push/sends/:id",
+      "path": "/v1/admin/push/sends/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },

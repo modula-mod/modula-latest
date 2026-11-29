@@ -273,6 +273,8 @@ export interface EnqueuePushInput {
   deepLink?: string | null
   threadId?: string | null
   data?: Record<string, unknown>
+  /** Links the delivery to an admin-composed send (migration 111). */
+  adminSendId?: string | null
 }
 
 /**
@@ -285,10 +287,10 @@ export interface EnqueuePushInput {
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
   if (input.actorId && input.actorId === input.recipientActorId) return false
   const result = await sql<{id: string}>`
-    INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data)
+    INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data, admin_send_id)
     SELECT ${randomUUID()}, ${input.recipientActorId}, ${input.category}, ${input.actorId ?? null},
            ${input.title?.slice(0, 120) ?? null}, ${input.body.slice(0, 1000)}, ${input.deepLink ?? null},
-           ${input.threadId ?? null}, ${JSON.stringify(input.data ?? {})}::jsonb
+           ${input.threadId ?? null}, ${JSON.stringify(input.data ?? {})}::jsonb, ${input.adminSendId ?? null}
     WHERE EXISTS (
       SELECT 1 FROM push_device_tokens
       WHERE actor_id = ${input.recipientActorId} AND disabled_at IS NULL

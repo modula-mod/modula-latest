@@ -69,6 +69,7 @@ import {registerModuleRoutes} from '../modules/routes/index.js'
 import {registerAiRoutes} from '../ai/index.js'
 import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
+import {registerAdminPushRoutes} from './register-admin-push-routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerMessagingRoutes} from './register-messaging-routes.js'
 import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
@@ -2791,6 +2792,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     messagingHub, hooks: callHooks,
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
+  await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
   await registerNativeEndpointRoutes(app, db, config.publicApiUrl, {feedConfig}, {
     ...nativeEndpointOptionsFromEnv(),

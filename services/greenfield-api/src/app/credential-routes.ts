@@ -85,6 +85,23 @@ export function registerCredentialBodyErrorEnvelope(app: FastifyInstance): void 
         .code(statusForError('VALIDATION_FAILED'))
         .send(failureEnvelope('VALIDATION_FAILED', 'Request body must be a JSON object', request.id))
     }
+    // A thrown non-Error value that carries a numeric `statusCode` (notably the
+    // @fastify/rate-limit errorResponseBuilder envelope) must keep that status.
+    // Fastify's default error handler would honour it, but this handler's
+    // fallthrough sends the value as a normal payload, which defaults to 200 —
+    // so a rate-limited request was answered 200 with a RATE_LIMITED body.
+    // Genuine Errors are untouched: they re-enter the default handler via
+    // `reply.send(error)` and keep their status there.
+    const thrown = error as unknown as {statusCode?: unknown} | null | undefined
+    if (
+      thrown != null &&
+      typeof thrown === 'object' &&
+      !(thrown instanceof Error) &&
+      typeof thrown.statusCode === 'number' &&
+      thrown.statusCode >= 400
+    ) {
+      return reply.code(thrown.statusCode).send(error)
+    }
     return reply.send(error)
   })
 }

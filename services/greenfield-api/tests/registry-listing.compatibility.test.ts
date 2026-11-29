@@ -81,6 +81,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '106_inmail_folders', '107_forge_codegen_publish', '108_nodus_encrypted_backup',
       '109_search_test_account_marker',
       '110_web_push_subscriptions',
+      '111_push_admin_sends',
     ])
 
     const created = await createServer(loadConfig())

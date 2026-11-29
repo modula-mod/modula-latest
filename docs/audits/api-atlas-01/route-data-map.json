@@ -1465,6 +1465,53 @@
       "services/greenfield-api/src/product-standard/ingest-service.ts#ingest"
     ]
   },
+  "GET /v1/admin/push/sends": {
+    "reads": [
+      "push_admin_sends"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/admin-sends.ts#list"
+    ]
+  },
+  "POST /v1/admin/push/sends": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "profiles",
+      "push_admin_sends",
+      "push_device_tokens",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "push_admin_sends"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/admin-sends.ts#actorForAccount",
+      "services/greenfield-api/src/domains/push/admin-sends.ts#create",
+      "services/greenfield-api/src/domains/push/admin-sends.ts#resolveAccountEntry",
+      "services/greenfield-api/src/domains/push/admin-sends.ts#resolveAudience"
+    ]
+  },
+  "GET /v1/admin/push/sends/:id": {
+    "reads": [
+      "push_admin_sends",
+      "push_deliveries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/admin-sends.ts#get"
+    ]
+  },
   "POST /v1/admin/qa/moliboos/packs/:packId/restore": {
     "reads": [
       "greenfield_module_quarantines",
