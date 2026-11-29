@@ -14,6 +14,7 @@ function configEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {
     NODE_ENV: 'test',
     MODULA_ENVIRONMENT: 'development',
+    MODULA_TEST_INBAND_AUTH_TOKENS: '1', // #194: suite reads the in-band verification token
     MODULA_API_HOST: '127.0.0.1',
     MODULA_API_PORT: '4036',
     MODULA_PUBLIC_API_URL: 'http://127.0.0.1:4036',
