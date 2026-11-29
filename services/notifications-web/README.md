@@ -24,7 +24,11 @@ api.modula.digital; this site is static files only.
 - `health.json` — static service-status file, updated by hand at each
   deploy. The homepage reads it for its status section and notice. It must
   stay honest: `webPush` / `apnsSender` are `not_deployed` until the
-  backend pieces land in production.
+  backend pieces land in production. Keep it plain ASCII only — the file is
+  served without a charset, so any non-ASCII character renders as mojibake.
+- `status.html` — the human-readable status page. It fetches
+  `health.json` and renders each service with a clear state. The footer's
+  "Service status" link points here, not at the raw JSON file.
 - `manifest.json`, `icon.svg` — installable as a standalone web app.
 
 ## Deploy (operator)

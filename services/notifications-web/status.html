@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service status — Modula Notifications</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b10">
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0 1rem calc(3rem + env(safe-area-inset-bottom)); max-width: 640px; margin-inline: auto; line-height: 1.5; }
+    header { padding: 2rem 0 0.5rem; }
+    h1 { font-size: 1.6rem; margin: 0; }
+    p.sub { color: #888; margin: 0.25rem 0 1.5rem; }
+    .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+    .notice { border: 1px solid #b7791f66; background: #b7791f14; border-radius: 12px; padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.95rem; }
+    .muted { color: #888; font-size: 0.9rem; }
+    .row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #8883; }
+    .row:last-child { border-bottom: none; }
+    .state { font-weight: 600; white-space: nowrap; }
+    .state.ok { color: #2e9e5b; }
+    .state.warn { color: #b7791f; }
+    .state.off { color: #888; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Service status</h1>
+    <p class="sub">Live status for notifications.modula.digital.</p>
+  </header>
+
+  <section class="card" id="status-card">
+    <p id="loading">Loading service status…</p>
+    <div id="status-body" hidden>
+      <div class="row"><span>Overall</span><span class="state" id="overall"></span></div>
+      <div class="row"><span>Website</span><span class="state" id="website"></span></div>
+      <div class="row"><span>Web push</span><span class="state" id="webpush"></span></div>
+      <div class="row"><span>Admin sending</span><span class="state" id="apns"></span></div>
+      <p class="notice" id="message"></p>
+      <p class="muted" id="updated"></p>
+    </div>
+    <p class="notice" id="error" hidden>Could not load the service status. Please try again in a moment.</p>
+  </section>
+
+  <p class="muted"><a href="/">Back to Modula Notifications</a> · <a href="https://modula.digital">modula.digital</a></p>
+  <script>
+    (function () {
+      var labels = {
+        operational: ['Operational', 'ok'],
+        partial: ['Partially available', 'warn'],
+        not_deployed: ['Not deployed yet', 'off'],
+        degraded: ['Degraded', 'warn'],
+        down: ['Down', 'warn']
+      };
+      function setState(id, value) {
+        var el = document.getElementById(id);
+        var entry = labels[value] || [value || 'Unknown', 'off'];
+        el.textContent = entry[0];
+        el.className = 'state ' + entry[1];
+      }
+      fetch('/health.json', { cache: 'no-store' })
+        .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(function (data) {
+          document.getElementById('loading').hidden = true;
+          document.getElementById('status-body').hidden = false;
+          setState('overall', data.status);
+          setState('website', data.website);
+          setState('webpush', data.webPush);
+          setState('apns', data.apnsSender);
+          document.getElementById('message').textContent = data.message || '';
+          var updated = document.getElementById('updated');
+          updated.textContent = data.updatedAt ? 'Last updated: ' + new Date(data.updatedAt).toLocaleString('en-GB') : '';
+        })
+        .catch(function () {
+          document.getElementById('loading').hidden = true;
+          document.getElementById('error').hidden = false;
+        });
+    })();
+  </script>
+</body>
+</html>
