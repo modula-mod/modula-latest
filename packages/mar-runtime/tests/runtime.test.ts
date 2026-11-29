@@ -64,7 +64,10 @@ class RecordingTools implements MissionToolGateway {
   revalidateResult = {registered: true, schemaValid: true, permissionGranted: true, workspaceAccess: true}
   executeImpl?: (input: {accountId: string; proposal: ModulaActionProposal; signal: AbortSignal}) => Promise<unknown>
 
-  async revalidate() {
+  async revalidate(accountId: string, workspaceId: string | undefined, proposal: ModulaActionProposal) {
+    void accountId
+    void workspaceId
+    void proposal
     return this.revalidateResult
   }
 
@@ -649,7 +652,7 @@ describe('multi-step missions (GAI-02)', () => {
     expect(types.filter(item => item === 'mission.completed')).toHaveLength(1)
     const sequences = (await runtime.events(principal, created.id)).map(event => event.payload.sequence)
     for (let index = 1; index < sequences.length; index += 1) {
-      expect(sequences[index]).toBeGreaterThan(sequences[index - 1])
+      expect(sequences[index] as number).toBeGreaterThan(sequences[index - 1] as number)
     }
     // Re-executing the first step stays idempotent after the mission completes.
     await runtime.execute(principal, created.id, 'proposal-step-1')
