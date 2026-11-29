@@ -9,21 +9,25 @@
   <meta name="theme-color" content="#0b0b10">
   <style>
     :root { color-scheme: light dark; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0 1rem 3rem; max-width: 640px; margin-inline: auto; line-height: 1.5; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0 1rem calc(3rem + env(safe-area-inset-bottom)); max-width: 640px; margin-inline: auto; line-height: 1.5; }
     header { padding: 2rem 0 0.5rem; }
     h1 { font-size: 1.6rem; margin: 0; }
     p.sub { color: #888; margin: 0.25rem 0 1.5rem; }
     .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
-    button { font: inherit; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #8886; background: #2f6fed; color: #fff; cursor: pointer; }
+    .notice { border: 1px solid #b7791f66; background: #b7791f14; border-radius: 12px; padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.95rem; }
+    button { font: inherit; padding: 0.5rem 1rem; min-height: 44px; border-radius: 8px; border: 1px solid #8886; background: #2f6fed; color: #fff; cursor: pointer; }
     button.secondary { background: transparent; color: inherit; }
     button:disabled { opacity: 0.5; cursor: default; }
-    input { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #8886; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
+    input { font: inherit; padding: 0.5rem; min-height: 44px; border-radius: 8px; border: 1px solid #8886; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
     label { font-size: 0.9rem; }
     #status { font-size: 0.9rem; }
-    .notification { border-bottom: 1px solid #8883; padding: 0.6rem 0; }
+    #service-status { font-size: 0.9rem; }
+    .notification { border-bottom: 1px solid #8883; padding: 0.6rem 0; cursor: pointer; }
     .notification.unread { font-weight: 600; }
     .notification time { display: block; font-size: 0.8rem; color: #888; font-weight: 400; }
     .muted { color: #888; font-size: 0.9rem; }
+    .error { color: #c0392b; font-size: 0.9rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
 <body>
@@ -32,6 +36,13 @@
     <p class="sub">Push notifications for Modula on the web. Sign in, turn notifications on, and this browser will receive them even when the tab is closed.</p>
   </header>
 
+  <p class="notice" id="notice" hidden></p>
+
+  <section class="card">
+    <h2>Service status</h2>
+    <p id="service-status">Checking service status…</p>
+  </section>
+
   <section class="card" id="signin-card">
     <h2>Sign in</h2>
     <form id="signin-form">
@@ -39,17 +50,19 @@
       <input id="email" type="email" autocomplete="email" required>
       <label for="password">Password</label>
       <input id="password" type="password" autocomplete="current-password" required>
+      <p class="error" id="signin-error" role="alert" hidden></p>
       <button type="submit">Sign in</button>
     </form>
-    <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk.</p>
+    <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk. Sign in with your normal Modula account — the same email and password as the Modula app.</p>
   </section>
 
   <section class="card" id="push-card" hidden>
     <h2>Push notifications</h2>
     <p id="status">Checking push support…</p>
-    <p>
+    <p class="row">
       <button id="subscribe-btn" type="button">Turn notifications on</button>
       <button id="unsubscribe-btn" type="button" class="secondary" hidden>Turn notifications off</button>
+      <button id="signout-btn" type="button" class="secondary">Sign out</button>
     </p>
     <p class="muted">Turning notifications on registers this browser with Modula. You can turn them off here or in your browser settings at any time.</p>
   </section>
@@ -59,7 +72,7 @@
     <div id="notifications"><p class="muted">Loading…</p></div>
   </section>
 
-  <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/health.json">Service status</a></p>
+  <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/health.json">Service status</a> · <a href="/send.html">Send a notification (admin)</a></p>
   <script src="/app.js" defer></script>
 </body>
 </html>
