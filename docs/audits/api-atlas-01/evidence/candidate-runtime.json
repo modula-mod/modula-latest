@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T14:14:44.925Z",
+  "capturedAt": "2026-11-29T14:30:13.758Z",
   "source": {
-    "branch": "feat/mail-hestia-api-bridge",
-    "headAtCapture": "e29886b01d23b19e82197cc9455138d75caf0d93",
+    "branch": "forge/gf-ops-01-leased-catch-path",
+    "headAtCapture": "889ea95eccdcf8811f96cda94c321680047caea1",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472"
   },

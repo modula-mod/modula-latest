@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/mail-hestia-api-bridge",
+      "branch": "forge/gf-ops-01-leased-catch-path",
       "sourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472",
-      "capturedAt": "2026-11-29T14:14:44.925Z",
+      "capturedAt": "2026-11-29T14:30:13.758Z",
       "routeCount": 1031
     },
     "status": "PASS"
