@@ -46,6 +46,7 @@ import {statusForAiError} from '../../ai/errors.js'
 import {GreenfieldGovernedFunctionService} from '../governed-function-service.js'
 import {GreenfieldInterModuleActionService} from '../inter-module-action-service.js'
 import {GreenfieldModuleDistributionService, type DistributionHostContext} from '../distribution-service.js'
+import {ModuleUpdateFeedService} from '../../domains/module-update-feed/service.js'
 import {PackageResolutionError} from '../package-closure-resolver.js'
 import {validateHostCapabilityDescriptor, type HostCapabilityDescriptor} from '@modula/greenfield-module-ui-contracts'
 import {GreenfieldGubicService} from '../gubic-service.js'
@@ -172,6 +173,7 @@ export async function registerModuleRoutes(
   const governedFunctions = new GreenfieldGovernedFunctionService(db, config)
   const interModuleActions = new GreenfieldInterModuleActionService(db, config)
   const distribution = new GreenfieldModuleDistributionService(db, config)
+  const updateFeed = new ModuleUpdateFeedService(db)
   const gubic = new GreenfieldGubicService(db, config)
   const artifactConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 240, timeWindow: '1 minute'}}} : {}
 
@@ -903,6 +905,43 @@ export async function registerModuleRoutes(
       return reply.send(successEnvelope(feed, request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module update feed failed')
+    }
+  })
+
+  // MODULE-UPDATE-FEED-01. Per-account "what's new" for installed modules:
+  // published releases newer than the installed version, with unread markers.
+  // Entries are derived from release rows (see ModuleUpdateFeedService); only
+  // read state is stored. The existing GET /v1/modules/updates answers "is an
+  // update available right now"; this feed answers "what changed since I last
+  // looked", with pagination and read state.
+  app.get('/v1/modules/updates/feed', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const query = request.query as {limit?: unknown; cursor?: unknown; sort?: unknown}
+      return reply.send(successEnvelope(await updateFeed.listFeed(auth.accountId, query), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Module update feed failed')
+    }
+  })
+
+  app.post('/v1/modules/updates/feed/read', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await updateFeed.markRead(auth.accountId, (request.body as {releaseId?: unknown} | null)?.releaseId), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Marking module update as read failed')
+    }
+  })
+
+  app.post('/v1/modules/updates/feed/read-all', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await updateFeed.markAllRead(auth.accountId), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Marking module updates as read failed')
     }
   })
 
