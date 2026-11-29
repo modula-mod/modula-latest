@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-29T14:14:44.925Z for branch `feat/mail-hestia-api-bridge`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-29T14:47:17.494Z for branch `serverfix/atlas-auth-labels`; this does not claim deployment.
 
 - Runtime method routes: 1031
 - Application routes: 727
@@ -228,7 +228,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/calls/:callId/decline` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:189` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/calls/:callId/end` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:189` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/calls/:callId/media-credentials` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:216` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/calls/:callId/signalling` | PUBLIC | none | `services/greenfield-api/src/app/register-calls-routes.ts:360` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/calls/:callId/signalling` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:360` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/calls/:callId/signalling-ticket` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:205` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/calls/ids` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:237` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/calls/ids/:code` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:274` | candidate-registered-not-production-probed |
@@ -289,24 +289,24 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | PATCH | `/v1/conversations/:id/messages/:messageId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:239` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/messages/:messageId/edits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:163` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/messages/:messageId/forward` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:376` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/conversations/:id/messages/:messageId/pin` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:123` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/messages/:messageId/pin` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:122` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/conversations/:id/messages/:messageId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:123` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/messages/:messageId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:122` | candidate-registered-not-production-probed |
 | Reactions | DELETE | `/v1/conversations/:id/messages/:messageId/reactions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:278` | candidate-registered-not-production-probed |
 | Reactions | GET | `/v1/conversations/:id/messages/:messageId/reactions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:497` | candidate-registered-not-production-probed |
 | Reactions | PUT | `/v1/conversations/:id/messages/:messageId/reactions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:265` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/messages/:messageId/receipts` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:508` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/conversations/:id/messages/:messageId/saved` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:149` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/conversations/:id/messages/:messageId/saved` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:148` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/conversations/:id/messages/:messageId/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:149` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/conversations/:id/messages/:messageId/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:148` | candidate-registered-not-production-probed |
 | Social | POST | `/v1/conversations/:id/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:318` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:325` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:311` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/pins` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:124` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:185` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:242` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/scheduled` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:240` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/conversations/:id/scheduled/:scheduledId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:265` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/conversations/:id/scheduled/:scheduledId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:260` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/scheduled/:scheduledId/send-now` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:270` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:240` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:265` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:260` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/scheduled/:scheduledId/send-now` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:270` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/theme` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:294` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/typing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:307` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/typing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:292` | candidate-registered-not-production-probed |
@@ -317,9 +317,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Developer | POST | `/v1/developer/agreements/:agreementId/:version/accept` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:45` | candidate-registered-not-production-probed |
 | Developer | GET | `/v1/developer/board` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:38` | candidate-registered-not-production-probed |
 | Developer | PUT | `/v1/developer/gubic/games/:gameId` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:50` | candidate-registered-not-production-probed |
-| Developer | GET | `/v1/developer/gubic/submissions` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:119` | candidate-registered-not-production-probed |
-| Developer | POST | `/v1/developer/gubic/submissions` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:118` | candidate-registered-not-production-probed |
-| Developer | POST | `/v1/developer/gubic/submissions/:submissionId/withdraw` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:120` | candidate-registered-not-production-probed |
+| Developer | GET | `/v1/developer/gubic/submissions` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:119` | candidate-registered-not-production-probed |
+| Developer | POST | `/v1/developer/gubic/submissions` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:118` | candidate-registered-not-production-probed |
+| Developer | POST | `/v1/developer/gubic/submissions/:submissionId/withdraw` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:120` | candidate-registered-not-production-probed |
 | Developer | POST | `/v1/developer/organisations` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:40` | candidate-registered-not-production-probed |
 | Developer | POST | `/v1/developer/organisations/:organisationId/invitations/accept` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:42` | candidate-registered-not-production-probed |
 | Developer | POST | `/v1/developer/organisations/:organisationId/members` | AUTHENTICATED | none | `services/greenfield-api/src/developers/routes.ts:41` | candidate-registered-not-production-probed |
@@ -381,7 +381,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/groups/:id/members` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:442` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/groups/:id/members/:actorId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:456` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/groups/:id/members/:actorId/role` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:470` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/capabilities` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:51` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/capabilities` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:51` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/categories` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:230` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/featured` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:212` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/games` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:203` | candidate-registered-not-production-probed |
@@ -389,27 +389,27 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/gubic/games/:gameId/achievements` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:62` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/games/:gameId/eligibility` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:266` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/gubic/games/:gameId/install-plan` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:279` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/games/:gameId/lobbies` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:69` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/games/:gameId/lobbies` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:70` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/games/:gameId/sessions` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:57` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/games/:gameId/lobbies` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:69` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/games/:gameId/lobbies` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:70` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/games/:gameId/sessions` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:57` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/games/:gameId/versions` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:257` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/library` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:53` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/gubic/library/:gameId` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:55` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/gubic/library/:gameId` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:54` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/lobbies/:lobbyId` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:72` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/lobbies/:lobbyId/join` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:73` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/lobbies/:lobbyId/leave` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:74` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/lobbies/:lobbyId/ready` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:75` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/lobbies/:lobbyId/socket` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:84` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/lobbies/:lobbyId/start` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:76` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/lobbies/join` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:71` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/gubic/me/achievements` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:67` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/library` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:53` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/gubic/library/:gameId` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:55` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/gubic/library/:gameId` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:54` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/lobbies/:lobbyId` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:72` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/lobbies/:lobbyId/join` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:73` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/lobbies/:lobbyId/leave` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:74` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/lobbies/:lobbyId/ready` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:75` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/lobbies/:lobbyId/socket` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:84` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/lobbies/:lobbyId/start` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:76` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/lobbies/join` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:71` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/gubic/me/achievements` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:67` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/my-games` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:298` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/new-releases` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:221` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/gubic/publishers/:publisherId` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:239` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/sessions/:sessionId/achievements/:key` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:60` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/sessions/:sessionId/end` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:59` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/gubic/sessions/:sessionId/heartbeat` | PUBLIC | none | `services/greenfield-api/src/gubic/routes.ts:58` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/sessions/:sessionId/achievements/:key` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:60` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/sessions/:sessionId/end` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:59` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/gubic/sessions/:sessionId/heartbeat` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:58` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/hashtags/suggest` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-composer-routes.ts:84` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/health/live` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:302` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/health/ready` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:306` | candidate-registered-not-production-probed |
@@ -477,9 +477,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/me/membership` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:49` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/membership/apple-purchase-context` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:83` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/me/membership/badge-visibility` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:70` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/moliboo/certificates` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/moliboo/genesis` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/moliboo/genesis/name` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/moliboo/certificates` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/moliboo/genesis` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/moliboo/genesis/name` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/moliboos/outfit` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:120` | candidate-registered-not-production-probed |
 | Platform | PUT | `/v1/me/moliboos/outfit` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:130` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/moliboos/ownership` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:105` | candidate-registered-not-production-probed |
@@ -501,17 +501,17 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/messages/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:251` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messages/search` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:519` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messaging/capabilities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:354` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messaging/folders` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:351` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/messaging/folders` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:352` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/messaging/folders/:folderId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:354` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/messaging/folders/:folderId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:353` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:351` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:352` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:354` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:353` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messaging/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:385` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/messaging/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:395` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messaging/quick-replies` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:369` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/messaging/quick-replies` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:370` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/messaging/quick-replies/:replyId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:372` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/messaging/quick-replies/:replyId` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:371` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messaging/socket` | PUBLIC | none | `services/greenfield-api/src/app/register-messaging-routes.ts:559` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:369` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:370` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:372` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:371` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messaging/socket` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:559` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/meta` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:318` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/module-host/:targetProductId/composition` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:529` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/module-runtime/actions/:targetModuleId/:actionId/:version` | SERVICE/WORKER | none | `services/greenfield-api/src/modules/routes/index.ts:1647` | candidate-registered-not-production-probed |
@@ -596,20 +596,20 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Modules | GET | `/v1/modules/installed` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:515` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/modules/installed/:moduleId` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:521` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/modules/updates` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:894` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/activities/complete` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:64` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/catalogue/items` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:50` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/catalogue/outfits` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:51` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/characters/:characterId/care` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:61` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/characters/:characterId/equip` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:60` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/characters/:characterId/skills/:skillId/use` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:62` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/characters/:characterId/state` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:59` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/inventory` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:52` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/outfits` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:54` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/outfits` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:55` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/moliboo/outfits/:outfitId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:57` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/moliboo/outfits/:outfitId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:56` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboo/quests` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:65` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/moliboo/quests/:questId/claim` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:66` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/activities/complete` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:64` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/catalogue/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:50` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/catalogue/outfits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:51` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/characters/:characterId/care` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:61` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/characters/:characterId/equip` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:60` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/characters/:characterId/skills/:skillId/use` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:62` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/characters/:characterId/state` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:59` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/inventory` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:52` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/outfits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:54` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/outfits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:55` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/moliboo/outfits/:outfitId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:57` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/moliboo/outfits/:outfitId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:56` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboo/quests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:65` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/moliboo/quests/:questId/claim` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:66` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/certificates/:certificateId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:81` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/packs` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:42` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/packs/:packId/download` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:84` | candidate-registered-not-production-probed |
@@ -663,21 +663,21 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Modules | GET | `/v1/providers/:capabilityRole` | AUTHENTICATED | none | `services/greenfield-api/src/providers/routes.ts:28` | candidate-registered-not-production-probed |
 | Modules | PUT | `/v1/providers/:capabilityRole/default` | AUTHENTICATED | none | `services/greenfield-api/src/providers/routes.ts:32` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/providers/:capabilityRole/resolve` | AUTHENTICATED | none | `services/greenfield-api/src/providers/routes.ts:30` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:89` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules/:moduleId` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:90` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules/:moduleId/github-releases` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:92` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules/:moduleId/release-jobs` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:94` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/modules/:moduleId/release-jobs` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:98` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules/:moduleId/signing-identities` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:93` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/modules/:moduleId/versions` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:91` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/release-jobs/:jobId` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:103` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/release-jobs/:jobId/cancel` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:129` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/release-jobs/:jobId/logs` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:104` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/release-jobs/:jobId/publish` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:123` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/release-jobs/:jobId/resume` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:133` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/release-jobs/:jobId/sign` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:117` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/publisher/release-jobs/:jobId/signing` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:105` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/publisher/release-jobs/:jobId/validate` | PUBLIC | none | `services/greenfield-api/src/publisher/routes.ts:106` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:89` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules/:moduleId` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:90` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules/:moduleId/github-releases` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:92` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules/:moduleId/release-jobs` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:94` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/modules/:moduleId/release-jobs` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:98` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules/:moduleId/signing-identities` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:93` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/modules/:moduleId/versions` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:91` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/release-jobs/:jobId` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:103` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/release-jobs/:jobId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:129` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/release-jobs/:jobId/logs` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:104` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/release-jobs/:jobId/publish` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:123` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/release-jobs/:jobId/resume` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:133` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/release-jobs/:jobId/sign` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:117` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/publisher/release-jobs/:jobId/signing` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:105` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/publisher/release-jobs/:jobId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:106` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:59` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:48` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/push/devices/:token` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:69` | candidate-registered-not-production-probed |
@@ -2588,7 +2588,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:322`
 - Handler: inline
 - Controller/service calls: `repository.upsertModel`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -2600,7 +2600,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_ai_models`, `greenfield_ai_providers`
 - Database writes: `greenfield_ai_models`
 - Storage: none observed
@@ -2614,11 +2614,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -2637,7 +2637,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:326`
 - Handler: inline
 - Controller/service calls: `repository.registerPrompt`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -2649,7 +2649,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_ai_prompts`
 - Database writes: `greenfield_ai_prompts`
 - Storage: none observed
@@ -2663,11 +2663,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -2686,7 +2686,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:318`
 - Handler: inline
 - Controller/service calls: `repository.upsertProvider`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -2698,7 +2698,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_ai_providers`
 - Database writes: `greenfield_ai_providers`
 - Storage: none observed
@@ -2712,11 +2712,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -2735,7 +2735,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:330`
 - Handler: inline
 - Controller/service calls: `tools.declareTool`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -2747,7 +2747,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -2761,11 +2761,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3323,7 +3323,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:121`
 - Handler: inline
 - Controller/service calls: `play.reviewQueue`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3335,7 +3335,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_accounts`, `greenfield_gubic_submissions`
 - Database writes: none observed
 - Storage: none observed
@@ -3349,11 +3349,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3372,7 +3372,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:122`
 - Handler: inline
 - Controller/service calls: `play.decide`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3384,7 +3384,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_accounts`, `greenfield_gubic_submissions`
 - Database writes: `greenfield_gubic_achievements`, `greenfield_gubic_submissions`
 - Storage: none observed
@@ -3398,11 +3398,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3421,7 +3421,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/nodus-model-releases.ts:696`
 - Handler: inline
 - Controller/service calls: `service.listAdmin`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3433,7 +3433,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_nodus_model_release_signatures`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -3447,11 +3447,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3470,7 +3470,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/nodus-model-releases.ts:702`
 - Handler: inline
 - Controller/service calls: `service.adminView`, `service.createDraft`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3482,7 +3482,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_nodus_model_release_signatures`, `greenfield_nodus_model_releases`, `greenfield_publisher_signing_keys`
 - Database writes: `greenfield_nodus_model_release_signatures`, `greenfield_nodus_model_releases`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -3496,11 +3496,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3519,7 +3519,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/nodus-model-releases.ts:716`
 - Handler: inline
 - Controller/service calls: `service.adminView`, `service.publish`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3531,7 +3531,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_nodus_model_release_signatures`, `greenfield_nodus_model_releases`
 - Database writes: `greenfield_nodus_model_releases`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -3545,11 +3545,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3568,7 +3568,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/nodus-model-releases.ts:723`
 - Handler: inline
 - Controller/service calls: `service.adminView`, `service.rollback`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3580,7 +3580,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_nodus_model_release_signatures`, `greenfield_nodus_model_releases`
 - Database writes: `greenfield_nodus_model_releases`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -3594,11 +3594,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3813,11 +3813,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:97`
 - Handler: inline
 - Controller/service calls: `genesis.applySignature`
-- Authentication: none
+- Authentication: legacy or bridged bearer session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `admin:ops`
 - Rate limit: none registered
 - Request params: `{certificateId: string}).certificateId,`
 - Request query: none observed
@@ -3825,7 +3825,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_publisher_signing_keys`
 - Database writes: `greenfield_moliboo_genesis_certificates`
 - Storage: none observed
@@ -3839,11 +3839,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: legacy or bridged bearer session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3862,7 +3862,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:369`
 - Handler: inline
 - Controller/service calls: `providerRuntime.diagnostics`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3874,7 +3874,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -3888,11 +3888,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3911,7 +3911,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:334`
 - Handler: inline
 - Controller/service calls: `repository.listProviders`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3923,7 +3923,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_ai_providers`
 - Database writes: none observed
 - Storage: none observed
@@ -3937,11 +3937,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -3960,7 +3960,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:358`
 - Handler: inline
 - Controller/service calls: `credentials.store`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -3972,7 +3972,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -3986,11 +3986,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -4009,7 +4009,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:350`
 - Handler: inline
 - Controller/service calls: `providerRuntime.setProviderEnabled`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -4021,7 +4021,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -4035,11 +4035,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -4058,7 +4058,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:354`
 - Handler: inline
 - Controller/service calls: `providerRuntime.setProviderEnabled`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -4070,7 +4070,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -4084,11 +4084,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -4107,7 +4107,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:338`
 - Handler: inline
 - Controller/service calls: `providerRuntime.verifyProvider`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -4119,7 +4119,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -4133,11 +4133,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -4156,7 +4156,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:342`
 - Handler: inline
 - Controller/service calls: `providerRuntime.verifyProvider`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -4168,7 +4168,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `403`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -4182,11 +4182,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 403, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -4205,7 +4205,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/ai/routes.ts:373`
 - Handler: inline
 - Controller/service calls: `providerRuntime.diagnostics`
-- Authentication: none
+- Authentication: greenfield bearer access session
 - Authorization: ADMIN
 - Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
 - Workspace rule: none observed
@@ -4217,7 +4217,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `403`, `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -4231,11 +4231,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Admin
-- Contract authentication: none
+- Contract authentication: greenfield bearer access session
 - Contract authorization: ADMIN
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 403, 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -9989,7 +9989,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.snapshot`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -10038,7 +10038,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `CallsService.expiredFrom`, `calls.command`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10087,7 +10087,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `CallsService.expiredFrom`, `calls.command`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10136,7 +10136,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `CallsService.expiredFrom`, `calls.command`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10185,7 +10185,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `CallsService.expiredFrom`, `calls.command`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10234,7 +10234,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.mediaCredentials`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -10281,9 +10281,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-calls-routes.ts:360`
 - Handler: inline
 - Controller/service calls: `CallsService.expiredFrom`, `bindings.get`, `calls.command`, `calls.reportMedia`, `calls.socketSnapshot`, `calls.stillAuthorized`, `limiter.take`, `participants.find`, `participants.some`, `recheck.unref`, `signalling.allowCandidate`, `signalling.firstSeen`, `signalling.join`, `signalling.offerOwner`, `signalling.relay`, `socket.close`, `socket.on`, `socket.send`, `stale.unref`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: single-use signalling ticket (bearer session)
+- Authorization: AUTHENTICATED
+- Ownership rule: not evident in the route handler; inspect downstream service
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -10293,7 +10293,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `actors`, `blocks`, `greenfield_accounts`, `greenfield_call_events`, `greenfield_call_participants`, `greenfield_calls`, `profiles`, `push_device_tokens`
 - Database writes: `greenfield_call_device_invitations`, `greenfield_call_events`, `greenfield_call_participants`, `greenfield_call_signalling_tickets`, `greenfield_calls`
 - Storage: `host bind mount: /var/lib/modula/greenfield-media`
@@ -10307,11 +10307,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: single-use signalling ticket (bearer session)
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -10332,7 +10332,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.issueTicket`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -10381,7 +10381,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.mintCallId`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10430,7 +10430,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.resolveCallId`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -10479,7 +10479,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.startByCallId`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10528,7 +10528,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.revokeCallId`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -10577,7 +10577,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.myCallId`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -12880,7 +12880,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.start`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -13270,11 +13270,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:123`
 - Handler: inline
 - Controller/service calls: none observed
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -13282,7 +13282,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -13296,11 +13296,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -13319,11 +13319,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:122`
 - Handler: inline
 - Controller/service calls: none observed
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -13331,7 +13331,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -13345,11 +13345,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -13564,11 +13564,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:149`
 - Handler: inline
 - Controller/service calls: none observed
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -13576,7 +13576,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -13590,11 +13590,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -13613,11 +13613,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:148`
 - Handler: inline
 - Controller/service calls: none observed
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -13625,7 +13625,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -13639,11 +13639,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -13956,11 +13956,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:240`
 - Handler: inline
 - Controller/service calls: `messaging.schedule`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: `{id: string}).id, body(request)), 'Unable to schedule message', 201)`
 - Request query: none observed
@@ -13968,7 +13968,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -13982,11 +13982,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14005,11 +14005,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:265`
 - Handler: inline
 - Controller/service calls: `messaging.cancelScheduled`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: `{id: string`
 - Request query: none observed
@@ -14017,7 +14017,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -14031,11 +14031,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14054,11 +14054,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:260`
 - Handler: inline
 - Controller/service calls: `messaging.updateScheduled`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: `{id: string`
 - Request query: none observed
@@ -14066,7 +14066,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: `scheduled`
 - Storage: none observed
@@ -14080,11 +14080,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14103,11 +14103,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:270`
 - Handler: inline
 - Controller/service calls: `messaging.getScheduled`, `messaging.makeDueNow`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `post:engage`
 - Rate limit: none registered
 - Request params: `{id: string`
 - Request query: none observed
@@ -14115,7 +14115,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -14129,11 +14129,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14642,9 +14642,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:119`
 - Handler: inline
 - Controller/service calls: `play.listSubmissions`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -14654,7 +14654,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `greenfield_gubic_submissions`, `greenfield_publisher_owners`
 - Database writes: none observed
 - Storage: none observed
@@ -14668,11 +14668,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Developer
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14691,9 +14691,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:118`
 - Handler: inline
 - Controller/service calls: `play.submit`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -14703,7 +14703,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `201`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `greenfield_gubic_submissions`, `greenfield_premium_capabilities`, `greenfield_premium_catalogue_versions`, `greenfield_premium_memberships`, `greenfield_premium_tiers`, `greenfield_publisher_owners`
 - Database writes: `greenfield_game_catalogue_entries`, `greenfield_game_catalogue_events`, `greenfield_gubic_submissions`
 - Storage: none observed
@@ -14717,11 +14717,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Developer
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 201; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -14740,9 +14740,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:120`
 - Handler: inline
 - Controller/service calls: `play.withdraw`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -14752,7 +14752,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `greenfield_gubic_submissions`, `greenfield_publisher_owners`
 - Database writes: `greenfield_gubic_submissions`
 - Storage: none observed
@@ -14766,11 +14766,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Developer
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -17778,9 +17778,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:51`
 - Handler: inline
 - Controller/service calls: `play.capabilities`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -17790,7 +17790,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_premium_capabilities`, `greenfield_premium_catalogue_versions`, `greenfield_premium_memberships`, `greenfield_premium_tiers`
 - Database writes: none observed
 - Storage: none observed
@@ -17804,11 +17804,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18170,9 +18170,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:69`
 - Handler: inline
 - Controller/service calls: `play.listLobbies`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18182,7 +18182,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `code`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: none observed
 - Storage: none observed
@@ -18196,11 +18196,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18219,9 +18219,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:70`
 - Handler: inline
 - Controller/service calls: `play.createLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18231,7 +18231,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `code`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`, `greenfield_premium_capabilities`, `greenfield_premium_catalogue_versions`, `greenfield_premium_memberships`, `greenfield_premium_tiers`
 - Database writes: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Storage: none observed
@@ -18245,11 +18245,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18268,9 +18268,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:57`
 - Handler: inline
 - Controller/service calls: `play.startSession`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18280,7 +18280,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_lobby_members`, `greenfield_gubic_play_sessions`, `the`
 - Database writes: `greenfield_gubic_library_items`, `greenfield_gubic_play_sessions`
 - Storage: none observed
@@ -18294,11 +18294,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18366,9 +18366,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:53`
 - Handler: inline
 - Controller/service calls: `play.library`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18378,7 +18378,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_library_items`
 - Database writes: none observed
 - Storage: none observed
@@ -18392,11 +18392,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18415,9 +18415,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:55`
 - Handler: inline
 - Controller/service calls: `play.removeLibraryItem`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18427,7 +18427,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_play_sessions`
 - Database writes: `greenfield_gubic_library_items`
 - Storage: none observed
@@ -18441,11 +18441,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18464,9 +18464,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:54`
 - Handler: inline
 - Controller/service calls: `play.upsertLibraryItem`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18476,7 +18476,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_library_items`
 - Database writes: `failed`, `greenfield_gubic_library_items`
 - Storage: none observed
@@ -18490,11 +18490,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18513,9 +18513,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:72`
 - Handler: inline
 - Controller/service calls: `play.getLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18525,7 +18525,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `code`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: none observed
 - Storage: none observed
@@ -18539,11 +18539,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18562,9 +18562,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:73`
 - Handler: inline
 - Controller/service calls: `play.joinLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18574,7 +18574,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `code`, `failed`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Storage: none observed
@@ -18588,11 +18588,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18611,9 +18611,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:74`
 - Handler: inline
 - Controller/service calls: `play.leaveLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18623,7 +18623,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Storage: none observed
@@ -18637,11 +18637,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18660,9 +18660,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:75`
 - Handler: inline
 - Controller/service calls: `play.setReady`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18672,7 +18672,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `code`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Storage: none observed
@@ -18686,11 +18686,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18709,8 +18709,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:84`
 - Handler: inline
 - Controller/service calls: `hub.relay`, `hub.subscribe`, `play.isActiveMember`, `raw.toString`, `socket.close`, `socket.on`, `socket.send`, `socketAuth.get`
-- Authentication: none
-- Authorization: PUBLIC
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
 - Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
@@ -18721,7 +18721,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_gubic_lobby_members`
 - Database writes: none observed
 - Storage: none observed
@@ -18735,11 +18735,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18758,9 +18758,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:76`
 - Handler: inline
 - Controller/service calls: `play.startLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18770,7 +18770,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `code`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: `greenfield_gubic_lobbies`
 - Storage: none observed
@@ -18784,11 +18784,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18807,9 +18807,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:71`
 - Handler: inline
 - Controller/service calls: `play.joinLobby`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18819,7 +18819,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `code`, `failed`, `greenfield_accounts`, `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Database writes: `greenfield_gubic_lobbies`, `greenfield_gubic_lobby_members`
 - Storage: none observed
@@ -18833,11 +18833,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -18856,9 +18856,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:67`
 - Handler: inline
 - Controller/service calls: `play.myAchievements`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -18868,7 +18868,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`
 - Database writes: none observed
 - Storage: none observed
@@ -18882,11 +18882,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -19052,9 +19052,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:60`
 - Handler: inline
 - Controller/service calls: `play.unlockAchievement`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -19064,7 +19064,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`, `greenfield_gubic_play_sessions`
 - Database writes: `greenfield_gubic_achievement_unlocks`
 - Storage: none observed
@@ -19078,11 +19078,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -19101,9 +19101,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:59`
 - Handler: inline
 - Controller/service calls: `play.endSession`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -19113,7 +19113,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_play_sessions`
 - Database writes: `greenfield_gubic_library_items`, `greenfield_gubic_play_sessions`
 - Storage: none observed
@@ -19127,11 +19127,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -19150,9 +19150,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/gubic/routes.ts:58`
 - Handler: inline
 - Controller/service calls: `play.heartbeat`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -19162,7 +19162,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_gubic_play_sessions`
 - Database writes: `greenfield_gubic_play_sessions`
 - Storage: none observed
@@ -19176,11 +19176,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -21406,7 +21406,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.getSettings`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -21455,7 +21455,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.updateSettings`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -21504,7 +21504,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.history`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -22482,11 +22482,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76`
 - Handler: inline
 - Controller/service calls: `genesis.listCertificatesForAccount`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -22494,7 +22494,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
@@ -22508,11 +22508,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -22531,11 +22531,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58`
 - Handler: inline
 - Controller/service calls: `genesis.ensureGenesisForAccount`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -22543,7 +22543,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
@@ -22557,11 +22557,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -22580,11 +22580,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66`
 - Handler: inline
 - Controller/service calls: `genesis.nameCompanion`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:customize`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -22592,7 +22592,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
@@ -22606,11 +22606,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -23658,11 +23658,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:351`
 - Handler: inline
 - Controller/service calls: `messaging.listFolders`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -23670,7 +23670,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -23684,11 +23684,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -23707,11 +23707,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:352`
 - Handler: inline
 - Controller/service calls: `messaging.createFolder`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -23719,7 +23719,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -23733,11 +23733,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -23756,11 +23756,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:354`
 - Handler: inline
 - Controller/service calls: `messaging.deleteFolder`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -23768,7 +23768,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -23782,11 +23782,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -23805,11 +23805,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:353`
 - Handler: inline
 - Controller/service calls: `messaging.updateFolder`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -23817,7 +23817,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: `folder`
 - Storage: none observed
@@ -23831,11 +23831,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -23952,11 +23952,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:369`
 - Handler: inline
 - Controller/service calls: `messaging.listQuickReplies`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -23964,7 +23964,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -23978,11 +23978,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -24001,11 +24001,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:370`
 - Handler: inline
 - Controller/service calls: `messaging.createQuickReply`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -24013,7 +24013,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -24027,11 +24027,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -24050,11 +24050,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:372`
 - Handler: inline
 - Controller/service calls: `messaging.deleteQuickReply`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -24062,7 +24062,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: none observed
@@ -24076,11 +24076,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -24099,11 +24099,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:371`
 - Handler: inline
 - Controller/service calls: `messaging.updateQuickReply`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -24111,7 +24111,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: `quick`
 - Storage: none observed
@@ -24125,11 +24125,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -24148,11 +24148,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-messaging-routes.ts:559`
 - Handler: inline
 - Controller/service calls: `at.toISOString`, `comments.canFollowPost`, `hub.connectionCount`, `hub.followPost`, `hub.isOnline`, `hub.subscribe`, `hub.unfollowAllPosts`, `hub.unfollowPost`, `messaging.presenceRecipients`, `messaging.setTyping`, `messaging.touchPresence`, `raw.toString`, `socket.close`, `socket.on`, `socket.send`, `socketAuth.get`
-- Authentication: none
-- Authorization: PUBLIC
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
 - Ownership rule: authenticated actor id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -24160,7 +24160,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `posts`
 - Database writes: none observed
 - Storage: none observed
@@ -24174,11 +24174,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28313,11 +28313,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:64`
 - Handler: inline
 - Controller/service calls: `game.completeActivity`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28325,7 +28325,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_events`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`
 - Database writes: `SET`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_quest_progress`
 - Storage: none observed
@@ -28339,11 +28339,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28362,11 +28362,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:50`
 - Handler: inline
 - Controller/service calls: `game.listItems`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28374,7 +28374,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`
 - Database writes: none observed
 - Storage: none observed
@@ -28388,11 +28388,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28411,11 +28411,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:51`
 - Handler: inline
 - Controller/service calls: `game.listOutfitSets`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28423,7 +28423,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`
 - Database writes: none observed
 - Storage: none observed
@@ -28437,11 +28437,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28460,11 +28460,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:61`
 - Handler: inline
 - Controller/service calls: `game.care`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28472,7 +28472,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_equipped`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_skills`
 - Database writes: `SET`, `greenfield_moliboo_active_buffs`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_quest_progress`
 - Storage: none observed
@@ -28486,11 +28486,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28509,11 +28509,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:60`
 - Handler: inline
 - Controller/service calls: `game.equip`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28521,7 +28521,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_equipped`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_skills`, `greenfield_moliboo_user_outfits`
 - Database writes: `SET`, `greenfield_moliboo_equipped`, `greenfield_moliboo_events`, `greenfield_moliboo_quest_progress`
 - Storage: none observed
@@ -28535,11 +28535,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28558,11 +28558,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:62`
 - Handler: inline
 - Controller/service calls: `game.useSkill`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28570,7 +28570,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_equipped`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_skills`
 - Database writes: `SET`, `greenfield_moliboo_active_buffs`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_quest_progress`
 - Storage: none observed
@@ -28584,11 +28584,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28607,11 +28607,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:59`
 - Handler: inline
 - Controller/service calls: `game.characterState`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28619,7 +28619,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_equipped`, `greenfield_moliboo_events`, `greenfield_moliboo_friendship`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_skills`
 - Database writes: none observed
 - Storage: none observed
@@ -28633,11 +28633,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28656,11 +28656,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:52`
 - Handler: inline
 - Controller/service calls: `game.inventory`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28668,7 +28668,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`
 - Database writes: none observed
 - Storage: none observed
@@ -28682,11 +28682,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28705,11 +28705,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:54`
 - Handler: inline
 - Controller/service calls: `game.listSavedOutfits`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28717,7 +28717,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_user_outfits`
 - Database writes: none observed
 - Storage: none observed
@@ -28731,11 +28731,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28754,11 +28754,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:55`
 - Handler: inline
 - Controller/service calls: `game.saveOutfit`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28766,7 +28766,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_user_outfits`
 - Database writes: `SET`, `greenfield_moliboo_events`, `greenfield_moliboo_quest_progress`, `greenfield_moliboo_user_outfits`
 - Storage: none observed
@@ -28780,11 +28780,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28803,11 +28803,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:57`
 - Handler: inline
 - Controller/service calls: `game.deleteOutfit`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28815,7 +28815,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_user_outfits`
 - Database writes: `greenfield_moliboo_user_outfits`
 - Storage: none observed
@@ -28829,11 +28829,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28852,11 +28852,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:56`
 - Handler: inline
 - Controller/service calls: `game.updateOutfit`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28864,7 +28864,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quests`, `greenfield_moliboo_user_outfits`
 - Database writes: `greenfield_moliboo_user_outfits`, `outfit`
 - Storage: none observed
@@ -28878,11 +28878,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28901,11 +28901,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:65`
 - Handler: inline
 - Controller/service calls: `game.quests`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `social:read`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28913,7 +28913,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `403`, `404`, `500`
 - Database reads: `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quest_progress`, `greenfield_moliboo_quests`
 - Database writes: none observed
 - Storage: none observed
@@ -28927,11 +28927,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 403, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -28950,11 +28950,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/app/register-moliboo-game-routes.ts:66`
 - Handler: inline
 - Controller/service calls: `game.claimQuest`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
-- Capability/permission: none observed
+- Capability/permission: `profile:update`
 - Rate limit: none registered
 - Request params: none observed
 - Request query: none observed
@@ -28962,7 +28962,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
 - Database reads: `greenfield_moliboo_active_buffs`, `greenfield_moliboo_buff_definitions`, `greenfield_moliboo_inventory`, `greenfield_moliboo_items`, `greenfield_moliboo_outfit_sets`, `greenfield_moliboo_quest_progress`, `greenfield_moliboo_quests`
 - Database writes: `SET`, `greenfield_moliboo_friendship`, `greenfield_moliboo_inventory`, `greenfield_moliboo_quest_progress`
 - Storage: none observed
@@ -28976,11 +28976,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31596,9 +31596,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:89`
 - Handler: inline
 - Controller/service calls: `service.listModules`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31608,7 +31608,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_owners`, `greenfield_publisher_release_jobs`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31622,11 +31622,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31645,9 +31645,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:90`
 - Handler: inline
 - Controller/service calls: `service.moduleDetail`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31657,7 +31657,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_release_signatures`, `greenfield_module_releases`, `greenfield_module_sources`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`, `greenfield_publishers`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31671,11 +31671,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31694,9 +31694,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:92`
 - Handler: inline
 - Controller/service calls: `service.githubReleases`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31706,7 +31706,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31720,11 +31720,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31743,9 +31743,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:94`
 - Handler: inline
 - Controller/service calls: `service.listJobs`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31755,7 +31755,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: bounded-limit or route-specific list
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31769,11 +31769,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: bounded-limit or route-specific list
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31792,9 +31792,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:98`
 - Handler: inline
 - Controller/service calls: `service.createJob`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31804,7 +31804,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`
 - Database writes: `greenfield_publisher_release_jobs`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31818,11 +31818,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31841,9 +31841,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:93`
 - Handler: inline
 - Controller/service calls: `service.signingIdentities`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31853,7 +31853,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_releases`, `greenfield_module_versions`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31867,11 +31867,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31890,9 +31890,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:91`
 - Handler: inline
 - Controller/service calls: `service.versions`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31902,7 +31902,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: `greenfield_developer_products`, `greenfield_developer_source_connections`, `greenfield_module_release_signatures`, `greenfield_module_releases`, `greenfield_module_sources`, `greenfield_module_versions`, `greenfield_publisher_release_jobs`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31916,11 +31916,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31939,9 +31939,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:103`
 - Handler: inline
 - Controller/service calls: `service.getJob`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -31951,7 +31951,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -31965,11 +31965,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -31988,9 +31988,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:129`
 - Handler: inline
 - Controller/service calls: `service.cancel`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32000,7 +32000,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_publisher_release_jobs`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32014,11 +32014,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32037,9 +32037,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:104`
 - Handler: inline
 - Controller/service calls: `service.logs`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32049,7 +32049,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32063,11 +32063,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32086,9 +32086,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:123`
 - Handler: inline
 - Controller/service calls: `service.publish`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32098,7 +32098,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_module_releases`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32112,11 +32112,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32135,9 +32135,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:133`
 - Handler: inline
 - Controller/service calls: `service.resume`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32147,7 +32147,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `fetching`, `greenfield_module_releases`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32161,11 +32161,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32184,9 +32184,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:117`
 - Handler: inline
 - Controller/service calls: `service.requestSigning`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32196,7 +32196,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_publisher_release_jobs`, `greenfield_publisher_signing_audit_events`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32210,11 +32210,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32233,9 +32233,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:105`
 - Handler: inline
 - Controller/service calls: `service.signingStatus`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32245,7 +32245,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `404`, `500`
+- Expected errors: `401`, `404`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32259,11 +32259,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 404, 500
+- Contract errors: 401, 404, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32282,9 +32282,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Source file: `services/greenfield-api/src/publisher/routes.ts:106`
 - Handler: inline
 - Controller/service calls: `service.validate`
-- Authentication: none
-- Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -32294,7 +32294,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
-- Expected errors: `400`, `404`, `409`, `500`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: none observed
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
@@ -32308,11 +32308,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Status: candidate-registered-not-production-probed
 - Contract purpose: no mission-specific override; static/runtime record is authoritative
 - Contract owner: Platform
-- Contract authentication: none
-- Contract authorization: PUBLIC
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
-- Contract errors: 400, 404, 409, 500
+- Contract errors: 400, 401, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
@@ -32578,7 +32578,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.listVoip`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `social:read`
 - Rate limit: none registered
@@ -32627,7 +32627,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.registerVoip`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -32676,7 +32676,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `calls.deleteVoip`
 - Authentication: legacy or bridged bearer session
 - Authorization: AUTHENTICATED
-- Ownership rule: not evident in the route handler; inspect downstream service
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: `post:engage`
 - Rate limit: none registered
@@ -34587,7 +34587,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `accessExpiresAt.toISOString`, `appleAuthentication.completeAuthentication`, `mail.queueNewSignIn`, `refreshExpiresAt.toISOString`
 - Authentication: none
 - Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
@@ -34930,7 +34930,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Controller/service calls: `accessExpiresAt.toISOString`, `greenfieldSessions.issue`, `mail.queueNewSignIn`, `passkeys.verifyAuthentication`, `refreshExpiresAt.toISOString`
 - Authentication: none
 - Authorization: PUBLIC
-- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered

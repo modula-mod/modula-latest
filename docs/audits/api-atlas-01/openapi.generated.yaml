@@ -929,10 +929,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:322",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ai/prompts": {
@@ -949,10 +954,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:326",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ai/providers": {
@@ -969,10 +979,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:318",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ai/tools": {
@@ -989,10 +1004,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:330",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/commerce/entitlements": {
@@ -1347,10 +1367,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:121",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/gubic/submissions/{submissionId}/decision": {
@@ -1374,10 +1399,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:122",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/intelligence/nodus/releases": {
@@ -1394,10 +1424,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/nodus-model-releases.ts:696",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_admin_intelligence_nodus_releases",
@@ -1412,10 +1447,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/nodus-model-releases.ts:702",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/intelligence/nodus/releases/{version}/publish": {
@@ -1439,10 +1479,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/nodus-model-releases.ts:716",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/intelligence/nodus/releases/{version}/rollback": {
@@ -1466,10 +1511,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/nodus-model-releases.ts:723",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/moderation/reports": {
@@ -1612,10 +1662,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:97",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/executions": {
@@ -1632,10 +1687,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:369",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers": {
@@ -1652,10 +1712,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:334",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers/{providerId}/credentials": {
@@ -1679,10 +1744,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:358",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers/{providerId}/disable": {
@@ -1706,10 +1776,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:350",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers/{providerId}/enable": {
@@ -1733,10 +1808,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:354",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers/{providerId}/health": {
@@ -1760,10 +1840,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:338",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/providers/{providerId}/verify": {
@@ -1787,10 +1872,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:342",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/ai/usage": {
@@ -1807,10 +1897,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/ai/routes.ts:373",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/ops/atproto/connections/{connectionId}/revoke": {
@@ -5663,10 +5758,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-calls-routes.ts:360",
-        "x-modula-auth": "none",
+        "x-modula-auth": "single-use signalling ticket (bearer session)",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/calls/{callId}/signalling-ticket": {
@@ -7502,10 +7602,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:123",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_conversations_id_messages_messageId_pin",
@@ -7533,10 +7638,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:122",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/conversations/{id}/messages/{messageId}/reactions": {
@@ -7714,10 +7824,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:149",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "operationId": "put_v1_conversations_id_messages_messageId_saved",
@@ -7745,10 +7860,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:148",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/conversations/{id}/mute": {
@@ -7962,10 +8082,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:240",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/conversations/{id}/scheduled/{scheduledId}": {
@@ -7995,10 +8120,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:265",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "patch": {
         "operationId": "patch_v1_conversations_id_scheduled_scheduledId",
@@ -8026,10 +8156,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:260",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/conversations/{id}/scheduled/{scheduledId}/send-now": {
@@ -8059,10 +8194,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:270",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/conversations/{id}/theme": {
@@ -8375,10 +8515,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:119",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_developer_gubic_submissions",
@@ -8393,10 +8538,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:118",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/developer/gubic/submissions/{submissionId}/withdraw": {
@@ -8420,10 +8570,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:120",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/developer/organisations": {
@@ -10271,10 +10426,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:51",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/categories": {
@@ -10471,10 +10631,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:69",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_gubic_games_gameId_lobbies",
@@ -10496,10 +10661,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:70",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/games/{gameId}/sessions": {
@@ -10523,10 +10693,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:57",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/games/{gameId}/versions": {
@@ -10570,10 +10745,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:53",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/library/{gameId}": {
@@ -10597,10 +10777,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:55",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "operationId": "put_v1_gubic_library_gameId",
@@ -10622,10 +10807,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:54",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}": {
@@ -10649,10 +10839,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:72",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}/join": {
@@ -10676,10 +10871,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:73",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}/leave": {
@@ -10703,10 +10903,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:74",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}/ready": {
@@ -10730,10 +10935,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:75",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}/socket": {
@@ -10757,10 +10967,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:84",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/{lobbyId}/start": {
@@ -10784,10 +10999,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:76",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/lobbies/join": {
@@ -10804,10 +11024,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:71",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/me/achievements": {
@@ -10824,10 +11049,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:67",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/my-games": {
@@ -10929,10 +11159,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:60",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/sessions/{sessionId}/end": {
@@ -10956,10 +11191,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:59",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/gubic/sessions/{sessionId}/heartbeat": {
@@ -10983,10 +11223,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/gubic/routes.ts:58",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/hashtags/suggest": {
@@ -12874,10 +13119,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/me/moliboo/genesis": {
@@ -12894,10 +13144,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/me/moliboo/genesis/name": {
@@ -12914,10 +13169,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/me/moliboos/outfit": {
@@ -13670,10 +13930,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:351",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_messaging_folders",
@@ -13688,10 +13953,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:352",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/messaging/folders/{folderId}": {
@@ -13715,10 +13985,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:354",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "patch": {
         "operationId": "patch_v1_messaging_folders_folderId",
@@ -13740,10 +14015,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:353",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/messaging/privacy": {
@@ -13808,10 +14088,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:369",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_messaging_quick_replies",
@@ -13826,10 +14111,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:370",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/messaging/quick-replies/{replyId}": {
@@ -13853,10 +14143,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:372",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "patch": {
         "operationId": "patch_v1_messaging_quick_replies_replyId",
@@ -13878,10 +14173,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:371",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/messaging/socket": {
@@ -13898,10 +14198,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-messaging-routes.ts:559",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/meta": {
@@ -16895,10 +17200,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:64",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/catalogue/items": {
@@ -16915,10 +17225,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:50",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/catalogue/outfits": {
@@ -16935,10 +17250,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:51",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/characters/{characterId}/care": {
@@ -16962,10 +17282,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:61",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/characters/{characterId}/equip": {
@@ -16989,10 +17314,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:60",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/characters/{characterId}/skills/{skillId}/use": {
@@ -17022,10 +17352,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:62",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/characters/{characterId}/state": {
@@ -17049,10 +17384,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:59",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/inventory": {
@@ -17069,10 +17409,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:52",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/outfits": {
@@ -17089,10 +17434,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:54",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_moliboo_outfits",
@@ -17107,10 +17457,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:55",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/outfits/{outfitId}": {
@@ -17134,10 +17489,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:57",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "patch": {
         "operationId": "patch_v1_moliboo_outfits_outfitId",
@@ -17159,10 +17519,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:56",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/quests": {
@@ -17179,10 +17544,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:65",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboo/quests/{questId}/claim": {
@@ -17206,10 +17576,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/app/register-moliboo-game-routes.ts:66",
-        "x-modula-auth": "none",
+        "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/moliboos/certificates/{certificateId}": {
@@ -18890,10 +19265,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:89",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/modules/{moduleId}": {
@@ -18917,10 +19297,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:90",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/modules/{moduleId}/github-releases": {
@@ -18944,10 +19329,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:92",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/modules/{moduleId}/release-jobs": {
@@ -18971,10 +19361,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:94",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "operationId": "post_v1_publisher_modules_moduleId_release_jobs",
@@ -18996,10 +19391,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:98",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/modules/{moduleId}/signing-identities": {
@@ -19023,10 +19423,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:93",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/modules/{moduleId}/versions": {
@@ -19050,10 +19455,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:91",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}": {
@@ -19077,10 +19487,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:103",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/cancel": {
@@ -19104,10 +19519,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:129",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/logs": {
@@ -19131,10 +19551,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:104",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/publish": {
@@ -19158,10 +19583,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:123",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/resume": {
@@ -19185,10 +19615,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:133",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/sign": {
@@ -19212,10 +19647,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:117",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/signing": {
@@ -19239,10 +19679,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:105",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/publisher/release-jobs/{jobId}/validate": {
@@ -19266,10 +19711,15 @@
           }
         },
         "x-modula-source": "services/greenfield-api/src/publisher/routes.ts:106",
-        "x-modula-auth": "none",
+        "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
-        "x-modula-contract": null
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/push/devices": {
