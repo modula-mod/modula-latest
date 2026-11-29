@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T23:15:51.089Z",
+  "capturedAt": "2026-11-29T23:45:38.864Z",
   "source": {
-    "branch": "feature/saved-items-store",
-    "headAtCapture": "2709d71dcd7207eb98c78e1356d9770ac90d413b",
+    "branch": "feature/moliboo-bonding-streaks",
+    "headAtCapture": "d11427fcd3fa58d0f145fa3892ee63f0809d5cac",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "798f2314bbbc8629e0912ca6036b33acacbddc16a886a923e9901a690100f151"
+    "apiSourceSha256": "277733d236b8dd707a4b0eaf4455ffff4c1a5d07300322ff51fc23e0a209f683"
   },
   "runtimeRoutes": [
     {
@@ -12393,6 +12393,171 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboos/:instanceId/care",
+      "path": "/v1/me/moliboos/:instanceId/care",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "feed",
+                "play",
+                "groom",
+                "chat"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboos/:instanceId/bonding",
+      "path": "/v1/me/moliboos/:instanceId/bonding",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboos/:instanceId/bonding",
+      "path": "/v1/me/moliboos/:instanceId/bonding",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboos/:instanceId/care",
+      "path": "/v1/me/moliboos/:instanceId/care",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboos/:instanceId/care",
+      "path": "/v1/me/moliboos/:instanceId/care",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
             }
           }
         }

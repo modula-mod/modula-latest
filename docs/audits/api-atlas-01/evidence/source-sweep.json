@@ -324,6 +324,13 @@
       "excerpt": "* itself unconfigured instead of returning placeholder content."
     },
     {
+      "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
+      "line": 129,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('bad cursor')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
       "line": 461,
       "marker": "throw new Error",
@@ -2711,6 +2718,13 @@
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* itself unconfigured instead of returning placeholder content."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
+      "line": 129,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",

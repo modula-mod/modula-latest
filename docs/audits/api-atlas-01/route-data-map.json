@@ -7352,6 +7352,52 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#nameCompanion"
     ]
   },
+  "GET /v1/me/moliboos/:instanceId/bonding": {
+    "reads": [
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_genesis_instances"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#bondingFor",
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#getBonding",
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#requireOwnedInstance"
+    ]
+  },
+  "GET /v1/me/moliboos/:instanceId/care": {
+    "reads": [
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_genesis_instances"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#listCare",
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#requireOwnedInstance"
+    ]
+  },
+  "POST /v1/me/moliboos/:instanceId/care": {
+    "reads": [
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_genesis_instances"
+    ],
+    "writes": [
+      "greenfield_moliboo_care_actions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#bondingFor",
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#recordCare",
+      "services/greenfield-api/src/domains/moliboo-bonding/service.ts#requireOwnedInstance"
+    ]
+  },
   "GET /v1/me/moliboos/marketplace/accessories": {
     "reads": [
       "greenfield_moliboo_items",
