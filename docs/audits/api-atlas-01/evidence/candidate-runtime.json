@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T22:17:14.525Z",
+  "capturedAt": "2026-11-29T22:42:38.193Z",
   "source": {
-    "branch": "serverfix/readiness-unknown-migrations",
-    "headAtCapture": "0e60457e68d5cacb42c3f2925556b0b67a5fdc74",
+    "branch": "feature/module-ratings-reviews",
+    "headAtCapture": "52f0e66742d34a30c9b7b2d30beba101686276a5",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a3fea3e9602043c2c98b7256f55d905dff23d09216cbeacc97e5175a9180dde1"
+    "apiSourceSha256": "9dac00642d7b102180df2fda00e28a451c3cfae8621ceb5ae2a1811c3b5ec72d"
   },
   "runtimeRoutes": [
     {
@@ -13568,6 +13568,214 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/registry/modules/:moduleId/reviews",
+      "path": "/v1/registry/modules/:moduleId/reviews",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "rating"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "rating": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "reviewText": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/modules/:moduleId/reviews",
+      "path": "/v1/registry/modules/:moduleId/reviews",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "limit": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/modules/:moduleId/reviews",
+      "path": "/v1/registry/modules/:moduleId/reviews",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "limit": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/registry/modules/:moduleId/reviews/:reviewId",
+      "path": "/v1/registry/modules/:moduleId/reviews/:reviewId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId",
+            "reviewId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rating": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "reviewText": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/registry/modules/:moduleId/reviews/:reviewId",
+      "path": "/v1/registry/modules/:moduleId/reviews/:reviewId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId",
+            "reviewId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
