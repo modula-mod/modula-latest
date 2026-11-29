@@ -108,6 +108,7 @@ describeIfDb('Moliboo Marketplace integration', () => {
   let pricedAdoptionListingId: string
   let freeAccessoryId: string
   let pricedAccessoryId: string
+  let freeAccessoryListingId: string
   let editionListingId: string
   let editionId: string
 
@@ -276,10 +277,11 @@ describeIfDb('Moliboo Marketplace integration', () => {
     })
     editionListingId = editionListing.listingId
     expect(editionListing.supplyTotal).toBe(3)
-    await createListingAsAdmin({
+    const freeAccessoryListing = await createListingAsAdmin({
       listingType: 'accessory', accessoryId: freeAccessoryId, priceAmountMinor: 0,
       distributionModel: 'open', rarity: 'rare',
     })
+    freeAccessoryListingId = freeAccessoryListing.listingId
     await createListingAsAdmin({
       listingType: 'accessory', accessoryId: pricedAccessoryId, priceAmountMinor: 50000,
       distributionModel: 'limited', rarity: 'legendary',
@@ -695,6 +697,41 @@ describeIfDb('Moliboo Marketplace integration', () => {
     })
     expect(outfit.statusCode).toBe(200)
     expect(outfit.json().data.items).toHaveLength(2)
+  })
+
+  it('refuses acquiring a free accessory through a priced listing', async () => {
+    const account = await createVerifiedAccount('mkt-acc-priced-')
+    const headers = {authorization: `Bearer ${account.accessToken}`}
+    // Review-FAIL reproduction: the accessory itself is free, but the
+    // listing it is acquired through is priced — that must refuse 409.
+    const pricedListing = await createListingAsAdmin({
+      listingType: 'accessory', accessoryId: freeAccessoryId, priceAmountMinor: 50000,
+      distributionModel: 'open', rarity: 'rare',
+    })
+    const res = await app.inject({
+      method: 'POST', url: `/v1/me/moliboos/marketplace/accessories/${freeAccessoryId}/acquire`,
+      headers, payload: {listingId: pricedListing.listingId},
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().error.code).toBe('PURCHASE_NOT_AVAILABLE')
+    const ownership = await db.selectFrom('greenfield_moliboo_marketplace_accessory_ownership')
+      .select('ownership_id')
+      .where('account_id', '=', account.accountId)
+      .where('accessory_id', '=', freeAccessoryId)
+      .executeTakeFirst()
+    expect(ownership).toBeUndefined()
+  })
+
+  it('acquires a free accessory through a free listing', async () => {
+    const account = await createVerifiedAccount('mkt-acc-free-')
+    const headers = {authorization: `Bearer ${account.accessToken}`}
+    const res = await app.inject({
+      method: 'POST', url: `/v1/me/moliboos/marketplace/accessories/${freeAccessoryId}/acquire`,
+      headers, payload: {listingId: freeAccessoryListingId},
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().data.accessoryId).toBe(freeAccessoryId)
+    expect(res.json().data.sourceListingId).toBe(freeAccessoryListingId)
   })
 
   it('refuses an adoption through the accessory endpoint shape and vice versa', async () => {

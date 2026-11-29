@@ -1468,11 +1468,15 @@ export class MolibooMarketplaceService {
           .where('listing_id', '=', listingId)
           .executeTakeFirst()
         if (!listing) fail('NOT_FOUND', 'Marketplace listing not found')
-        if ((listing as unknown as ListingRow).accessory_id !== accessoryId) {
+        const listingRow = listing as unknown as ListingRow
+        if (listingRow.accessory_id !== accessoryId) {
           fail('VALIDATION_FAILED', 'Listing does not offer this accessory')
         }
-        if ((listing as unknown as ListingRow).status !== 'active') {
+        if (listingRow.status !== 'active') {
           fail('CONFLICT', 'Listing is not active')
+        }
+        if (listingRow.price_amount_minor !== null && listingRow.price_amount_minor > 0) {
+          fail('PURCHASE_NOT_AVAILABLE', PURCHASE_NOT_AVAILABLE_MESSAGE)
         }
       }
       const existing = await trx

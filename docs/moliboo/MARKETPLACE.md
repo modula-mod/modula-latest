@@ -82,7 +82,5 @@ key — the server can never create a signature).
 
 ## Migration ordering
 
-Migration 112 claims the next free number at branch time. Numbers 104–111
-belong to open PRs (#222=104, #223=105, #226=106, #229=107, #225=108,
-#230=109, #231=110, #232=111), so the GF-SIGN-02 ordering guard fails on
-those gaps until they land. That is expected and disclosed in the PR.
+Migration 112 follows 111 on main (PR #232, APNs sender, merged), so
+the chain 001–112 is contiguous and the GF-SIGN-02 ordering guard passes.

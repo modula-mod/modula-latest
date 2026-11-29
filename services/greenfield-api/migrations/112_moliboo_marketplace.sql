@@ -305,6 +305,13 @@ CREATE TABLE greenfield_moliboo_marketplace_transfers (
   ),
   CHECK (from_account_id IS NULL OR from_account_id <> to_account_id)
 );
+
+-- Transfers reference adoptions too (nullable: limited-edition
+-- transfers carry an edition copy instead). The adoption row is
+-- inserted in the same transaction as the first transfer entry.
+ALTER TABLE greenfield_moliboo_marketplace_transfers
+  ADD CONSTRAINT greenfield_moliboo_marketplace_transfers_adoption_fk
+  FOREIGN KEY (adoption_id) REFERENCES greenfield_moliboo_marketplace_adoptions(adoption_id) ON DELETE RESTRICT;
 CREATE INDEX greenfield_moliboo_marketplace_transfers_adoption_idx
   ON greenfield_moliboo_marketplace_transfers(adoption_id, transferred_at) WHERE adoption_id IS NOT NULL;
 CREATE INDEX greenfield_moliboo_marketplace_transfers_copy_idx
