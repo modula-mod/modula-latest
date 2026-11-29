@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import {sendNotification} from 'web-push'
 
 /**
  * Web Push (W3C Push API, VAPID RFC 8291/8292) sender for the worker's push
@@ -73,7 +73,7 @@ export class WebPushSender {
 
   async send(request: WebPushSendRequest): Promise<WebPushSendResult> {
     try {
-      const response = await webpush.sendNotification(
+      const response = await sendNotification(
         {
           endpoint: request.subscription.endpoint,
           keys: {p256dh: request.subscription.p256dh, auth: request.subscription.auth},
