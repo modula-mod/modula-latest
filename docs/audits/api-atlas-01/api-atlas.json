@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/mail-hestia-api-bridge",
+      "branch": "serverfix/atlas-auth-labels",
       "sourceSha256": "1951ad92a223e4539413a1d9873e0e21cdac199735132004f363df4dc3b85472",
-      "capturedAt": "2026-11-29T14:14:44.925Z",
+      "capturedAt": "2026-11-29T14:47:17.494Z",
       "routeCount": 1031
     },
     "status": "PASS"
@@ -7183,7 +7183,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -7296,7 +7296,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -7708,13 +7708,13 @@
       "controllerServices": [
         "service.listAdmin"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -7724,7 +7724,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
@@ -7756,6 +7756,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         403,
         404,
         500
@@ -7811,13 +7812,13 @@
         "service.adminView",
         "service.createDraft"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -7827,7 +7828,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
@@ -7860,6 +7861,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
@@ -7921,13 +7923,13 @@
         "service.adminView",
         "service.publish"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -7937,7 +7939,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -7970,6 +7972,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
@@ -8029,13 +8032,13 @@
         "service.adminView",
         "service.rollback"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -8045,7 +8048,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -8078,6 +8081,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
@@ -8570,23 +8574,25 @@
       "controllerServices": [
         "genesis.applySignature"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
-        "capabilities": [],
+        "capabilities": [
+          "admin:ops"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -8624,6 +8630,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         403,
         404,
         409,
@@ -23345,13 +23352,13 @@
         "socket.send",
         "stale.unref"
       ],
-      "authentication": "none",
+      "authentication": "single-use signalling ticket (bearer session)",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "single-use signalling ticket (bearer session)",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -23360,7 +23367,7 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "not evident in the route handler; inspect downstream service",
           "accountScoped": false,
           "actorScoped": false,
           "workspaceScoped": false,
@@ -23395,6 +23402,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -23620,12 +23628,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -23727,12 +23735,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -23844,12 +23852,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -23982,12 +23990,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -24087,12 +24095,12 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -30307,27 +30315,29 @@
       },
       "handler": "inline",
       "controllerServices": [],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -30356,6 +30366,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -30408,27 +30420,29 @@
       },
       "handler": "inline",
       "controllerServices": [],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -30457,6 +30471,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -30943,27 +30959,29 @@
       },
       "handler": "inline",
       "controllerServices": [],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -30992,6 +31010,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -31044,27 +31064,29 @@
       },
       "handler": "inline",
       "controllerServices": [],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -31093,6 +31115,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -31805,27 +31829,29 @@
       "controllerServices": [
         "messaging.schedule"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -31856,6 +31882,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -31910,27 +31938,29 @@
       "controllerServices": [
         "messaging.cancelScheduled"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -31961,6 +31991,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -32015,27 +32047,29 @@
       "controllerServices": [
         "messaging.updateScheduled"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -32066,6 +32100,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -32123,27 +32159,29 @@
         "messaging.getScheduled",
         "messaging.makeDueNow"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -32174,6 +32212,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -37994,7 +38034,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38096,7 +38136,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38205,7 +38245,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38313,7 +38353,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38426,7 +38466,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38528,7 +38568,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -38637,7 +38677,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -50448,27 +50488,29 @@
       "controllerServices": [
         "genesis.listCertificatesForAccount"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -50496,6 +50538,8 @@
         200
       ],
       "expectedErrors": [
+        401,
+        403,
         404,
         500
       ],
@@ -50555,27 +50599,29 @@
       "controllerServices": [
         "genesis.ensureGenesisForAccount"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -50603,6 +50649,8 @@
         200
       ],
       "expectedErrors": [
+        401,
+        403,
         404,
         500
       ],
@@ -50663,27 +50711,29 @@
       "controllerServices": [
         "genesis.nameCompanion"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "profile:customize"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -50714,6 +50764,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -53164,27 +53216,29 @@
       "controllerServices": [
         "messaging.listFolders"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53212,6 +53266,8 @@
         200
       ],
       "expectedErrors": [
+        401,
+        403,
         404,
         500
       ],
@@ -53258,27 +53314,29 @@
       "controllerServices": [
         "messaging.createFolder"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53307,6 +53365,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -53354,27 +53414,29 @@
       "controllerServices": [
         "messaging.deleteFolder"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53403,6 +53465,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -53450,27 +53514,29 @@
       "controllerServices": [
         "messaging.updateFolder"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53499,6 +53565,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -53750,27 +53818,29 @@
       "controllerServices": [
         "messaging.listQuickReplies"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53798,6 +53868,8 @@
         200
       ],
       "expectedErrors": [
+        401,
+        403,
         404,
         500
       ],
@@ -53844,27 +53916,29 @@
       "controllerServices": [
         "messaging.createQuickReply"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53893,6 +53967,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -53940,27 +54016,29 @@
       "controllerServices": [
         "messaging.deleteQuickReply"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -53989,6 +54067,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -54036,27 +54116,29 @@
       "controllerServices": [
         "messaging.updateQuickReply"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -54085,6 +54167,8 @@
       ],
       "expectedErrors": [
         400,
+        401,
+        403,
         404,
         409,
         500
@@ -75484,13 +75568,13 @@
       "controllerServices": [
         "service.listModules"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -75532,6 +75616,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -75594,13 +75679,13 @@
       "controllerServices": [
         "service.moduleDetail"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -75642,6 +75727,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -75707,13 +75793,13 @@
       "controllerServices": [
         "service.githubReleases"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -75755,6 +75841,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -75815,13 +75902,13 @@
       "controllerServices": [
         "service.listJobs"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -75865,6 +75952,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -75925,13 +76013,13 @@
       "controllerServices": [
         "service.createJob"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -75974,6 +76062,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500
@@ -76036,13 +76125,13 @@
       "controllerServices": [
         "service.signingIdentities"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76084,6 +76173,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -76141,13 +76231,13 @@
       "controllerServices": [
         "service.versions"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76189,6 +76279,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -76250,13 +76341,13 @@
       "controllerServices": [
         "service.getJob"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76298,6 +76389,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -76351,13 +76443,13 @@
       "controllerServices": [
         "service.cancel"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76400,6 +76492,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500
@@ -76456,13 +76549,13 @@
       "controllerServices": [
         "service.logs"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76504,6 +76597,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -76556,13 +76650,13 @@
       "controllerServices": [
         "service.publish"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76605,6 +76699,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500
@@ -76661,13 +76756,13 @@
       "controllerServices": [
         "service.resume"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76710,6 +76805,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500
@@ -76768,13 +76864,13 @@
       "controllerServices": [
         "service.requestSigning"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76817,6 +76913,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500
@@ -76874,13 +76971,13 @@
       "controllerServices": [
         "service.signingStatus"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -76922,6 +77019,7 @@
         200
       ],
       "expectedErrors": [
+        401,
         404,
         500
       ],
@@ -76972,13 +77070,13 @@
       "controllerServices": [
         "service.validate"
       ],
-      "authentication": "none",
+      "authentication": "greenfield bearer access session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -77021,6 +77119,7 @@
       ],
       "expectedErrors": [
         400,
+        401,
         404,
         409,
         500

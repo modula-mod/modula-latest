@@ -2751,7 +2751,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -2760,7 +2760,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -2808,7 +2808,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -2817,7 +2817,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -3014,10 +3014,10 @@
       "id": "GET /v1/admin/intelligence/nodus/releases",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -3027,7 +3027,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
@@ -3036,7 +3036,7 @@
       },
       "ownership": {
         "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": false,
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
@@ -3069,10 +3069,10 @@
       "id": "POST /v1/admin/intelligence/nodus/releases",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -3082,7 +3082,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
@@ -3091,7 +3091,7 @@
       },
       "ownership": {
         "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": false,
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
@@ -3124,10 +3124,10 @@
       "id": "POST /v1/admin/intelligence/nodus/releases/:version/publish",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -3137,7 +3137,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -3146,7 +3146,7 @@
       },
       "ownership": {
         "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": false,
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": true,
@@ -3179,10 +3179,10 @@
       "id": "POST /v1/admin/intelligence/nodus/releases/:version/rollback",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
@@ -3192,7 +3192,7 @@
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -3201,7 +3201,7 @@
       },
       "ownership": {
         "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": false,
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": true,
@@ -3470,20 +3470,22 @@
       "id": "POST /v1/admin/moliboo/certificates/:certificateId/signature",
       "authorization": {
         "visibility": "ADMIN",
-        "anonymousAllowed": true,
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": true,
-        "capabilities": [],
+        "capabilities": [
+          "admin:ops"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-          "accountScoped": false,
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -3492,7 +3494,7 @@
       },
       "ownership": {
         "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
-        "accountScoped": false,
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": true,
@@ -11159,11 +11161,11 @@
     {
       "id": "GET /v1/calls/:callId/signalling",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "single-use signalling ticket (bearer session)",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -11172,7 +11174,7 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "not evident in the route handler; inspect downstream service",
           "accountScoped": false,
           "actorScoped": false,
           "workspaceScoped": false,
@@ -11181,7 +11183,7 @@
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "not evident in the route handler; inspect downstream service",
         "accountScoped": false,
         "actorScoped": false,
         "workspaceScoped": false,
@@ -11290,21 +11292,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -11347,21 +11349,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -11406,21 +11408,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -11465,21 +11467,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -11522,21 +11524,21 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "not evident in the route handler; inspect downstream service",
-          "accountScoped": false,
-          "actorScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "not evident in the route handler; inspect downstream service",
-        "accountScoped": false,
-        "actorScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -14699,34 +14701,36 @@
     {
       "id": "DELETE /v1/conversations/:id/messages/:messageId/pin",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -14754,34 +14758,36 @@
     {
       "id": "POST /v1/conversations/:id/messages/:messageId/pin",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -15047,34 +15053,36 @@
     {
       "id": "DELETE /v1/conversations/:id/messages/:messageId/saved",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -15102,34 +15110,36 @@
     {
       "id": "PUT /v1/conversations/:id/messages/:messageId/saved",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
-          "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
-        "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -15511,34 +15521,36 @@
     {
       "id": "POST /v1/conversations/:id/scheduled",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -15568,34 +15580,36 @@
     {
       "id": "DELETE /v1/conversations/:id/scheduled/:scheduledId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -15625,34 +15639,36 @@
     {
       "id": "PATCH /v1/conversations/:id/scheduled/:scheduledId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -15682,34 +15698,36 @@
     {
       "id": "POST /v1/conversations/:id/scheduled/:scheduledId/send-now",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "post:engage"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [
@@ -18693,7 +18711,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18702,7 +18720,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -18748,7 +18766,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18757,7 +18775,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -18803,7 +18821,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18812,7 +18830,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -18858,7 +18876,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18867,7 +18885,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -18913,7 +18931,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18922,7 +18940,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -18968,7 +18986,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -18977,7 +18995,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -19023,7 +19041,7 @@
           "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
-          "parameterizedResource": false,
+          "parameterizedResource": true,
           "evidenceStrength": "route-handler"
         }
       },
@@ -19032,7 +19050,7 @@
         "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
-        "parameterizedResource": false,
+        "parameterizedResource": true,
         "evidenceStrength": "route-handler"
       },
       "request": {
@@ -25350,34 +25368,36 @@
     {
       "id": "GET /v1/me/moliboo/certificates",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -25405,34 +25425,36 @@
     {
       "id": "GET /v1/me/moliboo/genesis",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -25460,34 +25482,36 @@
     {
       "id": "POST /v1/me/moliboo/genesis/name",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "profile:customize"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -26886,34 +26910,36 @@
     {
       "id": "GET /v1/messaging/folders",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -26941,34 +26967,36 @@
     {
       "id": "POST /v1/messaging/folders",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -26996,34 +27024,36 @@
     {
       "id": "DELETE /v1/messaging/folders/:folderId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -27051,34 +27081,36 @@
     {
       "id": "PATCH /v1/messaging/folders/:folderId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -27222,34 +27254,36 @@
     {
       "id": "GET /v1/messaging/quick-replies",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -27277,34 +27311,36 @@
     {
       "id": "POST /v1/messaging/quick-replies",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -27332,34 +27368,36 @@
     {
       "id": "DELETE /v1/messaging/quick-replies/:replyId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -27387,34 +27425,36 @@
     {
       "id": "PATCH /v1/messaging/quick-replies/:replyId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -36371,11 +36411,11 @@
     {
       "id": "GET /v1/publisher/modules",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36426,11 +36466,11 @@
     {
       "id": "GET /v1/publisher/modules/:moduleId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36481,11 +36521,11 @@
     {
       "id": "GET /v1/publisher/modules/:moduleId/github-releases",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36536,11 +36576,11 @@
     {
       "id": "GET /v1/publisher/modules/:moduleId/release-jobs",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36593,11 +36633,11 @@
     {
       "id": "POST /v1/publisher/modules/:moduleId/release-jobs",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36648,11 +36688,11 @@
     {
       "id": "GET /v1/publisher/modules/:moduleId/signing-identities",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36703,11 +36743,11 @@
     {
       "id": "GET /v1/publisher/modules/:moduleId/versions",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36758,11 +36798,11 @@
     {
       "id": "GET /v1/publisher/release-jobs/:jobId",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36813,11 +36853,11 @@
     {
       "id": "POST /v1/publisher/release-jobs/:jobId/cancel",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36868,11 +36908,11 @@
     {
       "id": "GET /v1/publisher/release-jobs/:jobId/logs",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36923,11 +36963,11 @@
     {
       "id": "POST /v1/publisher/release-jobs/:jobId/publish",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -36978,11 +37018,11 @@
     {
       "id": "POST /v1/publisher/release-jobs/:jobId/resume",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -37033,11 +37073,11 @@
     {
       "id": "POST /v1/publisher/release-jobs/:jobId/sign",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -37088,11 +37128,11 @@
     {
       "id": "GET /v1/publisher/release-jobs/:jobId/signing",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
@@ -37143,11 +37183,11 @@
     {
       "id": "POST /v1/publisher/release-jobs/:jobId/validate",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
