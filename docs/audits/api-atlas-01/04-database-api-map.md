@@ -1,15 +1,15 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 111 ordered up migrations, latest `111_push_admin_sends.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 112 ordered up migrations, latest `112_moliboo_marketplace.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 424
-- Tables with API/worker source references: 401
+- Production tables: 433
+- Tables with API/worker source references: 410
 - Orphan candidates requiring manual confirmation: 23
-- Write-only candidates: 41
+- Write-only candidates: 42
 - Read-only candidates: 35
 
 ## Table inventory
@@ -4139,11 +4139,28 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `084_moliboo_signed_packs.sql`
-- Routes reading: `POST /v1/admin/qa/moliboos/packs/:packId/restore`, `POST /v1/admin/qa/moliboos/packs/:packId/withdraw`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboos/packs`, `GET /v1/moliboos/packs/:packId/download`, `GET /v1/moliboos/packs/:packId/manifest`, `GET /v1/moliboos/packs/catalog.json`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/editions`, `POST /v1/admin/moliboos/marketplace/listings`, `POST /v1/admin/qa/moliboos/packs/:packId/restore`, `POST /v1/admin/qa/moliboos/packs/:packId/withdraw`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboos/marketplace/editions`, `GET /v1/moliboos/marketplace/editions/:editionId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`, `GET /v1/moliboos/packs`, `GET /v1/moliboos/packs/:packId/download`, `GET /v1/moliboos/packs/:packId/manifest`, `GET /v1/moliboos/packs/catalog.json`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
+
+### `greenfield_moliboo_creator_characters`
+
+- Purpose: application state for greenfield moliboo creator characters
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `GET /v1/admin/moliboos/marketplace/creator-characters`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters/:id/submit`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes writing: `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters/:id/submit`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_equipped`
 
@@ -4259,9 +4276,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `POST /v1/moliboo/quests/:questId/claim`
-- Routes writing: `POST /v1/moliboo/quests/:questId/claim`
+- Routes writing: `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `POST /v1/moliboo/quests/:questId/claim`
 - API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_items`
@@ -4275,11 +4292,147 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
+
+### `greenfield_moliboo_marketplace_accessories`
+
+- Purpose: application state for greenfield moliboo marketplace accessories
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes writing: `POST /v1/admin/moliboos/marketplace/accessories`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_accessory_ownership`
+
+- Purpose: application state for greenfield moliboo marketplace accessory ownership
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`
+- Routes writing: `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_adoptions`
+
+- Purpose: application state for greenfield moliboo marketplace adoptions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`
+- Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_certificates`
+
+- Purpose: application state for greenfield moliboo marketplace certificates
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/moliboos/marketplace/certificates/:certificateId`
+- Routes writing: `POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_edition_copies`
+
+- Purpose: application state for greenfield moliboo marketplace edition copies
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`
+- Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_editions`
+
+- Purpose: application state for greenfield moliboo marketplace editions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/editions`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/moliboos/marketplace/editions`, `GET /v1/moliboos/marketplace/editions/:editionId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes writing: `POST /v1/admin/moliboos/marketplace/editions`, `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_listings`
+
+- Purpose: application state for greenfield moliboo marketplace listings
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/listings`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes writing: `POST /v1/admin/moliboos/marketplace/listings`, `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_moliboo_marketplace_transfers`
+
+- Purpose: application state for greenfield moliboo marketplace transfers
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `112_moliboo_marketplace.sql`
+- Routes reading: none observed
+- Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
+- API/worker source reads: none observed
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- Disposition: WRITE-ONLY CANDIDATE
 
 ### `greenfield_moliboo_outfit_sets`
 
@@ -5176,9 +5329,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `rotated_at`, `revoked_at`, `created_at`, `updated_at`
 - Migration introduced: `061_registry_publisher_signing_keys.sql`
-- Routes reading: `POST /v1/admin/intelligence/nodus/releases`, `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `POST /v1/admin/qa/moliboos/packs/:packId/restore`, `POST /v1/admin/qa/moliboos/packs/:packId/withdraw`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys/:keyId/revoke`, `GET /v1/modules/updates`, `GET /v1/moliboos/certificates/:certificateId`, `GET /v1/moliboos/packs`, `GET /v1/moliboos/packs/:packId/download`, `GET /v1/moliboos/packs/:packId/manifest`, `GET /v1/moliboos/packs/catalog.json`, `GET /v1/registry/publishers/:publisherId/signing-keys`
+- Routes reading: `POST /v1/admin/intelligence/nodus/releases`, `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature`, `POST /v1/admin/qa/moliboos/packs/:packId/restore`, `POST /v1/admin/qa/moliboos/packs/:packId/withdraw`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys/:keyId/revoke`, `GET /v1/modules/updates`, `GET /v1/moliboos/certificates/:certificateId`, `GET /v1/moliboos/marketplace/certificates/:certificateId`, `GET /v1/moliboos/packs`, `GET /v1/moliboos/packs/:packId/download`, `GET /v1/moliboos/packs/:packId/manifest`, `GET /v1/moliboos/packs/catalog.json`, `GET /v1/registry/publishers/:publisherId/signing-keys`
 - Routes writing: `POST /v1/admin/registry/publishers/:publisherId/signing-keys`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys/:keyId/revoke`
-- API/worker source reads: `services/greenfield-api/src/app/nodus-model-releases.ts`, `services/greenfield-api/src/domains/comments/sticker-service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`, `services/greenfield-api/src/modules/distribution-service.ts`, `services/greenfield-api/src/modules/registry-trust-service.ts`, `services/greenfield-api/src/modules/release-signing.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-worker/src/modules/release-trust-guard.ts`
+- API/worker source reads: `services/greenfield-api/src/app/nodus-model-releases.ts`, `services/greenfield-api/src/domains/comments/sticker-service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`, `services/greenfield-api/src/modules/distribution-service.ts`, `services/greenfield-api/src/modules/registry-trust-service.ts`, `services/greenfield-api/src/modules/release-signing.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-worker/src/modules/release-trust-guard.ts`
 - API/worker source writes: `services/greenfield-api/src/modules/release-signing.ts`
 - Disposition: active read/write or ledger/schema table
 

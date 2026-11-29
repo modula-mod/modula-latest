@@ -1883,6 +1883,59 @@ export interface Database {
   greenfield_moliboo_genesis_instances: {instance_id: string; account_id: string; registry_id: string; character_id: string | null; name: string | null; origin: string; bond: string; transfer_status: string; born_at: Generated<Date>; revealed_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_moliboo_genesis_dna: {instance_id: string; dna_version: Generated<number>; dna_seed: string; appearance: unknown; temperament: unknown; personality: unknown; aptitudes: unknown; lineage: unknown; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_moliboo_genesis_certificates: {certificate_id: string; registry_id: string; instance_id: string; certificate_type: string; instance_registry_id: string; born_at: Date; origin: string; family: string; bond: string; transfer_status: string; immutable_hash: string; signature: string | null; signature_key_id: string | null; signature_state: 'unsigned' | 'signed'; issued_at: Generated<Date>; verified_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_moliboo_creator_characters: {
+    creator_character_id: string; registry_id: string; creator_account_id: string; name: string
+    description: string | null; personality: unknown
+    status: Generated<'draft' | 'submitted' | 'approved' | 'rejected' | 'published'>
+    review_note: string | null; reviewed_by: string | null; reviewed_at: Date | null
+    created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_editions: {
+    edition_id: string; registry_id: string; character_id: string; name: string
+    distribution_model: 'open' | 'limited' | 'one_of_one' | 'exclusive' | 'creator_release' | 'commission' | 'seasonal' | 'licensed'
+    rarity: 'common' | 'rare' | 'epic' | 'legendary'; supply_total: number; claimed_count: Generated<number>
+    status: Generated<'upcoming' | 'active' | 'sold_out' | 'closed'>; created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_edition_copies: {
+    copy_id: string; edition_id: string; edition_number: number; holder_account_id: string | null
+    listing_id: string | null; adopted_at: Date | null; created_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_accessories: {
+    accessory_id: string; item_id: string; sku: string; price_amount_minor: number | null
+    price_currency: Generated<string>
+    distribution_model: 'open' | 'limited' | 'one_of_one' | 'exclusive' | 'creator_release' | 'commission' | 'seasonal' | 'licensed'
+    active: Generated<boolean>; created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_listings: {
+    listing_id: string; listing_type: 'adoption' | 'accessory' | 'limited_edition' | 'creator'
+    status: Generated<'draft' | 'active' | 'paused' | 'sold_out' | 'withdrawn'>
+    character_id: string | null; creator_character_id: string | null; edition_id: string | null
+    accessory_id: string | null; price_amount_minor: number | null; price_currency: Generated<string>
+    distribution_model: 'open' | 'limited' | 'one_of_one' | 'exclusive' | 'creator_release' | 'commission' | 'seasonal' | 'licensed'
+    rarity: 'common' | 'rare' | 'epic' | 'legendary' | null; supply_total: number | null
+    supply_claimed: Generated<number>; created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_accessory_ownership: {
+    ownership_id: string; account_id: string; accessory_id: string; source_listing_id: string | null
+    acquired_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_certificates: {
+    certificate_id: string; registry_id: string
+    certificate_type: 'adoption' | 'authenticity' | 'ownership' | 'creation' | 'limited_edition'
+    adoption_id: string | null; edition_copy_id: string | null; creator_character_id: string | null
+    subject_registry_id: string; immutable_hash: string; signature: string | null
+    signature_key_id: string | null; signature_state: Generated<'unsigned' | 'signed'>
+    issued_at: Generated<Date>; verified_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_adoptions: {
+    adoption_id: string; account_id: string; character_id: string | null
+    creator_character_id: string | null; edition_copy_id: string | null; listing_id: string
+    certificate_id: string; adopted_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>
+  }
+  greenfield_moliboo_marketplace_transfers: {
+    transfer_id: string; adoption_id: string | null; edition_copy_id: string | null
+    from_account_id: string | null; to_account_id: string; reason: string; transferred_at: Generated<Date>
+  }
   greenfield_moliboo_pack_releases: {release_id: string; artifact_id: string; package_id: string; version: string; character_id: string; family_id: string; minimum_host_version: string; runtime_version: number; asset_capabilities: unknown; rollback_compatible: boolean; availability: 'approved' | 'withdrawn'; state_revision: number; approved_at: Date; withdrawn_at: Date | null; withdrawal_reason: string | null; created_at: Date; updated_at: Date}
   greenfield_moliboo_pack_release_events: {event_id: string; release_id: string; event_type: 'approved' | 'withdrawn' | 'restored'; state_revision: number; actor_account_id: string | null; reason: string | null; occurred_at: Date}
   greenfield_moliboo_items: {
@@ -1894,7 +1947,7 @@ export interface Database {
   }
   greenfield_moliboo_inventory: {
     account_id: string; item_id: string
-    source: 'quest' | 'achievement' | 'collection' | 'premium_entitlement' | 'admin_grant' | 'gift' | 'qa_fixture' | 'purchase' | 'promotion' | 'migration' | 'system'
+    source: 'quest' | 'achievement' | 'collection' | 'premium_entitlement' | 'admin_grant' | 'gift' | 'qa_fixture' | 'purchase' | 'promotion' | 'migration' | 'system' | 'marketplace'
     source_ref: string; acquired_at: Generated<Date>; revoked_at: Date | null; grant_id: Generated<string | null>
   }
   greenfield_moliboo_equipped: {

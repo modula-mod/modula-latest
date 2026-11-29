@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T19:34:04.671Z",
+  "capturedAt": "2026-11-29T20:28:29.322Z",
   "source": {
-    "branch": "feature/apns-sender",
-    "headAtCapture": "15f45791ba7ecfdc3f76d8917388b585d30ce70b",
+    "branch": "feature/moliboo-marketplace",
+    "headAtCapture": "0a1ae841e5240b9ee7afce9d0c7698563fd4c4a0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "238321ccedb58d33ddb21f77d5d108b6cd19ef6bccd08be3648960d5db918026"
+    "apiSourceSha256": "577e776c75646450cfbf1d97ff8adadc542e340629edfc84550d991c8b5bea20"
   },
   "runtimeRoutes": [
     {
@@ -12602,6 +12602,972 @@
               "minLength": 1,
               "maxLength": 64,
               "pattern": "^[A-Za-z0-9-]+$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/listings",
+      "path": "/v1/moliboos/marketplace/listings",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "adoption",
+                "accessory",
+                "limited_edition",
+                "creator"
+              ]
+            },
+            "rarity": {
+              "type": "string",
+              "enum": [
+                "common",
+                "rare",
+                "epic",
+                "legendary"
+              ]
+            },
+            "distribution": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "one_of_one",
+                "exclusive",
+                "creator_release",
+                "commission",
+                "seasonal",
+                "licensed"
+              ]
+            },
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "paused",
+                "sold_out",
+                "withdrawn"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/listings",
+      "path": "/v1/moliboos/marketplace/listings",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "adoption",
+                "accessory",
+                "limited_edition",
+                "creator"
+              ]
+            },
+            "rarity": {
+              "type": "string",
+              "enum": [
+                "common",
+                "rare",
+                "epic",
+                "legendary"
+              ]
+            },
+            "distribution": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "one_of_one",
+                "exclusive",
+                "creator_release",
+                "commission",
+                "seasonal",
+                "licensed"
+              ]
+            },
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "paused",
+                "sold_out",
+                "withdrawn"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/listings/:listingId",
+      "path": "/v1/moliboos/marketplace/listings/:listingId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listingId"
+          ],
+          "properties": {
+            "listingId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/listings/:listingId",
+      "path": "/v1/moliboos/marketplace/listings/:listingId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listingId"
+          ],
+          "properties": {
+            "listingId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/editions",
+      "path": "/v1/moliboos/marketplace/editions",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "active",
+                "sold_out",
+                "closed"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/editions",
+      "path": "/v1/moliboos/marketplace/editions",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "active",
+                "sold_out",
+                "closed"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/editions/:editionId",
+      "path": "/v1/moliboos/marketplace/editions/:editionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/editions/:editionId",
+      "path": "/v1/moliboos/marketplace/editions/:editionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/accessories",
+      "path": "/v1/moliboos/marketplace/accessories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/accessories",
+      "path": "/v1/moliboos/marketplace/accessories",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/accessories/:accessoryId",
+      "path": "/v1/moliboos/marketplace/accessories/:accessoryId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accessoryId"
+          ],
+          "properties": {
+            "accessoryId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/accessories/:accessoryId",
+      "path": "/v1/moliboos/marketplace/accessories/:accessoryId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accessoryId"
+          ],
+          "properties": {
+            "accessoryId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/marketplace/certificates/:certificateId",
+      "path": "/v1/moliboos/marketplace/certificates/:certificateId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "certificateId"
+          ],
+          "properties": {
+            "certificateId": {
+              "type": "string",
+              "pattern": "^MLB-CERT-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/marketplace/certificates/:certificateId",
+      "path": "/v1/moliboos/marketplace/certificates/:certificateId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "certificateId"
+          ],
+          "properties": {
+            "certificateId": {
+              "type": "string",
+              "pattern": "^MLB-CERT-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboos/marketplace/adoptions",
+      "path": "/v1/me/moliboos/marketplace/adoptions",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listingId"
+          ],
+          "properties": {
+            "listingId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboos/marketplace/adoptions",
+      "path": "/v1/me/moliboos/marketplace/adoptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboos/marketplace/adoptions",
+      "path": "/v1/me/moliboos/marketplace/adoptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboos/marketplace/accessories",
+      "path": "/v1/me/moliboos/marketplace/accessories",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboos/marketplace/accessories",
+      "path": "/v1/me/moliboos/marketplace/accessories",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboos/marketplace/accessories/:accessoryId/acquire",
+      "path": "/v1/me/moliboos/marketplace/accessories/:accessoryId/acquire",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accessoryId"
+          ],
+          "properties": {
+            "accessoryId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "listingId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboos/marketplace/creator-characters",
+      "path": "/v1/me/moliboos/marketplace/creator-characters",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "personality"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "personality": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboos/marketplace/creator-characters",
+      "path": "/v1/me/moliboos/marketplace/creator-characters",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboos/marketplace/creator-characters",
+      "path": "/v1/me/moliboos/marketplace/creator-characters",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboos/marketplace/creator-characters/:id/submit",
+      "path": "/v1/me/moliboos/marketplace/creator-characters/:id/submit",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/moliboos/marketplace/creator-characters",
+      "path": "/v1/admin/moliboos/marketplace/creator-characters",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "submitted",
+                "approved",
+                "rejected",
+                "published"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/moliboos/marketplace/creator-characters",
+      "path": "/v1/admin/moliboos/marketplace/creator-characters",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "submitted",
+                "approved",
+                "rejected",
+                "published"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moliboos/marketplace/creator-characters/:id/review",
+      "path": "/v1/admin/moliboos/marketplace/creator-characters/:id/review",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "reject"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moliboos/marketplace/listings",
+      "path": "/v1/admin/moliboos/marketplace/listings",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listingType",
+            "distributionModel"
+          ],
+          "properties": {
+            "listingType": {
+              "type": "string",
+              "enum": [
+                "adoption",
+                "accessory",
+                "limited_edition",
+                "creator"
+              ]
+            },
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "creatorCharacterId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "editionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "accessoryId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "priceAmountMinor": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "priceCurrency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "distributionModel": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "one_of_one",
+                "exclusive",
+                "creator_release",
+                "commission",
+                "seasonal",
+                "licensed"
+              ]
+            },
+            "rarity": {
+              "type": "string",
+              "enum": [
+                "common",
+                "rare",
+                "epic",
+                "legendary"
+              ]
+            },
+            "supplyTotal": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "paused",
+                "sold_out",
+                "withdrawn"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moliboos/marketplace/editions",
+      "path": "/v1/admin/moliboos/marketplace/editions",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "characterId",
+            "name",
+            "distributionModel",
+            "rarity",
+            "supplyTotal"
+          ],
+          "properties": {
+            "characterId": {
+              "type": "string",
+              "pattern": "^moliboo\\.[0-9]{1,4}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "distributionModel": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "one_of_one",
+                "exclusive",
+                "creator_release",
+                "commission",
+                "seasonal",
+                "licensed"
+              ]
+            },
+            "rarity": {
+              "type": "string",
+              "enum": [
+                "common",
+                "rare",
+                "epic",
+                "legendary"
+              ]
+            },
+            "supplyTotal": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "active",
+                "sold_out",
+                "closed"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moliboos/marketplace/accessories",
+      "path": "/v1/admin/moliboos/marketplace/accessories",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemId",
+            "sku",
+            "distributionModel"
+          ],
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{1,159}$"
+            },
+            "sku": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+            },
+            "priceAmountMinor": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "priceCurrency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "distributionModel": {
+              "type": "string",
+              "enum": [
+                "open",
+                "limited",
+                "one_of_one",
+                "exclusive",
+                "creator_release",
+                "commission",
+                "seasonal",
+                "licensed"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moliboos/marketplace/certificates/:certificateId/signature",
+      "path": "/v1/admin/moliboos/marketplace/certificates/:certificateId/signature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "certificateId"
+          ],
+          "properties": {
+            "certificateId": {
+              "type": "string",
+              "pattern": "^MLB-CERT-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "signature",
+            "keyId"
+          ],
+          "properties": {
+            "signature": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{86}$"
+            },
+            "keyId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             }
           }
         }

@@ -1066,6 +1066,107 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#applySignature"
     ]
   },
+  "POST /v1/admin/moliboos/marketplace/accessories": {
+    "reads": [
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories"
+    ],
+    "writes": [
+      "greenfield_moliboo_marketplace_accessories"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createAccessory",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getAccessory",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow"
+    ]
+  },
+  "POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature": {
+    "reads": [
+      "greenfield_moliboo_marketplace_certificates",
+      "greenfield_publisher_signing_keys"
+    ],
+    "writes": [
+      "greenfield_moliboo_marketplace_certificates"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#applySignature"
+    ]
+  },
+  "GET /v1/admin/moliboos/marketplace/creator-characters": {
+    "reads": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listCreatorQueue"
+    ]
+  },
+  "POST /v1/admin/moliboos/marketplace/creator-characters/:id/review": {
+    "reads": [
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_marketplace_certificates"
+    ],
+    "writes": [
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_marketplace_certificates"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#reviewCreatorCharacter"
+    ]
+  },
+  "POST /v1/admin/moliboos/marketplace/editions": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_marketplace_editions"
+    ],
+    "writes": [
+      "greenfield_moliboo_marketplace_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createEdition",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getEdition",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter"
+    ]
+  },
+  "POST /v1/admin/moliboos/marketplace/listings": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories",
+      "greenfield_moliboo_marketplace_editions",
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "writes": [
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createListing",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCreatorCharacter"
+    ]
+  },
   "GET /v1/admin/ops/ai/executions": {
     "reads": [],
     "writes": [],
@@ -7251,6 +7352,132 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#nameCompanion"
     ]
   },
+  "GET /v1/me/moliboos/marketplace/accessories": {
+    "reads": [
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories",
+      "greenfield_moliboo_marketplace_accessory_ownership"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listMyAccessories"
+    ]
+  },
+  "POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire": {
+    "reads": [
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories",
+      "greenfield_moliboo_marketplace_accessory_ownership",
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "writes": [
+      "greenfield_moliboo_inventory",
+      "greenfield_moliboo_marketplace_accessory_ownership"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#acquireAccessory",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#grantInventoryItem",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow"
+    ]
+  },
+  "GET /v1/me/moliboos/marketplace/adoptions": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_marketplace_adoptions",
+      "greenfield_moliboo_marketplace_certificates",
+      "greenfield_moliboo_marketplace_edition_copies",
+      "greenfield_moliboo_marketplace_editions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listMyAdoptions"
+    ]
+  },
+  "POST /v1/me/moliboos/marketplace/adoptions": {
+    "reads": [
+      "NULL",
+      "characterId",
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_adoptions",
+      "greenfield_moliboo_marketplace_certificates",
+      "greenfield_moliboo_marketplace_edition_copies",
+      "greenfield_moliboo_marketplace_editions",
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "writes": [
+      "greenfield_moliboo_inventory",
+      "greenfield_moliboo_marketplace_adoptions",
+      "greenfield_moliboo_marketplace_certificates",
+      "greenfield_moliboo_marketplace_edition_copies",
+      "greenfield_moliboo_marketplace_editions",
+      "greenfield_moliboo_marketplace_listings",
+      "greenfield_moliboo_marketplace_transfers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#adopt",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#grantCharacterItem",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#grantInventoryItem",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCreatorCharacter"
+    ]
+  },
+  "GET /v1/me/moliboos/marketplace/creator-characters": {
+    "reads": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listMyCreatorCharacters"
+    ]
+  },
+  "POST /v1/me/moliboos/marketplace/creator-characters": {
+    "reads": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "writes": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createCreatorCharacter",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCreatorCharacter"
+    ]
+  },
+  "POST /v1/me/moliboos/marketplace/creator-characters/:id/submit": {
+    "reads": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "writes": [
+      "greenfield_moliboo_creator_characters"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCreatorCharacter",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#submitCreatorCharacter"
+    ]
+  },
   "GET /v1/me/moliboos/outfit": {
     "reads": [
       "greenfield_moliboo_characters",
@@ -9672,6 +9899,107 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#verifyCertificateByRegistryId"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/accessories": {
+    "reads": [
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listAccessories"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/accessories/:accessoryId": {
+    "reads": [
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getAccessory",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/certificates/:certificateId": {
+    "reads": [
+      "greenfield_moliboo_marketplace_certificates",
+      "greenfield_publisher_signing_keys"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#verifyCertificateByRegistryId"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/editions": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_marketplace_editions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listEditions"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/editions/:editionId": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_marketplace_editions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getEdition"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/listings": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories",
+      "greenfield_moliboo_marketplace_editions",
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listListings"
+    ]
+  },
+  "GET /v1/moliboos/marketplace/listings/:listingId": {
+    "reads": [
+      "greenfield_moliboo_characters",
+      "greenfield_moliboo_creator_characters",
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_marketplace_accessories",
+      "greenfield_moliboo_marketplace_editions",
+      "greenfield_moliboo_marketplace_listings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow"
     ]
   },
   "GET /v1/moliboos/packs": {
