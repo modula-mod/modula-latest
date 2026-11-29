@@ -149,17 +149,42 @@ export class SearchRepository {
     })
   }
 
-  async search(input: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits): Promise<{rows: SearchDocumentRow[]; nextCursor?: string}> {
+  async search(input: ParsedSearchRequest, actor: SearchActorContext, limits: SearchLimits): Promise<{rows: SearchDocumentRow[]; nextCursor?: string; totals: Record<GreenfieldSearchEntityType, number>}> {
     const cursor = decodeSearchCursor(input.cursor)
     return this.db.transaction().execute(async trx => {
       await sql`SET LOCAL statement_timeout = ${sql.raw(String(limits.timeoutMs))}`.execute(trx)
       const offset = cursor?.offset ?? 0
       const rows = await this.searchRows(input, actor, offset, input.limit + 1, trx as ModulaDb)
+      const totals = await this.searchTotals(input, actor, trx as ModulaDb)
       const visibleRows = rows.map(toSearchDocumentRow)
       const page = visibleRows.slice(0, input.limit)
       const nextCursor = visibleRows.length > input.limit ? cursorFor(offset + input.limit, input.sort) : undefined
-      return {rows: page, nextCursor}
+      return {rows: page, nextCursor, totals}
     })
+  }
+
+  /**
+   * Per-type totals for the same match + visibility predicates as the page
+   * query, but without the entity_type filter and without pagination, so
+   * clients can show true totals per type. Totals are pre-policy-filter
+   * counts (see GreenfieldSearchResponse.totals in @modula/greenfield-contracts).
+   */
+  private async searchTotals(
+    input: ParsedSearchRequest,
+    actor: SearchActorContext,
+    db: ModulaDb,
+  ): Promise<Record<GreenfieldSearchEntityType, number>> {
+    const totals = emptySearchTotals()
+    const result = await sql<{entity_type: GreenfieldSearchEntityType; count: number}>`
+      SELECT entity_type, COUNT(*)::int AS count
+      FROM search_documents
+      WHERE ${searchPredicates(input, actor)}
+      GROUP BY entity_type
+    `.execute(db)
+    for (const row of result.rows) {
+      if (row.entity_type in totals) totals[row.entity_type] = Number(row.count)
+    }
+    return totals
   }
 
   async suggestions(input: {query: string; accountId: string | null; actorId: string | null; limit: number}): Promise<Array<{query: string; label: string; entityType?: GreenfieldSearchEntityType; entityId?: string; source: 'profile-handle' | 'module-name' | 'recent-search'}>> {
@@ -489,7 +514,8 @@ export class SearchRepository {
     limit: number,
     db: ModulaDb,
   ): Promise<SearchRows[]> {
-    const tagFilter = input.tags.length > 0 ? input.tags : ['__no_tag_filter__']
+    const filterValues = searchFilterValues(input)
+    const {tagFilter, likePattern} = filterValues
     const rankWeights = {
       post: entityRankingWeight('post'),
       profile: entityRankingWeight('profile'),
@@ -500,12 +526,7 @@ export class SearchRepository {
       record: entityRankingWeight('module-record'),
     }
     const orderBy = orderBySql(input.sort)
-    const createdAfter = input.createdAfter ? new Date(input.createdAfter) : null
-    const createdBefore = input.createdBefore ? new Date(input.createdBefore) : null
-    const updatedAfter = input.updatedAfter ? new Date(input.updatedAfter) : null
-    const updatedBefore = input.updatedBefore ? new Date(input.updatedBefore) : null
     const handleQuery = input.normalizedQuery.replace(/^@/, '')
-    const likePattern = `%${escapeLike(input.normalizedQuery)}%`
 
     const result = await sql<SearchRows>`
       WITH ranked AS (
@@ -552,8 +573,52 @@ export class SearchRepository {
             END)::float
           )::float AS score
         FROM search_documents
-        WHERE status = 'active'
+        WHERE ${searchPredicates(input, actor)}
           AND entity_type = ANY(${input.entityTypes}::text[])
+      )
+      SELECT *
+      FROM ranked
+      ORDER BY ${orderBy}
+      OFFSET ${offset}
+      LIMIT ${limit}
+    `.execute(db)
+    return result.rows
+  }
+}
+
+const SEARCH_ENTITY_TYPES: GreenfieldSearchEntityType[] = ['post', 'profile', 'module', 'module-release', 'note', 'vault-folder', 'module-record']
+
+function emptySearchTotals(): Record<GreenfieldSearchEntityType, number> {
+  return Object.fromEntries(SEARCH_ENTITY_TYPES.map(type => [type, 0])) as Record<GreenfieldSearchEntityType, number>
+}
+
+type SearchFilterValues = {
+  tagFilter: string[]
+  createdAfter: Date | null
+  createdBefore: Date | null
+  updatedAfter: Date | null
+  updatedBefore: Date | null
+  likePattern: string
+}
+
+function searchFilterValues(input: ParsedSearchRequest): SearchFilterValues {
+  return {
+    tagFilter: input.tags.length > 0 ? input.tags : ['__no_tag_filter__'],
+    createdAfter: input.createdAfter ? new Date(input.createdAfter) : null,
+    createdBefore: input.createdBefore ? new Date(input.createdBefore) : null,
+    updatedAfter: input.updatedAfter ? new Date(input.updatedAfter) : null,
+    updatedBefore: input.updatedBefore ? new Date(input.updatedBefore) : null,
+    likePattern: `%${escapeLike(input.normalizedQuery)}%`,
+  }
+}
+
+// Shared match + visibility predicates for the page query and the per-type
+// totals query. Deliberately excludes the entity_type filter (totals cover
+// all types) and pagination.
+function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext) {
+  const {tagFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, likePattern} = searchFilterValues(input)
+  return sql`
+    status = 'active'
           AND (${input.ownerId ?? null}::text IS NULL OR owner_id = ${input.ownerId ?? null})
           AND (${input.accountId ?? null}::text IS NULL OR account_id = ${input.accountId ?? null})
           AND (${createdAfter}::timestamptz IS NULL OR created_at >= ${createdAfter})
@@ -601,15 +666,7 @@ export class SearchRepository {
               )
             )
           )
-      )
-      SELECT *
-      FROM ranked
-      ORDER BY ${orderBy}
-      OFFSET ${offset}
-      LIMIT ${limit}
-    `.execute(db)
-    return result.rows
-  }
+  `
 }
 
 function searchVector(document: GreenfieldSearchDocument) {

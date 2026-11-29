@@ -67,6 +67,13 @@ export interface GreenfieldSearchResult {
 
 export interface GreenfieldSearchResponse {
   results: GreenfieldSearchResult[]
+  /**
+   * Per-type result totals across all entity types (0 where none match).
+   * Totals ignore the request's entityType filter. They are pre-policy-filter
+   * counts: the SQL visibility predicate is the same as the page query, but
+   * the service's per-row policy check can still drop individual rows.
+   */
+  totals: Record<GreenfieldSearchEntityType, number>
   nextCursor?: string
   requestId: string
   tookMs: number

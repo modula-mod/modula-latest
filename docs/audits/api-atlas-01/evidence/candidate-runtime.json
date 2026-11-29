@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T01:14:28.869Z",
+  "capturedAt": "2026-11-29T01:44:12.343Z",
   "source": {
-    "branch": "feature/gai02-dynamic-planner",
-    "headAtCapture": "d46ca70e12287f0f22ab2db000befbb84a5cb038",
+    "branch": "serverfix/universal-search-fixtures-totals",
+    "headAtCapture": "3e7c72841b45fa88c218cc564959fe1ceb239180",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "dbd2f20ba646d1a920abdb2940c74790a91cad8e639fdac424b54b9a63da1d87"
+    "apiSourceSha256": "6a4b2f00a57d18e5c0ef32e336ca25e18f6fd5ba86651ee724a0e37f285aa09f"
   },
   "runtimeRoutes": [
     {

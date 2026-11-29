@@ -6,6 +6,7 @@ import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldEventBus} from '../src/events/index.js'
 import {GreenfieldSearchService} from '../src/domains/search/index.js'
+import {SearchRepository} from '../src/domains/search/repository.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {ProfileWriteService} from '../src/domains/profiles/writes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
@@ -172,6 +173,48 @@ describeIfDb('Phase 7E unified search platform', () => {
     await drainSearchDeliveries(12)
     const fixtureResult = await search.search({query: `Search Module ${suffix} Fixture`, entityTypes: ['module', 'module-release']}, actorContext(null, null, `req-search-generated-fixture-${suffix}`))
     expect(fixtureResult.results.some(result => result.entityId === generatedFixtureModuleId || result.metadata.moduleId === generatedFixtureModuleId)).toBe(false)
+  })
+
+  it('returns per-type totals that ignore the entityType filter', async () => {
+    const token = `totaltoken${suffix}`
+    const now = new Date().toISOString()
+    const repository = new SearchRepository(db)
+    const seed = async (entityType: 'post' | 'profile' | 'module-release', entityId: string, title: string) => {
+      await repository.upsertDocument({
+        documentId: `${entityType}:${entityId}`,
+        schemaVersion: '1.0.0',
+        entityType,
+        entityId,
+        sourceVersion: 1,
+        accountId: ownerAccountId,
+        ownerId: ownerActorId,
+        title,
+        body: `${token} searchable body`,
+        summary: `${token} summary`,
+        keywords: [token],
+        tags: [],
+        visibility: 'public',
+        status: 'active',
+        language: 'en',
+        createdAt: now,
+        updatedAt: now,
+        indexedAt: now,
+        metadata: {},
+      })
+    }
+    await seed('post', `totals-post-a-${suffix}`, `${token} first post`)
+    await seed('post', `totals-post-b-${suffix}`, `${token} second post`)
+    await seed('profile', `totals-profile-${suffix}`, `${token} profile`)
+    await seed('module-release', `totals-release-${suffix}`, `${token} release`)
+
+    const unfiltered = await search.search({query: token}, actorContext(null, null, `req-search-totals-${suffix}`))
+    expect(unfiltered.results).toHaveLength(4)
+    expect(unfiltered.totals).toEqual({post: 2, profile: 1, module: 0, 'module-release': 1, note: 0, 'vault-folder': 0, 'module-record': 0})
+
+    const postsOnly = await search.search({query: token, entityTypes: ['post']}, actorContext(null, null, `req-search-totals-posts-${suffix}`))
+    expect(postsOnly.results).toHaveLength(2)
+    expect(postsOnly.results.every(result => result.entityType === 'post')).toBe(true)
+    expect(postsOnly.totals).toEqual({post: 2, profile: 1, module: 0, 'module-release': 1, note: 0, 'vault-folder': 0, 'module-record': 0})
   })
 
   it('exposes diagnostics and queues audited reindex work', async () => {
