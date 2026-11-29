@@ -1,6 +1,7 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
+import {enqueuePush} from '../src/domains/push/service.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 
@@ -138,21 +139,22 @@ process.env.MODULA_DATABASE_URL=<redacted>
     const res = await authed(admin.accessToken, 'POST', '/v1/admin/push/sends', {title: 'All hands', body: 'Hello everyone', deepLink: 'modula://activity', audience: {type: 'all'}})
     expect(res.statusCode).toBe(201)
     const data = res.json().data
-    // Admin, Alice and Carol resolve; the admin's own delivery is skipped
-    // (enqueuePush never notifies the sender), Bob opted out, Dave has no device.
+    // Admin, Alice and Carol resolve and all three are enqueued — the
+    // sender receives their own admin broadcast (allowSelf). Bob opted
+    // out, Dave has no device.
     // Other suites share this test database and may leave devices behind, so
     // the counts are asserted relative to the deliveries this send produced
     // rather than as absolute totals.
     expect(data.audienceCount).toBe(data.enqueuedCount + data.skippedCount)
-    expect(data.skippedCount).toBeGreaterThanOrEqual(1)
+    expect(data.enqueuedCount).toBeGreaterThanOrEqual(3)
     expect(data.unresolved).toEqual([])
     const deliveries = await db.selectFrom('push_deliveries').selectAll().where('admin_send_id', '=', data.sendId).execute()
     const recipientIds = deliveries.map(d => d.recipient_actor_id)
     expect(recipientIds).toContain(alice.actorId)
     expect(recipientIds).toContain(carol.actorId)
+    expect(recipientIds).toContain(admin.actorId)
     expect(recipientIds).not.toContain(bob.actorId)
     expect(recipientIds).not.toContain(dave.actorId)
-    expect(recipientIds).not.toContain(admin.actorId)
     expect(data.enqueuedCount).toBeGreaterThanOrEqual(deliveries.length)
     for (const row of deliveries) {
       expect(row.category).toBe('system')
@@ -171,6 +173,31 @@ process.env.MODULA_DATABASE_URL=<redacted>
     expect((audit.metadata as any).contentHash).toBe(expectedHash)
     expect((audit.metadata as any).audienceCount).toBe(data.audienceCount)
     expect((audit.metadata as any).enqueuedCount).toBe(data.enqueuedCount)
+  })
+
+  it('includes the sender themself in an admin send', async () => {
+    const res = await authed(admin.accessToken, 'POST', '/v1/admin/push/sends', {title: 'To me too', body: 'The sender gets this', audience: {type: 'accounts', accounts: [admin.handle]}})
+    expect(res.statusCode).toBe(201)
+    const data = res.json().data
+    expect(data.audienceCount).toBe(1)
+    expect(data.enqueuedCount).toBe(1)
+    expect(data.skippedCount).toBe(0)
+    const deliveries = await db.selectFrom('push_deliveries').selectAll().where('admin_send_id', '=', data.sendId).execute()
+    expect(deliveries).toHaveLength(1)
+    expect(deliveries[0].recipient_actor_id).toBe(admin.actorId)
+    expect(deliveries[0].category).toBe('system')
+    expect(deliveries[0].status).toBe('queued')
+  })
+
+  it('enqueuePush still suppresses self-sends unless allowSelf is set', async () => {
+    const selfDefault = await enqueuePush(db, {recipientActorId: alice.actorId, category: 'messages', actorId: alice.actorId, body: 'to myself'})
+    expect(selfDefault).toBe(false)
+    const selfAllowed = await enqueuePush(db, {recipientActorId: alice.actorId, category: 'messages', actorId: alice.actorId, body: 'to myself', allowSelf: true})
+    expect(selfAllowed).toBe(true)
+    const rows = await db.selectFrom('push_deliveries').selectAll().where('recipient_actor_id', '=', alice.actorId).where('body', '=', 'to myself').execute()
+    expect(rows).toHaveLength(1)
+    expect(rows[0].category).toBe('messages')
+    await db.deleteFrom('push_deliveries').where('id', '=', rows[0].id).execute()
   })
 
   it('resolves specific accounts by handle and by account id, and reports unresolved', async () => {
@@ -299,11 +326,12 @@ process.env.MODULA_DATABASE_URL=<redacted>
     const session = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email: `${adminHandle}@example.com`, password: 'secure-pass-word-1'}})
     expect(session.statusCode).toBe(200)
     adminToken = session.json().data.accessToken as string
-    // Send to the admin themself: enqueuePush self-skips, so each send is a
-    // 201 with enqueued 0 — the route still runs fully, which is all the
-    // rate-limit check needs. (Registering a fresh recipient here would hit
-    // the DB-backed email-challenge ip rate limit: the main suite already
-    // registered five accounts from this IP.)
+    // Send to the admin themself: admin sends include the sender
+    // (allowSelf), so each send is a 201 with enqueued 1 — the route
+    // still runs fully, which is all the rate-limit check needs.
+    // (Registering a fresh recipient here would hit the DB-backed
+    // email-challenge ip rate limit: the main suite already registered
+    // five accounts from this IP.)
     aliceHandle = adminHandle
   })
 
