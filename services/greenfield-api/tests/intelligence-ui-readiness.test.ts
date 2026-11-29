@@ -206,6 +206,30 @@ describeIfDb('Intelligence UI readiness (missions pagination, approvals queue, L
     const approvedIds = (approvedQueue.json().data.items as {approval: {id: string}}[]).map(item => item.approval.id)
     expect(approvedIds).toContain(approval.id)
   })
+
+  it('refuses an expired approval: APPROVAL_REJECTED, mission blocked, approval expired, queue drained', async () => {
+    const mission = await createDraft(REVERSIBLE_WRITE_FIXTURE_OBJECTIVE)
+    const pending = await service.start(accountA, mission.id)
+    expect(pending.mission.status).toBe('awaiting_approval')
+    const approval = pending.approvals[0]!
+    // Age the approval past its 24h TTL the way a stale row ages in production.
+    await db.updateTable('intelligence_approvals').set({expires_at: new Date(Date.now() - 1_000)}).where('approval_id', '=', approval.id).execute()
+    const refused = await app.inject({method: 'POST', url: `/v1/intelligence/missions/${mission.id}/approvals/${approval.id}/approve`, headers: {authorization: 'Bearer token-a'}})
+    expect(refused.statusCode).toBe(409)
+    expect(refused.json().error.code).toBe('APPROVAL_REJECTED')
+    const detail = await service.detail(accountA, mission.id)
+    expect(detail.mission.status).toBe('blocked')
+    expect(detail.approvals[0]?.status).toBe('expired')
+    expect(detail.executions).toHaveLength(0)
+    const types = (await service.ledger(accountA, mission.id)).map(event => event.type)
+    expect(types).toEqual(expect.arrayContaining(['approval.expired', 'mission.blocked']))
+    expect(types).not.toContain('approval.approved')
+    // The queue no longer lists it as pending; it shows under expired.
+    const queue = await app.inject({method: 'GET', url: '/v1/intelligence/approvals', headers: {authorization: 'Bearer token-a'}})
+    expect((queue.json().data.items as {approval: {id: string}}[]).map(item => item.approval.id)).not.toContain(approval.id)
+    const expiredQueue = await app.inject({method: 'GET', url: '/v1/intelligence/approvals?status=expired', headers: {authorization: 'Bearer token-a'}})
+    expect((expiredQueue.json().data.items as {approval: {id: string}}[]).map(item => item.approval.id)).toContain(approval.id)
+  })
 })
 
 async function seedRuntime(db: ModulaDb) {

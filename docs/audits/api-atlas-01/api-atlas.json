@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/intelligence-ui-server",
-      "sourceSha256": "7d74fc0052e64492efaf4968df47219886846236ea63e0083db34fcac3d6f42e",
-      "capturedAt": "2026-11-28T23:47:43.716Z",
+      "sourceSha256": "024790edd8d0089c317f9cc4f96fa5b62f1dbe92c3d2e803311040f1f5682136",
+      "capturedAt": "2026-11-29T00:14:39.853Z",
       "routeCount": 1002
     },
     "status": "PASS"

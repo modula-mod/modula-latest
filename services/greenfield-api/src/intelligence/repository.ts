@@ -65,9 +65,11 @@ export class IntelligenceRepository {
    * every approval belonging to the account, oldest first (most urgent —
    * approvals expire 24h after request). One row carries the mission
    * objective/status and the proposal family/capability so the queue
-   * renders from this one call. Index-backed:
+   * renders from this one call. The account+status filter is served by
    * `intelligence_approvals_owner_status_idx`
-   * (requested_account_id, status, requested_at DESC).
+   * (requested_account_id, status, requested_at DESC); the oldest-first
+   * sort (requested_at ASC) is not index-served by that DESC index —
+   * irrelevant at current scale, no dedicated index.
    */
   async listApprovalsQueue(accountId: string, input: {status: ApprovalStatus; limit: number; offset: number}): Promise<IntelligenceListPage<IntelligenceApprovalQueueItem>> {
     const totalRow = await this.db.selectFrom('intelligence_approvals').select(sql<number>`count(*)::int`.as('count')).where('requested_account_id', '=', accountId).where('status', '=', input.status).executeTakeFirstOrThrow()
@@ -195,7 +197,11 @@ export class IntelligenceRepository {
       if (row.requested_account_id !== accountId) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Cannot resolve another account approval')
       if (row.status !== 'pending') throw new IntelligenceError('INVALID_MISSION_STATE', 'Approval is not pending')
       const now = new Date()
-      if (row.expires_at && row.expires_at.getTime() <= now.getTime()) {
+      // Same TTL as the live decideApproval path: rows stored without
+      // expires_at (pre-fix rows) fall back to requestedAt + 24h instead
+      // of never expiring.
+      const expiresMs = row.expires_at ? row.expires_at.getTime() : row.requested_at.getTime() + 24 * 60 * 60_000
+      if (expiresMs <= now.getTime()) {
         assertMissionTransition(missionRow.status, 'blocked')
         const expired = await trx.updateTable('intelligence_approvals').set({status: 'expired', resolved_at: now}).where('approval_id', '=', approvalId).where('status', '=', 'pending').returningAll().executeTakeFirstOrThrow()
         await trx.updateTable('intelligence_missions').set({status: 'blocked', updated_at: now, completed_at: now}).where('mission_id', '=', missionId).executeTakeFirstOrThrow()

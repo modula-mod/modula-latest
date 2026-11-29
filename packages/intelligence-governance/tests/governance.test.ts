@@ -173,4 +173,17 @@ describe('Command boundary', () => {
     expect(() => assertCommandBoundary({...base, schemaValid: false})).toThrow(/schema/)
     expect(() => assertCommandBoundary({...base, authorization: {...authorization, authorization: 'human_required'}})).toThrow(/approval/)
   })
+
+  it('reads approval expiry from the supplied clock, not the wall clock', async () => {
+    const authorization = {id: 'gov', missionId: mission.id, proposalId: proposal.id, authorization: 'human_required' as const, allowedCapabilities: [proposal.capability], constraints: [], akiDecisionId: 'aki', createdAt: '2026-01-01T00:00:00.000Z'}
+    const approval = {id: 'approval', missionId: mission.id, proposalId: proposal.id, requestedUserId: 'user', reason: 'test', status: 'approved' as const, requestedAt: '2026-01-01T00:00:00.000Z', expiresAt: '2026-01-02T00:00:00.000Z'}
+    const base = {proposal, authorization, approval, permissionGranted: true, workspaceAccess: true, schemaValid: true, executionCompleted: false}
+    // Before expiry on the supplied clock: allowed, even though the wall
+    // clock is long past this approval's expiry.
+    expect(() => assertCommandBoundary({...base, nowMs: Date.parse('2026-01-01T12:00:00.000Z')})).not.toThrow()
+    // At expiry on the supplied clock: refused.
+    expect(() => assertCommandBoundary({...base, nowMs: Date.parse('2026-01-02T00:00:00.000Z')})).toThrow(/expired/)
+    // No clock supplied: the wall clock decides (expired long ago).
+    expect(() => assertCommandBoundary(base)).toThrow(/expired/)
+  })
 })

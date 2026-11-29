@@ -1312,98 +1312,98 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 300,
+      "line": 325,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 319,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 321,
+      "line": 346,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!plan) throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 334,
+      "line": 359,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 339,
+      "line": 364,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 347,
+      "line": 372,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 399,
+      "line": 424,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 410,
+      "line": 435,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 415,
+      "line": 440,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 419,
+      "line": 444,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 427,
+      "line": 452,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 459,
+      "line": 484,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 473,
+      "line": 493,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('synthetic tool failure')"
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 520,
+      "line": 540,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('planner must not run')"
@@ -3596,84 +3596,84 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 300,
+      "line": 325,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 319,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 321,
+      "line": 346,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!plan) throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 334,
+      "line": 359,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 339,
+      "line": 364,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 347,
+      "line": 372,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 399,
+      "line": 424,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 410,
+      "line": 435,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 415,
+      "line": 440,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 419,
+      "line": 444,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 427,
+      "line": 452,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 459,
+      "line": 484,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
