@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "mosaic/gubic-connect-self",
-      "sourceSha256": "f2e96f21ea7f6228ffb3c16444ac3201b70f77111c39f4b985ad20353a7ca0a6",
-      "capturedAt": "2026-11-29T21:57:03.785Z",
+      "branch": "serverfix/readiness-unknown-migrations",
+      "sourceSha256": "a3fea3e9602043c2c98b7256f55d905dff23d09216cbeacc97e5175a9180dde1",
+      "capturedAt": "2026-11-29T22:17:14.525Z",
       "routeCount": 1073
     },
     "status": "PASS"
