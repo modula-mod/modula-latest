@@ -7,7 +7,7 @@ Worker service: `modula-production-greenfield-worker-1` (DB heartbeat fresh; no 
 Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
 HTTP routes discovered: 727 application / 1031 runtime method routes
-Route evidence: local-candidate-runtime for feature branch feature/offhost-s3-backups; not deployed
+Route evidence: local-candidate-runtime for feature branch forge/gf-auth-flows-01a; not deployed
 Public routes: 178
 Authenticated routes: 437
 Admin/internal routes: 112
@@ -15,9 +15,9 @@ Mutating routes: 424
 Read-only routes: 303
 Routes with request schemas: 157
 Routes with response schemas: 0
-Routes with automated tests: 644
+Routes with automated tests: 645
 Routes live-probed: 26 unique routes
-Routes with known callers: 259
+Routes with known callers: 264
 Database tables: 422
 Workers: 1 GreenField worker
 Queues: PostgreSQL outbox plus background job tables
@@ -117,7 +117,7 @@ Every item above is expanded with evidence, impact, dependency and verification 
 ## Existing GreenField Capabilities Not Currently Used
 
 - Complete passkey/TOTP/recovery/session security APIs, developer/build coordination, module installation descriptors, generic verified MPS ModuleHost execution, and governed intelligence mission routes exist beyond current observed client usage.
-- 505 registered routes have no statically observed product-client caller; 434 are test-observed without a product-client caller. Per-route evidence is in `api-atlas.json`.
+- 505 registered routes have no statically observed product-client caller; 435 are test-observed without a product-client caller. Per-route evidence is in `api-atlas.json`.
 - Real AI provider adapters exist, but all real providers are unconfigured; only a development mock is available and excluded by the production resolver.
 
 ## Duplicate or Competing Implementations

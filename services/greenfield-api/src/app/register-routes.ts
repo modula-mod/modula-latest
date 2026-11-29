@@ -101,6 +101,8 @@ import {registerCollectionsDraftsRoutes} from './register-collections-drafts-rou
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
 import {nativeEndpointOptionsFromEnv, registerNativeEndpointRoutes} from './register-native-endpoint-routes.js'
 import {createNodusModelReleaseStore, registerNodusModelReleaseRoutes} from './nodus-model-releases.js'
+import {PasswordLoginThrottle, PasswordLoginThrottledError} from '../auth/password-login-throttle.js'
+import {registerCredentialBodyErrorEnvelope, registerCredentialBodyRequired, registerCredentialResponseNoStore} from './credential-routes.js'
 
 function sendError(reply: any, code: any, message: string, requestId: string) {
   return reply.code(statusForError(code)).send(failureEnvelope(code, message, requestId))
@@ -137,6 +139,12 @@ function bodyString(body: unknown, key: string): string {
   if (!body || typeof body !== 'object') return ''
   const value = (body as Record<string, unknown>)[key]
   return typeof value === 'string' ? value : ''
+}
+
+/** #198: a missing body, non-object body or absent field is a 400 VALIDATION_FAILED, never a 500. */
+function requiredBodyString(body: unknown, key: string): string | null {
+  const value = bodyString(body, key)
+  return value.trim() ? value : null
 }
 
 function requestIpHash(request: {ip?: string}, config: AppConfig): string | undefined {
@@ -206,6 +214,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const accounts = new AccountService(db, config, mail)
   const recovery = new RecoveryService(db, config, mail)
   const authentication = new AuthenticationService(db, config, greenfieldSessions, mail)
+  const passwordLoginThrottle = new PasswordLoginThrottle(db, config.sessionPepper)
   const totp = new TotpService(db, config)
   const recoveryCodes = new RecoveryCodeService(db, config)
   const passkeys = new PasskeyService(db, config)
@@ -221,6 +230,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const connectorCredentials = new ConnectorCredentialService(db, config)
   const connectorConnections = new ConnectorConnectionService(db, connectorProviders)
   const connectorOAuthStates = new ConnectorOAuthStateService(db, config, connectorProviders)
+
+  registerCredentialResponseNoStore(app)
+  registerCredentialBodyErrorEnvelope(app)
+  registerCredentialBodyRequired(app)
 
   app.addHook('preHandler', async (request, reply) => {
     if (request.url.startsWith('/v1/atproto') && !config.atprotoEnabled) {
@@ -505,10 +518,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
   app.post('/v1/accounts/resend-verification', authWriteConfig, async (request, reply) => {
+    const email = requiredBodyString(request.body, 'email')
+    if (email === null) return sendError(reply, 'VALIDATION_FAILED', 'Email required', request.id)
     try {
       return reply.send(
         successEnvelope(
-          await accounts.resendVerification((request.body as any).email ?? '', {
+          await accounts.resendVerification(email, {
             correlationId: request.id,
             ipHash: requestIpHash(request, config),
           }),
@@ -520,8 +535,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
   app.post('/v1/accounts/forgot-password', authWriteConfig, async (request, reply) => {
+    const email = requiredBodyString(request.body, 'email')
+    if (email === null) return sendError(reply, 'VALIDATION_FAILED', 'Email required', request.id)
     try {
-      return reply.send(successEnvelope(await recovery.requestRecovery((request.body as any).email ?? '', {correlationId: request.id}), request.id))
+      return reply.send(successEnvelope(await recovery.requestRecovery(email, {correlationId: request.id}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Recovery request failed')
     }
@@ -607,7 +624,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       return reply.send(
-        successEnvelope(await accounts.changeHandle(auth.accountId, (request.body as any).handle ?? ''), request.id),
+        successEnvelope(await accounts.changeHandle(auth.accountId, bodyString(request.body, 'handle')), request.id),
       )
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Handle change failed')
@@ -867,11 +884,15 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
 
   app.post('/v1/sessions', authWriteConfig, async (request, reply) => {
+    const email = bodyString(request.body, 'email')
     try {
-      const issued = await authentication.login(bodyString(request.body, 'email'), bodyString(request.body, 'password'), {
+      // Per-account wrong-password backoff; unknown emails are throttled identically.
+      await passwordLoginThrottle.assertAllowed(email)
+      const issued = await authentication.login(email, bodyString(request.body, 'password'), {
         userAgent: request.headers['user-agent'],
         correlationId: request.id,
       }, {ipHash: requestIpHash(request, config)})
+      await passwordLoginThrottle.reset(email)
       return reply.send(
         successEnvelope(
           {
@@ -885,6 +906,15 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         ),
       )
     } catch (error) {
+      if (error instanceof PasswordLoginThrottledError) {
+        return reply
+          .code(statusForError('RATE_LIMITED'))
+          .header('Retry-After', String(error.retryAfterSeconds))
+          .send(failureEnvelope('RATE_LIMITED', error.message, request.id, {retryable: true, details: {retryAfterSeconds: error.retryAfterSeconds}}))
+      }
+      const code = (error as {code?: string})?.code
+      if (code === 'INVALID_CREDENTIALS') await passwordLoginThrottle.recordFailure(email)
+      else if (code === 'EMAIL_VERIFICATION_REQUIRED') await passwordLoginThrottle.reset(email)
       return mapDomainError(reply, error, request.id, 'Sign-in failed')
     }
   })
@@ -1064,8 +1094,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
   app.post('/v1/sessions/refresh', authWriteConfig, async (request, reply) => {
+    const refreshToken = requiredBodyString(request.body, 'refreshToken')
+    if (refreshToken === null) return sendError(reply, 'VALIDATION_FAILED', 'Refresh token required', request.id)
     try {
-      const issued = await greenfieldSessions.refresh((request.body as any).refreshToken)
+      const issued = await greenfieldSessions.refresh(refreshToken)
       return reply.send(
         successEnvelope(
           {
@@ -1092,7 +1124,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
     const {sessionId} = request.params as {sessionId: string}
-    await greenfieldSessions.revokeSession(sessionId, auth.accountId)
+    // A session owned by another account is answered exactly like a missing one.
+    if (!(await greenfieldSessions.revokeSession(sessionId, auth.accountId))) {
+      return sendError(reply, 'NOT_FOUND', 'Session not found', request.id)
+    }
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
 
