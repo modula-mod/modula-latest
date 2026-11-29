@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 109 ordered up migrations, latest `109_search_test_account_marker.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 110 ordered up migrations, latest `110_web_push_subscriptions.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 422
-- Tables with API/worker source references: 399
+- Production tables: 423
+- Tables with API/worker source references: 400
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 41
 - Read-only candidates: 35
@@ -7187,6 +7187,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source reads: `services/greenfield-api/src/domains/discovery/repository.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
+
+### `web_push_subscriptions`
+
+- Purpose: application state for web push subscriptions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `110_web_push_subscriptions.sql`
+- Routes reading: `GET /v1/push/web-subscriptions`
+- Routes writing: `DELETE /v1/push/web-subscriptions`, `POST /v1/push/web-subscriptions`
+- API/worker source reads: `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-api/src/domains/push/web-push.ts`, `services/greenfield-worker/src/push/dispatch.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/push/web-push.ts`, `services/greenfield-worker/src/push/dispatch.ts`
+- Disposition: active read/write or ledger/schema table
 
 
 ## Orphan candidates

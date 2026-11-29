@@ -3,6 +3,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {isValidTimeZone, normalizeDeviceToken, PUSH_CATEGORIES} from '../src/domains/push/service.js'
+import {validateWebPushSubscription} from '../src/domains/push/web-push.js'
 
 describe('push device + preference validation', () => {
   it('normalizes APNs hex tokens and rejects junk', () => {
@@ -17,6 +18,15 @@ describe('push device + preference validation', () => {
   })
   it('exposes every product push category', () => {
     expect([...PUSH_CATEGORIES]).toEqual(['likes', 'comments', 'replies', 'mentions', 'follows', 'messages', 'stories', 'molibooCare', 'gubicInvites'])
+  })
+  it('validates web push subscriptions', () => {
+    const p256dh = Buffer.alloc(65).toString('base64url')
+    const auth = Buffer.alloc(16).toString('base64url')
+    const good = {endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: {p256dh, auth}}
+    expect(validateWebPushSubscription(good)).toMatchObject({endpoint: good.endpoint})
+    expect(() => validateWebPushSubscription({...good, endpoint: 'http://example.com/x'})).toThrow(/https/)
+    expect(() => validateWebPushSubscription({...good, keys: {p256dh: Buffer.alloc(32).toString('base64url'), auth}})).toThrow(/p256dh/)
+    expect(() => validateWebPushSubscription({...good, keys: {p256dh, auth: 'short'}})).toThrow(/auth/)
   })
 })
 
@@ -44,6 +54,8 @@ describeIf('push routes (live Postgres)', () => {
     process.env.MODULA_REGISTRATION_INVITE_CODES = 'test-invite'
     process.env.MODULA_ATPROTO_ENABLED = 'false'
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
+    // The real generated VAPID public key: public, safe to embed in tests.
+    process.env.MODULA_WEBPUSH_VAPID_PUBLIC_KEY = 'BMFNHsYwCCfZ_4VpluMdL_hfp-Cv02vdJTFB6Dgzm2hsXGF75_ViJJ89i7-SVrkjOTp1QDhQPBz4KQ21U4vu95s'
     await migrateUp(databaseUrl!)
     const created = await createServer(loadConfig())
     app = created.app
@@ -113,6 +125,37 @@ describeIf('push routes (live Postgres)', () => {
     const queued = await db.selectFrom('push_deliveries').selectAll().where('recipient_actor_id', '=', bob.actorId).where('category', '=', 'messages').execute()
     expect(queued.length).toBeGreaterThanOrEqual(1)
     expect(queued.at(-1)!.deep_link).toBe(`modula://messages/${conversationId}`)
+  })
+
+  it('serves the VAPID public key and manages web subscriptions', async () => {
+    const pub = await app.inject({method: 'GET', url: '/v1/push/web-push/public-key'})
+    expect(pub.statusCode).toBe(200)
+    expect(pub.json().data.publicKey).toBe(process.env.MODULA_WEBPUSH_VAPID_PUBLIC_KEY)
+
+    const p256dh = Buffer.alloc(65).toString('base64url')
+    const authKey = Buffer.alloc(16).toString('base64url')
+    const endpoint = `https://fcm.googleapis.com/fcm/send/web-${Date.now().toString(36)}`
+    const unauth = await app.inject({method: 'POST', url: '/v1/push/web-subscriptions', payload: {endpoint, keys: {p256dh, auth: authKey}}})
+    expect(unauth.statusCode).toBe(401)
+
+    const bad = await authed(alice.accessToken, 'POST', '/v1/push/web-subscriptions', {endpoint: 'http://example.com/x', keys: {p256dh, auth: authKey}})
+    expect(bad.statusCode).toBe(400)
+
+    const created = await authed(alice.accessToken, 'POST', '/v1/push/web-subscriptions', {endpoint, keys: {p256dh, auth: authKey}, userAgent: 'test-browser'})
+    expect(created.statusCode).toBe(201)
+    expect(created.json().data.subscription).toMatchObject({endpoint, userAgent: 'test-browser'})
+    expect(created.json().data.subscription.p256dh).toBeUndefined()
+    expect(created.json().data.subscription.auth).toBeUndefined()
+
+    const listed = await authed(alice.accessToken, 'GET', '/v1/push/web-subscriptions')
+    expect(listed.statusCode).toBe(200)
+    expect(listed.json().data.subscriptions).toHaveLength(1)
+
+    const removed = await authed(alice.accessToken, 'DELETE', '/v1/push/web-subscriptions', {endpoint})
+    expect(removed.statusCode).toBe(200)
+    expect(removed.json().data.removed).toBe(true)
+    const listedAgain = await authed(alice.accessToken, 'GET', '/v1/push/web-subscriptions')
+    expect(listedAgain.json().data.subscriptions).toHaveLength(0)
   })
 
   async function createVerifiedUser(handle: string, displayName: string) {

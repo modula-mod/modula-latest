@@ -1,0 +1,1 @@
+{"background_color":"#0b0b10","description":"Push notifications for Modula on the web.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"/icon.svg","type":"image/svg+xml"}],"name":"Modula Notifications","scope":"/","short_name":"Modula","start_url":"/","theme_color":"#0b0b10"}

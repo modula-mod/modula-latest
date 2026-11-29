@@ -1,6 +1,7 @@
 import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 import {classifyApnsResponse, type ApnsEnvironment, type PushSender} from './apns.js'
+import {classifyWebPushResponse, type WebPushSender} from './webpush.js'
 import {quietHoursEnd} from './quiet-hours.js'
 
 export const PUSH_MAX_ATTEMPTS = 6
@@ -122,6 +123,29 @@ export function buildApnsPayload(row: Row, options: {title: string | null; badge
   }
 }
 
+/**
+ * Web Push payload: the same content as the APNs alert, as plain JSON.
+ * The service worker shows it and uses deepLink on tap. The deep link is
+ * the native modula:// grammar; the web client maps it to a web URL.
+ */
+export function buildWebPushPayload(row: Row, options: {title: string | null; badge: number; actorHandle?: string | null}): Record<string, unknown> {
+  const data = record(row.data)
+  return {
+    title: options.title ?? 'Modula',
+    body: row.body,
+    badge: options.badge,
+    deepLink: deepLinkFor(row, {actorHandle: options.actorHandle}),
+    category: row.category,
+    deliveryId: row.id,
+    notificationId: typeof data.notificationId === 'string' ? data.notificationId : undefined,
+    resourceType: typeof data.resourceType === 'string' ? data.resourceType : undefined,
+    resourceId: typeof data.resourceId === 'string' ? data.resourceId : undefined,
+    conversationId: typeof data.conversationId === 'string' ? data.conversationId : undefined,
+    messageId: typeof data.messageId === 'string' ? data.messageId : undefined,
+    actorHandle: options.actorHandle ?? undefined,
+  }
+}
+
 async function claim(db: ModulaWorkerDb, batchSize: number, now: Date): Promise<Row[]> {
   const result = await sql<Row>`
     UPDATE push_deliveries d
@@ -155,20 +179,23 @@ export interface PushPassResult {
   retried: number
   failed: number
   prunedTokens: number
+  prunedSubscriptions: number
 }
 
 /**
  * One dispatch pass over the push queue: preference + quiet-hours gating,
- * APNs send per active device, invalid-token pruning and retry with backoff.
- * `sender` null means APNs is not configured: rows stay queued untouched.
+ * APNs send per active device and Web Push send per active subscription,
+ * invalid-token pruning, gone-subscription disabling and retry with backoff.
+ * `sender` null means APNs is not configured and `options.webpush` null
+ * means Web Push is not configured: with neither set, rows stay queued.
  */
 export async function runPushPass(
   db: ModulaWorkerDb,
   sender: PushSender | null,
-  options: {batchSize?: number; defaultEnvironment?: ApnsEnvironment; now?: () => Date; onAuthError?: () => void} = {},
+  options: {batchSize?: number; defaultEnvironment?: ApnsEnvironment; now?: () => Date; onAuthError?: () => void; webpush?: WebPushSender | null} = {},
 ): Promise<PushPassResult> {
-  const result: PushPassResult = {claimed: 0, sent: 0, suppressed: 0, deferred: 0, retried: 0, failed: 0, prunedTokens: 0}
-  if (!sender) return result
+  const result: PushPassResult = {claimed: 0, sent: 0, suppressed: 0, deferred: 0, retried: 0, failed: 0, prunedTokens: 0, prunedSubscriptions: 0}
+  if (!sender && !options.webpush) return result
   const now = options.now ?? (() => new Date())
   const rows = await claim(db, options.batchSize ?? 50, now())
   result.claimed = rows.length
@@ -193,13 +220,22 @@ export async function runPushPass(
         continue
       }
 
-      const tokens = await db.selectFrom('push_device_tokens')
-        .select(['id', 'token', 'environment'])
-        .where('actor_id', '=', row.recipient_actor_id)
-        .where('disabled_at', 'is', null)
-        .execute()
-      if (tokens.length === 0) {
-        await finish(db, row.id, {status: 'suppressed', last_error: 'no active device'})
+      const tokens = sender
+        ? await db.selectFrom('push_device_tokens')
+            .select(['id', 'token', 'environment'])
+            .where('actor_id', '=', row.recipient_actor_id)
+            .where('disabled_at', 'is', null)
+            .execute()
+        : []
+      const subscriptions = options.webpush
+        ? await db.selectFrom('web_push_subscriptions')
+            .select(['id', 'endpoint', 'p256dh', 'auth'])
+            .where('actor_id', '=', row.recipient_actor_id)
+            .where('disabled_at', 'is', null)
+            .execute()
+        : []
+      if (tokens.length === 0 && subscriptions.length === 0) {
+        await finish(db, row.id, {status: 'suppressed', last_error: 'no active device or subscription'})
         result.suppressed++
         continue
       }
@@ -220,7 +256,9 @@ export async function runPushPass(
       let delivered = 0
       let retryable = 0
       const errors: string[] = []
-      for (const device of tokens) {
+      // APNs is optional: a Web Push-only deployment has no sender, and
+      // tokens is empty then, so the loop simply does not run.
+      if (sender) for (const device of tokens) {
         const response = await sender.send({
           token: device.token,
           environment: (device.environment as ApnsEnvironment) ?? options.defaultEnvironment ?? 'production',
@@ -242,6 +280,31 @@ export async function runPushPass(
         }
       }
 
+      if (options.webpush && subscriptions.length > 0) {
+        const webPayload = buildWebPushPayload(row, {title, badge: Number(badge?.count ?? 0), actorHandle: actor?.handle ?? null})
+        for (const subscription of subscriptions) {
+          const response = await options.webpush.send({
+            subscription: {endpoint: subscription.endpoint, p256dh: subscription.p256dh, auth: subscription.auth},
+            payload: webPayload,
+            topic: row.id,
+          })
+          const outcome = classifyWebPushResponse(response)
+          if (outcome === 'sent') {
+            delivered++
+            await db.updateTable('web_push_subscriptions').set({last_used_at: new Date()}).where('id', '=', subscription.id).execute()
+          } else if (outcome === 'gone') {
+            await db.updateTable('web_push_subscriptions')
+              .set({disabled_at: new Date(), disabled_reason: 'subscription gone', updated_at: new Date()})
+              .where('id', '=', subscription.id).execute()
+            result.prunedSubscriptions++
+          } else if (outcome === 'retry') {
+            retryable++
+          } else {
+            errors.push(`web-push ${response.status}:${response.reason ?? ''}`)
+          }
+        }
+      }
+
       if (delivered > 0 && retryable === 0) {
         await finish(db, row.id, {status: 'sent', sent_count: delivered, last_error: errors.join(', ') || null})
         result.sent++
@@ -257,7 +320,7 @@ export async function runPushPass(
         await finish(db, row.id, {
           status: delivered > 0 ? 'sent' : retryable > 0 ? 'dead_letter' : 'failed',
           sent_count: delivered,
-          last_error: (errors.join(', ') || 'all device tokens invalid').slice(0, 500),
+          last_error: (errors.join(', ') || 'all push channels undeliverable').slice(0, 500),
         })
         if (delivered > 0) result.sent++
         else result.failed++
