@@ -815,6 +815,63 @@
       "services/greenfield-api/src/developers/service.ts#setProgrammeState"
     ]
   },
+  "GET /v1/admin/forge/reviews": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#listReviewQueue",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#requireAdminAccount"
+    ]
+  },
+  "POST /v1/admin/forge/reviews/:id/approve": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#approve",
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+      "services/greenfield-api/src/forge/service.ts#setStatus"
+    ]
+  },
+  "POST /v1/admin/forge/reviews/:id/reject": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#reject",
+      "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+      "services/greenfield-api/src/forge/service.ts#setStatus"
+    ]
+  },
   "POST /v1/admin/gubic/games/:gameId/review": {
     "reads": [
       "greenfield_accounts",
@@ -5348,6 +5405,156 @@
     "evidence": [
       "services/greenfield-api/src/domains/profiles/writes.ts#rejectFollowRequest",
       "services/greenfield-api/src/domains/profiles/writes.ts#resolvePendingRequest"
+    ]
+  },
+  "POST /v1/forge/drafts": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#createDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadReviews"
+    ]
+  },
+  "GET /v1/forge/drafts/:id": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#getDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews"
+    ]
+  },
+  "PATCH /v1/forge/drafts/:id": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "failed",
+      "forge_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#patchDraft",
+      "services/greenfield-api/src/forge/service.ts#setStatus"
+    ]
+  },
+  "POST /v1/forge/drafts/:id/generate": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#generate",
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#setStatus"
+    ]
+  },
+  "POST /v1/forge/drafts/:id/publish": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews",
+      "registry"
+    ],
+    "writes": [
+      "forge_drafts",
+      "greenfield_release_artifacts",
+      "greenfield_release_asset_blobs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#publish",
+      "services/greenfield-api/src/forge/service.ts#publishResponse",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#setStatus"
+    ]
+  },
+  "GET /v1/forge/drafts/:id/status": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#getDraftStatus",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews"
+    ]
+  },
+  "POST /v1/forge/drafts/:id/submit-for-review": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#setStatus",
+      "services/greenfield-api/src/forge/service.ts#submitForReview"
+    ]
+  },
+  "POST /v1/forge/drafts/:id/validate": {
+    "reads": [
+      "forge_drafts",
+      "forge_reviews"
+    ],
+    "writes": [
+      "forge_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#setStatus",
+      "services/greenfield-api/src/forge/service.ts#validate"
     ]
   },
   "GET /v1/function-jobs/:jobId": {
