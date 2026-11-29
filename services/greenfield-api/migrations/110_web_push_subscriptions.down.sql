@@ -3,10 +3,8 @@
 -- locally, so a re-subscribe after the rollback re-creates the rows; no
 -- push_deliveries row references a subscription by foreign key.
 --
--- NOTE: the schema_version below is '100' because 099-100 (Genesis) are
--- in main and 110 follows them on this branch. When migrations 101-109
--- land and this branch is rebased, the version must move to '109' (the
--- same re-tip the boundary tests need).
+-- NOTE: the schema_version below is '109' because 109
+-- (search-test-account-marker) is the tip below 110 on main.
 
 DROP TABLE IF EXISTS web_push_subscriptions;
 
@@ -33,5 +31,5 @@ END;
 $$ LANGUAGE plpgsql;
 
 INSERT INTO schema_metadata (key, value)
-VALUES ('schema_version', '100')
+VALUES ('schema_version', '109')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
