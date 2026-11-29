@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "mosaic/stepup-client-contract",
-      "sourceSha256": "2be5d0490b9440aee5003d912831fc9499e161745585b3bd96d103d919b3d9c5",
-      "capturedAt": "2026-11-29T15:10:41.245Z",
+      "branch": "serverfix/search-test-account-marker",
+      "sourceSha256": "86b32bca1370dfdc19bf46d1385724dd868d3d688e339760d10c2062a586c8b0",
+      "capturedAt": "2026-11-29T16:55:40.433Z",
       "routeCount": 1031
     },
     "status": "PASS"
@@ -91990,6 +91990,7 @@
         "services/greenfield-api/src/domains/calls/service.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts",
+        "services/greenfield-api/src/domains/search/repository.ts",
         "services/greenfield-api/src/entitlements/routes.ts",
         "services/greenfield-api/src/entitlements/service.ts",
         "services/greenfield-api/src/gubic/play-service.ts",
@@ -92002,14 +92003,18 @@
         "services/greenfield-api/src/premium/verification-service.ts",
         "services/greenfield-api/src/publisher/signing-identity-service.ts",
         "services/greenfield-api/src/support/service.ts",
-        "services/greenfield-worker/src/digests/digests.ts"
+        "services/greenfield-worker/src/digests/digests.ts",
+        "services/greenfield-worker/src/search/post-projector.ts",
+        "services/greenfield-worker/src/search/profile-projector.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/accounts/service.ts"
       ],
       "jobReads": [
-        "services/greenfield-worker/src/digests/digests.ts"
+        "services/greenfield-worker/src/digests/digests.ts",
+        "services/greenfield-worker/src/search/post-projector.ts",
+        "services/greenfield-worker/src/search/profile-projector.ts"
       ],
       "jobWrites": [],
       "routeReads": [
