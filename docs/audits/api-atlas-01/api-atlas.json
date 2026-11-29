@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/moliboo-marketplace",
-      "sourceSha256": "577e776c75646450cfbf1d97ff8adadc542e340629edfc84550d991c8b5bea20",
-      "capturedAt": "2026-11-29T20:28:29.322Z",
+      "branch": "forge/gf-auth-flows-01b",
+      "sourceSha256": "f3a2c9708576e4bf04d641f5e8cfaa2e9ef4d6090c02dec6789c7d55a5c80bf0",
+      "capturedAt": "2026-11-29T21:08:59.878Z",
       "routeCount": 1073
     },
     "status": "PASS"
@@ -3638,7 +3638,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 293
+        "line": 298
       },
       "handler": "inline",
       "controllerServices": [
@@ -3745,7 +3745,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 298
+        "line": 303
       },
       "handler": "inline",
       "controllerServices": [
@@ -5089,7 +5089,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 319
+        "line": 324
       },
       "handler": "inline",
       "controllerServices": [
@@ -5202,7 +5202,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 311
+        "line": 316
       },
       "handler": "inline",
       "controllerServices": [
@@ -5294,6 +5294,7 @@
           "scripts/verify-phase6s-social-backend.mjs",
           "scripts/verify-phase7c-api-parity.mjs",
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
+          "services/greenfield-api/tests/greenfield.accounts.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts"
         ]
       },
@@ -25237,7 +25238,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 193
+        "line": 198
       },
       "handler": "inline",
       "controllerServices": [
@@ -25355,7 +25356,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 174
+        "line": 179
       },
       "handler": "inline",
       "controllerServices": [
@@ -25475,7 +25476,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 220
+        "line": 225
       },
       "handler": "inline",
       "controllerServices": [
@@ -25597,7 +25598,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 220
+        "line": 225
       },
       "handler": "inline",
       "controllerServices": [
@@ -25719,7 +25720,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 206
+        "line": 211
       },
       "handler": "inline",
       "controllerServices": [
@@ -25842,7 +25843,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 246
+        "line": 251
       },
       "handler": "inline",
       "controllerServices": [
@@ -25960,7 +25961,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 232
+        "line": 237
       },
       "handler": "inline",
       "controllerServices": [
@@ -26080,7 +26081,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 150
+        "line": 155
       },
       "handler": "inline",
       "controllerServices": [
@@ -26196,7 +26197,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 159
+        "line": 164
       },
       "handler": "inline",
       "controllerServices": [
@@ -36751,7 +36752,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 350
+        "line": 355
       },
       "handler": "inline",
       "controllerServices": [
@@ -36871,7 +36872,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 340
+        "line": 345
       },
       "handler": "inline",
       "controllerServices": [
@@ -36994,7 +36995,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 330
+        "line": 335
       },
       "handler": "inline",
       "controllerServices": [
@@ -39823,7 +39824,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 367
+        "line": 372
       },
       "handler": "inline",
       "controllerServices": [
@@ -39924,7 +39925,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 377
+        "line": 382
       },
       "handler": "inline",
       "controllerServices": [
@@ -40249,7 +40250,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 389
+        "line": 394
       },
       "handler": "inline",
       "controllerServices": [
@@ -72840,7 +72841,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 126
+        "line": 131
       },
       "handler": "inline",
       "controllerServices": [
@@ -72976,7 +72977,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 135
+        "line": 140
       },
       "handler": "inline",
       "controllerServices": [
@@ -73458,7 +73459,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 261
+        "line": 266
       },
       "handler": "inline",
       "controllerServices": [
@@ -73606,7 +73607,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 101
+        "line": 106
       },
       "handler": "inline",
       "controllerServices": [
@@ -73752,7 +73753,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 87
+        "line": 92
       },
       "handler": "inline",
       "controllerServices": [
@@ -73900,7 +73901,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 114
+        "line": 119
       },
       "handler": "inline",
       "controllerServices": [
@@ -83954,7 +83955,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 275
+        "line": 280
       },
       "handler": "inline",
       "controllerServices": [

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T20:28:29.322Z",
+  "capturedAt": "2026-11-29T21:08:59.878Z",
   "source": {
-    "branch": "feature/moliboo-marketplace",
-    "headAtCapture": "0a1ae841e5240b9ee7afce9d0c7698563fd4c4a0",
+    "branch": "forge/gf-auth-flows-01b",
+    "headAtCapture": "fa0154ee481220cd1de4db78423ff2f6114b658b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "577e776c75646450cfbf1d97ff8adadc542e340629edfc84550d991c8b5bea20"
+    "apiSourceSha256": "f3a2c9708576e4bf04d641f5e8cfaa2e9ef4d6090c02dec6789c7d55a5c80bf0"
   },
   "runtimeRoutes": [
     {
