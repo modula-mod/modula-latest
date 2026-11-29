@@ -1,4 +1,4 @@
-/* Modula Notifications — service worker (v20261129-4).
+/* Modula Notifications — service worker (v20261129-6).
  *
  * Receives encrypted Web Push messages, decrypts them (the browser does
  * this), and shows the notification. The payload is the JSON the server
