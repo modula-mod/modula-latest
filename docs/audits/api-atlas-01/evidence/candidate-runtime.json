@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T16:55:40.433Z",
+  "capturedAt": "2026-11-29T17:20:53.549Z",
   "source": {
-    "branch": "serverfix/search-test-account-marker",
-    "headAtCapture": "6bf8ff9c42665def2968125f15c9d83eb5a8fe98",
+    "branch": "feature/web-push-notifications",
+    "headAtCapture": "d73a115f58c50cfb104e1b74a62a51423bc62cff",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "86b32bca1370dfdc19bf46d1385724dd868d3d688e339760d10c2062a586c8b0"
+    "apiSourceSha256": "ea7958e638ecd2128f03b70494aadbb359067f08e2415c141c328f1c719f082e"
   },
   "runtimeRoutes": [
     {
@@ -10606,6 +10606,115 @@
       "method": "PATCH",
       "url": "/v1/push/preferences",
       "path": "/v1/push/preferences",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/push/web-subscriptions",
+      "path": "/v1/push/web-subscriptions",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "keys"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "keys": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "p256dh",
+                "auth"
+              ],
+              "properties": {
+                "p256dh": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "auth": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "userAgent": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/push/web-subscriptions",
+      "path": "/v1/push/web-subscriptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/push/web-subscriptions",
+      "path": "/v1/push/web-subscriptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/push/web-subscriptions",
+      "path": "/v1/push/web-subscriptions",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/push/web-push/public-key",
+      "path": "/v1/push/web-push/public-key",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/push/web-push/public-key",
+      "path": "/v1/push/web-push/public-key",
       "prefix": "",
       "schema": null,
       "config": null,

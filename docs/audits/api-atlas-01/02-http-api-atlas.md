@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-29T16:55:40.433Z for branch `serverfix/search-test-account-marker`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-29T17:20:53.549Z for branch `feature/web-push-notifications`; this does not claim deployment.
 
-- Runtime method routes: 1031
-- Application routes: 727
-- Automatically generated HEAD routes: 303
+- Runtime method routes: 1037
+- Application routes: 731
+- Automatically generated HEAD routes: 305
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1031 = 727 application + 304 framework-derived`
+- Reconciliation: `1037 = 731 application + 306 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 727 |
+| yes | yes | not yet | candidate-registered | 731 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 304 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 306 |
 
 ## Error contract
 
@@ -678,14 +678,18 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/publisher/release-jobs/:jobId/sign` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:117` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/publisher/release-jobs/:jobId/signing` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:105` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/publisher/release-jobs/:jobId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/publisher/routes.ts:106` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:59` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:48` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/push/devices/:token` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:69` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/push/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:84` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/push/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:94` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:89` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/push/devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:78` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/push/devices/:token` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:99` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/push/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:114` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/push/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:124` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/push/voip-devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:331` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/push/voip-devices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:321` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/push/voip-devices/:registrationId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:341` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/push/web-push/public-key` | PUBLIC | none | `services/greenfield-api/src/app/register-push-routes.ts:167` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:155` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:145` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:134` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2260` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-native-endpoint-routes.ts:107` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/artifacts/:sha256` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:461` | candidate-registered-not-production-probed |
@@ -32328,7 +32332,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/push/devices`
 - Public URL: `https://api.modula.digital/v1/push/devices`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-push-routes.ts:59`
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:89`
 - Handler: inline
 - Controller/service calls: `devices.list`
 - Authentication: legacy or bridged bearer session
@@ -32377,7 +32381,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/push/devices`
 - Public URL: `https://api.modula.digital/v1/push/devices`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-push-routes.ts:48`
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:78`
 - Handler: inline
 - Controller/service calls: `devices.register`
 - Authentication: legacy or bridged bearer session
@@ -32426,7 +32430,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/push/devices/:token`
 - Public URL: `https://api.modula.digital/v1/push/devices/:token`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-push-routes.ts:69`
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:99`
 - Handler: inline
 - Controller/service calls: `devices.unregister`
 - Authentication: legacy or bridged bearer session
@@ -32475,7 +32479,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/push/preferences`
 - Public URL: `https://api.modula.digital/v1/push/preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-push-routes.ts:84`
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:114`
 - Handler: inline
 - Controller/service calls: `preferences.get`
 - Authentication: legacy or bridged bearer session
@@ -32524,7 +32528,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/push/preferences`
 - Public URL: `https://api.modula.digital/v1/push/preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-push-routes.ts:94`
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:124`
 - Handler: inline
 - Controller/service calls: `preferences.patch`
 - Authentication: legacy or bridged bearer session
@@ -32704,6 +32708,202 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Contract authorization: AUTHENTICATED
 - Contract request: see static request evidence above
 - Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>GET /v1/push/web-push/public-key</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/push/web-push/public-key`
+- Public URL: `https://api.modula.digital/v1/push/web-push/public-key`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:167`
+- Handler: inline
+- Controller/service calls: none observed
+- Authentication: none
+- Authorization: PUBLIC
+- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `404`, `500`
+- Database reads: none observed
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/push.routes.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: none
+- Contract authorization: PUBLIC
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>DELETE /v1/push/web-subscriptions</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: DELETE
+- Effective route: `/v1/push/web-subscriptions`
+- Public URL: `https://api.modula.digital/v1/push/web-subscriptions`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:155`
+- Handler: inline
+- Controller/service calls: `webPush.unsubscribe`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: `social:read`
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: `{endpoint: string}`
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: `web_push_subscriptions`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/push.routes.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>GET /v1/push/web-subscriptions</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/push/web-subscriptions`
+- Public URL: `https://api.modula.digital/v1/push/web-subscriptions`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:145`
+- Handler: inline
+- Controller/service calls: `webPush.list`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: `social:read`
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `403`, `404`, `500`
+- Database reads: `web_push_subscriptions`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/push.routes.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 403, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/push/web-subscriptions</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/push/web-subscriptions`
+- Public URL: `https://api.modula.digital/v1/push/web-subscriptions`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-push-routes.ts:134`
+- Handler: inline
+- Controller/service calls: `webPush.subscribe`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: not evident in the route handler; inspect downstream service
+- Workspace rule: none observed
+- Capability/permission: `social:read`
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: none observed
+- Database writes: `web_push_subscriptions`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/push.routes.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
 - Contract errors: 400, 401, 403, 404, 409, 500
 - Contract pagination/filtering: none observed
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
