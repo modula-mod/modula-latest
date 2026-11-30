@@ -139716,6 +139716,7 @@
         "services/greenfield-api/src/domains/search/repository.ts",
         "services/greenfield-api/src/modules/health-service.ts",
         "services/greenfield-worker/src/search/index.ts",
+        "services/greenfield-worker/src/search/profile-projector.ts",
         "services/greenfield-worker/src/search/projector.ts"
       ],
       "sourceWrites": [
@@ -139724,6 +139725,7 @@
       ],
       "jobReads": [
         "services/greenfield-worker/src/search/index.ts",
+        "services/greenfield-worker/src/search/profile-projector.ts",
         "services/greenfield-worker/src/search/projector.ts"
       ],
       "jobWrites": [

@@ -7337,7 +7337,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `021_phase7e_unified_search.sql`
 - Routes reading: `GET /v1/modules/:moduleId/health`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/search/repository.ts`, `services/greenfield-api/src/modules/health-service.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/projector.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/search/repository.ts`, `services/greenfield-api/src/modules/health-service.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/profile-projector.ts`, `services/greenfield-worker/src/search/projector.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/search/repository.ts`, `services/greenfield-worker/src/search/projector.ts`
 - Disposition: active read/write or ledger/schema table
 

@@ -6,7 +6,7 @@ import {projectModuleRelease} from './module-release-projector.js'
 import {projectModule} from './module-projector.js'
 import {projectModuleRecord} from './module-record-projector.js'
 import {projectPost} from './post-projector.js'
-import {projectProfile} from './profile-projector.js'
+import {projectProfile, reprojectAuthorPosts} from './profile-projector.js'
 import {entityIdFromEvent, SearchProjector, type SearchProjectionContext} from './projector.js'
 import {isSearchOperationalEvent, SEARCH_PROJECTOR_BY_EVENT} from './subscribers.js'
 
@@ -24,7 +24,10 @@ export async function handleSearchIndex(db: ModulaWorkerDb, rawPayload: unknown)
   const projector = new SearchProjector(db)
   try {
     if (mapping.entityType === 'post') await projectPost(db, projector, context)
-    else if (mapping.entityType === 'profile') await projectProfile(db, projector, context)
+    else if (mapping.entityType === 'profile') {
+      await projectProfile(db, projector, context)
+      await reprojectAuthorPosts(db, projector, context)
+    }
     else if (mapping.entityType === 'module') await projectModule(db, projector, context)
     else if (mapping.entityType === 'module-release') await projectModuleRelease(db, projector, context)
     else if (mapping.entityType === 'module-record') await projectModuleRecord(db, projector, context)
