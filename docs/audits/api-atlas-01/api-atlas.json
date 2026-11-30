@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/profile-not-visible-403",
-      "sourceSha256": "88667f0a7bdf3f7fb19dd81077004bde2fb17277f9dfdddab6ce3762bef43142",
-      "capturedAt": "2026-11-30T18:48:53.710Z",
+      "branch": "serverfix/feeds-manifest",
+      "sourceSha256": "5e8392264f8a95d9fd3fb432025247d5942319ee62723287dc8684181fb649f4",
+      "capturedAt": "2026-11-30T23:38:42.747Z",
       "routeCount": 1122
     },
     "status": "PASS"

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-30T18:48:53.710Z for branch `serverfix/profile-not-visible-403`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T23:38:42.747Z for branch `serverfix/feeds-manifest`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785

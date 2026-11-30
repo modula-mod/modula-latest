@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T18:48:53.710Z",
+  "capturedAt": "2026-11-30T23:38:42.747Z",
   "source": {
-    "branch": "serverfix/profile-not-visible-403",
-    "headAtCapture": "5a8de03c51b15820000ef8888e8f9b4ddbd536bc",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "88667f0a7bdf3f7fb19dd81077004bde2fb17277f9dfdddab6ce3762bef43142"
+    "branch": "serverfix/feeds-manifest",
+    "headAtCapture": "fe09fb29494baee7fbfeb39e07bc160cbcbc1907",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "5e8392264f8a95d9fd3fb432025247d5942319ee62723287dc8684181fb649f4"
   },
   "runtimeRoutes": [
     {
