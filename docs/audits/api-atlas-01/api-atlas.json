@@ -131180,16 +131180,22 @@
       "sourceReads": [
         "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/domains/account-export/service.ts",
-        "services/greenfield-api/src/sessions/service.ts"
+        "services/greenfield-api/src/sessions/service.ts",
+        "services/greenfield-worker/src/sessions/expiry.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/accounts/recovery.ts",
         "services/greenfield-api/src/sessions/service.ts",
-        "services/greenfield-api/src/settings-v2/service.ts"
+        "services/greenfield-api/src/settings-v2/service.ts",
+        "services/greenfield-worker/src/sessions/expiry.ts"
       ],
-      "jobReads": [],
-      "jobWrites": [],
+      "jobReads": [
+        "services/greenfield-worker/src/sessions/expiry.ts"
+      ],
+      "jobWrites": [
+        "services/greenfield-worker/src/sessions/expiry.ts"
+      ],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
         "POST /v1/accounts/me/password",

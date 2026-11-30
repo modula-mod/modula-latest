@@ -5994,8 +5994,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `004_greenfield_sovereign_core.sql`
 - Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/accounts/me/password`, `DELETE /v1/accounts/me/sessions`, `GET /v1/accounts/me/sessions`, `GET /v1/me/export`, `DELETE /v1/sessions/:sessionId`, `DELETE /v1/sessions/current`, `POST /v1/sessions/refresh`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/accounts/me/password`, `DELETE /v1/accounts/me/sessions`, `POST /v1/accounts/recovery/complete`, `POST /v1/accounts/reset-password`, `POST /v1/auth/step-up/password`, `POST /v1/auth/step-up/totp`, `DELETE /v1/sessions/:sessionId`, `DELETE /v1/sessions/current`, `POST /v1/sessions/passkey`, `POST /v1/sessions/refresh`
-- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/sessions/service.ts`
-- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/recovery.ts`, `services/greenfield-api/src/sessions/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/sessions/service.ts`, `services/greenfield-worker/src/sessions/expiry.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/recovery.ts`, `services/greenfield-api/src/sessions/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`, `services/greenfield-worker/src/sessions/expiry.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_sticker_pack_releases`
