@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T23:38:42.747Z",
+  "capturedAt": "2026-11-30T23:49:48.016Z",
   "source": {
     "branch": "serverfix/feeds-manifest",
-    "headAtCapture": "fe09fb29494baee7fbfeb39e07bc160cbcbc1907",
+    "headAtCapture": "77503a93c6b945f6f9d436d3e21bcddfdcdabd31",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "5e8392264f8a95d9fd3fb432025247d5942319ee62723287dc8684181fb649f4"
+    "apiSourceSha256": "b7ef5cdd17953802cb798a51ec35e9527e52e9d1a0f4aa8775763291ab5bbc5c"
   },
   "runtimeRoutes": [
     {

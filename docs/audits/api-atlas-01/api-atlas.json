@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "serverfix/feeds-manifest",
-      "sourceSha256": "5e8392264f8a95d9fd3fb432025247d5942319ee62723287dc8684181fb649f4",
-      "capturedAt": "2026-11-30T23:38:42.747Z",
+      "sourceSha256": "b7ef5cdd17953802cb798a51ec35e9527e52e9d1a0f4aa8775763291ab5bbc5c",
+      "capturedAt": "2026-11-30T23:49:48.016Z",
       "routeCount": 1122
     },
     "status": "PASS"
@@ -4486,9 +4486,11 @@
       ],
       "data": {
         "reads": [
+          "failed",
           "greenfield_accounts",
           "greenfield_auth_identities",
-          "greenfield_mail_identities"
+          "greenfield_mail_identities",
+          "self"
         ],
         "writes": [
           "background_jobs",
