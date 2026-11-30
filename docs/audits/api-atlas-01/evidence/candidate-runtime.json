@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T11:33:03.352Z",
+  "capturedAt": "2026-11-30T18:22:55.023Z",
   "source": {
-    "branch": "serverfix/h1-unsigned-releases-rebase",
-    "headAtCapture": "dd9e887cc236d0be52f34f01668fe75e18dc9c6a",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfec427342661b95d5debf6d143d0a94a0209d86d6ae3530278061646056c7bc"
+    "branch": "serverfix/profile-not-visible-403",
+    "headAtCapture": "b08776f2b660b63e7faa271b820740397067690d",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "cd224404415eaba45f79372c36ccf6b1f63623cdb00ce5ec8f8d45ad895533c9"
   },
   "runtimeRoutes": [
     {
