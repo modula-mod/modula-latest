@@ -10495,7 +10495,8 @@
     "reads": [
       "blocks",
       "mutes",
-      "notifications"
+      "notifications",
+      "profiles"
     ],
     "writes": [],
     "emits": [],
@@ -11092,10 +11093,11 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/profiles/repository.ts#canView",
-      "services/greenfield-api/src/domains/profiles/repository.ts#getByHandle",
+      "services/greenfield-api/src/domains/profiles/repository.ts#getRawByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#resolveByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },

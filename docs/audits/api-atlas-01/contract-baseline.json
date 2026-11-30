@@ -38056,7 +38056,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "077ff0ba295f0a4f4b979597f133580ea2898274be75d6ff27cb1c254864c284"
+      "sourceContractSha256": "6c20c51bc3fc401188ef77c3cb2efc40047ced71eabd04c3f06ed9fe249364d2"
     },
     {
       "id": "GET /v1/profiles/:handle/followers",

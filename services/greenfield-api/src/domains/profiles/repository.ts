@@ -22,6 +22,23 @@ export class ProfileRepository {
     return this.hydrate(row, viewerActorId)
   }
 
+  /**
+   * Distinguishes a missing profile from one the viewer cannot see.
+   * `getByHandle` intentionally collapses both to null (the preview-session
+   * mint and post lookups must not leak existence); only the
+   * GET /v1/profiles/:handle route uses this, answering 403
+   * PROFILE_NOT_VISIBLE when the row exists but `canView` denies the viewer.
+   */
+  async resolveByHandle(
+    handle: string,
+    viewerActorId: string | null = null,
+  ): Promise<{status: 'ok'; profile: ModulaProfileDto} | {status: 'missing'} | {status: 'not-visible'}> {
+    const row = await this.getRawByHandle(handle)
+    if (!row) return {status: 'missing'}
+    if (!(await this.canView(row, viewerActorId))) return {status: 'not-visible'}
+    return {status: 'ok', profile: await this.hydrate(row, viewerActorId)}
+  }
+
   async getByActorId(actorId: string, viewerActorId: string | null = null): Promise<ModulaProfileDto | null> {
     const row = await this.db.selectFrom('profiles').selectAll().where('actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!row) return null
