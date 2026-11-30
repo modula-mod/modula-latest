@@ -276,7 +276,10 @@ describeIfDb('Phase 7E Greenfield AI platform foundation', () => {
     })
     expect(confirmation.status).toBe('confirmation_required')
 
-    const completed = await tools.validateAndRecord({
+    // H2: a confirmed validation never claims execution. The run is recorded
+    // as `validated` (never `completed`) and no `ai.tool-completed` event is
+    // published — completion is reserved for executeSafeTool after real work.
+    const validated = await tools.validateAndRecord({
       toolId: tool.toolId,
       accountId,
       actorId,
@@ -285,16 +288,27 @@ describeIfDb('Phase 7E Greenfield AI platform foundation', () => {
       confirmed: true,
       requestContext: {requestId: `tool-complete-${randomUUID()}`},
     })
-    expect(completed.status).toBe('completed')
+    expect(validated.status).toBe('validated')
 
     const runs = await db
       .selectFrom('greenfield_ai_tool_runs')
-      .select(['argument_hash', 'status'])
+      .select(['tool_run_id', 'argument_hash', 'status', 'confirmation_status', 'completed_at'])
       .where('tool_id', '=', tool.toolId)
       .execute()
     expect(runs.some(run => run.status === 'confirmation_required')).toBe(true)
+    expect(runs.some(run => run.status === 'validated' && run.confirmation_status === 'confirmed')).toBe(true)
+    expect(runs.every(run => run.status !== 'completed')).toBe(true)
+    expect(runs.every(run => run.completed_at === null)).toBe(true)
     expect(runs.every(run => run.argument_hash.length === 64)).toBe(true)
     expect(JSON.stringify(runs)).not.toContain('note-secret-delete')
+    const completedEvents = await db
+      .selectFrom('greenfield_domain_events')
+      .select(['event_type'])
+      .where('aggregate_type', '=', 'aiToolRun')
+      .where('aggregate_id', 'in', runs.map(run => run.tool_run_id))
+      .where('event_type', '=', 'ai.tool-completed')
+      .execute()
+    expect(completedEvents).toHaveLength(0)
   })
 
   it('rejects provider-specific request payloads and invalid structured-output schemas', async () => {

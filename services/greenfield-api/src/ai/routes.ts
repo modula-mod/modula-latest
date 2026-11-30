@@ -299,14 +299,22 @@ export async function registerAiRoutes(
     if (!auth) return
     try {
       const body = (request.body as any) ?? {}
+      const toolId = (request.params as {toolId: string}).toolId
+      // The tool's module decides whose permission review governs this call:
+      // resolve() fails closed (no installation, disabled, quarantined or
+      // untrusted release) and returns the server-resolved permission set
+      // for the caller's own installation. Body-supplied grantedPermissions
+      // are ignored entirely — a caller must never be able to grant itself
+      // a permission it was never reviewed for.
+      const tool = await repository.requireTool(toolId)
+      const context = await runtimeAccess.resolve(auth.accountId, tool.moduleId, {requireEnabled: true})
       return reply.send(successEnvelope(await tools.validateAndRecord({
         requestId: stringOrNull(body.requestId),
-        toolId: (request.params as {toolId: string}).toolId,
+        toolId,
         accountId: auth.accountId,
         arguments: recordOrEmpty(body.arguments),
-        grantedPermissions: Array.isArray(body.grantedPermissions)
-          ? body.grantedPermissions.filter((item: unknown): item is string => typeof item === 'string')
-          : [],
+        grantedPermissions: context.grantedPermissions,
+        installationId: context.installationId,
         confirmed: body.confirmed === true,
         requestContext: {requestId: request.id, correlationId: stringOrNull(body.correlationId) ?? request.id},
       }), request.id))
