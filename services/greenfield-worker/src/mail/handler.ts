@@ -21,6 +21,7 @@ export async function handleMailDeliver(
   const now = new Date()
   const claimed = await sql<{
     mail_job_id: string
+    template_id: string
     recipient_address: string
     subject: string
     text_body: string
@@ -36,7 +37,7 @@ export async function handleMailDeliver(
       updated_at = ${now}
     WHERE mail_job_id = ${mailJobId}
       AND status IN ('queued', 'failed', 'retrying')
-    RETURNING mail_job_id, recipient_address, subject, text_body, html_body, attempt_count, maximum_attempts
+    RETURNING mail_job_id, template_id, recipient_address, subject, text_body, html_body, attempt_count, maximum_attempts
   `.execute(db)
   const job = claimed.rows[0]
   if (!job) {
@@ -55,6 +56,7 @@ export async function handleMailDeliver(
       subject: job.subject,
       text: job.text_body,
       html: job.html_body,
+      templateId: job.template_id,
     })
     await db
       .updateTable('greenfield_mail_jobs')

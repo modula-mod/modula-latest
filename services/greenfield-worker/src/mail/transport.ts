@@ -6,6 +6,33 @@ export type MailTransportInput = {
   subject: string
   text: string
   html: string
+  /** The mail job's template id. When it names personalised mail, the
+   * inmail.modula.digital sender is used (see resolveMailSender). */
+  templateId?: string
+}
+
+export type MailSender = {
+  from: string
+  user?: string
+  pass?: string
+}
+
+/**
+ * Template ids whose mail is personalised (digests, In-Mail summaries) and
+ * therefore sends from inmail.modula.digital instead of the transactional
+ * sender. Transactional auth mail stays on no-reply@modula.digital. A new
+ * personalised template joins this set by adding one id here.
+ */
+export const PERSONALISED_MAIL_TEMPLATE_IDS: readonly string[] = ['digest-morning', 'digest-weekly']
+
+export function resolveMailSender(
+  config: Pick<WorkerConfig, 'mailFrom' | 'mailFromPersonalised' | 'smtpUser' | 'smtpUserPersonalised' | 'smtpPassword' | 'smtpPasswordPersonalised'>,
+  templateId?: string,
+): MailSender {
+  if (templateId && PERSONALISED_MAIL_TEMPLATE_IDS.includes(templateId)) {
+    return {from: config.mailFromPersonalised, user: config.smtpUserPersonalised, pass: config.smtpPasswordPersonalised}
+  }
+  return {from: config.mailFrom, user: config.smtpUser, pass: config.smtpPassword}
 }
 
 export type MailTransportResult = {
@@ -43,6 +70,7 @@ export async function sendTransactionalMail(
     return {providerMessageId: `log:${Date.now()}`}
   }
 
+  const sender = resolveMailSender(config, input.templateId)
   const transporter = nodemailer.createTransport({
     host: config.smtpHost,
     port: config.smtpPort,
@@ -52,14 +80,14 @@ export async function sendTransactionalMail(
       rejectUnauthorized: config.smtpTlsRejectUnauthorized,
     },
     auth: {
-      user: config.smtpUser,
-      pass: config.smtpPassword,
+      user: sender.user,
+      pass: sender.pass,
     },
   })
 
   try {
     const result = await transporter.sendMail({
-      from: config.mailFrom,
+      from: sender.from,
       to: input.to,
       subject: input.subject,
       text: input.text,
