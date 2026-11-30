@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T03:19:06.548Z",
+  "capturedAt": "2026-11-30T04:43:18.499Z",
   "source": {
-    "branch": "serverfix/h2-validate-trust",
-    "headAtCapture": "29fe806a73cea745aeec9c0ff26f4a6d78157e93",
+    "branch": "feature/daily-digest",
+    "headAtCapture": "ac811fe4e53f30b8e0e4bb4b3445d54c3ea65d53",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a75fe9d11a75c4975412555e8a400042451b4a25e319250c49ccabf7c2edced9"
+    "apiSourceSha256": "dfd75398985e822ae80992d86e6cd215abe170dc2bd157e863a629d59d194b4c"
   },
   "runtimeRoutes": [
     {
@@ -12652,6 +12652,46 @@
       "path": "/v1/me/export",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/digest/daily",
+      "path": "/v1/me/digest/daily",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/digest/daily",
+      "path": "/v1/me/digest/daily",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },
