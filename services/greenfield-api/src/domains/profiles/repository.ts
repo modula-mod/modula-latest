@@ -1,11 +1,11 @@
-import {sql} from 'kysely'
+import {sql, type Selectable} from 'kysely'
 import type {ModulaProfileDto} from '@modula/api-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {mapProfile} from './mapper.js'
 import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js'
 
-type ProfileRow = Database['profiles']
+type ProfileRow = Selectable<Database['profiles']>
 
 export class ProfileRepository {
   constructor(private readonly db: ModulaDb) {}
@@ -54,6 +54,12 @@ export class ProfileRepository {
     return this.hydrate(row, viewerActorId)
   }
 
+  /** Public-likes opt-in for one actor (SERVER-REQUIREMENTS §5.2). Null when the profile does not exist. */
+  async getPrivacy(actorId: string): Promise<{publicLikes: boolean} | null> {
+    const row = await this.db.selectFrom('profiles').select('public_likes').where('actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
+    return row ? {publicLikes: row.public_likes} : null
+  }
+
   /**
    * Bounded profile projection for directories and other cursor pages. This
    * preserves the single-profile visibility contract without issuing one set
@@ -90,7 +96,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, replyRows, likeRows] = await Promise.all([
       linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -110,6 +116,14 @@ export class ProfileRepository {
             .where('deleted_at', 'is', null).execute()
         : Promise.resolve([]),
       publicIdentitiesForActors(this.db, visibleActorIds),
+      this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select([
+        'greenfield_comments.author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('greenfield_comments.author_actor_id', 'in', visibleActorIds).where('greenfield_comments.deleted_at', 'is', null)
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_comments.author_actor_id').execute(),
+      this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select([
+        'greenfield_reactions.actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
+      ]).where('greenfield_reactions.actor_id', 'in', visibleActorIds).where('greenfield_reactions.reaction_type', '=', 'like')
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_reactions.actor_id').execute(),
     ])
 
     const linksByProfile = new Map<string, typeof links>()
@@ -117,6 +131,8 @@ export class ProfileRepository {
     const followerCounts = new Map(followerRows.map(row => [row.actor_id, row.count]))
     const followingCounts = new Map(followingRows.map(row => [row.actor_id, row.count]))
     const postCounts = new Map(postRows.map(row => [row.actor_id, row.count]))
+    const replyCounts = new Map(replyRows.map(row => [row.actor_id, row.count]))
+    const likeCounts = new Map(likeRows.map(row => [row.actor_id, row.count]))
     const followsViewer = new Set(followsViewerRows.map(row => row.follower_actor_id))
 
     for (const row of visible) {
@@ -127,6 +143,7 @@ export class ProfileRepository {
       })
       result.set(row.actor_id, {
         ...dto,
+        ...this.shelfCapabilities(row, viewerActorId, replyCounts.get(row.actor_id) ?? 0, likeCounts.get(row.actor_id) ?? 0),
         isFollowing: following.has(row.actor_id),
         followsViewer: followsViewer.has(row.actor_id),
         ...identities.get(row.actor_id),
@@ -242,16 +259,37 @@ export class ProfileRepository {
     return Boolean(row)
   }
 
+  /**
+   * Replies/Likes shelf advertisement (SERVER-REQUIREMENTS §5). Counts cover
+   * public, non-deleted parent posts only, so they never announce content
+   * the viewer could not open; the lists themselves still apply full
+   * per-post visibility and may be shorter. `likes` is omitted for
+   * non-owners while private and never carries a count then.
+   */
+  private shelfCapabilities(row: ProfileRow, viewerActorId: string | null, replyCount: number, likeCount: number): Pick<ModulaProfileDto, 'replies' | 'likes'> {
+    const isSelf = viewerActorId === row.actor_id
+    const replies = {enabled: true, count: replyCount}
+    if (row.public_likes) return {replies, likes: {enabled: true, public: true, count: likeCount}}
+    if (isSelf) return {replies, likes: {enabled: true, public: false}}
+    return {replies}
+  }
+
   private async hydrate(row: ProfileRow, viewerActorId: string | null): Promise<ModulaProfileDto> {
     const isSelf = viewerActorId === row.actor_id
     let linkQuery = this.db.selectFrom('profile_links').selectAll().where('profile_id', '=', row.id).where('deleted_at', 'is', null)
     if (!isSelf) linkQuery = linkQuery.where('visibility', '=', 'public')
     const links = await linkQuery.orderBy('sort_order', 'asc').execute()
 
-    const [followers, following, posts] = await Promise.all([
+    const [followers, following, posts, replies, likes] = await Promise.all([
       this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('followed_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
       this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('follower_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
       this.db.selectFrom('posts').select(sql<number>`count(*)::int`.as('count')).where('author_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).where('audience', '=', 'public').executeTakeFirst(),
+      this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select(sql<number>`count(*)::int`.as('count'))
+        .where('greenfield_comments.author_actor_id', '=', row.actor_id).where('greenfield_comments.deleted_at', 'is', null)
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').executeTakeFirst(),
+      this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select(sql<number>`count(*)::int`.as('count'))
+        .where('greenfield_reactions.actor_id', '=', row.actor_id).where('greenfield_reactions.reaction_type', '=', 'like')
+        .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').executeTakeFirst(),
     ])
 
     let isFollowing = false
@@ -263,6 +301,6 @@ export class ProfileRepository {
     }
 
     const dto = mapProfile(row, links, {followers: followers?.count ?? 0, following: following?.count ?? 0, posts: posts?.count ?? 0})
-    return {...dto, isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
+    return {...dto, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
   }
 }

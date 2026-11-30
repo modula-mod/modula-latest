@@ -296,6 +296,7 @@ export interface Database {
     focus_status_message: string
     focus_status_updated_at: Date
     visibility: ProfileVisibility
+    public_likes: Generated<boolean>
     module_count: number
     featured_module_ids: string[]
     identity_claims: unknown
