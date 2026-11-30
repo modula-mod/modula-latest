@@ -1,64 +1,59 @@
 /* Modula Notifications — admin send page for the native phone app.
- *
- * Talks to the Modula API (https://api.modula.digital):
- *   POST /v1/sessions                  sign in (email + password)
- *   POST /v1/admin/push/sends         compose + enqueue a notification
- *   GET  /v1/admin/push/sends         recent sends
- *   GET  /v1/admin/push/sends/:id     one send + delivery summary counts
- * The access token lives in sessionStorage only: closing the tab signs out.
- * Only admins can send; a non-admin account sees an "admin only" message.
+ * Uses ModulaCentre (common.js) for sign-in state + API calls.
+ * Talks to https://api.modula.digital:
+ *   POST /v1/sessions, POST /v1/sessions/refresh
+ *   POST /v1/admin/push/sends, GET /v1/admin/push/sends,
+ *   GET  /v1/admin/push/sends/:id
+ * Templates are stored in this browser only (localStorage) — there is no
+ * server-side template store yet. Scheduling does not exist server-side,
+ * so the page does not offer it.
+ * Audience note: an "everyone" send reaches phone-app users with push on
+ * only — browser-only subscribers are not included (server gap G10).
+ * There is no audience-preview endpoint yet (gap G1), so the exact
+ * recipient count is only known after sending.
  */
 
 'use strict'
 
-const API_BASE = 'https://api.modula.digital'
-const TITLE_MAX = 120
-const BODY_MAX = 1000
-const ACCOUNTS_MAX = 100
-const POLL_MS = 5000
+var $ = function (id) { return document.getElementById(id) }
+var TITLE_MAX = 120
+var BODY_MAX = 1000
+var ACCOUNTS_MAX = 100
+var POLL_MS = 5000
+var TEMPLATES_KEY = 'modula-send-templates'
 
-const $ = id => document.getElementById(id)
-const signinCard = $('signin-card')
-const adminOnlyCard = $('admin-only-card')
-const composeCard = $('compose-card')
-const deliveryCard = $('delivery-card')
-const recentCard = $('recent-card')
-const statusEl = $('status')
-const titleEl = $('title')
-const bodyEl = $('body')
-const deepLinkEl = $('deep-link')
-const accountsEl = $('accounts')
-const sendBtn = $('send-btn')
+var signinCard = $('signin-card')
+var adminOnlyCard = $('admin-only-card')
+var composeCard = $('compose-card')
+var templatesCard = $('templates-card')
+var deliveryCard = $('delivery-card')
+var recentCard = $('recent-card')
+var confirmCard = $('confirm-card')
+var statusEl = $('status')
+var titleEl = $('title')
+var bodyEl = $('body')
+var deepLinkEl = $('deep-link')
+var accountsEl = $('accounts')
+var sendBtn = $('send-btn')
+var signinErrorEl = $('signin-error')
+var noticeEl = $('notice')
 
-let accessToken = sessionStorage.getItem('modula-access-token') || null
-let pollTimer = null
+var pollTimer = null
+var pendingSend = null
+
+function showSigninError (text) {
+  signinErrorEl.textContent = text
+  signinErrorEl.hidden = !text
+}
 
 function setStatus (text, isError) {
   statusEl.textContent = text
   statusEl.className = isError ? 'error' : ''
 }
 
-async function api (path, {method = 'GET', body = null, auth = true} = {}) {
-  const headers = {'Content-Type': 'application/json'}
-  if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body === null ? undefined : JSON.stringify(body),
-  })
-  const json = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const error = new Error(json?.error?.message || `Request failed (${response.status})`)
-    error.status = response.status
-    error.code = json?.error?.code
-    throw error
-  }
-  return json.data
-}
-
 function updateCount (input, counter, max) {
-  const length = input.value.length
-  counter.textContent = `${length} / ${max}`
+  var length = input.value.length
+  counter.textContent = length + ' / ' + max
   counter.classList.toggle('over', length > max)
 }
 
@@ -70,8 +65,10 @@ function updateCounts () {
 function showSignedIn () {
   signinCard.hidden = true
   composeCard.hidden = false
+  templatesCard.hidden = false
   deliveryCard.hidden = false
   recentCard.hidden = false
+  renderTemplates()
   loadRecent()
 }
 
@@ -81,40 +78,42 @@ function showAdminOnly () {
 }
 
 function signOut () {
-  accessToken = null
-  sessionStorage.removeItem('modula-access-token')
+  ModulaCentre.clearTokens()
   stopPolling()
   signinCard.hidden = false
   adminOnlyCard.hidden = true
   composeCard.hidden = true
+  templatesCard.hidden = true
   deliveryCard.hidden = true
   recentCard.hidden = true
+  confirmCard.hidden = true
+  showSigninError('')
 }
 
 function countsText (deliveries) {
   if (!deliveries) return ''
-  const parts = []
-  if (deliveries.queued) parts.push(`${deliveries.queued} queued`)
-  if (deliveries.sending) parts.push(`${deliveries.sending} sending`)
-  if (deliveries.sent) parts.push(`${deliveries.sent} sent`)
-  if (deliveries.suppressed) parts.push(`${deliveries.suppressed} suppressed`)
-  if (deliveries.failed) parts.push(`${deliveries.failed} failed`)
-  if (deliveries.dead_letter) parts.push(`${deliveries.dead_letter} dead-letter`)
+  var parts = []
+  if (deliveries.queued) parts.push(deliveries.queued + ' queued')
+  if (deliveries.sending) parts.push(deliveries.sending + ' sending')
+  if (deliveries.sent) parts.push(deliveries.sent + ' sent')
+  if (deliveries.suppressed) parts.push(deliveries.suppressed + ' suppressed')
+  if (deliveries.failed) parts.push(deliveries.failed + ' failed')
+  if (deliveries.dead_letter) parts.push(deliveries.dead_letter + ' dead-letter')
   return parts.length ? parts.join(' · ') : 'No deliveries yet.'
 }
 
 function renderDelivery (send) {
-  const container = $('delivery')
+  var container = $('delivery')
   container.innerHTML = ''
-  const title = document.createElement('div')
+  var title = document.createElement('div')
   title.textContent = send.title
-  const body = document.createElement('div')
+  var body = document.createElement('div')
   body.textContent = send.body
-  const counts = document.createElement('p')
+  var counts = document.createElement('p')
   counts.className = 'counts'
-  counts.textContent = `Audience ${send.audienceCount} · enqueued ${send.enqueuedCount} · skipped ${send.skippedCount} — ${countsText(send.deliveries)}`
-  const time = document.createElement('time')
-  time.textContent = send.createdAt ? new Date(send.createdAt).toLocaleString() : ''
+  counts.textContent = 'Audience ' + send.audienceCount + ' · enqueued ' + send.enqueuedCount + ' · skipped ' + send.skippedCount + ' — ' + countsText(send.deliveries)
+  var time = document.createElement('time')
+  time.textContent = send.createdAt ? new Date(send.createdAt).toLocaleString('en-GB') : ''
   container.append(title, body, counts, time)
 }
 
@@ -127,15 +126,16 @@ function stopPolling () {
 
 async function pollDelivery (sendId) {
   stopPolling()
-  const refresh = async () => {
+  var refresh = async function () {
     try {
-      const {send} = await api(`/v1/admin/push/sends/${encodeURIComponent(sendId)}`)
+      var result = await ModulaCentre.api('/v1/admin/push/sends/' + encodeURIComponent(sendId))
+      var send = result.send || result
       renderDelivery(send)
-      const done = send.deliveries && (send.deliveries.queued === 0 && send.deliveries.sending === 0)
+      var done = send.deliveries && (send.deliveries.queued === 0 && send.deliveries.sending === 0)
       if (done) stopPolling()
     } catch (error) {
       stopPolling()
-      setStatus(`Could not load delivery status: ${error.message}`, true)
+      setStatus('Could not load delivery status: ' + error.message, true)
     }
   }
   await refresh()
@@ -143,135 +143,273 @@ async function pollDelivery (sendId) {
 }
 
 function renderRecent (sends) {
-  const container = $('recent')
+  var container = $('recent')
   container.innerHTML = ''
   if (!sends || sends.length === 0) {
-    container.innerHTML = '<p class="muted">No sends yet.</p>'
+    container.innerHTML = '<p class="muted">No sends yet. Your first send will appear here with its delivery counts.</p>'
     return
   }
-  for (const send of sends) {
-    const div = document.createElement('div')
-    div.className = 'send'
-    const title = document.createElement('div')
+  sends.forEach(function (send) {
+    var div = document.createElement('button')
+    div.type = 'button'
+    div.className = 'list-item'
+    var title = document.createElement('div')
     title.textContent = send.title
-    const meta = document.createElement('div')
-    meta.className = 'muted'
-    meta.textContent = `Audience ${send.audienceCount} · enqueued ${send.enqueuedCount} · skipped ${send.skippedCount}`
-    const time = document.createElement('time')
-    time.textContent = send.createdAt ? new Date(send.createdAt).toLocaleString() : ''
+    var meta = document.createElement('div')
+    meta.className = 'meta'
+    meta.textContent = 'Audience ' + send.audienceCount + ' · enqueued ' + send.enqueuedCount + ' · skipped ' + send.skippedCount
+    var time = document.createElement('time')
+    time.textContent = send.createdAt ? new Date(send.createdAt).toLocaleString('en-GB') : ''
     div.append(title, meta, time)
-    div.addEventListener('click', () => pollDelivery(send.id))
+    div.addEventListener('click', function () { pollDelivery(send.id) })
     container.appendChild(div)
-  }
+  })
 }
 
 async function loadRecent () {
   try {
-    const {sends} = await api('/v1/admin/push/sends?limit=20')
-    if (sends.length === 0) {
-      // No sends yet — but a 200 means this account is an admin.
-      renderRecent(sends)
-      return
-    }
-    renderRecent(sends)
+    var data = await ModulaCentre.api('/v1/admin/push/sends?limit=20')
+    renderRecent(data.sends || data || [])
   } catch (error) {
     if (error.status === 403) {
       composeCard.hidden = true
+      templatesCard.hidden = true
       deliveryCard.hidden = true
       recentCard.hidden = true
       showAdminOnly()
       return
     }
-    $('recent').innerHTML = `<p class="muted">Could not load recent sends: ${error.message}</p>`
+    if (error.status === 404) {
+      $('recent').innerHTML = '<p class="muted">' + ModulaCentre.NOT_READY_ADMIN + '</p>'
+      return
+    }
+    if (error.status === 401) { signOut(); showSigninError('Your session expired — please sign in again.'); return }
+    $('recent').innerHTML = '<p class="muted">Could not load recent sends: ' + error.message + '</p>'
   }
 }
 
-async function sendNotification (event) {
-  event.preventDefault()
-  const title = titleEl.value.trim()
-  const body = bodyEl.value.trim()
-  const deepLink = deepLinkEl.value.trim()
-  if (!title || !body) {
-    setStatus('Title and message are both required.', true)
+/* ---- templates (this browser only) ---- */
+function loadTemplates () {
+  try { return JSON.parse(localStorage.getItem(TEMPLATES_KEY) || '[]') } catch (e) { return [] }
+}
+
+function saveTemplates (list) {
+  localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list))
+}
+
+function renderTemplates () {
+  var container = $('templates')
+  var list = loadTemplates()
+  container.innerHTML = ''
+  if (!list.length) {
+    container.innerHTML = '<p class="muted">No templates saved yet.</p>'
     return
   }
-  if (deepLink && !deepLink.startsWith('modula://')) {
-    setStatus('The deep link must start with modula://', true)
-    return
-  }
-  const audienceType = document.querySelector('input[name="audience"]:checked').value
-  let audience = {type: 'all'}
+  list.forEach(function (tpl, index) {
+    var row = document.createElement('div')
+    row.className = 'switch-row'
+    var label = document.createElement('div')
+    label.className = 'label'
+    label.textContent = tpl.name
+    var desc = document.createElement('div')
+    desc.className = 'desc'
+    desc.textContent = tpl.title
+    label.appendChild(desc)
+    var actions = document.createElement('span')
+    actions.className = 'row'
+    var use = document.createElement('button')
+    use.type = 'button'
+    use.className = 'secondary'
+    use.textContent = 'Use'
+    use.addEventListener('click', function () {
+      titleEl.value = tpl.title || ''
+      bodyEl.value = tpl.body || ''
+      deepLinkEl.value = tpl.deepLink || ''
+      updateCounts()
+      window.scrollTo({ top: composeCard.offsetTop, behavior: 'smooth' })
+    })
+    var del = document.createElement('button')
+    del.type = 'button'
+    del.className = 'danger'
+    del.textContent = 'Delete'
+    del.addEventListener('click', function () {
+      var next = loadTemplates()
+      next.splice(index, 1)
+      saveTemplates(next)
+      renderTemplates()
+    })
+    actions.append(use, del)
+    row.append(label, actions)
+    container.appendChild(row)
+  })
+}
+
+$('save-template-btn').addEventListener('click', function () {
+  var name = $('template-name').value.trim()
+  var title = titleEl.value.trim()
+  var body = bodyEl.value.trim()
+  if (!name) { setStatus('Give the template a name first.', true); return }
+  if (!title || !body) { setStatus('Write a title and message before saving a template.', true); return }
+  var list = loadTemplates()
+  list.push({ name: name, title: title, body: body, deepLink: deepLinkEl.value.trim() })
+  saveTemplates(list)
+  $('template-name').value = ''
+  setStatus('Template "' + name + '" saved in this browser.')
+  renderTemplates()
+})
+
+/* ---- compose + confirm ---- */
+function collectSend () {
+  var title = titleEl.value.trim()
+  var body = bodyEl.value.trim()
+  var deepLink = deepLinkEl.value.trim()
+  if (!title || !body) { setStatus('Title and message are both required.', true); return null }
+  if (deepLink && deepLink.indexOf('modula://') !== 0) { setStatus('The deep link must start with modula://', true); return null }
+  var audienceType = document.querySelector('input[name="audience"]:checked').value
+  var audience = { type: 'all' }
   if (audienceType === 'accounts') {
-    const accounts = accountsEl.value.split('\n').map(line => line.trim()).filter(Boolean)
-    if (accounts.length === 0) {
-      setStatus('Add at least one handle or account id for specific people.', true)
-      return
-    }
-    if (accounts.length > ACCOUNTS_MAX) {
-      setStatus(`Too many people — at most ${ACCOUNTS_MAX} per send.`, true)
-      return
-    }
-    audience = {type: 'accounts', accounts}
+    var accounts = accountsEl.value.split('\n').map(function (line) { return line.trim() }).filter(Boolean)
+    if (accounts.length === 0) { setStatus('Add at least one handle or account id for specific people.', true); return null }
+    if (accounts.length > ACCOUNTS_MAX) { setStatus('Too many people — at most ' + ACCOUNTS_MAX + ' per send.', true); return null }
+    audience = { type: 'accounts', accounts: accounts }
   }
-  sendBtn.disabled = true
+  return { title: title, body: body, deepLink: deepLink, audience: audience }
+}
+
+function showConfirm (send) {
+  pendingSend = send
+  var box = $('confirm-body')
+  box.innerHTML = ''
+  var title = document.createElement('div')
+  title.textContent = send.title
+  var body = document.createElement('div')
+  body.textContent = send.body
+  var meta = document.createElement('p')
+  meta.className = 'muted'
+  var audienceText = send.audience.type === 'all'
+    ? 'Everyone with the Modula phone app and push on'
+    : send.audience.accounts.length + ' specific ' + (send.audience.accounts.length === 1 ? 'person' : 'people')
+  meta.textContent = 'To: ' + audienceText + (send.deepLink ? ' · Opens: ' + send.deepLink : ' · Opens the activity screen')
+  var note = document.createElement('p')
+  note.className = 'muted'
+  note.textContent = 'The exact number of people reached is only known after sending — the server has no audience preview yet. Sending cannot be undone.'
+  box.append(title, body, meta, note)
+  composeCard.hidden = true
+  confirmCard.hidden = false
+  confirmCard.scrollIntoView()
+}
+
+async function doSend () {
+  if (!pendingSend) return
+  var send = pendingSend
+  var btn = $('confirm-send-btn')
+  btn.disabled = true
   setStatus('Sending…')
   try {
-    const result = await api('/v1/admin/push/sends', {
+    var result = await ModulaCentre.api('/v1/admin/push/sends', {
       method: 'POST',
-      body: {title, body, ...(deepLink ? {deepLink} : {}), audience},
+      body: { title: send.title, body: send.body, ...(send.deepLink ? { deepLink: send.deepLink } : {}), audience: send.audience }
     })
-    let message = `Sent to ${result.enqueuedCount} of ${result.audienceCount} people.`
-    if (result.skippedCount) message += ` ${result.skippedCount} skipped (no device registered).`
-    if (result.unresolved && result.unresolved.length) message += ` Could not find: ${result.unresolved.join(', ')}.`
+    var message = 'Sent to ' + result.enqueuedCount + ' of ' + result.audienceCount + ' people.'
+    if (result.skippedCount) message += ' ' + result.skippedCount + ' skipped (no device registered).'
+    if (result.unresolved && result.unresolved.length) message += ' Could not find: ' + result.unresolved.join(', ') + '.'
     setStatus(message)
     titleEl.value = ''
     bodyEl.value = ''
     deepLinkEl.value = ''
     accountsEl.value = ''
     updateCounts()
+    pendingSend = null
+    confirmCard.hidden = true
+    composeCard.hidden = false
     await pollDelivery(result.sendId)
     loadRecent()
   } catch (error) {
     if (error.status === 403) {
       composeCard.hidden = true
+      templatesCard.hidden = true
       deliveryCard.hidden = true
       recentCard.hidden = true
+      confirmCard.hidden = true
       showAdminOnly()
       return
     }
-    setStatus(`Could not send: ${error.message}`, true)
+    if (error.status === 404) { setStatus(ModulaCentre.NOT_READY_ADMIN, true); return }
+    if (ModulaCentre.isUnreachable(error)) { setStatus(ModulaCentre.UNREACHABLE, true); return }
+    setStatus('Could not send: ' + error.message, true)
   } finally {
-    sendBtn.disabled = false
+    btn.disabled = false
   }
 }
 
-$('signin-form').addEventListener('submit', async event => {
+$('compose-form').addEventListener('submit', function (event) {
   event.preventDefault()
-  const email = $('email').value.trim()
-  const password = $('password').value
+  var send = collectSend()
+  if (send) showConfirm(send)
+})
+$('confirm-send-btn').addEventListener('click', doSend)
+$('confirm-back-btn').addEventListener('click', function () {
+  pendingSend = null
+  confirmCard.hidden = true
+  composeCard.hidden = false
+})
+
+async function loadServiceStatus () {
   try {
-    const data = await api('/v1/sessions', {
+    var response = await fetch('/health.json', { cache: 'no-store' })
+    if (!response.ok) return
+    var health = await response.json()
+    if (health.message) {
+      noticeEl.textContent = health.message
+      noticeEl.hidden = false
+    }
+  } catch (error) {
+    /* No status file — the notice simply stays hidden. */
+  }
+}
+
+$('signin-form').addEventListener('submit', async function (event) {
+  event.preventDefault()
+  var email = $('email').value.trim()
+  var password = $('password').value
+  var remember = $('remember-me').checked
+  showSigninError('')
+  try {
+    var data = await ModulaCentre.api('/v1/sessions', {
       method: 'POST',
       auth: false,
-      body: {email, password},
+      body: { email: email, password: password }
     })
-    accessToken = data.accessToken
-    sessionStorage.setItem('modula-access-token', accessToken)
+    ModulaCentre.setTokens(data.accessToken, data.refreshToken, remember)
     showSignedIn()
   } catch (error) {
-    alert(`Sign-in failed: ${error.message}`)
+    if (ModulaCentre.isUnreachable(error)) {
+      showSigninError('Could not reach the Modula server. Sign-in needs the next server update — please try again after the update.')
+    } else if (error.status === 401) {
+      showSigninError('Wrong email or password — please try again.')
+    } else {
+      showSigninError('Sign-in failed: ' + error.message)
+    }
   }
 })
 
 $('signout-btn').addEventListener('click', signOut)
-$('compose-form').addEventListener('submit', sendNotification)
 titleEl.addEventListener('input', updateCounts)
 bodyEl.addEventListener('input', updateCounts)
-document.querySelectorAll('input[name="audience"]').forEach(radio => {
-  radio.addEventListener('change', () => {
+document.querySelectorAll('input[name="audience"]').forEach(function (radio) {
+  radio.addEventListener('change', function () {
     $('accounts-wrap').hidden = document.querySelector('input[name="audience"]:checked').value !== 'accounts'
   })
 })
 
 updateCounts()
-if (accessToken) showSignedIn()
+loadServiceStatus()
+
+async function boot () {
+  if (ModulaCentre.isSignedIn()) { showSignedIn(); return }
+  if (ModulaCentre.isRemembered()) {
+    if (await ModulaCentre.refreshAccess()) { showSignedIn(); return }
+    ModulaCentre.clearTokens()
+  }
+}
+boot()

@@ -1,11 +1,15 @@
-/* Modula Notifications — service worker.
+/* Modula Notifications — service worker (v20261129-6).
  *
  * Receives encrypted Web Push messages, decrypts them (the browser does
  * this), and shows the notification. The payload is the JSON the server
  * sends: {title, body, deepLink, category, notificationId, ...}.
- * Tapping a notification opens the notification centre; when the payload
- * carries a modula.digital link it opens that instead. A push with no
- * usable payload still shows a generic notification rather than an empty one.
+ *
+ * Tapping a notification opens the notification it belongs to in the
+ * centre (/?notification=<id>), so it is marked read there. A payload
+ * carrying an https:// link opens that link instead. A modula:// deep
+ * link cannot open the native app from the web, so it also opens the
+ * centre item. A push with no usable payload shows a generic notification
+ * instead of an empty one.
  */
 
 'use strict'
@@ -15,7 +19,7 @@ self.addEventListener('push', event => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = {body: event.data ? event.data.text() : ''}
+    data = { body: event.data ? event.data.text() : '' }
   }
   const title = data.title || 'Modula'
   const body = data.body || 'You have a new Modula notification — open the centre to read it.'
@@ -24,27 +28,33 @@ self.addEventListener('push', event => {
     icon: '/icon.svg',
     badge: '/icon.svg',
     data: {
-      deepLink: data.deepLink || '/',
-      notificationId: data.notificationId || null,
+      deepLink: data.deepLink || null,
+      notificationId: data.notificationId || null
     },
-    tag: data.notificationId || 'modula',
+    tag: data.notificationId || 'modula'
   }
   event.waitUntil(self.registration.showNotification(title, options))
 })
 
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.deepLink) || '/'
-  // Deep links are modula:// URLs for the native app; on the web, open the
-  // notification centre unless the payload already carries a web URL.
-  const target = url.startsWith('https://') ? url : '/'
+  const data = event.notification.data || {}
+  let target = '/'
+  if (data.deepLink && data.deepLink.indexOf('https://') === 0) {
+    target = data.deepLink
+  } else if (data.notificationId) {
+    target = '/?notification=' + encodeURIComponent(data.notificationId)
+  }
   event.waitUntil(
-    clients.matchAll({type: 'window', includeUncontrolled: true}).then(clientList => {
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
-        if ('focus' in client) return client.focus()
+        if ('focus' in client) {
+          if (client.url === target || target !== '/') return client.navigate(target).then(c => c.focus())
+          return client.focus()
+        }
       }
       if (clients.openWindow) return clients.openWindow(target)
       return undefined
-    }),
+    })
   )
 })
