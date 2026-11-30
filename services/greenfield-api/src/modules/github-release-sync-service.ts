@@ -400,7 +400,11 @@ export class GreenfieldGithubReleaseSyncService {
   }
 
   private async applyRegistryCandidate(verified: VerifiedGithubRelease, existing: GreenfieldModuleReleaseRecord | null | undefined, verifyPending: boolean) {
-    const releases = new GreenfieldModuleReleaseService(this.db)
+    // H1: pass the registry authority through so verifyRelease() can quarantine
+    // (migration 094 requires an active QUARANTINE_AUTHORITY for the
+    // quarantine row) instead of failing with a bare 42501. In contexts
+    // without an authority (worker) this stays null, as before.
+    const releases = new GreenfieldModuleReleaseService(this.db, this.registryAuthority)
     const current = existing === undefined ? await releases.getRelease(verified.productId, verified.version) : existing
     if (current) assertStoredProvenance(verified, current)
     let release = current ?? await releases.importPendingReview(verified.manifest, verified.evidence)

@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
@@ -46,7 +47,9 @@ describeIfDb('Greenfield Backend V1 generic provider fabric', () => {
       const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
       let release = await releases.getRelease(productId, manifest.version)
       if (!release) {
-        await releases.importPendingReview(manifest)
+        const imported = await releases.importPendingReview(manifest)
+        // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+        await stageVerifiedRelease(db, imported.releaseId)
         release = await releases.publishRelease(productId, manifest.version)
       }
       const installationId = `installation:${productId}:${accountA}`

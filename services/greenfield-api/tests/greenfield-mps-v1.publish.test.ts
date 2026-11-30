@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
@@ -48,6 +49,8 @@ describeIfDb('generic MPS release publication', () => {
     const manifest = manifestFor(`com.example.publish-${suffix()}`, 'example.publisher')
     const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
     expect(imported.releaseState).toBe('pendingReview')
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     expect((await releases.publishRelease(manifest.moduleId, manifest.version)).releaseState).toBe('published')
     await expect(releases.importPendingReview(manifest, evidenceFor(manifest))).rejects.toMatchObject({code: 'CONFLICT'})
   })

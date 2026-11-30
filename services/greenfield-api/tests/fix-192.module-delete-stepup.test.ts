@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, expect, it, describe} from 'vitest'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
@@ -91,7 +92,10 @@ describeIfDb('#192 module data deletion requires server-side step-up', () => {
     const moduleId = `test.modula.fix192-${label}-${suffix}`
     const manifest = fixtureManifest(moduleId, '1.0.0')
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
-    await releases.importPendingReview(manifest)
+    const imported = await releases.importPendingReview(manifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state
+    // directly (this suite tests step-up policy, not verification).
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(moduleId, '1.0.0')
     const installationId = `installation:${moduleId}:${accountId}`
     await db.insertInto('greenfield_extension_installations').values({

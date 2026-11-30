@@ -7,7 +7,7 @@ import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldAIToolBroker} from '../src/ai/tool-broker.js'
 import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
-import {configureRegistryTestEnv, registerAccount} from './helpers/registry-fixtures.js'
+import {configureRegistryTestEnv, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -265,6 +265,9 @@ describeIfDb('H2 AI tool validation trust boundary', () => {
       const manifest = aiModuleManifest(targetModuleId, version)
       const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
       const imported = await releases.importPendingReview(manifest)
+      // H1: unsigned fixtures can no longer verify; stage the verified state
+      // directly (this suite tests the AI tool trust boundary, not verification).
+      await stageVerifiedRelease(db, imported.releaseId)
       const published = await releases.publishRelease(targetModuleId, version)
       extensionVersionId = imported.extensionVersionId
       releaseId = published.releaseId

@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
@@ -388,7 +389,9 @@ describeIfDb('Phase 7E Standard 2 dependency, capability, service, lifecycle, st
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const existing = await releases.getRelease(manifest.moduleId, manifest.version)
     if (existing) return existing
-    await releases.importPendingReview(manifest)
+    const imported = await releases.importPendingReview(manifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     return releases.publishRelease(manifest.moduleId, manifest.version)
   }
 

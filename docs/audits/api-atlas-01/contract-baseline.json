@@ -19037,26 +19037,24 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "authenticated account id is passed into the service/repository scope",
-          "accountScoped": true,
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "evidenceStrength": "downstream-or-none"
         }
       },
       "ownership": {
-        "rule": "authenticated account id is passed into the service/repository scope",
-        "accountScoped": true,
+        "rule": "not evident in the route handler; inspect downstream service",
+        "accountScoped": false,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "route-handler"
+        "evidenceStrength": "downstream-or-none"
       },
       "request": {
-        "params": [
-          "{extensionId: string}"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": false,
@@ -19076,7 +19074,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "cee818c52f25ab86dc56214b67ebb74dc0c8cf67e66bf84ef1a3d44357f04d25"
+      "sourceContractSha256": "c23499786d11d0ece16ba0a3af1b1fe4a54881f4e88cf903e581379848ab845a"
     },
     {
       "id": "PATCH /v1/extensions/:extensionId/preferences",

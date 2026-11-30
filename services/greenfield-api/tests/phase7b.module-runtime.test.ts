@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {sql} from 'kysely'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import {
@@ -284,6 +285,8 @@ describeIf('Phase 7B module runtime API', () => {
     const manifest = moduleManifest(seedModuleId, version)
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const imported = await releases.importPendingReview(manifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(seedModuleId, version)
     releaseId = published.releaseId
     installationId = `test-installation:${seedModuleId}:${seedAccountId}`

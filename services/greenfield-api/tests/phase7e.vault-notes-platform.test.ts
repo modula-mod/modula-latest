@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
@@ -626,6 +627,8 @@ describeIfDb('Phase 7E Vault Notes registry, lifecycle, data integrity and searc
       return existing
     }
     const release = await releases.importPendingReview(manifest, immutableReleaseEvidence(manifest))
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, release.releaseId)
     const published = await releases.publishRelease(moduleId, moduleVersion)
     await registerRuntimeSurface(published.releaseId, manifest)
     return release
@@ -643,6 +646,7 @@ describeIfDb('Phase 7E Vault Notes registry, lifecycle, data integrity and searc
       return existing
     }
     const release = await releases.importPendingReview(manifest, syntheticHistoricalEvidence(manifest))
+    await stageVerifiedRelease(db, release.releaseId)
     const published = await releases.publishRelease(moduleId, '0.2.0')
     await registerRuntimeSurface(published.releaseId, manifest)
     return published

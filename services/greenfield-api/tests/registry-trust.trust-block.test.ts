@@ -7,7 +7,7 @@ import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 import {GreenfieldModuleVersionSwitchService} from '../src/modules/version-switch-service.js'
 import {GreenfieldModuleRuntimeAccessService} from '../src/modules/runtime-access.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -39,7 +39,11 @@ describeIfDb('registry trust pipeline: verified trust block', () => {
     const service = releaseService
     const manifest = adapterManifest(productId, version)
     const evidence = evidenceFor(manifest)
-    await service.importPendingReview(manifest, evidence)
+    const imported = await service.importPendingReview(manifest, evidence)
+    // H1: this suite asserts how the trust block surfaces an unsigned
+    // published release, so stage the verified state directly instead of
+    // verifying (unsigned releases can no longer verify).
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await service.publishRelease(productId, version)
     await new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets})
     releases[version] = {releaseId: release.releaseId, mpsBytes: product.mpsBytes, frontendSha: sha256(product.frontend.bytes), artifactSha: evidence.artifactSha256, manifestSha: manifest.integrity.manifestSha256}
@@ -120,6 +124,7 @@ describeIfDb('registry trust pipeline: verified trust block', () => {
         .set({release_channel: channel})
         .where('release_id', '=', pending.releaseId)
         .execute()
+      await stageVerifiedRelease(db, pending.releaseId)
       const release = await service.publishRelease(channelProductId, version)
       const product = fixtureProduct(channelProductId, version, mps => { mps.release.channel = channel })
       await new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets})

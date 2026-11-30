@@ -1319,17 +1319,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     return reply.send(successEnvelope(await installations.listInstalled(auth.accountId), request.id))
   })
+  // H1: the legacy extension install route is retired. greenfield_extension_versions
+  // has no link to module releases, so no signature or trust check can be
+  // applied to this path. Install modules via POST /v1/modules/:moduleId/install,
+  // which enforces trust.verified. 410 Gone, deliberately before any lookup.
   app.post('/v1/extensions/:extensionId/install', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
-    try {
-      const {extensionId} = request.params as {extensionId: string}
-      return reply
-        .code(201)
-        .send(successEnvelope(await installations.install(auth.accountId, extensionId), request.id))
-    } catch (error) {
-      return mapDomainError(reply, error, request.id, 'Install failed')
-    }
+    return reply.code(410).send(failureEnvelope(
+      'NOT_FOUND',
+      'The legacy extension install route is retired. Install modules via POST /v1/modules/:moduleId/install, which requires a verified signed release.',
+      request.id,
+      {details: {retiredRoute: '/v1/extensions/:extensionId/install', replacement: 'POST /v1/modules/:moduleId/install'}},
+    ))
   })
   app.delete('/v1/extensions/:extensionId/install', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)

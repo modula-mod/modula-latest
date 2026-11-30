@@ -1,4 +1,5 @@
 import {createHmac, randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {manifestChecksum, validateGreenfieldModuleManifest, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
@@ -189,6 +190,8 @@ describeIfDb('Phase 7E module backend runtime substrate', () => {
     const manifest = backendManifest(moduleId, version)
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const release = await releases.importPendingReview(manifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, release.releaseId)
     const published = await releases.publishRelease(moduleId, version)
     releaseId = published.releaseId
     await db

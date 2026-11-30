@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import {sql} from 'kysely'
@@ -402,6 +403,8 @@ describeIfDb('Phase 7E AI provider runtime', () => {
     const moduleManifest = aiModuleManifest(moduleId, version)
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const imported = await releases.importPendingReview(moduleManifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(moduleId, version)
     await db
       .insertInto('greenfield_extension_installations')
