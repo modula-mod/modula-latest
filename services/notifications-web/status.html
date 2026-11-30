@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service status — Modula Notifications</title>
+  <link rel="stylesheet" href="/site.css?v=20261129-6">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b10">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to status</a>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+        <div>
+          <h1>Service status</h1>
+          <p class="sub">Live status for Modula notifications.</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/">Notifications</a>
+        <a href="/send.html">Send <span class="tag">Admin</span></a>
+        <a href="/triggers.html">Automations <span class="tag">Admin</span></a>
+        <a href="/status.html" aria-current="page">Status</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <p class="notice" id="notice" hidden></p>
+
+      <section class="card" aria-live="polite">
+        <h2>Right now</h2>
+        <div id="loading"><p class="skeleton" style="height:1rem;width:60%">&nbsp;</p><p class="skeleton" style="height:1rem;width:45%">&nbsp;</p><p class="skeleton" style="height:1rem;width:55%">&nbsp;</p></div>
+        <div id="status-body" hidden>
+          <div class="status-row"><span>Overall</span><span class="state" id="overall"></span></div>
+          <div id="components"></div>
+          <p class="muted small" id="updated"></p>
+          <p class="muted small" id="source"></p>
+        </div>
+        <p class="notice" id="error" hidden>Could not load the service status. Please try again in a moment.</p>
+      </section>
+
+      <section class="card">
+        <h2>What this means</h2>
+        <p class="muted">Website is this page. Web push is notifications in your browser. Mobile sending is notifications to the Modula phone app (admin sends). Mail is sign-in and other emails from Modula. If something is down, the notice above says so in plain words.</p>
+        <p class="muted">Status refreshes itself every minute. History is not kept yet — this page shows right now only.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted"><a href="/">Back to Modula Notifications</a> · <a href="https://modula.digital">modula.digital</a></p>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      'use strict'
+      var API_BASE = 'https://api.modula.digital'
+      var REFRESH_MS = 60000
+      var labels = {
+        operational: ['Operational', 'ok'],
+        partial: ['Partially available', 'warn'],
+        not_deployed: ['Not deployed yet', 'off'],
+        degraded: ['Degraded', 'warn'],
+        outage: ['Outage', 'bad'],
+        down: ['Down', 'bad'],
+        unknown: ['Unknown', 'off']
+      }
+      /* Map the API's component ids to the words people understand. */
+      var componentNames = {
+        api: 'API',
+        database: 'Database',
+        worker: 'Background worker',
+        jobs: 'Background jobs',
+        mail: 'Mail'
+      }
+      var shownComponents = ['api', 'worker', 'jobs', 'mail']
+
+      function stateInfo (value) {
+        var entry = labels[value] || [value || 'Unknown', 'off']
+        return { label: entry[0], cls: entry[1] }
+      }
+
+      function renderLive (data) {
+        var overall = document.getElementById('overall')
+        var info = stateInfo(data.status)
+        overall.textContent = info.label
+        overall.className = 'state ' + info.cls
+        var box = document.getElementById('components')
+        box.innerHTML = ''
+        var byId = {}
+        ;(data.components || []).forEach(function (c) { byId[c.id] = c })
+        shownComponents.forEach(function (id) {
+          var c = byId[id]
+          if (!c) return
+          var row = document.createElement('div')
+          row.className = 'status-row'
+          var name = document.createElement('span')
+          name.textContent = componentNames[id] || c.name || id
+          var state = document.createElement('span')
+          var s = stateInfo(c.state)
+          state.textContent = s.label + (typeof c.latencyMs === 'number' ? ' · ' + c.latencyMs + ' ms' : '')
+          state.className = 'state ' + s.cls
+          row.append(name, state)
+          box.appendChild(row)
+        })
+        document.getElementById('updated').textContent = data.checkedAt
+          ? 'Checked: ' + new Date(data.checkedAt).toLocaleString('en-GB')
+          : ''
+        document.getElementById('source').textContent = 'Live from the Modula API'
+          + (data.release ? ' · release ' + String(data.release.commit || '').slice(0, 8) : '')
+        document.getElementById('loading').hidden = true
+        document.getElementById('status-body').hidden = false
+        document.getElementById('error').hidden = true
+      }
+
+      /* Fallback: the hand-written file, for when the API cannot be reached
+       * at all. It is honest but static — the live API is the source of
+       * truth whenever it answers. */
+      function renderFallback (health) {
+        var overall = document.getElementById('overall')
+        var info = stateInfo(health.status)
+        overall.textContent = info.label
+        overall.className = 'state ' + info.cls
+        var box = document.getElementById('components')
+        box.innerHTML = ''
+        var rows = [
+          ['Website', health.website],
+          ['Web push', health.webPush],
+          ['Mobile sending', health.apnsSender]
+        ]
+        rows.forEach(function (pair) {
+          var row = document.createElement('div')
+          row.className = 'status-row'
+          var name = document.createElement('span')
+          name.textContent = pair[0]
+          var state = document.createElement('span')
+          var s = stateInfo(pair[1])
+          state.textContent = s.label
+          state.className = 'state ' + s.cls
+          row.append(name, state)
+          box.appendChild(row)
+        })
+        var notice = document.getElementById('notice')
+        if (health.message) {
+          notice.textContent = health.message
+          notice.hidden = false
+        }
+        document.getElementById('updated').textContent = health.updatedAt
+          ? 'Last updated: ' + new Date(health.updatedAt).toLocaleString('en-GB')
+          : ''
+        document.getElementById('source').textContent = 'From the static status file — the live API could not be reached.'
+        document.getElementById('loading').hidden = true
+        document.getElementById('status-body').hidden = false
+        document.getElementById('error').hidden = true
+      }
+
+      function load () {
+        fetch(API_BASE + '/v1/status', { cache: 'no-store' })
+          .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json() })
+          .then(function (json) { renderLive(json.data || json) })
+          .catch(function () {
+            fetch('/health.json', { cache: 'no-store' })
+              .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json() })
+              .then(renderFallback)
+              .catch(function () {
+                document.getElementById('loading').hidden = true
+                document.getElementById('error').hidden = false
+              })
+          })
+      }
+
+      load()
+      setInterval(load, REFRESH_MS)
+    })()
+  </script>
+</body>
+</html>

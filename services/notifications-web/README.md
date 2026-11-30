@@ -1,20 +1,49 @@
-# notifications.modula.digital — static site
+# notifications.modula.digital — notification centre (redesign, 2026-11-29)
 
-Minimal web presence for Modula push notifications: a sign-in + subscribe
-page and the service worker that displays incoming pushes. The subscription
-API lives on api.modula.digital; this site is static files only.
+A notification centre, not a settings page: sign in, turn push on, read
+your notifications, manage what you receive, see live service status —
+and, for admins, send notifications and manage automations. The
+subscription API lives on api.modula.digital; this site is static files
+only. Full audit + design: `~/workspace/notifications-redesign/REPORT.md`.
 
 ## Files
 
-- `index.html` — sign-in, subscribe/unsubscribe, recent notifications.
-- `app.js` — talks to the API: sign in, fetch the VAPID public key,
-  subscribe/unsubscribe this browser, list + mark-read notifications.
-  The access token is kept in `sessionStorage` only (closing the tab signs
-  out); it is never stored on disk.
-- `sw.js` — receives pushes and shows them; tapping one opens the centre
-  (or the web URL the payload carries).
+- `index.html` / `app.js` — the centre: sign-in (with opt-in "stay signed
+  in" via the refresh token), push on/off + a local test, your subscribed
+  browsers and phones, the notifications list (All/Unread, load more,
+  mark all read), and both preference systems.
+- `site.css` — shared stylesheet for all pages (one visual identity).
+- `common.js` — shared sign-in state, API helper (with one silent
+  refresh on 401), live status strip. Loaded on every page.
+- `send.html` / `send.js` — admin compose + send for the phone app:
+  review-before-sending step, templates saved in this browser only,
+  delivery polling, recent sends. "Everyone" means phone-app users with
+  push on — browser-only subscribers are not included yet (server gap).
+- `triggers.html` / `triggers.js` — admin automations (rules): list,
+  on/off, config summary, recent firings. Needs the triggers API
+  (separate PR); until it is deployed the page says so honestly.
+- `status.html` — live status: reads `/v1/status` from the API (it
+  allows this origin) and falls back to `health.json`; refreshes every
+  minute; includes a mail row.
+- `sw.js` — receives pushes and shows them; tapping one opens that
+  notification in the centre (`/?notification=<id>`).
+- `health.json` — static fallback status, updated by hand at each
+  deploy. Keep it plain ASCII only — it is served without a charset, so
+  any non-ASCII character renders as mojibake. The live API is the
+  source of truth whenever it answers.
 - `manifest.json`, `icon.svg` — installable as a standalone web app.
-- `health.json` — served by Hestia alongside these files (see below).
+
+## What the server offers (and does not)
+
+Live: web push end-to-end, the notifications list (cursor-paginated,
+mark-read / mark-all-read), both preference systems, live `/v1/status`.
+Live: admin sends + history + aggregate delivery counts (#232, merged and deployed 2026-11-29).
+Not available yet: audience preview before sending, scheduled sends,
+server-side drafts/templates, per-recipient delivery detail, admin
+broadcasts in the centre list, unread-count endpoint, list filters,
+deep links on list rows, actor names on list rows. See
+`~/workspace/notifications-redesign/server-capabilities.md` (gap list
+G1–G12) — each is a named follow-up PR.
 
 ## Deploy (operator)
 
@@ -22,13 +51,28 @@ API lives on api.modula.digital; this site is static files only.
 2. Hestia (as root over SSH):
    `v-add-web-domain andrei notifications.modula.digital`
    `v-add-letsencrypt-domain andrei notifications.modula.digital`
-3. Copy this directory to the document root:
+3. Bump the asset version: every asset URL carries `?v=YYYYMMDD-N`
+   (`site.css`, `common.js`, `app.js`, `send.js`, `triggers.js`, and
+   the service-worker registration inside `common.js`). Bump the number
+   on every release — Cloudflare caches the old scripts otherwise (it
+   served the pre-redesign `app.js`/`sw.js` for hours after the last
+   update; the HTML itself is not cached, so a new `?v=` takes effect
+   immediately). Then purge the Cloudflare cache for the site as well.
+4. Back up the docroot first:
+   `tar czf /root/modula-backups/notifications-site-<UTC timestamp>.tar.gz -C /home/andrei/web/notifications.modula.digital public_html`
+   Then copy this directory to the document root:
    `/home/andrei/web/notifications.modula.digital/public_html/`
-   and place a `health.json` next to it, e.g.
-   `{"status":"ok","service":"notifications-web","version":"1.0.0"}`.
-4. The API must allow this origin: add `https://notifications.modula.digital`
-   to `MODULA_ALLOWED_ORIGINS` (API env) and recreate the API container.
-5. Verify: `curl -s https://notifications.modula.digital/health.json`
-   returns 200; open the site in a browser, sign in, turn notifications on,
-   and send a test notification (DM yourself from another account) — it
-   should arrive even with the tab closed.
+   (explicit files only — never a bare `.` entry — then `chmod 755` the
+   docroot, `chmod 644` all files, `chown andrei:andrei` throughout.
+   A bare-tar upload once left the docroot 2770/660 and 403'd the whole
+   site for ~5 minutes.)
+5. The API must allow this origin: `https://notifications.modula.digital`
+   in `MODULA_ALLOWED_ORIGINS` (API env) + VAPID env in API + worker,
+   containers recreated.
+6. At each deploy, update `health.json` (`status`, `webPush`,
+   `apnsSender`, `message`, `updatedAt`) to match what is actually live.
+7. Verify: `curl -s https://notifications.modula.digital/health.json`
+   returns 200; `curl -s 'https://notifications.modula.digital/app.js?v=<BUILD>'`
+   returns the new bytes (not the cached old ones); open the site in a
+   browser, sign in, turn notifications on, and send a test notification
+   — it should arrive even with the tab closed.

@@ -4,62 +4,104 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modula Notifications</title>
+  <link rel="stylesheet" href="/site.css?v=20261129-6">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0b0b10">
-  <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0 1rem 3rem; max-width: 640px; margin-inline: auto; line-height: 1.5; }
-    header { padding: 2rem 0 0.5rem; }
-    h1 { font-size: 1.6rem; margin: 0; }
-    p.sub { color: #888; margin: 0.25rem 0 1.5rem; }
-    .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
-    button { font: inherit; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #8886; background: #2f6fed; color: #fff; cursor: pointer; }
-    button.secondary { background: transparent; color: inherit; }
-    button:disabled { opacity: 0.5; cursor: default; }
-    input { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid #8886; width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
-    label { font-size: 0.9rem; }
-    #status { font-size: 0.9rem; }
-    .notification { border-bottom: 1px solid #8883; padding: 0.6rem 0; }
-    .notification.unread { font-weight: 600; }
-    .notification time { display: block; font-size: 0.8rem; color: #888; font-weight: 400; }
-    .muted { color: #888; font-size: 0.9rem; }
-  </style>
 </head>
 <body>
-  <header>
-    <h1>Modula Notifications</h1>
-    <p class="sub">Push notifications for Modula on the web. Sign in, turn notifications on, and this browser will receive them even when the tab is closed.</p>
-  </header>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+        <div>
+          <h1>Modula Notifications</h1>
+          <p class="sub">Your notifications, in one place — on the web and on your phone.</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/" aria-current="page">Notifications</a>
+        <a href="/send.html">Send <span class="tag">Admin</span></a>
+        <a href="/triggers.html">Automations <span class="tag">Admin</span></a>
+        <a href="/status.html">Status</a>
+      </nav>
+    </header>
 
-  <section class="card" id="signin-card">
-    <h2>Sign in</h2>
-    <form id="signin-form">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" required>
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-      <button type="submit">Sign in</button>
-    </form>
-    <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk.</p>
-  </section>
+    <main id="main">
+      <p class="notice" id="notice" hidden></p>
 
-  <section class="card" id="push-card" hidden>
-    <h2>Push notifications</h2>
-    <p id="status">Checking push support…</p>
-    <p>
-      <button id="subscribe-btn" type="button">Turn notifications on</button>
-      <button id="unsubscribe-btn" type="button" class="secondary" hidden>Turn notifications off</button>
-    </p>
-    <p class="muted">Turning notifications on registers this browser with Modula. You can turn them off here or in your browser settings at any time.</p>
-  </section>
+      <section class="card hero" id="hero" hidden>
+        <p><strong>This is where Modula reaches you.</strong> Sign in with your Modula account, turn notifications on, and this browser will receive them even when the tab is closed. Mentions, replies, follows and announcements from Modula all land here.</p>
+      </section>
 
-  <section class="card" id="list-card" hidden>
-    <h2>Recent notifications</h2>
-    <div id="notifications"><p class="muted">Loading…</p></div>
-  </section>
+      <section class="card">
+        <h2>Service status</h2>
+        <p class="status-strip" id="service-status" aria-live="polite">Checking service status…</p>
+        <p class="muted small"><a href="/status.html">View the full status page</a></p>
+      </section>
 
-  <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/health.json">Service status</a></p>
-  <script src="/app.js" defer></script>
+      <section class="card" id="signin-card">
+        <h2>Sign in</h2>
+        <form id="signin-form">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <label class="checkbox"><input type="checkbox" id="remember-me"> Stay signed in on this browser <span class="hint">— keeps you signed in for 30 days. Only use this on your own device.</span></label>
+          <p class="error" id="signin-error" role="alert" hidden></p>
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="muted">Sign in with your normal Modula account — the same email and password as the Modula app. Without "stay signed in", closing the tab signs you out.</p>
+      </section>
+
+      <section class="card" id="profile-card" hidden>
+        <div class="profile" id="profile">
+          <p class="muted">Loading your profile…</p>
+        </div>
+      </section>
+
+      <section class="card" id="push-card" hidden>
+        <h2>Push notifications</h2>
+        <p id="status" aria-live="polite">Checking push support…</p>
+        <p class="row">
+          <button id="subscribe-btn" type="button">Turn notifications on</button>
+          <button id="unsubscribe-btn" type="button" class="secondary" hidden>Turn notifications off</button>
+          <button id="test-btn" type="button" class="secondary">Test this browser</button>
+          <button id="signout-btn" type="button" class="secondary">Sign out</button>
+        </p>
+        <p class="muted">"Test this browser" shows a notification from this page only — it proves the browser can display one. It does not test delivery from the Modula server.</p>
+        <h3>Your browsers</h3>
+        <div id="subscriptions"><p class="muted">Loading…</p></div>
+        <h3>Your phones</h3>
+        <div id="devices"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="card" id="list-card" hidden>
+        <div class="row space">
+          <h2 style="margin:0">Recent notifications</h2>
+          <span class="row">
+            <button id="filter-all" type="button" class="secondary" aria-pressed="true">All</button>
+            <button id="filter-unread" type="button" class="secondary" aria-pressed="false">Unread</button>
+            <button id="mark-all-read-btn" type="button" class="secondary">Mark all read</button>
+          </span>
+        </div>
+        <div id="notifications" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p class="row"><button id="load-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+      </section>
+
+      <section class="card" id="prefs-card" hidden>
+        <h2>What you receive</h2>
+        <div id="preferences"><p class="muted">Loading…</p></div>
+        <p class="muted">These settings apply to your Modula account, everywhere — not just this browser.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/status.html">Service status</a> · <a href="/send.html">Send a notification (admin)</a></p>
+    </footer>
+  </div>
+  <script src="/common.js?v=20261129-6" defer></script>
+  <script src="/app.js?v=20261129-6" defer></script>
 </body>
 </html>
