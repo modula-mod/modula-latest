@@ -247,6 +247,11 @@ export class HestiaApiMailProviderAdapter implements MailProviderAdapter {
     return {providerReference: `${this.reference(input)}:released`}
   }
 
+  /** Set the mailbox password on an existing account (`v-change-mail-account-password`). */
+  async changePassword(input: ProviderProvisionInput): Promise<ProviderOperationResult> {
+    return this.rotatePassword(input)
+  }
+
   /** Adopt an already-existing account: rotate its password to the new secret. */
   private async rotatePassword(input: ProviderProvisionInput): Promise<ProviderOperationResult> {
     const response = await this.call('v-change-mail-account-password', [

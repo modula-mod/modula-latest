@@ -7,7 +7,7 @@ import {handleAtprotoUpdate} from '../bridges/atproto/update.js'
 import {handlePluginLifecycle} from '../extensions/plugin-lifecycle.js'
 import {handleFunctionInvoke} from '../functions/invoke.js'
 import {handleMailDeliver} from '../mail/handler.js'
-import {handleMailIdentityForward, handleMailIdentityProvision} from '../mail/provisioner.js'
+import {handleMailIdentityForward, handleMailIdentityProvision, handleMailIdentityRotateCredential, handleMailIdentityRotateCredentialKey} from '../mail/provisioner.js'
 import {handleModuleDisable} from '../modules/disable-handler.js'
 import {handleModuleEnable} from '../modules/enable-handler.js'
 import {handleModuleInstall} from '../modules/installation-handler.js'
@@ -116,6 +116,12 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         break
       case 'mail.identity.provision':
         await handleMailIdentityProvision(db, config, job.payload)
+        break
+      case 'mail.identity.rotate-credential':
+        await handleMailIdentityRotateCredential(db, config, job.payload)
+        break
+      case 'mail.identity.rotate-credential-key':
+        await handleMailIdentityRotateCredentialKey(db, config, job.payload)
         break
       case 'mail.identity.forward':
         await handleMailIdentityForward(db, config, job.payload)
