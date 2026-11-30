@@ -493,6 +493,35 @@
       "services/greenfield-api/src/sessions/service.ts#revokeOtherSessions"
     ]
   },
+  "GET /v1/accounts/me/privacy": {
+    "reads": [
+      "actors",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/repository.ts#getPrivacy"
+    ]
+  },
+  "PATCH /v1/accounts/me/privacy": {
+    "reads": [
+      "actors",
+      "profiles"
+    ],
+    "writes": [
+      "failed",
+      "profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profiles/writes.ts#updateMe"
+    ]
+  },
   "DELETE /v1/accounts/me/sessions": {
     "reads": [
       "greenfield_sessions"
@@ -2637,6 +2666,8 @@
     "reads": [
       "blocks",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -2654,6 +2685,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
       "services/greenfield-api/src/security/session.ts#createSession"
     ]
   },
@@ -11056,6 +11088,8 @@
     "reads": [
       "blocks",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11069,13 +11103,16 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#getByHandle",
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
-      "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing"
+      "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },
   "GET /v1/profiles/:handle/followers": {
     "reads": [
       "blocks",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11091,13 +11128,16 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
-      "services/greenfield-api/src/domains/profiles/repository.ts#listFollowers"
+      "services/greenfield-api/src/domains/profiles/repository.ts#listFollowers",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },
   "GET /v1/profiles/:handle/following": {
     "reads": [
       "blocks",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11113,7 +11153,8 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
-      "services/greenfield-api/src/domains/profiles/repository.ts#listFollowing"
+      "services/greenfield-api/src/domains/profiles/repository.ts#listFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },
   "GET /v1/profiles/:handle/highlights": {
@@ -11136,6 +11177,33 @@
       "services/greenfield-api/src/domains/stories/social.ts#visibleItems"
     ]
   },
+  "GET /v1/profiles/:handle/likes": {
+    "reads": [
+      "an",
+      "attachments",
+      "blocks",
+      "greenfield_quote_posts",
+      "greenfield_reactions",
+      "mutes",
+      "post_content",
+      "post_media",
+      "post_reposts",
+      "post_saves",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/posts/repository.ts#getById",
+      "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
+      "services/greenfield-api/src/domains/posts/repository.ts#listLikedForHandle",
+      "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor"
+    ]
+  },
   "GET /v1/profiles/:handle/posts": {
     "reads": [
       "attachments",
@@ -11155,6 +11223,26 @@
     "evidence": [
       "services/greenfield-api/src/domains/posts/repository.ts#hydrate",
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
+    ]
+  },
+  "GET /v1/profiles/:handle/replies": {
+    "reads": [
+      "blocks",
+      "greenfield_comment_reactions",
+      "greenfield_comments",
+      "mutes",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/repository.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/posts/repository.ts#listRepliesForHandle",
+      "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor",
+      "services/greenfield-api/src/domains/posts/repository.ts#projectReplies"
     ]
   },
   "DELETE /v1/profiles/:profileId/block": {
@@ -11194,6 +11282,8 @@
     "reads": [
       "blocks",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11211,6 +11301,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
       "services/greenfield-api/src/domains/profiles/writes.ts#unfollow"
     ]
   },
@@ -11219,6 +11310,8 @@
       "blocks",
       "follow_requests",
       "follows",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11235,6 +11328,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
       "services/greenfield-api/src/domains/profiles/writes.ts#follow"
     ]
   },
@@ -11275,6 +11369,8 @@
       "blocks",
       "follows",
       "greenfield_accounts",
+      "greenfield_comments",
+      "greenfield_reactions",
       "posts",
       "profile_links",
       "profiles"
@@ -11296,6 +11392,7 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#hydrate",
       "services/greenfield-api/src/domains/profiles/repository.ts#isBlockedEitherDirection",
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
+      "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities",
       "services/greenfield-api/src/domains/profiles/writes.ts#updateMe"
     ]
   },
