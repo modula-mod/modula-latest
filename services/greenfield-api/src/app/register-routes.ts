@@ -2094,6 +2094,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const items = await moderation.listReports({
         status: typeof query.status === 'string' ? query.status : undefined,
+        targetType: typeof query.targetType === 'string' ? query.targetType : undefined,
         limit,
         cursor,
       })

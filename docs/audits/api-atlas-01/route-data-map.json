@@ -989,6 +989,54 @@
       "services/greenfield-api/src/app/nodus-model-releases.ts#rollback"
     ]
   },
+  "GET /v1/admin/moderation/module-reviews": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_reviews",
+      "reports"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#listModeratedReviews"
+    ]
+  },
+  "POST /v1/admin/moderation/module-reviews/:reviewId/hide": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_reviews",
+      "reports"
+    ],
+    "writes": [
+      "greenfield_module_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#getModeratedReviewOrThrow",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#hideReview"
+    ]
+  },
+  "POST /v1/admin/moderation/module-reviews/:reviewId/unhide": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_module_reviews",
+      "reports"
+    ],
+    "writes": [
+      "greenfield_module_reviews"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-reviews/service.ts#getModeratedReviewOrThrow",
+      "services/greenfield-api/src/domains/module-reviews/service.ts#unhideReview"
+    ]
+  },
   "GET /v1/admin/moderation/reports": {
     "reads": [
       "reports"
@@ -1031,11 +1079,14 @@
   },
   "POST /v1/admin/moderation/reports/:reportId/actions": {
     "reads": [
+      "actors",
       "greenfield_comments",
+      "greenfield_module_reviews",
       "reports"
     ],
     "writes": [
       "greenfield_comments",
+      "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
       "moderation_actions",
@@ -1046,6 +1097,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/moderation/repository.ts#accountIdForActor",
       "services/greenfield-api/src/domains/moderation/repository.ts#applyAction",
       "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
       "services/greenfield-api/src/domains/moderation/repository.ts#removeReportedContent"
@@ -12119,6 +12171,7 @@
   "POST /v1/reports": {
     "reads": [
       "greenfield_comments",
+      "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
       "posts",
