@@ -2,6 +2,7 @@ export const MAIL_TEMPLATE_IDS = [
   'verification',
   'verification-code',
   'verify-email',
+  'welcome',
   'password-reset',
   'password-changed',
   'passwordless-login',

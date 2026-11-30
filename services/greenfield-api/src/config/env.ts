@@ -83,6 +83,7 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   MODULA_APPLE_CLIENT_IDS: z.string().optional(),
   MODULA_SUPPORT_EMAIL: z.string().email().default('support@modula.digital'),
+  MODULA_MAIL_LOGO_URL: z.string().url().default('https://modula.digital/pwa/icon-512.png'),
   MODULA_CHECKPOINT_SIGNING_KEY: z.string().optional(),
   MODULA_SESSION_PEPPER: z.string().optional(),
   MODULA_ATPROTO_OAUTH_ENCRYPTION_KEY: z.string().min(1).optional(),
@@ -369,6 +370,7 @@ export type AppConfig = {
   appleAuthEnabled: boolean
   appleClientIds: string[]
   mailSupportEmail: string
+  mailLogoUrl: string
   checkpointSigningKey?: string
   sessionPepper?: string
   /** Current (highest version) key used to encrypt new AT Protocol OAuth session material. */
@@ -715,6 +717,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     appleAuthEnabled: raw.MODULA_APPLE_AUTH_ENABLED === true,
     appleClientIds,
     mailSupportEmail: raw.MODULA_SUPPORT_EMAIL,
+    mailLogoUrl: raw.MODULA_MAIL_LOGO_URL,
     checkpointSigningKey: raw.MODULA_CHECKPOINT_SIGNING_KEY,
     sessionPepper: raw.MODULA_SESSION_PEPPER,
     atprotoOAuthEncryptionKey: currentKey,

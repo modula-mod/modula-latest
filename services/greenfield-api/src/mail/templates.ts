@@ -9,11 +9,14 @@ import {
   MailInfoBox,
   MailLayout,
   MailSecurityNotice,
+  MailSteps,
+  mailTagline,
 } from './components.js'
 
 type TemplateContext = {
   supportEmail: string
   publicWebUrl: string
+  logoUrl: string
 }
 
 type TemplateModel = {
@@ -26,7 +29,10 @@ type TemplateModel = {
   actionUrl: string
   code?: string
   codeLabel?: string
+  steps?: Array<{title: string; body: string}>
+  fallbackLinkLabel?: string
   metadata: Array<{label: string; value: string}>
+  receiptNote?: string
   securityNotice: string
 }
 
@@ -70,6 +76,7 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Requested for', value: requestedFor},
         {label: 'Expires', value: expiry},
       ],
+      receiptNote: 'You are receiving this email because an email verification was requested for your Modula account.',
       securityNotice: defaultWarning,
     },
     'verify-email': {
@@ -84,7 +91,26 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Requested for', value: requestedFor},
         {label: 'Expires', value: expiry},
       ],
+      receiptNote: 'You are receiving this email because an email verification was requested for your Modula account.',
       securityNotice: defaultWarning,
+    },
+    welcome: {
+      subject: 'Welcome to Modula',
+      preheader: 'Your digital home is ready — pick a Moliboo and make it yours.',
+      eyebrow: 'Welcome',
+      headline: `Welcome to Modula, ${displayName}`,
+      body: 'Your email is verified and your account is ready. Modula is your digital home — you pick what lives in it, and everything works together. Here is a good place to start.',
+      ctaLabel: 'Open Modula',
+      actionUrl,
+      steps: [
+        {title: 'Pick your Moliboo', body: 'Your own personal agent, there to help and keep you company.'},
+        {title: 'Add your first module', body: 'Notes, and more from the marketplace — install only what you need.'},
+        {title: 'Say hello', body: 'Introduce yourself in the Community — people are glad you are here.'},
+      ],
+      metadata: [{label: 'Your handle', value: requestedFor}],
+      fallbackLinkLabel: 'open Modula in your browser',
+      receiptNote: 'You are receiving this email because you created a Modula account.',
+      securityNotice: 'Questions? Write to us any time — a person reads every message.',
     },
     'verification-code': {
       subject: 'Your Modula verification code',
@@ -100,6 +126,7 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Requested for', value: requestedFor},
         {label: 'Expires', value: expiry},
       ],
+      receiptNote: 'You are receiving this email because an email verification was requested for your Modula account.',
       securityNotice: defaultWarning,
     },
     'password-reset': {
@@ -114,6 +141,7 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Account', value: requestedFor},
         {label: 'Expires', value: valueOr(variables.expiresIn, 'This reset link expires in 1 hour.')},
       ],
+      receiptNote: 'You are receiving this email because a password reset was requested for your Modula account.',
       securityNotice: 'If you did not request a password reset, ignore this email and your password will stay unchanged.',
     },
     'passwordless-login': {
@@ -130,6 +158,7 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Account', value: requestedFor},
         {label: 'Expires', value: expiry},
       ],
+      receiptNote: 'You are receiving this email because a sign-in was requested for your Modula account.',
       securityNotice: 'If you did not request this sign-in code, ignore this email and review your security settings.',
     },
     'password-changed': {
@@ -158,6 +187,7 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
         {label: 'Account', value: requestedFor},
         {label: 'Expires', value: valueOr(variables.expiresIn, 'Review immediately.')},
       ],
+      receiptNote: 'You are receiving this email because a new sign-in to your Modula account succeeded.',
       securityNotice: 'If this was not you, revoke unknown sessions and reset your password.',
     },
     'email-changed': {
@@ -366,13 +396,20 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
 
 function renderText(definition: TemplateModel, context: TemplateContext): string {
   const metadata = definition.metadata.flatMap(item => [`${item.label}: ${item.value}`])
+  const steps = (definition.steps ?? []).flatMap((step, index) => [
+    `${index + 1}. ${step.title}`,
+    `   ${step.body}`,
+    '',
+  ])
   return [
     'MODULA',
+    mailTagline(),
     '',
     definition.headline,
     '',
     definition.body,
     '',
+    ...steps,
     ...(definition.code ? [`${definition.codeLabel ?? 'Code'}: ${definition.code}`, ''] : []),
     `${definition.ctaLabel}: ${definition.actionUrl}`,
     '',
@@ -390,12 +427,18 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
   return MailLayout({
     title: definition.subject,
     preheader: definition.preheader,
+    receiptNote: definition.receiptNote,
     children: [
-      MailHeader({eyebrow: definition.eyebrow}),
+      MailHeader({eyebrow: definition.eyebrow, logoUrl: context.logoUrl}),
       MailHeading({headline: definition.headline, body: definition.body}),
+      definition.steps ? MailSteps({steps: definition.steps}) : '',
       definition.code ? MailCode({label: definition.codeLabel ?? 'Code', code: definition.code}) : '',
       MailButton({label: definition.ctaLabel, href: definition.actionUrl}),
-      MailFallbackLink({label: definition.ctaLabel, href: definition.actionUrl}),
+      MailFallbackLink({
+        label: definition.ctaLabel,
+        href: definition.actionUrl,
+        ...(definition.fallbackLinkLabel ? {linkLabel: definition.fallbackLinkLabel} : {}),
+      }),
       MailInfoBox({items: definition.metadata}),
       MailSecurityNotice({text: definition.securityNotice}),
       MailFooter({
@@ -403,6 +446,7 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
         securityEmail,
         privacyUrl: withPath(context.publicWebUrl, '/privacy'),
         accountUrl: withPath(context.publicWebUrl, '/settings/account'),
+        logoUrl: context.logoUrl,
       }),
     ].join('\n'),
   })

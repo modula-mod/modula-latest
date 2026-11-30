@@ -96,6 +96,29 @@ export class MailService {
     })
   }
 
+  async queueWelcome(
+    db: Transaction<Database>,
+    input: {
+      accountId: string
+      email: string
+      displayName: string
+      handle?: string
+      correlationId?: string
+    },
+  ): Promise<QueuedMailJob> {
+    return this.queueInTransaction(db, {
+      templateId: 'welcome',
+      recipientAccountId: input.accountId,
+      to: input.email,
+      locale: 'en',
+      correlationId: input.correlationId,
+      variables: {
+        displayName: input.displayName,
+        handle: input.handle ?? '',
+      },
+    })
+  }
+
   async queuePasswordlessLogin(
     db: Transaction<Database>,
     input: {
@@ -381,6 +404,7 @@ async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMe
   const rendered = renderMailTemplate(message, {
     supportEmail: config.mailSupportEmail,
     publicWebUrl: config.publicWebUrl,
+    logoUrl: config.mailLogoUrl,
   })
   const recipientDomain = to.split('@')[1] ?? 'unknown'
   const recipientSafe = maskRecipient(to)

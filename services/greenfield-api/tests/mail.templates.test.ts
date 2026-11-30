@@ -6,7 +6,12 @@ import {renderMailTemplate} from '../src/mail/templates.js'
 const context = {
   publicWebUrl: 'https://modula.digital',
   supportEmail: 'support@modula.digital',
+  logoUrl: 'https://modula.digital/pwa/icon-512.png',
 }
+
+// The welcome email has no "Expires" row — nothing in it expires — so it
+// is exempt from the per-template Expires assertions below.
+const templatesWithoutExpiry = new Set<MailMessage['templateId']>(['welcome'])
 
 function message(templateId: MailMessage['templateId'], actionUrl = 'https://modula.digital/security?t=secret-token'): MailMessage {
   return {
@@ -42,10 +47,14 @@ describe('Modula transactional mail templates', () => {
       expect(rendered.htmlBody).toContain('<!doctype html>')
       expect(rendered.htmlBody).toContain('color-scheme')
       expect(rendered.htmlBody).toContain('support@modula.digital')
-      expect(rendered.htmlBody).toContain('Expires')
+      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/icon-512.png')
+      expect(rendered.htmlBody).toContain('Your profile-first modular digital ecosystem.')
+      if (!templatesWithoutExpiry.has(templateId)) {
+        expect(rendered.htmlBody).toContain('Expires')
+        expect(rendered.textBody).toContain('Expires')
+      }
       expect(rendered.textBody).toContain('MODULA')
       expect(rendered.textBody).toContain('Support: support@modula.digital')
-      expect(rendered.textBody).toContain('Expires')
       expect(rendered.htmlBody).not.toContain('localhost')
       expect(rendered.textBody).not.toContain('localhost')
       expect(rendered.htmlBody).not.toContain('Plain URL:')
@@ -57,6 +66,22 @@ describe('Modula transactional mail templates', () => {
         expect(() => new URL(href!.startsWith('mailto:') ? href! : href!)).not.toThrow()
       }
     }
+  })
+
+  it('renders the welcome email with first steps and no expiry row', () => {
+    const rendered = renderMailTemplate(message('welcome'), context)
+
+    expect(rendered.subject).toBe('Welcome to Modula')
+    expect(rendered.htmlBody).toContain('Welcome to Modula, Modula User')
+    expect(rendered.htmlBody).toContain('Pick your Moliboo')
+    expect(rendered.htmlBody).toContain('Add your first module')
+    expect(rendered.htmlBody).toContain('Say hello')
+    expect(rendered.htmlBody).toContain('@modula_org')
+    expect(rendered.htmlBody).not.toContain('Expires')
+    expect(rendered.textBody).toContain('1. Pick your Moliboo')
+    expect(rendered.textBody).toContain('2. Add your first module')
+    expect(rendered.textBody).toContain('3. Say hello')
+    expect(rendered.textBody).not.toContain('Expires')
   })
 
   it('keeps opaque action tokens out of visible HTML copy while retaining the CTA href', () => {

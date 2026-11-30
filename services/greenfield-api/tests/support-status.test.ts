@@ -59,7 +59,7 @@ describe('support cases', () => {
         locale: 'en',
         variables: {reference: 'MOD-0123456Z', category: 'bug', subject: 'Crash <b>now</b>', message: 'Steps: open <script>x</script>', handle: 'andy', accountId: 'acct_1', replyTo: 'andy@example.com', diagnostics: 'appVersion: 1.0'},
       },
-      {supportEmail: 'support@modula.digital', publicWebUrl: 'https://modula.digital'},
+      {supportEmail: 'support@modula.digital', publicWebUrl: 'https://modula.digital', logoUrl: 'https://modula.digital/pwa/icon-512.png'},
     )
     expect(rendered.subject).toBe('[MOD-0123456Z] bug: Crash <b>now</b>')
     expect(rendered.htmlBody).not.toContain('<script>')
