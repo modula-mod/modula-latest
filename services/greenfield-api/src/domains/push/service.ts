@@ -268,6 +268,12 @@ export interface EnqueuePushInput {
   recipientActorId: string
   category: PushDeliveryCategory
   actorId?: string | null
+  /**
+   * Admin sends only: when true, the sender also receives their own
+   * broadcast. Default false — social notifications keep suppressing
+   * self-notifications exactly as today.
+   */
+  allowSelf?: boolean
   title?: string | null
   body: string
   deepLink?: string | null
@@ -282,10 +288,11 @@ export interface EnqueuePushInput {
  * (messages, stories, Moliboo care, GUBIC invites). In-app notification rows
  * are enqueued by the notifications_push_enqueue trigger (migration 080,
  * widened by 110). Recipients without a registered device or an active
- * web push subscription are skipped.
+ * web push subscription are skipped. Self-notifications are suppressed
+ * unless allowSelf is set (admin sends).
  */
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
-  if (input.actorId && input.actorId === input.recipientActorId) return false
+  if (!input.allowSelf && input.actorId && input.actorId === input.recipientActorId) return false
   const result = await sql<{id: string}>`
     INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data, admin_send_id)
     SELECT ${randomUUID()}, ${input.recipientActorId}, ${input.category}, ${input.actorId ?? null},

@@ -163,6 +163,10 @@ export class AdminPushSendService {
         recipientActorId,
         category: 'system',
         actorId: sender.actorId,
+        // The sender receives their own broadcast like any other
+        // recipient (Andrei, 2026-11-29): an admin announcement is
+        // not a social self-notification.
+        allowSelf: true,
         title,
         body,
         deepLink,
