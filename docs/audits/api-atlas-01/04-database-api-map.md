@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 115 ordered up migrations, latest `115_moliboo_care_actions.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 116 ordered up migrations, latest `116_admin_announcement_activity.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 

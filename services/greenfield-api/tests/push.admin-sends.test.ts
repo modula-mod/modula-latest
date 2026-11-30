@@ -46,6 +46,7 @@ describeIf('admin push sends (live Postgres)', () => {
   beforeAll(async () => {
     process.env.NODE_ENV = 'test'
     process.env.MODULA_ENVIRONMENT = 'development'
+    process.env.MODULA_TEST_INBAND_AUTH_TOKENS = '1' // #194: suite reads in-band verification/recovery tokens
     process.env.MODULA_API_HOST = '127.0.0.1'
     process.env.MODULA_API_PORT = '4031'
     process.env.MODULA_PUBLIC_API_URL = 'http://127.0.0.1:4031'
@@ -188,6 +189,51 @@ process.env.MODULA_DATABASE_URL=<redacted>
     expect(data.unresolved).toEqual(['ghost-handle', '00000000-0000-0000-0000-000000000000'])
     const deliveries = await db.selectFrom('push_deliveries').selectAll().where('admin_send_id', '=', data.sendId).execute()
     expect(deliveries.map(d => d.recipient_actor_id).sort()).toEqual([alice.actorId, bob.actorId, carol.actorId].sort())
+  })
+
+  it('mirrors each resolved recipient into the in-app Activity feed', async () => {
+    const res = await authed(admin.accessToken, 'POST', '/v1/admin/push/sends', {
+      title: 'Mirror me',
+      body: 'You should see this in Activity',
+      deepLink: 'modula://activity',
+      audience: {type: 'accounts', accounts: [alice.handle, dave.handle, 'ghost-handle']},
+    })
+    expect(res.statusCode).toBe(201)
+    const data = res.json().data
+    expect(data.audienceCount).toBe(2)
+    // Dave has no device, so his push is skipped — but the Activity mirror
+    // still reaches him. The ghost handle resolves to nobody.
+    expect(data.enqueuedCount).toBe(1)
+    expect(data.skippedCount).toBe(1)
+    expect(data.unresolved).toEqual(['ghost-handle'])
+    const mirrored = await db
+      .selectFrom('outbox_events')
+      .selectAll()
+      .where('event_type', '=', 'notification.create')
+      .where('aggregate_type', '=', 'admin_send')
+      .where('aggregate_id', '=', data.sendId)
+      .execute()
+    expect(mirrored).toHaveLength(2)
+    const byRecipient = new Map(mirrored.map(row => [(row.payload as any).recipientActorId, row.payload as any]))
+    for (const recipientActorId of [alice.actorId, dave.actorId]) {
+      const payload = byRecipient.get(recipientActorId)
+      expect(payload).toMatchObject({
+        type: 'admin_announcement',
+        actorId: admin.actorId,
+        recipientActorId,
+        resourceType: 'admin_send',
+        resourceId: data.sendId,
+        dedupeKey: 'admin-send:' + data.sendId + ':' + recipientActorId,
+        body: 'You should see this in Activity',
+        title: 'Mirror me',
+        deepLink: 'modula://activity',
+        category: 'system',
+        channels: ['in-app'],
+        deliveryMode: 'idempotent',
+      })
+    }
+    const audit = await db.selectFrom('audit_events').selectAll().where('event_type', '=', 'push.admin_send').where('resource_id', '=', data.sendId).executeTakeFirstOrThrow()
+    expect((audit.metadata as any).activityMirroredCount).toBe(2)
   })
 
   it('lists sends newest first and details delivery summary counts', async () => {

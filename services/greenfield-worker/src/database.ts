@@ -330,7 +330,7 @@ export interface Database {
     id: string
     recipient_actor_id: string
     actor_id: string | null
-    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event'
+    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
     category: NotificationCategory
     channels: unknown
     dedupe_key: string | null
@@ -340,6 +340,8 @@ export interface Database {
     resource_type: string | null
     resource_id: string | null
     body: string
+    title: string | null
+    deep_link: string | null
     read_at: Date | null
     created_at: Date
     updated_at: Date
@@ -492,6 +494,7 @@ export interface Database {
     mention_enabled: boolean
     module_event_enabled: boolean
     extension_enabled: boolean
+    admin_announcement_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean

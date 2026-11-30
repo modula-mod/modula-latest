@@ -3,6 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {OutboxRepository} from '../outbox/repository.js'
 import {enqueuePush} from './service.js'
 
 export const ADMIN_SEND_TITLE_MAX = 120
@@ -156,6 +157,7 @@ export class AdminPushSendService {
       } as any)
       .execute()
     let enqueuedCount = 0
+    let activityMirroredCount = 0
     for (const recipientActorId of recipientActorIds) {
       const enqueued = await enqueuePush(this.db, {
         recipientActorId,
@@ -168,6 +170,30 @@ export class AdminPushSendService {
         adminSendId: sendId,
       })
       if (enqueued) enqueuedCount++
+      // Mirror into the recipient's in-app Activity feed (GET /v1/notifications).
+      // In-app channel only — never a second push. The worker's
+      // handleNotificationCreate applies the usual suppression (in_app_enabled,
+      // category_preferences.system, admin_announcement_enabled, blocks, self).
+      await new OutboxRepository(this.db).enqueue(this.db, {
+        eventType: 'notification.create',
+        aggregateType: 'admin_send',
+        aggregateId: sendId,
+        payload: {
+          type: 'admin_announcement',
+          actorId: sender.actorId,
+          recipientActorId,
+          resourceType: 'admin_send',
+          resourceId: sendId,
+          dedupeKey: `admin-send:${sendId}:${recipientActorId}`,
+          body,
+          title,
+          deepLink: deepLink ?? undefined,
+          category: 'system',
+          channels: ['in-app'],
+          deliveryMode: 'idempotent',
+        },
+      })
+      activityMirroredCount++
     }
     const skippedCount = recipientActorIds.length - enqueuedCount
     await this.db
@@ -177,7 +203,7 @@ export class AdminPushSendService {
       .execute()
     await new AuditRepository(this.db).append(
       'push.admin_send',
-      {contentHash, audienceType: audience.type, audienceCount: recipientActorIds.length, enqueuedCount, skippedCount, unresolvedCount: unresolved.length},
+      {contentHash, audienceType: audience.type, audienceCount: recipientActorIds.length, enqueuedCount, skippedCount, activityMirroredCount, unresolvedCount: unresolved.length},
       {type: 'push_admin_send', id: sendId, actorId: sender.actorId},
       {accountId: sender.accountId, requestId: requestId ?? null},
     )

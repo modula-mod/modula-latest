@@ -43,6 +43,8 @@ export class NotificationRepository {
       actorId: row.actor_id ?? undefined,
       resourceType: row.resource_type ?? undefined,
       resourceId: row.resource_id ?? undefined,
+      title: row.title ?? undefined,
+      deepLink: row.deep_link ?? undefined,
       readAt: row.read_at?.toISOString() ?? null,
       createdAt: row.created_at.toISOString(),
     }))
