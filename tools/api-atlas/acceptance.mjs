@@ -145,7 +145,7 @@ async function main() {
     record('write fixture B private record', privateRecord, [201])
 
     record('account handle history cross-user denial', await call('GET', `/v1/accounts/${meB.accountId}/handle-history`, {token: a.token}), [403], ['FORBIDDEN'])
-    record('session cross-user revoke is owner-scoped', await call('DELETE', `/v1/sessions/${b.sessionId}`, {token: a.token}), [200])
+    record('session cross-user revoke is owner-scoped', await call('DELETE', `/v1/sessions/${b.sessionId}`, {token: a.token}), [404], ['NOT_FOUND'])
     record('session B remains active after A revoke attempt', await call('GET', '/v1/accounts/me', {token: b.token}), [200])
     const accountPatch = record('account update remains self-scoped', await call('PATCH', '/v1/accounts/me', {token: a.token, body: {accountId: meB.accountId, auditMarker: marker}}), [200])
     if (accountPatch.payload.data.accountId !== meA.accountId) throw new Error('Account self-scope assertion failed')
