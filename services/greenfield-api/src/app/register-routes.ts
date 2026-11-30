@@ -77,6 +77,7 @@ import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
+import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
@@ -342,6 +343,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       greenfieldAiGateway: config.aiGatewayEnabled,
       modulaMail: true,
       savedItems: true,
+      molibooBonding: true,
       inviteOnly: config.inviteOnly,
       atproto: config.atprotoEnabled,
       atprotoOAuth: config.atprotoEnabled,
@@ -2794,6 +2796,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerPremiumRoutes(app, db, config, {profileConfig, writeConfig}, {appleVerifier: options.premiumAppleVerifier})
   await registerMolibooGameRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooGenesisRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerNodusBackupRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})

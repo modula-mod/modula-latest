@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 114 ordered up migrations, latest `114_saved_items.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 115 ordered up migrations, latest `115_moliboo_care_actions.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 435
-- Tables with API/worker source references: 412
+- Production tables: 436
+- Tables with API/worker source references: 413
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 42
 - Read-only candidates: 35
@@ -4145,6 +4145,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
 
+### `greenfield_moliboo_care_actions`
+
+- Purpose: application state for greenfield moliboo care actions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `115_moliboo_care_actions.sql`
+- Routes reading: `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`
+- Routes writing: `POST /v1/me/moliboos/:instanceId/care`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-bonding/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-bonding/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_moliboo_characters`
 
 - Purpose: application state for greenfield moliboo characters
@@ -4275,9 +4292,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
+- Routes reading: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`
 - Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
 
