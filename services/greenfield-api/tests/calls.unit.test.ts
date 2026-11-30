@@ -4,7 +4,7 @@ import {loadConfig} from '../src/config/env.js'
 import {callsCapabilities} from '../src/app/register-calls-routes.js'
 import {
   CALL_TRANSITIONS, LIVE_CALL_STATES, TERMINAL_CALL_STATES, canTransition, deadlineFor, expiryOutcome, formatCallIdCode,
-  hashTicket, isValidIdempotencyKey, newCallIdCode, newTicket, normalizeCallIdCode, policyOutcome, resolveCommand,
+  hashTicket, isReservedCallIdCode, isValidIdempotencyKey, newCallIdCode, newTicket, normalizeCallIdCode, policyOutcome, resolveCommand,
   turnCredentials, uuidv7,
 } from '../src/domains/calls/policy.js'
 import {CallSignallingHub, FrameRateLimiter, parseClientFrame} from '../src/domains/calls/signalling-hub.js'
@@ -62,14 +62,30 @@ describe('call state machine', () => {
     expect(codes.size).toBe(200)
     for (const code of codes) expect(code).toMatch(/^[1-9][0-9]{7}$/)
     expect(formatCallIdCode('12345678')).toBe('1234 5678')
+    expect(formatCallIdCode('4821')).toBe('4821')
+    expect(formatCallIdCode('1234567890')).toBe('1234567890')
     expect(normalizeCallIdCode('1234 5678')).toBe('12345678')
     expect(normalizeCallIdCode('1234-5678')).toBe('12345678')
     expect(normalizeCallIdCode('12345678')).toBe('12345678')
+    expect(normalizeCallIdCode('4821')).toBe('4821')
+    expect(normalizeCallIdCode('48 21')).toBe('4821')
+    expect(normalizeCallIdCode('1234567')).toBe('1234567')
+    expect(normalizeCallIdCode('1234567890')).toBe('1234567890')
     expect(normalizeCallIdCode('02345678')).toBeNull()
-    expect(normalizeCallIdCode('1234567')).toBeNull()
-    expect(normalizeCallIdCode('123456789')).toBeNull()
+    expect(normalizeCallIdCode('0123')).toBeNull()
+    expect(normalizeCallIdCode('123')).toBeNull()
+    expect(normalizeCallIdCode('12345678901')).toBeNull()
     expect(normalizeCallIdCode('abcdefgh')).toBeNull()
     expect(normalizeCallIdCode(12345678)).toBeNull()
+  })
+
+  it('reserves repeating and emergency-like call-ID codes', () => {
+    for (const code of ['1111', '22222222', '7777777777', '1122', '11234', '9110', '9112345', '9999', '9991234']) {
+      expect(isReservedCallIdCode(code)).toBe(true)
+    }
+    for (const code of ['4821', '1234', '12345678', '1212', '9876']) {
+      expect(isReservedCallIdCode(code)).toBe(false)
+    }
   })
 })
 
@@ -208,7 +224,8 @@ describe('calls configuration and capability', () => {
     expect(config).toMatchObject({enabled: true, turnTtlSeconds: 600, groupMaxParticipants: 6})
     expect(callsCapabilities(config)).toMatchObject({
       enabled: true, voipPush: false, maxParticipants: 6, groupCalls: true,
-      callIDs: {enabled: true, codeLength: 8, codeFormat: 'XXXX XXXX'},
+      callIDs: {enabled: true, codeLength: 8, codeFormat: 'XXXX XXXX', minLength: 4, maxLength: 10},
+      callIds: {enabled: true, minLength: 4, maxLength: 10},
     })
     expect(JSON.stringify(callsCapabilities(config))).not.toContain('t'.repeat(40))
     process.env.MODULA_CALLS_GROUP_MAX_PARTICIPANTS = '2'

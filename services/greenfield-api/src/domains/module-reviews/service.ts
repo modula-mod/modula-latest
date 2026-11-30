@@ -2,6 +2,7 @@ import {sql} from 'kysely'
 
 import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import {isSemver} from '@modula/greenfield-module-manifest'
+import {AuditRepository} from '../audit/repository.js'
 import type {ModulaDb} from '../../database/client.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 
@@ -18,11 +19,15 @@ import {uuidv7} from '../../lib/uuidv7.js'
  *
  * Reviews are public-readable: the only author fact ever returned is the
  * account's public primary handle, joined at read time and never stored
- * on the review row. No moderation/admin endpoints in v1.
+ * on the review row. Moderation (migration 121) adds hide state: hidden
+ * reviews are excluded from public lists and aggregates, and admins triage
+ * them through the generic reports queue plus the hide/unhide endpoints
+ * in register-module-reviews-routes.ts.
  */
 export const MODULE_REVIEW_MAX_TEXT_LENGTH = 2000
 export const MODULE_REVIEW_DEFAULT_PAGE_SIZE = 20
 export const MODULE_REVIEW_MAX_PAGE_SIZE = 100
+export const MODULE_REVIEW_MAX_HIDE_REASON_LENGTH = 500
 
 function fail(code: string, message: string): never {
   throw Object.assign(new Error(message), {code})
@@ -121,9 +126,45 @@ type ReviewRow = {
   version: string
   rating: number
   review_text: string | null
+  hidden_at: Date | null
+  hidden_by_account_id: string | null
+  hidden_reason: string | null
   created_at: Date
   updated_at: Date
   primary_handle: string | null
+}
+
+export type ModeratedModuleReview = ModuleReview & {
+  hidden: boolean
+  hiddenAt: string | null
+  hiddenByAccountId: string | null
+  hiddenReason: string | null
+  reportCount: number
+}
+
+export type ListModeratedReviewsQuery = {
+  hidden?: unknown
+  limit?: unknown
+  cursor?: unknown
+}
+
+type ModeratedReviewRow = ReviewRow & {report_count: string | number}
+
+/** Hide reason is optional free text, at most 500 characters; blank means "no reason given". Returns undefined when invalid. */
+export function parseModerationReason(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (trimmed.length > MODULE_REVIEW_MAX_HIDE_REASON_LENGTH) return undefined
+  return trimmed === '' ? null : trimmed
+}
+
+/** Admin-list hidden filter: null means "no filter". Returns undefined when invalid. */
+export function parseHiddenFilter(value: unknown): boolean | null | undefined {
+  if (value === undefined || value === null || value === '') return null
+  if (value === 'true' || value === true) return true
+  if (value === 'false' || value === false) return false
+  return undefined
 }
 
 function toPublicReview(row: ReviewRow, accountId: string): ModuleReview {
@@ -137,6 +178,17 @@ function toPublicReview(row: ReviewRow, accountId: string): ModuleReview {
     isOwnReview: row.account_id === accountId,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+  }
+}
+
+function toModeratedReview(row: ModeratedReviewRow, accountId: string): ModeratedModuleReview {
+  return {
+    ...toPublicReview(row, accountId),
+    hidden: row.hidden_at !== null && row.hidden_at !== undefined,
+    hiddenAt: row.hidden_at instanceof Date ? row.hidden_at.toISOString() : row.hidden_at == null ? null : String(row.hidden_at),
+    hiddenByAccountId: row.hidden_by_account_id,
+    hiddenReason: row.hidden_reason,
+    reportCount: Number(row.report_count ?? 0),
   }
 }
 
@@ -232,6 +284,7 @@ export class ModuleReviewsService {
         'greenfield_accounts.primary_handle',
       ])
       .where('greenfield_module_reviews.module_id', '=', moduleId)
+      .where('greenfield_module_reviews.hidden_at', 'is', null)
       .orderBy('greenfield_module_reviews.created_at', 'desc')
       .orderBy('greenfield_module_reviews.review_id', 'desc')
       .limit(limit + 1)
@@ -288,6 +341,133 @@ export class ModuleReviewsService {
     return {deleted: true, reviewId}
   }
 
+  async hideReview(reviewId: string, input: {adminAccountId: string; adminActorId: string; reason?: unknown}): Promise<ModeratedModuleReview> {
+    const reason = parseModerationReason(input.reason)
+    if (reason === undefined) {
+      throw fail('VALIDATION_FAILED', `Hide reason must be at most ${MODULE_REVIEW_MAX_HIDE_REASON_LENGTH} characters`)
+    }
+    await this.db.transaction().execute(async trx => {
+      const existing = await trx
+        .selectFrom('greenfield_module_reviews')
+        .select(['review_id', 'hidden_at'])
+        .where('review_id', '=', reviewId)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!existing) throw fail('NOT_FOUND', 'Review not found')
+      if (existing.hidden_at !== null) throw fail('CONFLICT', 'Review is already hidden')
+      const now = new Date()
+      await trx
+        .updateTable('greenfield_module_reviews')
+        .set({hidden_at: now, hidden_by_account_id: input.adminAccountId, hidden_reason: reason, updated_at: now})
+        .where('review_id', '=', reviewId)
+        .execute()
+      await new AuditRepository(trx).append(
+        'moderation.review.hidden',
+        {reason},
+        {type: 'module_review', id: reviewId, actorId: input.adminActorId},
+        {accountId: input.adminAccountId},
+      )
+    })
+    return this.getModeratedReviewOrThrow(reviewId, input.adminAccountId)
+  }
+
+  async unhideReview(reviewId: string, input: {adminAccountId: string; adminActorId: string}): Promise<ModeratedModuleReview> {
+    await this.db.transaction().execute(async trx => {
+      const existing = await trx
+        .selectFrom('greenfield_module_reviews')
+        .select(['review_id', 'hidden_at'])
+        .where('review_id', '=', reviewId)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!existing) throw fail('NOT_FOUND', 'Review not found')
+      if (existing.hidden_at === null) throw fail('CONFLICT', 'Review is not hidden')
+      await trx
+        .updateTable('greenfield_module_reviews')
+        .set({hidden_at: null, hidden_by_account_id: null, hidden_reason: null, updated_at: new Date()})
+        .where('review_id', '=', reviewId)
+        .execute()
+      await new AuditRepository(trx).append(
+        'moderation.review.unhidden',
+        {},
+        {type: 'module_review', id: reviewId, actorId: input.adminActorId},
+        {accountId: input.adminAccountId},
+      )
+    })
+    return this.getModeratedReviewOrThrow(reviewId, input.adminAccountId)
+  }
+
+  async listModeratedReviews(accountId: string, query: ListModeratedReviewsQuery): Promise<{reviews: ModeratedModuleReview[]; nextCursor: string | null}> {
+    const hidden = parseHiddenFilter(query.hidden)
+    if (hidden === undefined) throw fail('VALIDATION_FAILED', 'hidden must be true or false')
+    const limit = parseReviewPageSize(query.limit)
+    if (limit === null) {
+      throw fail('VALIDATION_FAILED', `limit must be an integer from 1 to ${MODULE_REVIEW_MAX_PAGE_SIZE}`)
+    }
+    const cursor = query.cursor === undefined || query.cursor === null || query.cursor === ''
+      ? null
+      : decodeReviewCursor(query.cursor)
+    if (query.cursor !== undefined && query.cursor !== null && query.cursor !== '' && !cursor) {
+      throw fail('INVALID_CURSOR', 'cursor is invalid')
+    }
+    let rowsQuery = this.db
+      .selectFrom('greenfield_module_reviews')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_module_reviews.account_id')
+      .select([
+        'greenfield_module_reviews.review_id',
+        'greenfield_module_reviews.account_id',
+        'greenfield_module_reviews.module_id',
+        'greenfield_module_reviews.version',
+        'greenfield_module_reviews.rating',
+        'greenfield_module_reviews.review_text',
+        'greenfield_module_reviews.hidden_at',
+        'greenfield_module_reviews.hidden_by_account_id',
+        'greenfield_module_reviews.hidden_reason',
+        'greenfield_module_reviews.created_at',
+        'greenfield_module_reviews.updated_at',
+        'greenfield_accounts.primary_handle',
+        sql<string>`(SELECT count(*) FROM reports WHERE reports.target_type = 'module_review' AND reports.target_id = greenfield_module_reviews.review_id AND reports.deleted_at IS NULL)`.as('report_count'),
+      ])
+      .orderBy('greenfield_module_reviews.created_at', 'desc')
+      .orderBy('greenfield_module_reviews.review_id', 'desc')
+      .limit(limit + 1)
+    if (hidden === true) rowsQuery = rowsQuery.where('greenfield_module_reviews.hidden_at', 'is not', null)
+    if (hidden === false) rowsQuery = rowsQuery.where('greenfield_module_reviews.hidden_at', 'is', null)
+    if (cursor) {
+      rowsQuery = rowsQuery.where(sql<boolean>`(greenfield_module_reviews.created_at, greenfield_module_reviews.review_id) < (${new Date(cursor.createdAt)}, ${cursor.reviewId})`)
+    }
+    const rows = await rowsQuery.execute() as ModeratedReviewRow[]
+    const page = rows.slice(0, limit)
+    const nextCursor = rows.length > limit
+      ? encodeReviewCursor({createdAt: page.at(-1)!.created_at instanceof Date ? page.at(-1)!.created_at.toISOString() : String(page.at(-1)!.created_at), reviewId: page.at(-1)!.review_id})
+      : null
+    return {reviews: page.map(row => toModeratedReview(row, accountId)), nextCursor}
+  }
+
+  private async getModeratedReviewOrThrow(reviewId: string, accountId: string): Promise<ModeratedModuleReview> {
+    const row = await this.db
+      .selectFrom('greenfield_module_reviews')
+      .innerJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'greenfield_module_reviews.account_id')
+      .select([
+        'greenfield_module_reviews.review_id',
+        'greenfield_module_reviews.account_id',
+        'greenfield_module_reviews.module_id',
+        'greenfield_module_reviews.version',
+        'greenfield_module_reviews.rating',
+        'greenfield_module_reviews.review_text',
+        'greenfield_module_reviews.hidden_at',
+        'greenfield_module_reviews.hidden_by_account_id',
+        'greenfield_module_reviews.hidden_reason',
+        'greenfield_module_reviews.created_at',
+        'greenfield_module_reviews.updated_at',
+        'greenfield_accounts.primary_handle',
+        sql<string>`(SELECT count(*) FROM reports WHERE reports.target_type = 'module_review' AND reports.target_id = greenfield_module_reviews.review_id AND reports.deleted_at IS NULL)`.as('report_count'),
+      ])
+      .where('greenfield_module_reviews.review_id', '=', reviewId)
+      .executeTakeFirst() as ModeratedReviewRow | undefined
+    if (!row) throw fail('NOT_FOUND', 'Review not found')
+    return toModeratedReview(row, accountId)
+  }
+
   private async getReviewOrThrow(reviewId: string, accountId: string): Promise<ModuleReview> {
     const row = await this.db
       .selectFrom('greenfield_module_reviews')
@@ -322,6 +502,7 @@ export class ModuleReviewsService {
         sql<string>`count(*) filter (where rating = 5)`.as('five_star'),
       ])
       .where('module_id', '=', moduleId)
+      .where('hidden_at', 'is', null)
     if (version) query = query.where('version', '=', version)
     const row = await query.executeTakeFirst()
     if (!row) return emptyAggregates()

@@ -12,7 +12,7 @@ export type MuteDto = {
   createdAt: string
 }
 
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
 
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 

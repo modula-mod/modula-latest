@@ -72,6 +72,7 @@ import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
+import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
 import {registerMessagingRoutes} from './register-messaging-routes.js'
 import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
@@ -121,6 +122,13 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
   if (code === 'EMAIL_VERIFICATION_REQUIRED') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, {details: error.details}))
   }
+  if (code === 'RATE_LIMITED') {
+    const seconds = error?.retryAfterSeconds
+    if (typeof seconds === 'number' && Number.isFinite(seconds)) {
+      reply.header('Retry-After', String(Math.max(1, Math.ceil(seconds))))
+    }
+    return sendError(reply, code, error.message ?? fallback, requestId)
+  }
   if (
     code === 'VALIDATION_FAILED' ||
     code === 'NOT_FOUND' ||
@@ -131,7 +139,6 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
     code === 'CHALLENGE_EXPIRED' ||
     code === 'CHALLENGE_INVALID' ||
     code === 'CHALLENGE_REPLAYED' ||
-    code === 'RATE_LIMITED' ||
     code === 'STEP_UP_REQUIRED' ||
     code === 'PASSKEY_NOT_FOUND' ||
     code === 'AUTH_METHOD_UNAVAILABLE' ||
@@ -616,6 +623,40 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return mapDomainError(reply, error, request.id, 'Account update failed')
     }
   })
+
+  app.get('/v1/accounts/me/privacy', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    const actor = await db
+      .selectFrom('actors')
+      .select('id')
+      .where('account_id', '=', auth.accountId)
+      .executeTakeFirst()
+    if (!actor) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+    const privacy = await profiles.getPrivacy(actor.id)
+    if (!privacy) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+    return reply.send(successEnvelope(privacy, request.id))
+  })
+
+  app.patch('/v1/accounts/me/privacy', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'profile:update')
+    if (!auth) return
+    try {
+      const body = (request.body as any) ?? {}
+      if (typeof body.publicLikes !== 'boolean') {
+        return sendError(reply, 'VALIDATION_FAILED', 'publicLikes must be a boolean', request.id)
+      }
+      const updated = await profileWrites.updateMe(auth.actorId, {publicLikes: body.publicLikes}, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope({publicLikes: updated.likes?.public ?? body.publicLikes}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Privacy update failed')
+    }
+  })
+
   app.post('/v1/accounts/me/handle', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
@@ -1738,6 +1779,39 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  app.get('/v1/profiles/:handle/replies', feedConfig, async (request, reply) => {
+    try {
+      const {handle} = request.params as {handle: string}
+      if (!isModulaHandle(handle)) return sendError(reply, 'VALIDATION_FAILED', 'Invalid handle', request.id)
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const items = await posts.listRepliesForHandle(handle, limit, cursor, request.auth?.actorId ?? null)
+      if (!items) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const page = toCursorPage(items, limit, item => `${item.createdAt}|${item.id}`)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load replies')
+    }
+  })
+
+  app.get('/v1/profiles/:handle/likes', feedConfig, async (request, reply) => {
+    try {
+      const {handle} = request.params as {handle: string}
+      if (!isModulaHandle(handle)) return sendError(reply, 'VALIDATION_FAILED', 'Invalid handle', request.id)
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const result = await posts.listLikedForHandle(handle, limit, cursor, request.auth?.actorId ?? null)
+      // Private likes answer 404, indistinguishable from an unknown handle (no enumeration).
+      if (!result || result === 'private') return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const page = toCursorPage(result, limit, item => `${item.likedAt}|${item.id}`)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load likes')
+    }
+  })
+
   app.get('/v1/profiles/:handle/followers', profileConfig, async (request, reply) => {
     try {
       const {handle} = request.params as {handle: string}
@@ -1871,7 +1945,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     const auth = requireCapability(request, reply, 'profile:update')
     if (!auth) return
     try {
-      const body = request.body as {displayName?: string; bio?: string; visibility?: 'public' | 'followers' | 'teams' | 'private'; expectedVersion?: number; actorId?: string; handle?: string}
+      const body = request.body as {displayName?: string; bio?: string; visibility?: 'public' | 'followers' | 'teams' | 'private'; publicLikes?: boolean; expectedVersion?: number; actorId?: string; handle?: string}
       if (body.actorId && body.actorId !== auth.actorId) {
         return sendError(reply, 'FORBIDDEN', 'Cross-actor profile edit denied', request.id)
       }
@@ -2020,6 +2094,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const items = await moderation.listReports({
         status: typeof query.status === 'string' ? query.status : undefined,
+        targetType: typeof query.targetType === 'string' ? query.targetType : undefined,
         limit,
         cursor,
       })
@@ -2795,6 +2870,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
+  await registerAdminPushRulesRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
   await registerMolibooRoutes(app, db, config, {feedConfig, writeConfig})
   await registerNativeEndpointRoutes(app, db, config.publicApiUrl, {feedConfig}, {
     ...nativeEndpointOptionsFromEnv(),

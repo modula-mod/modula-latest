@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T04:43:18.499Z",
+  "capturedAt": "2026-11-30T04:46:13.617Z",
   "source": {
-    "branch": "feature/daily-digest",
-    "headAtCapture": "ac811fe4e53f30b8e0e4bb4b3445d54c3ea65d53",
+    "branch": "merge-all/30nov",
+    "headAtCapture": "aeb759e6c9f5c2d9cbcf52b2a44bd5a8cd9fdcf0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "dfd75398985e822ae80992d86e6cd215abe170dc2bd157e863a629d59d194b4c"
+    "apiSourceSha256": "f64e1641452e7b73212ddbbbf1caf5ff6f74be3daac6d0d0f88ce8bf5b4ee128"
   },
   "runtimeRoutes": [
     {
@@ -2637,6 +2637,33 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/accounts/me/handle",
       "path": "/v1/accounts/me/handle",
@@ -3432,6 +3459,42 @@
       "method": "HEAD",
       "url": "/v1/modules/updates",
       "path": "/v1/modules/updates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/modules/updates/feed",
+      "path": "/v1/modules/updates/feed",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/modules/updates/feed",
+      "path": "/v1/modules/updates/feed",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/updates/feed/read",
+      "path": "/v1/modules/updates/feed/read",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/updates/feed/read-all",
+      "path": "/v1/modules/updates/feed/read-all",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -6613,6 +6676,42 @@
       "method": "HEAD",
       "url": "/v1/profiles/:handle/posts",
       "path": "/v1/profiles/:handle/posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/replies",
+      "path": "/v1/profiles/:handle/replies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/replies",
+      "path": "/v1/profiles/:handle/replies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/likes",
+      "path": "/v1/profiles/:handle/likes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/likes",
+      "path": "/v1/profiles/:handle/likes",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -10336,6 +10435,15 @@
       "handler": ""
     },
     {
+      "method": "PUT",
+      "url": "/v1/calls/ids/me",
+      "path": "/v1/calls/ids/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/calls/ids/me",
       "path": "/v1/calls/ids/me",
@@ -10377,7 +10485,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
@@ -10400,7 +10508,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
@@ -10423,7 +10531,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
@@ -10936,6 +11044,170 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/push/rules",
+      "path": "/v1/admin/push/rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/push/rules",
+      "path": "/v1/admin/push/rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/admin/push/rules/:key",
+      "path": "/v1/admin/push/rules/:key",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[a-z0-9_]+$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "cooldownDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "maxFires": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "deepLink": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "^modula://"
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/push/rules/:key/fires",
+      "path": "/v1/admin/push/rules/:key/fires",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[a-z0-9_]+$"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/push/rules/:key/fires",
+      "path": "/v1/admin/push/rules/:key/fires",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[a-z0-9_]+$"
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }
@@ -14068,6 +14340,122 @@
               "minLength": 1,
               "maxLength": 128
             },
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/moderation/module-reviews",
+      "path": "/v1/admin/moderation/module-reviews",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hidden": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "limit": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/moderation/module-reviews",
+      "path": "/v1/admin/moderation/module-reviews",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hidden": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "limit": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/module-reviews/:reviewId/hide",
+      "path": "/v1/admin/moderation/module-reviews/:reviewId/hide",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reviewId"
+          ],
+          "properties": {
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/module-reviews/:reviewId/unhide",
+      "path": "/v1/admin/moderation/module-reviews/:reviewId/unhide",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reviewId"
+          ],
+          "properties": {
             "reviewId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

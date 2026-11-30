@@ -39,7 +39,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -296,6 +296,7 @@ export interface Database {
     focus_status_message: string
     focus_status_updated_at: Date
     visibility: ProfileVisibility
+    public_likes: Generated<boolean>
     module_count: number
     featured_module_ids: string[]
     identity_claims: unknown
@@ -893,6 +894,28 @@ export interface Database {
     content_hash: string
     created_at: Date
   }
+  notification_rules: {
+    key: string
+    name: string
+    description: string
+    enabled: boolean
+    config: unknown
+    created_at: Date
+    updated_at: Date
+  }
+  notification_rule_fires: {
+    id: string
+    rule_key: string
+    account_id: string
+    actor_id: string
+    channel: 'web' | 'apns' | 'both'
+    title: string
+    body: string
+    deep_link: string | null
+    delivery_id: string
+    fired_at: Date
+    created_at: Date
+  }
   notification_preferences: {
     id: string
     actor_id: string
@@ -1225,8 +1248,9 @@ export interface Database {
   greenfield_publisher_namespaces: {namespace: string; publisher_id: string; verification_method: string; verification_evidence: unknown; verified_at: Date | null; revoked_at: Date | null; created_at: Date}
   greenfield_module_versions: {module_version_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; manifest: unknown; status: GreenfieldModuleReleaseState; created_at: Date; updated_at: Date}
   greenfield_module_releases: {release_id: string; module_version_id: string; extension_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; release_state: GreenfieldModuleReleaseState; release_channel: Generated<'stable' | 'beta' | 'rc' | 'dev'>; source_repository: string; source_commit: string; manifest_path: string; manifest_sha256: string; release_sha256: string | null; signature_key_id: string | null; signature: string | null; compatibility: unknown; license_status: GreenfieldModuleLicenseStatus; trust_level: GreenfieldModuleTrustLevel; product_kind: GreenfieldExtensionProductKind; extension_product: unknown; published_at: Date | null; quarantined_at: Date | null; revoked_at: Date | null; superseded_at: Date | null; created_at: Date; updated_at: Date}
+  greenfield_module_update_feed_reads: {account_id: string; release_id: string; read_at: Generated<Date>}
   greenfield_module_ratings: {rating_id: string; module_id: string; account_id: string; rating: number; created_at: Date; updated_at: Date}
-  greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; created_at: Date; updated_at: Date}
+  greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; hidden_at: Date | null; hidden_by_account_id: string | null; hidden_reason: string | null; created_at: Date; updated_at: Date}
   greenfield_module_sources: {source_id: string; release_id: string; provider: 'github'; repository: string; repository_id: string | null; default_branch: string | null; commit: string; manifest_path: string; release_tag: string | null; release_asset_name: string | null; fetched_at: Date; etag: string | null}
   greenfield_module_dependencies: {dependency_id: string; release_id: string; module_id: string; dependency_module_id: string; version_range: string; optional: boolean; reason: string | null; created_at: Date}
   greenfield_module_permissions: {permission_id: string; release_id: string; permission: string; reason: string; risk: 'low' | 'medium' | 'high' | 'restricted'; requested_at: Date}
@@ -1663,6 +1687,7 @@ export interface Database {
     created_at: Date
     revoked_at: Date | null
     revoked_reason: 'user_removed' | null
+    released_at: Date | null
   }
   greenfield_communities: {
     community_id: string

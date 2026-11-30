@@ -73,6 +73,20 @@ export type ModulaProfileDto = {
   publicIdentity?: PublicIdentitySummary
   premiumBadgeVisible?: boolean
   verificationStatus?: 'unverified' | 'verified'
+  /**
+   * Profile Replies shelf (SERVER-REQUIREMENTS §5.1). Always enabled once the
+   * listing exists. `count` is the author's replies on public, non-deleted
+   * posts; the list itself applies full per-post visibility, so it may be
+   * shorter than the count for a viewer who cannot see some parent posts.
+   */
+  replies?: {enabled: boolean; count?: number}
+  /**
+   * Profile Likes shelf (SERVER-REQUIREMENTS §5.2). Present only when the
+   * owner opted in (`public` true, with `count`) or when the viewer is the
+   * owner (`public` false, no count). Never carries a count when public is
+   * false. Omitted for other viewers while likes are private.
+   */
+  likes?: {enabled: boolean; public: boolean; count?: number}
 }
 
 /**

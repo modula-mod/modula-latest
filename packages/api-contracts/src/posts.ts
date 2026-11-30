@@ -74,6 +74,17 @@ export type PostModuleDto = {
   status: string
 }
 
+/**
+ * Preview of the parent post for a reply projection (SERVER-REQUIREMENTS
+ * §5.1). `author.id` is the parent author's profile id, matching the
+ * comment author shape. `text` is truncated to 500 characters.
+ */
+export type PostParentPreview = {
+  id: string
+  text: string
+  author: {id: string; handle: string; displayName: string; avatarUrl?: string}
+}
+
 export type SocialPostDto = {
   id: string
   author: ModulaProfileDto
@@ -98,6 +109,22 @@ export type SocialPostDto = {
   glowColour?: string
   link?: PostLinkDto
   module?: PostModuleDto
+  /**
+   * Reply projection only (GET /v1/profiles/:handle/replies): the post this
+   * reply was written on. The item `id` is the reply (comment) id, not a
+   * post id; open the thread via `parentPostId`.
+   */
+  parentPostId?: string
+  /**
+   * Reply projection only: the root post of the thread. In the comments
+   * model every reply in a thread belongs to the same post, so this equals
+   * `parentPostId`.
+   */
+  rootPostId?: string
+  /** Reply projection only: preview of the parent post. */
+  parentPreview?: PostParentPreview | null
+  /** Profile-likes listing only (GET /v1/profiles/:handle/likes): when the profile owner liked this post. */
+  likedAt?: string
 }
 
 export type CreatePostInput = {
