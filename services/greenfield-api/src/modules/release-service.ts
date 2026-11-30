@@ -592,6 +592,13 @@ export class GreenfieldModuleReleaseService {
       await this.governanceAuthority.verifyPendingSignature(release.releaseId)
       return this.requireRelease(moduleId, version)
     }
+    if (!recordedSignature) {
+      // H1: an unsigned release can never become verified. Fail closed here,
+      // at the sole gateway to the verified state, as well as inside
+      // verifyReleaseSignatures() below.
+      await this.quarantineRelease(release.releaseId, 'signature missing', 'block')
+      throw moduleError('VALIDATION_FAILED', 'Release has no publisher signatures; release quarantined')
+    }
     await this.verifyReleaseSignatures(release)
     await this.setReleaseState(release.releaseId, 'verified')
     return this.requireRelease(moduleId, version)
@@ -599,12 +606,20 @@ export class GreenfieldModuleReleaseService {
 
   /**
    * Re-verifies every recorded publisher signature against a statement rebuilt
-   * from the registry's own facts. Unsigned releases pass (and surface as
-   * "unsigned" in the trust block); a failing signature quarantines the release.
+   * from the registry's own facts. A release with no recorded signatures is
+   * refused: it is quarantined and verification throws, so an unsigned
+   * release can never reach the verified state. A failing signature
+   * quarantines the release.
    */
   async verifyReleaseSignatures(release: GreenfieldModuleReleaseRecord): Promise<SignatureVerificationResult[]> {
     const rows = await this.db.selectFrom('greenfield_module_release_signatures').selectAll().where('release_id', '=', release.releaseId).execute()
-    if (!rows.length) return []
+    if (!rows.length) {
+      // H1: zero signature rows used to return [] and let verifyRelease()
+      // mark the release verified. Fail closed instead, mirroring the
+      // checksum-mismatch handling in verifyRelease().
+      await this.quarantineRelease(release.releaseId, 'signature missing', 'block')
+      throw moduleError('VALIDATION_FAILED', 'Release has no publisher signatures; release quarantined')
+    }
     const ingestion = await this.db.selectFrom('greenfield_mps_ingestions').select(['manifest_sha256']).where('release_id', '=', release.releaseId).executeTakeFirst()
     const frontend = await this.db.selectFrom('greenfield_release_frontends').select(['artifact_sha256']).where('release_id', '=', release.releaseId).executeTakeFirst()
     const signing = new GreenfieldPublisherSigningKeyService(this.db)

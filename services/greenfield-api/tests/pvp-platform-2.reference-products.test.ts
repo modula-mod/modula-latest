@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
@@ -72,13 +73,15 @@ describeIfDb('PVP Platform 2 immutable reference products', () => {
       const service = authorizedReleaseServiceFromEnv(db, databaseUrl!)
       let release = await service.getRelease(manifest.moduleId, manifest.version)
       if (!release) {
-        await service.importPendingReview(manifest, {
+        const imported = await service.importPendingReview(manifest, {
           repository: provenance.repository,
           releaseTag: provenance.releaseTag,
           releaseCommit: provenance.releaseCommit,
           artifactSha256: provenance.packageChecksum,
           manifestSha256: provenance.greenfieldManifestChecksum,
         })
+        // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+        await stageVerifiedRelease(db, imported.releaseId)
         release = await service.publishRelease(manifest.moduleId, manifest.version)
       }
       expect(release.releaseState).toBe('published')

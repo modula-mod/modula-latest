@@ -16,6 +16,24 @@ export function sha256(value: string | Buffer) {
   return createHash('sha256').update(value).digest('hex')
 }
 
+/**
+ * H1: unsigned releases can no longer pass verifyRelease(), so suites that
+ * need a PUBLISHED fixture release to exercise downstream behaviour (trust
+ * block, install descriptor, aliases, media, version switching, retrofit
+ * signing, ...) stage the verified state directly instead of verifying.
+ * This is test-only scaffolding for the legacy state the read paths must
+ * still surface correctly (unsigned published releases already exist in
+ * production data); it never verifies anything. Callers then run the real
+ * publish path (publishRelease / publishAuthorizedRelease), which still
+ * performs its own checks from the verified state.
+ */
+export async function stageVerifiedRelease(db: any, releaseId: string): Promise<void> {
+  await db.updateTable('greenfield_module_releases')
+    .set({release_state: 'verified', updated_at: new Date()})
+    .where('release_id', '=', releaseId)
+    .execute()
+}
+
 export function configureRegistryTestEnv(databaseUrl: string, port = '4057') {
   process.env.NODE_ENV = 'test'
   process.env.MODULA_ENVIRONMENT = 'development'

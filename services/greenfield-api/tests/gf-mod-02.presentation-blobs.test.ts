@@ -14,7 +14,7 @@ import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {presentationAssetsMissingBlobs} from '../src/modules/presentation-blob-gaps.js'
 import {GreenfieldRegistryPresentationService} from '../src/modules/registry-presentation-service.js'
 import {GreenfieldMpsIngestService, assertPresentationAssetBlobsAvailable} from '../src/product-standard/ingest-service.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -153,6 +153,9 @@ describeIfDb('GF-MOD-02 presentation bytes required at ingestion and publication
     const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
     await ingest.ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: imported.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.withIcon})
     const ghost = await insertGhostAsset(imported.releaseId, id)
+    // H1: stage verified so publishRelease reaches the presentation gate
+    // (unsigned releases are now refused earlier, by verifyRelease).
+    await stageVerifiedRelease(db, imported.releaseId)
     await expect(releases.publishRelease(id, '1.0.0')).rejects.toMatchObject({code: 'VALIDATION_FAILED', message: expect.stringContaining('presentation assets without stored bytes')})
     expect((await releases.getRelease(id, '1.0.0'))!.releaseState).not.toBe('published')
     expect(ghost.sha256).toMatch(/^[0-9a-f]{64}$/)
@@ -163,6 +166,7 @@ describeIfDb('GF-MOD-02 presentation bytes required at ingestion and publication
     const product = uniqueIconProduct(id)
     const manifest = adapterManifest(id, '1.0.0')
     const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(id, '1.0.0')
     await ingest.ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: published.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.withIcon})
     // Simulates a historic release ingested before this gate existed.

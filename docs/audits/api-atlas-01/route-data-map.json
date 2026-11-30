@@ -5299,20 +5299,12 @@
     ]
   },
   "POST /v1/extensions/:extensionId/install": {
-    "reads": [
-      "greenfield_extension_versions",
-      "greenfield_extensions"
-    ],
-    "writes": [
-      "greenfield_extension_capabilities",
-      "greenfield_extension_installations"
-    ],
+    "reads": [],
+    "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/extensions/installation-service.ts#install"
-    ]
+    "evidence": []
   },
   "PATCH /v1/extensions/:extensionId/preferences": {
     "reads": [

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/account-data-export",
-      "sourceSha256": "ef61b57732893675e4e19af0e88c9a931b58679d67420c9acb497ca78dd3e36d",
-      "capturedAt": "2026-11-30T01:16:37.327Z",
+      "branch": "serverfix/h1-unsigned-releases",
+      "sourceSha256": "20790fb7ca0ac2b8c6fdfbfa0c8b83cb489533a71608b2fb0955791bdc87c189",
+      "capturedAt": "2026-11-30T01:50:26.013Z",
       "routeCount": 1091
     },
     "status": "PASS"
@@ -4577,7 +4577,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2102
+        "line": 2104
       },
       "handler": "inline",
       "controllerServices": [
@@ -4687,7 +4687,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2112
+        "line": 2114
       },
       "handler": "inline",
       "controllerServices": [
@@ -5938,7 +5938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2250
+        "line": 2252
       },
       "handler": "inline",
       "controllerServices": [
@@ -8276,7 +8276,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2006
+        "line": 2008
       },
       "handler": "inline",
       "controllerServices": [
@@ -8380,7 +8380,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2024
+        "line": 2026
       },
       "handler": "inline",
       "controllerServices": [
@@ -8484,7 +8484,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2035
+        "line": 2037
       },
       "handler": "inline",
       "controllerServices": [
@@ -8594,7 +8594,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2053
+        "line": 2055
       },
       "handler": "inline",
       "controllerServices": [
@@ -10308,7 +10308,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2413
+        "line": 2415
       },
       "handler": "inline",
       "controllerServices": [
@@ -10417,7 +10417,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2405
+        "line": 2407
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10517,7 +10517,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2707
+        "line": 2709
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10619,7 +10619,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2397
+        "line": 2399
       },
       "handler": "inline",
       "controllerServices": [],
@@ -10719,7 +10719,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2551
+        "line": 2553
       },
       "handler": "inline",
       "controllerServices": [
@@ -10827,7 +10827,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2561
+        "line": 2563
       },
       "handler": "inline",
       "controllerServices": [
@@ -10938,7 +10938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2674
+        "line": 2676
       },
       "handler": "inline",
       "controllerServices": [
@@ -11051,7 +11051,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2649
+        "line": 2651
       },
       "handler": "inline",
       "controllerServices": [
@@ -11163,7 +11163,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2694
+        "line": 2696
       },
       "handler": "inline",
       "controllerServices": [
@@ -11272,7 +11272,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2530
+        "line": 2532
       },
       "handler": "inline",
       "controllerServices": [
@@ -11377,7 +11377,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2468
+        "line": 2470
       },
       "handler": "inline",
       "controllerServices": [],
@@ -11477,7 +11477,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2439
+        "line": 2441
       },
       "handler": "inline",
       "controllerServices": [
@@ -11589,7 +11589,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2433
+        "line": 2435
       },
       "handler": "inline",
       "controllerServices": [
@@ -11691,7 +11691,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2619
+        "line": 2621
       },
       "handler": "inline",
       "controllerServices": [
@@ -11830,7 +11830,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2484
+        "line": 2486
       },
       "handler": "inline",
       "controllerServices": [
@@ -11939,7 +11939,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2425
+        "line": 2427
       },
       "handler": "inline",
       "controllerServices": [],
@@ -12037,7 +12037,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2584
+        "line": 2586
       },
       "handler": "inline",
       "controllerServices": [
@@ -12137,7 +12137,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2606
+        "line": 2608
       },
       "handler": "inline",
       "controllerServices": [
@@ -12241,7 +12241,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2541
+        "line": 2543
       },
       "handler": "inline",
       "controllerServices": [
@@ -12341,7 +12341,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2574
+        "line": 2576
       },
       "handler": "inline",
       "controllerServices": [
@@ -12441,7 +12441,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2594
+        "line": 2596
       },
       "handler": "inline",
       "controllerServices": [
@@ -16985,7 +16985,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2260
+        "line": 2262
       },
       "handler": "inline",
       "controllerServices": [
@@ -17092,7 +17092,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2325
+        "line": 2327
       },
       "handler": "inline",
       "controllerServices": [
@@ -17207,7 +17207,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2337
+        "line": 2339
       },
       "handler": "inline",
       "controllerServices": [
@@ -17318,7 +17318,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2349
+        "line": 2351
       },
       "handler": "inline",
       "controllerServices": [
@@ -17427,7 +17427,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2372
+        "line": 2374
       },
       "handler": "inline",
       "controllerServices": [
@@ -17532,7 +17532,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2292
+        "line": 2294
       },
       "handler": "inline",
       "controllerServices": [
@@ -17655,7 +17655,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2267
+        "line": 2269
       },
       "handler": "inline",
       "controllerServices": [
@@ -17768,7 +17768,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2358
+        "line": 2360
       },
       "handler": "inline",
       "controllerServices": [
@@ -17873,7 +17873,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2365
+        "line": 2367
       },
       "handler": "inline",
       "controllerServices": [
@@ -29149,7 +29149,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1397
+        "line": 1399
       },
       "handler": "inline",
       "controllerServices": [
@@ -29249,7 +29249,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1481
+        "line": 1483
       },
       "handler": "inline",
       "controllerServices": [
@@ -29392,7 +29392,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1406
+        "line": 1408
       },
       "handler": "inline",
       "controllerServices": [
@@ -29494,7 +29494,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1424
+        "line": 1426
       },
       "handler": "inline",
       "controllerServices": [
@@ -29598,7 +29598,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1415
+        "line": 1417
       },
       "handler": "inline",
       "controllerServices": [
@@ -29702,7 +29702,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1433
+        "line": 1435
       },
       "handler": "inline",
       "controllerServices": [
@@ -29856,7 +29856,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1350
+        "line": 1352
       },
       "handler": "inline",
       "controllerServices": [
@@ -29961,7 +29961,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1353
+        "line": 1355
       },
       "handler": "inline",
       "controllerServices": [
@@ -30068,7 +30068,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1358
+        "line": 1360
       },
       "handler": "inline",
       "controllerServices": [
@@ -36478,7 +36478,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2245
+        "line": 2247
       },
       "handler": "inline",
       "controllerServices": [
@@ -36675,6 +36675,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -36786,6 +36787,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -36906,6 +36908,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37029,6 +37032,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37152,6 +37156,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37176,7 +37181,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1291
+        "line": 1293
       },
       "handler": "inline",
       "controllerServices": [
@@ -37268,6 +37273,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37292,12 +37298,10 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1279
+        "line": 1283
       },
       "handler": "inline",
-      "controllerServices": [
-        "installations.install"
-      ],
+      "controllerServices": [],
       "authentication": "greenfield bearer access session",
       "authorization": {
         "visibility": "AUTHENTICATED",
@@ -37313,19 +37317,17 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "authenticated account id is passed into the service/repository scope",
-          "accountScoped": true,
+          "rule": "not evident in the route handler; inspect downstream service",
+          "accountScoped": false,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "route-handler"
+          "evidenceStrength": "downstream-or-none"
         }
       },
       "rateLimit": null,
       "request": {
-        "params": [
-          "{extensionId: string}"
-        ],
+        "params": [],
         "query": [],
         "body": [],
         "explicitFastifySchema": false,
@@ -37345,7 +37347,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "successCodes": [
-        200
+        410
       ],
       "expectedErrors": [
         400,
@@ -37355,20 +37357,14 @@
         500
       ],
       "data": {
-        "reads": [
-          "greenfield_extension_versions",
-          "greenfield_extensions"
-        ],
-        "writes": [
-          "greenfield_extension_capabilities",
-          "greenfield_extension_installations"
-        ],
-        "evidence": [
-          "services/greenfield-api/src/extensions/installation-service.ts#install"
-        ],
+        "reads": [],
+        "writes": [],
+        "evidence": [],
         "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
@@ -37384,6 +37380,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37408,7 +37405,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1301
+        "line": 1303
       },
       "handler": "inline",
       "controllerServices": [
@@ -37503,6 +37500,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37615,6 +37613,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37738,6 +37737,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37855,6 +37855,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -37990,6 +37991,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -38105,6 +38107,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -38227,6 +38230,7 @@
         "tests": [
           "scripts/verify-phase6-greenfield-backend.mjs",
           "scripts/verify-phase6s-social-frontend.mjs",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts"
         ]
@@ -38458,7 +38462,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1529
+        "line": 1531
       },
       "handler": "inline",
       "controllerServices": [
@@ -38587,7 +38591,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1560
+        "line": 1562
       },
       "handler": "inline",
       "controllerServices": [
@@ -38699,7 +38703,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1849
+        "line": 1851
       },
       "handler": "inline",
       "controllerServices": [
@@ -38807,7 +38811,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1825
+        "line": 1827
       },
       "handler": "inline",
       "controllerServices": [
@@ -38916,7 +38920,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1837
+        "line": 1839
       },
       "handler": "inline",
       "controllerServices": [
@@ -40089,7 +40093,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1327
+        "line": 1329
       },
       "handler": "inline",
       "controllerServices": [
@@ -40196,7 +40200,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1332
+        "line": 1334
       },
       "handler": "inline",
       "controllerServices": [
@@ -48936,7 +48940,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2742
+        "line": 2744
       },
       "handler": "inline",
       "controllerServices": [],
@@ -55087,7 +55091,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2218
+        "line": 2220
       },
       "handler": "inline",
       "controllerServices": [
@@ -57523,7 +57527,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1500
+        "line": 1502
       },
       "handler": "inline",
       "controllerServices": [
@@ -57625,6 +57629,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -57782,6 +57787,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -57944,6 +57950,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58107,6 +58114,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58271,6 +58279,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58418,6 +58427,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58568,6 +58578,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58721,6 +58732,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -58864,6 +58876,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59013,6 +59026,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59156,6 +59170,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59307,6 +59322,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59462,6 +59478,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59612,6 +59629,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59772,6 +59790,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -59929,6 +59948,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60085,6 +60105,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60251,6 +60272,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60402,6 +60424,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60546,6 +60569,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60715,6 +60739,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -60868,6 +60893,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61017,6 +61043,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61169,6 +61196,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61321,6 +61349,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61474,6 +61503,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61635,6 +61665,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61786,6 +61817,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -61976,6 +62008,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62127,6 +62160,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62292,6 +62326,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62450,6 +62485,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62603,6 +62639,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62766,6 +62803,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -62923,6 +62961,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63078,6 +63117,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63225,6 +63265,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63383,6 +63424,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63535,6 +63577,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63685,6 +63728,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -63833,6 +63877,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64006,6 +64051,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64176,6 +64222,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64323,6 +64370,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64497,6 +64545,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64646,6 +64695,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64810,6 +64860,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -64969,6 +65020,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65130,6 +65182,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65291,6 +65344,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65452,6 +65506,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65604,6 +65659,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65778,6 +65834,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -65930,6 +65987,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66081,6 +66139,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66230,6 +66289,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66378,6 +66438,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66537,6 +66598,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66683,6 +66745,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66827,6 +66890,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -66983,6 +67047,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67163,6 +67228,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67317,6 +67383,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67466,6 +67533,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67613,6 +67681,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67775,6 +67844,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -67919,6 +67989,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68072,6 +68143,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68215,6 +68287,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68363,6 +68436,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68541,6 +68615,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68703,6 +68778,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68851,6 +68927,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -68992,6 +69069,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -69139,6 +69217,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -69288,6 +69367,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -72979,7 +73059,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2071
+        "line": 2073
       },
       "handler": "inline",
       "controllerServices": [
@@ -73094,7 +73174,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2086
+        "line": 2088
       },
       "handler": "inline",
       "controllerServices": [
@@ -73208,7 +73288,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2095
+        "line": 2097
       },
       "handler": "inline",
       "controllerServices": [
@@ -73314,7 +73394,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1347
+        "line": 1349
       },
       "handler": "inline",
       "controllerServices": [
@@ -73412,7 +73492,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1589
+        "line": 1591
       },
       "handler": "inline",
       "controllerServices": [
@@ -73559,7 +73639,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1625
+        "line": 1627
       },
       "handler": "inline",
       "controllerServices": [
@@ -73698,7 +73778,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1582
+        "line": 1584
       },
       "handler": "inline",
       "controllerServices": [
@@ -73836,7 +73916,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1608
+        "line": 1610
       },
       "handler": "inline",
       "controllerServices": [
@@ -74282,7 +74362,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -74442,7 +74522,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -75179,7 +75259,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -75339,7 +75419,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -75499,7 +75579,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -75659,7 +75739,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1649
+        "line": 1651
       },
       "handler": "inline",
       "controllerServices": [
@@ -75819,7 +75899,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1690
+        "line": 1692
       },
       "handler": "inline",
       "controllerServices": [
@@ -76717,7 +76797,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1709
+        "line": 1711
       },
       "handler": "inline",
       "controllerServices": [
@@ -76865,7 +76945,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1733
+        "line": 1735
       },
       "handler": "inline",
       "controllerServices": [
@@ -77003,7 +77083,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1749
+        "line": 1751
       },
       "handler": "inline",
       "controllerServices": [
@@ -77275,7 +77355,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1717
+        "line": 1719
       },
       "handler": "inline",
       "controllerServices": [
@@ -77412,7 +77492,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1937
+        "line": 1939
       },
       "handler": "inline",
       "controllerServices": [
@@ -77548,7 +77628,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1921
+        "line": 1923
       },
       "handler": "inline",
       "controllerServices": [
@@ -77688,7 +77768,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1788
+        "line": 1790
       },
       "handler": "inline",
       "controllerServices": [
@@ -77833,7 +77913,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1765
+        "line": 1767
       },
       "handler": "inline",
       "controllerServices": [
@@ -77978,7 +78058,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1967
+        "line": 1969
       },
       "handler": "inline",
       "controllerServices": [
@@ -78114,7 +78194,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1952
+        "line": 1954
       },
       "handler": "inline",
       "controllerServices": [
@@ -78251,7 +78331,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1861
+        "line": 1863
       },
       "handler": "inline",
       "controllerServices": [
@@ -78390,7 +78470,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1906
+        "line": 1908
       },
       "handler": "inline",
       "controllerServices": [
@@ -78503,7 +78583,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1889
+        "line": 1891
       },
       "handler": "inline",
       "controllerServices": [
@@ -78619,7 +78699,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1906
+        "line": 1908
       },
       "handler": "inline",
       "controllerServices": [
@@ -78731,7 +78811,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1889
+        "line": 1891
       },
       "handler": "inline",
       "controllerServices": [
@@ -78846,7 +78926,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1811
+        "line": 1813
       },
       "handler": "inline",
       "controllerServices": [
@@ -82143,7 +82223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2255
+        "line": 2257
       },
       "handler": "inline",
       "controllerServices": [
@@ -84543,7 +84623,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1982
+        "line": 1984
       },
       "handler": "inline",
       "controllerServices": [
@@ -84664,7 +84744,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1995
+        "line": 1997
       },
       "handler": "inline",
       "controllerServices": [
@@ -85735,7 +85815,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2128
+        "line": 2130
       },
       "handler": "inline",
       "controllerServices": [
@@ -85845,7 +85925,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2165
+        "line": 2167
       },
       "handler": "inline",
       "controllerServices": [
@@ -85950,7 +86030,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2145
+        "line": 2147
       },
       "handler": "inline",
       "controllerServices": [
@@ -86051,7 +86131,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2155
+        "line": 2157
       },
       "handler": "inline",
       "controllerServices": [
@@ -86154,7 +86234,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2176
+        "line": 2178
       },
       "handler": "inline",
       "controllerServices": [
@@ -86254,7 +86334,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2186
+        "line": 2188
       },
       "handler": "inline",
       "controllerServices": [
@@ -86358,7 +86438,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2207
+        "line": 2209
       },
       "handler": "inline",
       "controllerServices": [
@@ -86462,7 +86542,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2196
+        "line": 2198
       },
       "handler": "inline",
       "controllerServices": [
@@ -86570,7 +86650,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 2137
+        "line": 2139
       },
       "handler": "inline",
       "controllerServices": [
@@ -87578,7 +87658,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1522
+        "line": 1524
       },
       "handler": "inline",
       "controllerServices": [
@@ -87681,7 +87761,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1516
+        "line": 1518
       },
       "handler": "inline",
       "controllerServices": [],
@@ -90671,7 +90751,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1313
+        "line": 1315
       },
       "handler": "inline",
       "controllerServices": [
@@ -90774,7 +90854,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1317
+        "line": 1319
       },
       "handler": "inline",
       "controllerServices": [
@@ -90975,7 +91055,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-routes.ts",
-        "line": 1497
+        "line": 1499
       },
       "handler": "inline",
       "controllerServices": [
@@ -107641,9 +107721,7 @@
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh"
       ],
-      "routeWrites": [
-        "POST /v1/extensions/:extensionId/install"
-      ],
+      "routeWrites": [],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
       "readOnlyCandidate": false
@@ -109002,7 +109080,6 @@
         "POST /v1/extensions/:extensionId/disable",
         "POST /v1/extensions/:extensionId/enable",
         "DELETE /v1/extensions/:extensionId/install",
-        "POST /v1/extensions/:extensionId/install",
         "PATCH /v1/extensions/:extensionId/preferences",
         "POST /v1/modules/:moduleId/disable",
         "POST /v1/modules/:moduleId/enable",
@@ -110075,7 +110152,6 @@
         "POST /v1/extensions/:extensionId/disable",
         "POST /v1/extensions/:extensionId/enable",
         "DELETE /v1/extensions/:extensionId/install",
-        "POST /v1/extensions/:extensionId/install",
         "PATCH /v1/extensions/:extensionId/preferences",
         "GET /v1/extensions/installed",
         "GET /v1/modules"
@@ -110190,7 +110266,6 @@
         "POST /v1/extensions/:extensionId/disable",
         "POST /v1/extensions/:extensionId/enable",
         "DELETE /v1/extensions/:extensionId/install",
-        "POST /v1/extensions/:extensionId/install",
         "PATCH /v1/extensions/:extensionId/preferences",
         "GET /v1/extensions/installed",
         "GET /v1/modules"

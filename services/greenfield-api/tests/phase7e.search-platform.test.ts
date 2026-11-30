@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {manifestChecksum} from '@modula/greenfield-module-manifest'
 import {loadConfig} from '../src/config/index.js'
@@ -216,7 +217,9 @@ describeIfDb('Phase 7E unified search platform', () => {
 
   it('projects module and release metadata and hides quarantined modules from normal search', async () => {
     const moduleId = `digital.modula.catalogue-search-${suffix}`
-    await modules.importPendingReview(testManifest(moduleId, suffix))
+    const imported = await modules.importPendingReview(testManifest(moduleId, suffix))
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     await modules.publishRelease(moduleId, '1.0.0')
     await drainSearchDeliveries(12)
 
@@ -231,7 +234,8 @@ describeIfDb('Phase 7E unified search platform', () => {
     expect(quarantined.results.some(result => result.entityId === moduleId)).toBe(false)
 
     const generatedFixtureModuleId = `digital.modula.search-${suffix}`
-    await modules.importPendingReview(testManifest(generatedFixtureModuleId, `${suffix} Fixture`))
+    const generatedImported = await modules.importPendingReview(testManifest(generatedFixtureModuleId, `${suffix} Fixture`))
+    await stageVerifiedRelease(db, generatedImported.releaseId)
     await modules.publishRelease(generatedFixtureModuleId, '1.0.0')
     await drainSearchDeliveries(12)
     const fixtureResult = await search.search({query: `Search Module ${suffix} Fixture`, entityTypes: ['module', 'module-release']}, actorContext(null, null, `req-search-generated-fixture-${suffix}`))

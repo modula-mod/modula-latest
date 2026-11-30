@@ -1,4 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {sql} from 'kysely'
 import {
@@ -482,7 +483,9 @@ describeIfDb('PVP Platform 2 governed extension fabric', () => {
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const existing = await releases.getRelease(manifest.moduleId, manifest.version)
     if (existing) return existing
-    await releases.importPendingReview(manifest, releaseEvidence(manifest))
+    const imported = await releases.importPendingReview(manifest, releaseEvidence(manifest))
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     return releases.publishRelease(manifest.moduleId, manifest.version)
   }
 

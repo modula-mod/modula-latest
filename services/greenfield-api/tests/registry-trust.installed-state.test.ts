@@ -7,7 +7,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldModuleMarketplaceService} from '../src/modules/marketplace-service.js'
 import {isInstalledStatus} from '../src/modules/installation-status.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
@@ -53,10 +53,12 @@ describeIfDb('registry trust pipeline: listInstalled excludes uninstalled rows',
     const releases = new GreenfieldModuleReleaseService(db)
     for (const status of statuses) {
       const manifest = adapterManifest(ids[status], '1.0.0')
-      await releases.importPendingReview(manifest, evidenceFor(manifest))
-      const verified = await releases.verifyRelease(ids[status], '1.0.0')
+      const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+      // H1: unsigned fixtures can no longer verify; stage the verified state
+      // directly (this suite tests listInstalled, not verification).
+      await stageVerifiedRelease(db, imported.releaseId)
       const release = await publishAuthorizedRelease({
-        adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: verified.releaseId,
+        adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: imported.releaseId,
       })
       const row = await db.selectFrom('greenfield_module_releases').select('extension_version_id').where('release_id', '=', release.releaseId).executeTakeFirstOrThrow()
       await db.insertInto('greenfield_extension_installations').values({

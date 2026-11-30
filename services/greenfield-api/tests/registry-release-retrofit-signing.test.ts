@@ -11,7 +11,7 @@ import {GreenfieldModuleUpdateService} from '../src/modules/update-service.js'
 import {addStateCounts, completedLegacyUpgradeStates} from '../src/modules/legacy-upgrade-progress.js'
 import {GreenfieldGithubReleaseSyncService, type VerifiedGithubRelease} from '../src/modules/github-release-sync-service.js'
 import {buildPublisherReleaseStatement, statementBytes, statementSha256} from '../src/modules/release-signing.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount, sha256} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount, sha256, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {
   clearAuthorizedRegistryAuthorityEnv,
   configureAuthorizedRegistryAuthorityEnv,
@@ -89,10 +89,11 @@ describeIfDb('retrospective publisher release signatures', () => {
   async function publish(releaseId: string) {
     const release = await releases.getReleaseById(releaseId)
     if (!release) throw new Error(`Missing release ${releaseId}`)
-    const verified = release.releaseState === 'pendingReview'
-      ? await releases.verifyRelease(release.moduleId, release.version)
-      : release
-    return publishAuthorizedRelease({adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: verified.releaseId})
+    // H1: these are legacy unsigned releases whose signatures are retrofitted
+    // afterwards; they can no longer verify, so stage the verified state
+    // directly instead of calling verifyRelease().
+    if (release.releaseState === 'pendingReview') await stageVerifiedRelease(db, release.releaseId)
+    return publishAuthorizedRelease({adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: release.releaseId})
   }
 
   beforeAll(async () => {

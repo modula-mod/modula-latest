@@ -452,9 +452,13 @@ describeIfDb('registry trust pipeline: Ed25519 publisher signatures', () => {
     const id = nextId()
     const manifest = adapterManifest(id, '1.0.0')
     await releases.importPendingReview(manifest, evidenceFor(manifest))
-    const published = await publish(id)
-    expect(published.releaseState).toBe('published')
+    // H1: an unsigned release can no longer be verified or published; the
+    // facts stay visible, quarantined and untrusted.
+    await expect(releases.verifyRelease(id, '1.0.0')).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    const after = await releases.getRelease(id, '1.0.0')
+    expect(after?.releaseState).toBe('quarantined')
     const detail = await app.inject({method: 'GET', url: `/v1/registry/modules/${id}`})
-    expect(detail.json().data.registryTrust).toMatchObject({verified: false, signature: {state: 'unsigned'}})
+    expect(detail.statusCode, detail.body).toBe(200)
+    expect(detail.json().data.registryTrust).toMatchObject({verified: false, signature: {state: 'unsigned'}, releaseState: 'quarantined'})
   })
 })
