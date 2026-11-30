@@ -138,12 +138,22 @@ try {
     LEFT JOIN greenfield_publishers p ON p.publisher_id=n.publisher_id
     WHERE p.publisher_id IS NULL`, 'critical', 'publisher namespace has no publisher')
 
-  const releaseTables = await client.query<{table_name: string}>(`
-    SELECT table_name FROM information_schema.columns
+  // A release_id column can only reference greenfield_module_releases
+  // (TEXT) when its own type is text-comparable. greenfield_nodus_model_
+  // release_signatures.release_id is UUID and references
+  // greenfield_nodus_model_releases(id) instead (migration 103); joining
+  // it against the TEXT parent key dies with `operator does not exist:
+  // text = uuid` (42883) before any orphan is evaluated. Skip such
+  // tables — they cannot be module-release children — and name them in
+  // the detail so the skip stays visible in the report.
+  const releaseColumns = await client.query<{table_name: string; data_type: string}>(`
+    SELECT table_name, data_type FROM information_schema.columns
     WHERE table_schema='public' AND column_name='release_id' AND table_name<>'greenfield_module_releases'
     ORDER BY table_name`)
+  const releaseTables = releaseColumns.rows.filter(row => row.data_type === 'text' || row.data_type === 'character varying')
+  const skippedReleaseTables = releaseColumns.rows.filter(row => row.data_type !== 'text' && row.data_type !== 'character varying').map(row => row.table_name)
   let releaseOrphans = 0
-  for (const {table_name: table} of releaseTables.rows) {
+  for (const {table_name: table} of releaseTables) {
     if (!/^[a-z0-9_]+$/.test(table)) throw new Error(`unsafe catalog table name: ${table}`)
     const result = await client.query<CountResult>(`
       SELECT count(*) FROM public.${table} child
@@ -151,7 +161,7 @@ try {
       WHERE child.release_id IS NOT NULL AND parent.release_id IS NULL`)
     releaseOrphans += Number(result.rows[0]?.count ?? 0)
   }
-  checks.push({name: 'orphan_release_children', count: releaseOrphans, severity: 'critical', detail: `${releaseTables.rowCount} release-linked tables inspected`})
+  checks.push({name: 'orphan_release_children', count: releaseOrphans, severity: 'critical', detail: `${releaseTables.length} release-linked tables inspected${skippedReleaseTables.length > 0 ? `; ${skippedReleaseTables.length} skipped (release_id not text-comparable, cannot reference module releases: ${skippedReleaseTables.join(', ')})` : ''}`})
 
   const records = await client.query<{account_id: string; module_id: string; collection: string; record_id: string}>('SELECT account_id,module_id,collection,record_id FROM greenfield_module_records')
   const recordKeys = new Set(records.rows.map(row => JSON.stringify([row.account_id, row.module_id, row.collection, row.record_id])))
