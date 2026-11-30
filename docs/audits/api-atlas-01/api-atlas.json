@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/inmail-credential-encryption",
-      "sourceSha256": "55879524f924396cae90476b5968405916ef325d964d01249417246680f78672",
-      "capturedAt": "2026-11-30T23:19:32.259Z",
+      "branch": "serverfix/feeds-manifest",
+      "sourceSha256": "b7ef5cdd17953802cb798a51ec35e9527e52e9d1a0f4aa8775763291ab5bbc5c",
+      "capturedAt": "2026-11-30T23:49:48.016Z",
       "routeCount": 1122
     },
     "status": "PASS"
