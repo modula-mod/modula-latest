@@ -787,35 +787,35 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 87,
+      "line": 88,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_URL must use https')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 266,
+      "line": 267,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 271,
+      "line": 272,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaApiUrl) throw new Error('MODULA_MAIL_HESTIA_API_URL is required for Hestia API provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 277,
+      "line": 278,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_KEY is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 284,
+      "line": 285,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
@@ -3183,35 +3183,35 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 87,
+      "line": 88,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_URL must use https')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 266,
+      "line": 267,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 271,
+      "line": 272,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaApiUrl) throw new Error('MODULA_MAIL_HESTIA_API_URL is required for Hestia API provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 277,
+      "line": 278,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_KEY is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 284,
+      "line": 285,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"

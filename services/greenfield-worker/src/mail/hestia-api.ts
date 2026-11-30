@@ -25,7 +25,8 @@ import type {
 // code and the HTTP status — never arguments or response bodies.
 
 export const HESTIA_EXIT_EXISTS = 4 // E_EXISTS
-export const HESTIA_EXIT_NOT_EXIST = 10 // E_NOTEXIST
+export const HESTIA_EXIT_NOT_EXIST = 3 // E_NOTEXIST
+export const HESTIA_EXIT_FORBIDDEN = 10 // E_FORBIDEN — forbidden, NOT "does not exist"
 
 export type HestiaApiResponse = {
   exitCode: number
