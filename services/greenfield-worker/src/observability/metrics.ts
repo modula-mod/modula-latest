@@ -18,6 +18,9 @@ export interface MetricsSnapshot {
   mediaCleanupExpiredSessions: number
   mediaCleanupRemovedAttachments: number
   mediaCleanupDryRunCandidates: number
+  sessionExpiryRuns: number
+  sessionExpiryErrors: number
+  sessionExpiryExpired: number
 }
 
 class WorkerMetrics {
@@ -36,6 +39,9 @@ class WorkerMetrics {
     mediaCleanupExpiredSessions: 0,
     mediaCleanupRemovedAttachments: 0,
     mediaCleanupDryRunCandidates: 0,
+    sessionExpiryRuns: 0,
+    sessionExpiryErrors: 0,
+    sessionExpiryExpired: 0,
   }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {
