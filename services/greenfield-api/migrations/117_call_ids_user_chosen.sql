@@ -1,4 +1,4 @@
--- 113: user-chosen call IDs (4-10 digits) with a 30-day release cooldown.
+-- 117: user-chosen call IDs (4-10 digits) with a 30-day release cooldown.
 --
 -- Migration 101 minted random 8-digit codes only, and revoked codes stayed
 -- reserved forever (the primary key). The app lets the user choose a 4-10
@@ -15,5 +15,5 @@ ALTER TABLE greenfield_call_ids ADD COLUMN released_at TIMESTAMPTZ;
 UPDATE greenfield_call_ids SET released_at = revoked_at + INTERVAL '30 days' WHERE revoked_at IS NOT NULL;
 
 INSERT INTO schema_metadata (key, value)
-VALUES ('schema_version', '113')
+VALUES ('schema_version', '117')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
