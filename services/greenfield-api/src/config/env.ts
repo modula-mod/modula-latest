@@ -1,6 +1,11 @@
 import {randomBytes} from 'node:crypto'
 import {resolve} from 'node:path'
 import {z} from 'zod'
+import {
+  DEFAULT_MAIL_LOGO_URL,
+  DEFAULT_MAIL_WORDMARK_DARK_URL,
+  DEFAULT_MAIL_WORDMARK_URL,
+} from '../mail/contract.js'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -83,7 +88,9 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   MODULA_APPLE_CLIENT_IDS: z.string().optional(),
   MODULA_SUPPORT_EMAIL: z.string().email().default('support@modula.digital'),
-  MODULA_MAIL_LOGO_URL: z.string().url().default('https://modula.digital/pwa/icon-512.png'),
+  MODULA_MAIL_LOGO_URL: z.string().url().default(DEFAULT_MAIL_LOGO_URL),
+  MODULA_MAIL_WORDMARK_URL: z.string().url().default(DEFAULT_MAIL_WORDMARK_URL),
+  MODULA_MAIL_WORDMARK_DARK_URL: z.string().url().default(DEFAULT_MAIL_WORDMARK_DARK_URL),
   MODULA_CHECKPOINT_SIGNING_KEY: z.string().optional(),
   MODULA_SESSION_PEPPER: z.string().optional(),
   MODULA_ATPROTO_OAUTH_ENCRYPTION_KEY: z.string().min(1).optional(),
@@ -371,6 +378,8 @@ export type AppConfig = {
   appleClientIds: string[]
   mailSupportEmail: string
   mailLogoUrl: string
+  mailWordmarkUrl: string
+  mailWordmarkDarkUrl: string
   checkpointSigningKey?: string
   sessionPepper?: string
   /** Current (highest version) key used to encrypt new AT Protocol OAuth session material. */
@@ -718,6 +727,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     appleClientIds,
     mailSupportEmail: raw.MODULA_SUPPORT_EMAIL,
     mailLogoUrl: raw.MODULA_MAIL_LOGO_URL,
+    mailWordmarkUrl: raw.MODULA_MAIL_WORDMARK_URL,
+    mailWordmarkDarkUrl: raw.MODULA_MAIL_WORDMARK_DARK_URL,
     checkpointSigningKey: raw.MODULA_CHECKPOINT_SIGNING_KEY,
     sessionPepper: raw.MODULA_SESSION_PEPPER,
     atprotoOAuthEncryptionKey: currentKey,

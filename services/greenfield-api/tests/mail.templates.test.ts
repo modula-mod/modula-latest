@@ -6,7 +6,9 @@ import {renderMailTemplate} from '../src/mail/templates.js'
 const context = {
   publicWebUrl: 'https://modula.digital',
   supportEmail: 'support@modula.digital',
-  logoUrl: 'https://modula.digital/pwa/icon-512.png',
+  logoUrl: 'https://modula.digital/pwa/modula-icon-512.png',
+  wordmarkUrl: 'https://modula.digital/pwa/modula-wordmark.png',
+  wordmarkDarkUrl: 'https://modula.digital/pwa/modula-wordmark-dark.png',
 }
 
 // The welcome email has no "Expires" row — nothing in it expires — so it
@@ -47,7 +49,9 @@ describe('Modula transactional mail templates', () => {
       expect(rendered.htmlBody).toContain('<!doctype html>')
       expect(rendered.htmlBody).toContain('color-scheme')
       expect(rendered.htmlBody).toContain('support@modula.digital')
-      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/icon-512.png')
+      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-icon-512.png')
+      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark.png')
+      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
       expect(rendered.htmlBody).toContain('Your profile-first modular digital ecosystem.')
       if (!templatesWithoutExpiry.has(templateId)) {
         expect(rendered.htmlBody).toContain('Expires')
@@ -82,6 +86,21 @@ describe('Modula transactional mail templates', () => {
     expect(rendered.textBody).toContain('2. Add your first module')
     expect(rendered.textBody).toContain('3. Say hello')
     expect(rendered.textBody).not.toContain('Expires')
+  })
+
+  it('renders with the shipped brand defaults when the logo and wordmark URLs are missing', () => {
+    // A partial config used to crash every render (escapeAttribute on an
+    // undefined logoUrl). The components must fall back to the defaults.
+    const rendered = renderMailTemplate(message('verification-code'), {
+      supportEmail: 'support@modula.digital',
+      publicWebUrl: 'https://modula.digital',
+      logoUrl: undefined as never,
+      wordmarkUrl: undefined as never,
+      wordmarkDarkUrl: undefined as never,
+    })
+    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-icon-512.png')
+    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark.png')
+    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
   })
 
   it('keeps opaque action tokens out of visible HTML copy while retaining the CTA href', () => {

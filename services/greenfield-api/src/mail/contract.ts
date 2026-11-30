@@ -61,6 +61,21 @@ export type QueuedMailJob = {
   status: MailJobStatus
 }
 
+// Brand assets served from the web app (public/pwa/). These are the single
+// source of truth for the mail defaults: the env schema defaults to them in
+// config/env.ts, and the mail components fall back to them when a caller
+// passes a partial config, so a missing logo URL can never crash rendering.
+// - logo: the real Modula app icon (white four-lobed flower on the teal
+//   gradient). NOTE: public/pwa/icon-512.png is a different image (a blue
+//   lambda) and must not be used for mail.
+// - wordmark: the traced lowercase "modula" wordmark, dark ink (#141C1F)
+//   for light surfaces.
+// - wordmark-dark: the same wordmark in light ink (#F2F5F6) for teal and
+//   dark surfaces (hero band, dark mode).
+export const DEFAULT_MAIL_LOGO_URL = 'https://modula.digital/pwa/modula-icon-512.png'
+export const DEFAULT_MAIL_WORDMARK_URL = 'https://modula.digital/pwa/modula-wordmark.png'
+export const DEFAULT_MAIL_WORDMARK_DARK_URL = 'https://modula.digital/pwa/modula-wordmark-dark.png'
+
 export function isMailTemplateId(value: string): value is MailTemplateId {
   return (MAIL_TEMPLATE_IDS as readonly string[]).includes(value)
 }
