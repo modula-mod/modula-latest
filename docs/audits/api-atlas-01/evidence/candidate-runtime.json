@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-29T23:45:38.864Z",
+  "capturedAt": "2026-11-30T00:14:07.785Z",
   "source": {
-    "branch": "feature/moliboo-bonding-streaks",
-    "headAtCapture": "d11427fcd3fa58d0f145fa3892ee63f0809d5cac",
+    "branch": "feature/admin-send-activity",
+    "headAtCapture": "bec3b8749f590fe0331c32621f1954aea89b91c9",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "277733d236b8dd707a4b0eaf4455ffff4c1a5d07300322ff51fc23e0a209f683"
+    "apiSourceSha256": "0eafe02575160029f229da7d961c15ff8ea0b062adc1d140a0724779f82c4e93"
   },
   "runtimeRoutes": [
     {

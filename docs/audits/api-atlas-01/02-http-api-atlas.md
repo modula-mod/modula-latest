@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-29T23:45:38.864Z for branch `feature/moliboo-bonding-streaks`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T00:14:07.785Z for branch `feature/admin-send-activity`; this does not claim deployment.
 
 - Runtime method routes: 1089
 - Application routes: 765

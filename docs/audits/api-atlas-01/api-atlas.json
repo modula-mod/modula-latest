@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/moliboo-bonding-streaks",
-      "sourceSha256": "277733d236b8dd707a4b0eaf4455ffff4c1a5d07300322ff51fc23e0a209f683",
-      "capturedAt": "2026-11-29T23:45:38.864Z",
+      "branch": "feature/admin-send-activity",
+      "sourceSha256": "0eafe02575160029f229da7d961c15ff8ea0b062adc1d140a0724779f82c4e93",
+      "capturedAt": "2026-11-30T00:14:07.785Z",
       "routeCount": 1089
     },
     "status": "PASS"
@@ -72897,6 +72897,7 @@
           "src/data/repositories/api/ApiActivityRepository.ts"
         ],
         "server": [
+          "services/greenfield-api/src/domains/push/admin-sends.ts",
           "services/notifications-web/app.js"
         ],
         "tests": [
@@ -73010,6 +73011,7 @@
           "src/data/repositories/api/ApiActivityRepository.ts"
         ],
         "server": [
+          "services/greenfield-api/src/domains/push/admin-sends.ts",
           "services/notifications-web/app.js"
         ],
         "tests": [
