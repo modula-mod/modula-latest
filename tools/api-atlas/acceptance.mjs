@@ -152,7 +152,7 @@ async function main() {
     record('security sessions remain self-scoped', await call('GET', '/v1/accounts/me/sessions', {token: a.token}), [200])
     record('security passkeys remain self-scoped', await call('GET', '/v1/auth/passkeys', {token: a.token}), [200])
 
-    record('private profile cross-user denial', await call('GET', '/v1/profiles/api-atlas-b', {token: a.token}), [404], ['NOT_FOUND'])
+    record('private profile cross-user denial', await call('GET', '/v1/profiles/api-atlas-b', {token: a.token}), [403], ['PROFILE_NOT_VISIBLE'])
     record('profile update cross-user denial', await call('PATCH', '/v1/profiles/me', {token: a.token, body: {actorId: actorB, displayName: 'Cross User'}}), [403], ['FORBIDDEN'])
     record('avatar cross-user attachment denial', await call('POST', '/v1/profiles/me/avatar', {token: a.token, body: {attachmentId: upload.attachmentId}}), [403], ['FORBIDDEN'])
     record('cover cross-user attachment denial', await call('POST', '/v1/profiles/me/cover', {token: a.token, body: {attachmentId: upload.attachmentId}}), [403], ['FORBIDDEN'])
