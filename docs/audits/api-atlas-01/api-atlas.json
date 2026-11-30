@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "serverfix/premium-email-templates",
-      "sourceSha256": "08618a44c7c52c304f46df6c1951c62d3d09a86c00c58bbca4fd1257ecf85421",
-      "capturedAt": "2026-11-30T18:55:26.506Z",
+      "sourceSha256": "9bf6554608c6dc7efd986a306effa206115f39ac10a0c6fedef82e540db316a2",
+      "capturedAt": "2026-11-30T19:05:36.479Z",
       "routeCount": 1122
     },
     "status": "PASS"
