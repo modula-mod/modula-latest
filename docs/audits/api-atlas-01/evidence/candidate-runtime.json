@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T02:52:31.272Z",
+  "capturedAt": "2026-11-30T03:19:06.548Z",
   "source": {
-    "branch": "serverreq/browser-extensions-alias",
-    "headAtCapture": "392b3c458a8f1be02f117233771feb9deccb8886",
+    "branch": "serverfix/h2-validate-trust",
+    "headAtCapture": "29fe806a73cea745aeec9c0ff26f4a6d78157e93",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4486881d6b04ed60fa2fa3364e1f0fd7213bbbc479fde0b7d7efb94626d85d0d"
+    "apiSourceSha256": "a75fe9d11a75c4975412555e8a400042451b4a25e319250c49ccabf7c2edced9"
   },
   "runtimeRoutes": [
     {

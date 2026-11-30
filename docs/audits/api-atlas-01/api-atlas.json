@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverreq/browser-extensions-alias",
-      "sourceSha256": "4486881d6b04ed60fa2fa3364e1f0fd7213bbbc479fde0b7d7efb94626d85d0d",
-      "capturedAt": "2026-11-30T02:52:31.272Z",
+      "branch": "serverfix/h2-validate-trust",
+      "sourceSha256": "a75fe9d11a75c4975412555e8a400042451b4a25e319250c49ccabf7c2edced9",
+      "capturedAt": "2026-11-30T03:19:06.548Z",
       "routeCount": 1099
     },
     "status": "PASS"
@@ -6064,7 +6064,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 322
+        "line": 330
       },
       "handler": "inline",
       "controllerServices": [
@@ -6175,7 +6175,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 326
+        "line": 334
       },
       "handler": "inline",
       "controllerServices": [
@@ -6282,7 +6282,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 318
+        "line": 326
       },
       "handler": "inline",
       "controllerServices": [
@@ -6389,7 +6389,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 330
+        "line": 338
       },
       "handler": "inline",
       "controllerServices": [
@@ -9500,7 +9500,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 369
+        "line": 377
       },
       "handler": "inline",
       "controllerServices": [
@@ -9598,7 +9598,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 334
+        "line": 342
       },
       "handler": "inline",
       "controllerServices": [
@@ -9701,7 +9701,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 358
+        "line": 366
       },
       "handler": "inline",
       "controllerServices": [
@@ -9808,7 +9808,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 350
+        "line": 358
       },
       "handler": "inline",
       "controllerServices": [
@@ -9914,7 +9914,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 354
+        "line": 362
       },
       "handler": "inline",
       "controllerServices": [
@@ -10020,7 +10020,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 338
+        "line": 346
       },
       "handler": "inline",
       "controllerServices": [
@@ -10123,7 +10123,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 342
+        "line": 350
       },
       "handler": "inline",
       "controllerServices": [
@@ -10230,7 +10230,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/routes.ts",
-        "line": 373
+        "line": 381
       },
       "handler": "inline",
       "controllerServices": [
@@ -16903,7 +16903,8 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "grantedPermissions.filter",
+        "repository.requireTool",
+        "runtimeAccess.resolve",
         "tools.validateAndRecord"
       ],
       "authentication": "greenfield bearer access session",
@@ -16918,7 +16919,7 @@
         "adminRequired": false,
         "capabilities": [],
         "serviceOperations": [],
-        "moduleInstallationRequired": false,
+        "moduleInstallationRequired": true,
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "authenticated account id is passed into the service/repository scope",
@@ -16932,7 +16933,7 @@
       "rateLimit": null,
       "request": {
         "params": [
-          "{toolId: string}).toolId,"
+          "{toolId: string}).toolId"
         ],
         "query": [],
         "body": [
@@ -16965,16 +16966,26 @@
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_ai_tool_declarations",
+          "greenfield_extension_installations",
+          "greenfield_module_permission_reviews",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
+        ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/ai/repository.ts#requireTool",
           "services/greenfield-api/src/ai/tool-broker.ts#auditTool",
           "services/greenfield-api/src/ai/tool-broker.ts#publishToolEvent",
-          "services/greenfield-api/src/ai/tool-broker.ts#validateAndRecord"
+          "services/greenfield-api/src/ai/tool-broker.ts#validateAndRecord",
+          "services/greenfield-api/src/modules/runtime-access.ts#resolve"
         ],
-        "confidence": "partial-static"
+        "confidence": "method-level-static"
       },
-      "storage": [],
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [
@@ -16983,9 +16994,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/h2-ai-tool-validate-trust.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -98221,7 +98234,9 @@
       ],
       "jobReads": [],
       "jobWrites": [],
-      "routeReads": [],
+      "routeReads": [
+        "POST /v1/ai/tools/:toolId/validate"
+      ],
       "routeWrites": [],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -109365,6 +109380,7 @@
       ],
       "routeReads": [
         "POST /v1/admin/ops/policy/evaluate",
+        "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/backend/products/:productId/records/:collection",
         "DELETE /v1/backend/products/:productId/records/:collection/:recordId",
         "PUT /v1/backend/products/:productId/records/:collection/:recordId",
@@ -116245,6 +116261,7 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
         "POST /v1/modules/:moduleId/ai/requests",
         "GET /v1/modules/:moduleId/backend",
@@ -119233,6 +119250,7 @@
         "POST /v1/admin/registry/modules/import",
         "POST /v1/admin/registry/releases/:releaseId/signature",
         "POST /v1/admin/registry/releases/:releaseId/verify",
+        "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/backend/products/:productId/records/:collection",
         "DELETE /v1/backend/products/:productId/records/:collection/:recordId",
         "PUT /v1/backend/products/:productId/records/:collection/:recordId",
@@ -121338,6 +121356,7 @@
         "POST /v1/admin/registry/modules/import",
         "POST /v1/admin/registry/releases/:releaseId/signature",
         "POST /v1/admin/registry/releases/:releaseId/verify",
+        "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
         "GET /v1/module-host/:targetProductId/composition",
         "POST /v1/modules/:moduleId/ai/requests",

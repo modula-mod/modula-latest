@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-30T02:52:31.272Z for branch `serverreq/browser-extensions-alias`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T03:19:06.548Z for branch `serverfix/h2-validate-trust`; this does not claim deployment.
 
 - Runtime method routes: 1099
 - Application routes: 770
@@ -71,10 +71,10 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Authentication | POST | `/v1/accounts/reset-password` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:542` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/accounts/verify-email` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:502` | candidate-registered-not-production-probed |
 | Activity | GET | `/v1/activity` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2257` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ai/models` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:322` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ai/prompts` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:326` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:318` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ai/tools` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:330` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ai/models` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:330` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ai/prompts` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:334` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:326` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ai/tools` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:338` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/commerce/entitlements` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:34` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/commerce/entitlements/:entitlementId/transitions` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:35` | candidate-registered-not-production-probed |
 | Admin | PUT | `/v1/admin/commerce/offers/:offerId` | ADMIN | none | `services/greenfield-api/src/entitlements/routes.ts:33` | candidate-registered-not-production-probed |
@@ -103,14 +103,14 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | POST | `/v1/admin/moliboos/marketplace/creator-characters/:id/review` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:237` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/editions` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:280` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/listings` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:254` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/ai/executions` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:369` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:334` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/credentials` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:358` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/disable` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:350` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/enable` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:354` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/ai/providers/:providerId/health` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:338` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/verify` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:342` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/ai/usage` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:373` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/ai/executions` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:377` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:342` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/credentials` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:366` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/disable` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:358` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/enable` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:362` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/ai/providers/:providerId/health` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:346` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/ai/providers/:providerId/verify` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:350` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/ai/usage` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:381` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ops/atproto/connections/:connectionId/revoke` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:2420` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ops/atproto/ingest` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:2412` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ops/atproto/lexicons/:collection/disable` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:2714` | candidate-registered-not-production-probed |
@@ -2628,7 +2628,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ai/models`
 - Public URL: `https://api.modula.digital/v1/admin/ai/models`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:322`
+- Source file: `services/greenfield-api/src/ai/routes.ts:330`
 - Handler: inline
 - Controller/service calls: `repository.upsertModel`
 - Authentication: greenfield bearer access session
@@ -2677,7 +2677,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ai/prompts`
 - Public URL: `https://api.modula.digital/v1/admin/ai/prompts`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:326`
+- Source file: `services/greenfield-api/src/ai/routes.ts:334`
 - Handler: inline
 - Controller/service calls: `repository.registerPrompt`
 - Authentication: greenfield bearer access session
@@ -2726,7 +2726,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ai/providers`
 - Public URL: `https://api.modula.digital/v1/admin/ai/providers`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:318`
+- Source file: `services/greenfield-api/src/ai/routes.ts:326`
 - Handler: inline
 - Controller/service calls: `repository.upsertProvider`
 - Authentication: greenfield bearer access session
@@ -2775,7 +2775,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ai/tools`
 - Public URL: `https://api.modula.digital/v1/admin/ai/tools`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:330`
+- Source file: `services/greenfield-api/src/ai/routes.ts:338`
 - Handler: inline
 - Controller/service calls: `tools.declareTool`
 - Authentication: greenfield bearer access session
@@ -4196,7 +4196,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/executions`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/executions`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:369`
+- Source file: `services/greenfield-api/src/ai/routes.ts:377`
 - Handler: inline
 - Controller/service calls: `providerRuntime.diagnostics`
 - Authentication: greenfield bearer access session
@@ -4245,7 +4245,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:334`
+- Source file: `services/greenfield-api/src/ai/routes.ts:342`
 - Handler: inline
 - Controller/service calls: `repository.listProviders`
 - Authentication: greenfield bearer access session
@@ -4294,7 +4294,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers/:providerId/credentials`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers/:providerId/credentials`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:358`
+- Source file: `services/greenfield-api/src/ai/routes.ts:366`
 - Handler: inline
 - Controller/service calls: `credentials.store`
 - Authentication: greenfield bearer access session
@@ -4343,7 +4343,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers/:providerId/disable`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers/:providerId/disable`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:350`
+- Source file: `services/greenfield-api/src/ai/routes.ts:358`
 - Handler: inline
 - Controller/service calls: `providerRuntime.setProviderEnabled`
 - Authentication: greenfield bearer access session
@@ -4392,7 +4392,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers/:providerId/enable`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers/:providerId/enable`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:354`
+- Source file: `services/greenfield-api/src/ai/routes.ts:362`
 - Handler: inline
 - Controller/service calls: `providerRuntime.setProviderEnabled`
 - Authentication: greenfield bearer access session
@@ -4441,7 +4441,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers/:providerId/health`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers/:providerId/health`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:338`
+- Source file: `services/greenfield-api/src/ai/routes.ts:346`
 - Handler: inline
 - Controller/service calls: `providerRuntime.verifyProvider`
 - Authentication: greenfield bearer access session
@@ -4490,7 +4490,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/providers/:providerId/verify`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/providers/:providerId/verify`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:342`
+- Source file: `services/greenfield-api/src/ai/routes.ts:350`
 - Handler: inline
 - Controller/service calls: `providerRuntime.verifyProvider`
 - Authentication: greenfield bearer access session
@@ -4539,7 +4539,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/ai/usage`
 - Public URL: `https://api.modula.digital/v1/admin/ops/ai/usage`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/routes.ts:373`
+- Source file: `services/greenfield-api/src/ai/routes.ts:381`
 - Handler: inline
 - Controller/service calls: `providerRuntime.diagnostics`
 - Authentication: greenfield bearer access session
@@ -7481,28 +7481,28 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/ai/routes.ts:296`
 - Handler: inline
-- Controller/service calls: `grantedPermissions.filter`, `tools.validateAndRecord`
+- Controller/service calls: `repository.requireTool`, `runtimeAccess.resolve`, `tools.validateAndRecord`
 - Authentication: greenfield bearer access session
 - Authorization: AUTHENTICATED
 - Ownership rule: authenticated account id is passed into the service/repository scope
 - Workspace rule: none observed
 - Capability/permission: none observed
 - Rate limit: none registered
-- Request params: `{toolId: string}).toolId,`
+- Request params: `{toolId: string}).toolId`
 - Request query: none observed
 - Request body: `any) ?? {}`
 - Pagination: none observed
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: none observed
+- Database reads: `greenfield_ai_tool_declarations`, `greenfield_extension_installations`, `greenfield_module_permission_reviews`, `greenfield_module_releases`, `greenfield_module_versions`
 - Database writes: none observed
-- Storage: none observed
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: `AI provider fabric`
 - Known clients: none observed
-- Tests: none observed
+- Tests: `services/greenfield-api/tests/h2-ai-tool-validate-trust.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
