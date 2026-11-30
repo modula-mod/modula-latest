@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T00:49:36.356Z",
+  "capturedAt": "2026-11-30T01:19:26.645Z",
   "source": {
-    "branch": "serverfix/admin-send-include-sender",
-    "headAtCapture": "35ddc754a522082b4cdedecd1a380fa062821f27",
+    "branch": "feature/module-update-feed",
+    "headAtCapture": "16574fb8de78801450db78d6305a08863138ae80",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "6861cba3377dcaeb75de5d4d78a37810e949b25715646f646425a02048c493c1"
+    "apiSourceSha256": "994cb3a736c1dcc6f5d8aab84f70d6bba9835905ffafc38289f9bf0655c611b8"
   },
   "runtimeRoutes": [
     {
@@ -3396,6 +3396,42 @@
       "method": "HEAD",
       "url": "/v1/modules/updates",
       "path": "/v1/modules/updates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/modules/updates/feed",
+      "path": "/v1/modules/updates/feed",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/modules/updates/feed",
+      "path": "/v1/modules/updates/feed",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/updates/feed/read",
+      "path": "/v1/modules/updates/feed/read",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/updates/feed/read-all",
+      "path": "/v1/modules/updates/feed/read-all",
       "prefix": "",
       "schema": null,
       "config": null,
