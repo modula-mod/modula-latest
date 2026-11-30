@@ -79,6 +79,78 @@ describeIfDb('Greenfield Backend V1 social completion', () => {
     expect(await db.selectFrom('moderation_actions').select('id').where('report_id', '=', report.id).execute()).toHaveLength(2)
   })
 
+  it('includes the actor profile in notification feed items and omits actor when the profile is missing', async () => {
+    const withProfileId = `notification-with-actor-${suffix}`
+    const withoutProfileId = `notification-without-actor-${suffix}`
+    const ghostActorId = `social-ghost-actor-${suffix}`
+    await db.updateTable('profiles').set({avatar_url: 'https://example.invalid/avatar.png'})
+      .where('id', '=', owner.profileId).execute()
+    // Ghost actor exists as an actor (notifications.actor_id FK) but has no
+    // profile row, so the feed must still render the item with actor omitted.
+    const ghostAccountId = `social-ghost-account-${suffix}`
+    await db.insertInto('greenfield_accounts').values({account_id: ghostAccountId, primary_handle: 'ghost', status: 'active', created_at: new Date(), updated_at: new Date()}).execute()
+    await db.insertInto('actors').values({id: ghostActorId, account_id: ghostAccountId, kind: 'person', created_at: new Date(), updated_at: new Date(), deleted_at: null, version: 1}).execute()
+    const now = new Date()
+    await db.insertInto('notifications').values([
+      {
+        id: withProfileId,
+        recipient_actor_id: viewer.actorId,
+        actor_id: owner.actorId,
+        type: 'follow',
+        category: 'social',
+        channels: sql`${JSON.stringify(['in-app'])}::jsonb`,
+        dedupe_key: null,
+        aggregate_count: 1,
+        aggregate_window_started_at: now,
+        last_aggregated_at: now,
+        resource_type: 'profile',
+        resource_id: owner.profileId,
+        body: 'requested to follow you',
+        read_at: null,
+        created_at: new Date(now.getTime() + 1000),
+        updated_at: now,
+        deleted_at: null,
+        version: 1,
+      },
+      {
+        id: withoutProfileId,
+        recipient_actor_id: viewer.actorId,
+        actor_id: ghostActorId,
+        type: 'follow',
+        category: 'social',
+        channels: sql`${JSON.stringify(['in-app'])}::jsonb`,
+        dedupe_key: null,
+        aggregate_count: 1,
+        aggregate_window_started_at: now,
+        last_aggregated_at: now,
+        resource_type: 'profile',
+        resource_id: viewer.profileId,
+        body: 'requested to follow you',
+        read_at: null,
+        created_at: new Date(now.getTime() + 2000),
+        updated_at: now,
+        deleted_at: null,
+        version: 1,
+      },
+    ]).execute()
+
+    const items = await new NotificationRepository(db).listForActor(viewer.actorId, 20, null)
+    const withActor = items.find(item => item.id === withProfileId)
+    expect(withActor).toMatchObject({
+      actorId: owner.actorId,
+      actor: {
+        id: owner.profileId,
+        actorId: owner.actorId,
+        handle: owner.handle,
+        displayName: owner.handle,
+        avatarUrl: 'https://example.invalid/avatar.png',
+      },
+    })
+    const withoutActor = items.find(item => item.id === withoutProfileId)
+    expect(withoutActor?.actorId).toBe(ghostActorId)
+    expect(withoutActor?.actor).toBeUndefined()
+  })
+
   it('propagates blocking through profiles, posts, discovery, shares and notification reads', async () => {
     await db.insertInto('notifications').values({
       id: `notification-${suffix}`,
@@ -104,7 +176,8 @@ describeIfDb('Greenfield Backend V1 social completion', () => {
     await new ModerationRepository(db).block(viewer.actorId, owner.actorId)
     expect(await new PostRepository(db).getById(visiblePostId, viewer.actorId)).toBeNull()
     expect((await new DiscoveryRepository(db).getDiscover(viewer.actorId)).suggestedProfiles.some(p => p.id === owner.profileId)).toBe(false)
-    expect(await new NotificationRepository(db).listForActor(viewer.actorId, 20, null)).toHaveLength(0)
+    const afterBlock = await new NotificationRepository(db).listForActor(viewer.actorId, 20, null)
+    expect(afterBlock.some(item => item.actorId === owner.actorId)).toBe(false)
     await expect(new PostShareService(db).record({actorId: viewer.actorId, postId: visiblePostId, channel: 'native'})).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 })
