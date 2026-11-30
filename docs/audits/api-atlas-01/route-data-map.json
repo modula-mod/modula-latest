@@ -1566,6 +1566,51 @@
       "services/greenfield-api/src/product-standard/ingest-service.ts#ingest"
     ]
   },
+  "GET /v1/admin/push/rules": {
+    "reads": [
+      "notification_rule_fires",
+      "notification_rules"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/rules.ts#list"
+    ]
+  },
+  "PATCH /v1/admin/push/rules/:key": {
+    "reads": [
+      "notification_rule_fires",
+      "notification_rules"
+    ],
+    "writes": [
+      "notification",
+      "notification_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/rules.ts#get",
+      "services/greenfield-api/src/domains/push/rules.ts#list",
+      "services/greenfield-api/src/domains/push/rules.ts#update"
+    ]
+  },
+  "GET /v1/admin/push/rules/:key/fires": {
+    "reads": [
+      "notification_rule_fires",
+      "notification_rules",
+      "push_deliveries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/push/rules.ts#listFires"
+    ]
+  },
   "GET /v1/admin/push/sends": {
     "reads": [
       "push_admin_sends"

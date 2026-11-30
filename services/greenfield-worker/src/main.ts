@@ -16,6 +16,7 @@ import {runAttachmentCleanup} from './media/cleanup.js'
 import {ApnsSender, loadApnsConfig} from './push/apns.js'
 import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
+import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
 
 const METRICS_LOG_INTERVAL_MS = 60_000
@@ -48,11 +49,13 @@ async function main() {
   let lastMetricsLog = 0
   let lastMediaCleanup = 0
   let lastPush = 0
+  let lastRulesSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
   const webpush = webPushConfig ? new WebPushSender(webPushConfig) : null
   const pushIntervalMs = Number(process.env.MODULA_WORKER_PUSH_INTERVAL_MS ?? 2_000)
+  const rulesSweepIntervalMs = Number(process.env.MODULA_WORKER_RULES_SWEEP_INTERVAL_MS ?? RULES_SWEEP_INTERVAL_MS)
   const voipKey = loadVoipTokenKey()
   const voipIntervalMs = Number(process.env.MODULA_WORKER_VOIP_INTERVAL_MS ?? 500)
   log.info({voipConfigured: Boolean(apns && voipKey)}, 'voip push lane')
@@ -122,6 +125,19 @@ async function main() {
           if (result.claimed > 0) log.info({operation: 'push.dispatch', ...result}, 'push pass')
         } catch (error) {
           log.error({operation: 'push.dispatch', error}, 'push pass failed')
+        }
+      }
+      // Notification trigger rules (automations): a daily sweep. Daily, not
+      // per-minute like dispatch, because nudges are low-frequency by design
+      // (7-day cooldown, 3-fire cap) — a daily pass bounds the cost to one
+      // qualifier query per rule per day and the latency to under 24 h.
+      if (now - lastRulesSweep >= rulesSweepIntervalMs) {
+        lastRulesSweep = now
+        try {
+          const result = await runRulesPass(db)
+          if (result.enqueued > 0) log.info({operation: 'push.rules', ...result}, 'notification rules sweep')
+        } catch (error) {
+          log.error({operation: 'push.rules', error}, 'notification rules sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {
