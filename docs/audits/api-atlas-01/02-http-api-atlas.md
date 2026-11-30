@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-30T19:12:09.508Z for branch `serverfix/premium-email-templates`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T21:21:02.131Z for branch `serverfix/premium-email-templates`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785
