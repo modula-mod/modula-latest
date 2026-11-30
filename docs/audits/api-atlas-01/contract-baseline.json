@@ -7886,7 +7886,7 @@
         "adminRequired": false,
         "capabilities": [],
         "serviceOperations": [],
-        "moduleInstallationRequired": false,
+        "moduleInstallationRequired": true,
         "modulePermissionRequired": false,
         "ownership": {
           "rule": "authenticated account id is passed into the service/repository scope",
@@ -7907,7 +7907,7 @@
       },
       "request": {
         "params": [
-          "{toolId: string}).toolId,"
+          "{toolId: string}).toolId"
         ],
         "query": [],
         "body": [
@@ -7930,7 +7930,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "dc1da020f5bbcecf5205e8fe637a593c46de3bf31c9d720b1e0c44f7f1e03301"
+      "sourceContractSha256": "19205b74d237423f628425075c188035aabd103f17b85b8273426b4ca3dfce9d"
     },
     {
       "id": "GET /v1/atproto/connections",

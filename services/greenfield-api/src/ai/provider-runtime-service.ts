@@ -716,6 +716,7 @@ export class GreenfieldAIProviderRuntimeService {
                 actorId: input.actorId,
                 arguments: toolRequest.arguments,
                 grantedPermissions: input.input.grantedPermissions,
+                installationId: input.input.installationId,
                 executionToolCallCount: toolCallCount - 1,
                 maxToolCallCount: this.limits.maxToolCalls,
                 requestContext: {requestId: input.requestId, correlationId: input.correlationId},

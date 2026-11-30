@@ -36,11 +36,26 @@ export class GreenfieldAIToolBroker {
     actorId?: string | null
     arguments: Record<string, unknown>
     grantedPermissions?: string[]
+    /**
+     * The caller's server-resolved installation id (from
+     * GreenfieldModuleRuntimeAccessService.resolve, or the execution's
+     * installation for executeSafeTool). Installation-scoped tools are
+     * rejected unless this matches the tool's own installationId. Tools
+     * declared with a null installationId are platform tools and are
+     * installation-agnostic by design (e.g. greenfield.metadata.read);
+     * they are gated only by the server-resolved permission set.
+     */
+    installationId?: string | null
     confirmed?: boolean
     requestContext?: {requestId?: string; correlationId?: string}
-  }): Promise<{toolRunId: string; status: 'validated' | 'confirmation_required' | 'completed'}> {
+  }): Promise<{toolRunId: string; status: 'validated' | 'confirmation_required'}> {
     const tool = await this.repository.requireTool(input.toolId)
     if (tool.lifecycleStatus !== 'active') throw moduleError('CAPABILITY_DISABLED', 'AI tool is not active')
+    if (tool.installationId !== null && input.installationId !== tool.installationId) {
+      // Fail closed without leaking whether the tool exists under another
+      // account's installation.
+      throw moduleError('NOT_FOUND', 'AI tool declaration not found')
+    }
     validateArguments(tool.inputSchema, input.arguments)
     const granted = new Set(input.grantedPermissions ?? [])
     for (const permission of tool.requiredPermissions) {
@@ -82,13 +97,17 @@ export class GreenfieldAIToolBroker {
       accountId: input.accountId,
       actorId: input.actorId,
       arguments: input.arguments,
-      status: needsConfirmation ? 'completed' : 'validated',
+      status: 'validated',
       confirmationStatus: needsConfirmation ? 'confirmed' : 'not-required',
       details: {sideEffects: tool.sideEffects, confirmation: tool.confirmation},
     })
-    await this.auditTool(input, tool, toolRunId, needsConfirmation ? 'completed' : 'validated')
-    await this.publishToolEvent(input, tool, toolRunId, needsConfirmation ? 'ai.tool-completed' : 'ai.tool-requested')
-    return {toolRunId, status: needsConfirmation ? 'completed' : 'validated'}
+    // Validation only ever validates: a confirmed call records the
+    // confirmation claim, but nothing here executed, so no run may claim
+    // `completed` and no `ai.tool-completed` event is published. Real
+    // execution (executeSafeTool) records `completed` itself afterwards.
+    await this.auditTool(input, tool, toolRunId, 'validated')
+    await this.publishToolEvent(input, tool, toolRunId, 'ai.tool-requested')
+    return {toolRunId, status: 'validated'}
   }
 
   async executeSafeTool(input: {
@@ -99,6 +118,7 @@ export class GreenfieldAIToolBroker {
     arguments: Record<string, unknown>
     grantedPermissions?: string[]
     confirmed?: boolean
+    installationId?: string | null
     executionToolCallCount?: number
     maxToolCallCount?: number
     requestContext?: {requestId?: string; correlationId?: string}
