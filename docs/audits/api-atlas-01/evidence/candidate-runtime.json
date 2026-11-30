@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T03:19:06.548Z",
+  "capturedAt": "2026-11-30T04:38:06.949Z",
   "source": {
-    "branch": "serverfix/h2-validate-trust",
-    "headAtCapture": "29fe806a73cea745aeec9c0ff26f4a6d78157e93",
+    "branch": "serverreq/call-ids-claim",
+    "headAtCapture": "d5499fca9629cdc5b42aa9231482cb48ca4d83e0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a75fe9d11a75c4975412555e8a400042451b4a25e319250c49ccabf7c2edced9"
+    "apiSourceSha256": "8cd8364329856dadf68c1e29009d64f4a8f42fa82539bb526beae712b96c187d"
   },
   "runtimeRoutes": [
     {
@@ -10336,6 +10336,15 @@
       "handler": ""
     },
     {
+      "method": "PUT",
+      "url": "/v1/calls/ids/me",
+      "path": "/v1/calls/ids/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "GET",
       "url": "/v1/calls/ids/me",
       "path": "/v1/calls/ids/me",
@@ -10377,7 +10386,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
@@ -10400,7 +10409,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
@@ -10423,7 +10432,7 @@
           "properties": {
             "code": {
               "type": "string",
-              "pattern": "^[0-9]{4}[ -]?[0-9]{4}$"
+              "pattern": "^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$"
             }
           }
         }
