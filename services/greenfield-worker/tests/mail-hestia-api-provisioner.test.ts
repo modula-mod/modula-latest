@@ -4,6 +4,7 @@ import {
   buildHestiaApiFormBody,
   HestiaApiMailProviderAdapter,
   HestiaApiProviderError,
+  HESTIA_EXIT_FORBIDDEN,
   quotaBytesToMiB,
   type HestiaApiResponse,
   type HestiaApiTransport,
@@ -15,7 +16,7 @@ import {
 type RecordedCall = {cmd: string; args: string[]}
 
 const ok = (body = '{}'): HestiaApiResponse => ({exitCode: 0, httpStatus: 200, body})
-const notExist = (): HestiaApiResponse => ({exitCode: 10, httpStatus: 400, body: 'Error: object does not exist'})
+const notExist = (): HestiaApiResponse => ({exitCode: 3, httpStatus: 400, body: 'Error: object does not exist'})
 const alreadyExists = (): HestiaApiResponse => ({exitCode: 4, httpStatus: 400, body: 'Error: object exists'})
 const failed = (exitCode = 1): HestiaApiResponse => ({exitCode, httpStatus: 400, body: `Error: exit ${exitCode}`})
 
@@ -138,6 +139,21 @@ describe('HestiaApiMailProviderAdapter', () => {
     expect(calls[2].args).toEqual(['andrei', 'modula.digital', 'alice', 'mailbox-secret-0123456789abcdef'])
   })
 
+  it('provision() treats E_FORBIDEN (exit 10) as a failure, not as a missing account', async () => {
+    // Regression: HESTIA_EXIT_NOT_EXIST was 10 (E_FORBIDEN), so a list
+    // returning 10 was misread as "missing" and provision() proceeded to
+    // add. Exit 10 must fail here; only E_NOTEXIST (3) means missing.
+    const {transport} = fakeTransport(call =>
+      call.cmd === 'v-list-mail-account'
+        ? {exitCode: HESTIA_EXIT_FORBIDDEN, httpStatus: 403, body: 'Error: forbidden'}
+        : ok(),
+    )
+    const adapter = new HestiaApiMailProviderAdapter(makeConfig(), transport)
+    await expect(adapter.provision(provisionInput)).rejects.toThrowError(
+      /v-list-mail-account failed \(exit 10\) \(HTTP 403\)/,
+    )
+  })
+
   it('availability() reports provider_exists on exit 0 and available on E_NOTEXIST', async () => {
     const existing = fakeTransport(() => ok())
     const adapter = new HestiaApiMailProviderAdapter(makeConfig(), existing.transport)
@@ -213,7 +229,7 @@ describe('HestiaApiMailProviderAdapter', () => {
         address: 'alice@modula.digital',
         providerReference: 'hestia:andrei:modula.digital:alice',
       }),
-    ).rejects.toThrowError(/v-list-mail-account failed \(exit 10\)/)
+    ).rejects.toThrowError(/v-list-mail-account failed \(exit 3\)/)
   })
 
   it('suspend/resume/release map to the matching Hestia commands', async () => {
@@ -238,7 +254,7 @@ describe('HestiaApiMailProviderAdapter', () => {
 
   it('forward() adds a forward when enabled and tolerates a failed delete when disabled', async () => {
     const {transport, calls} = fakeTransport(call =>
-      call.cmd === 'v-delete-mail-account-forward' ? failed(10) : ok(),
+      call.cmd === 'v-delete-mail-account-forward' ? failed(1) : ok(),
     )
     const adapter = new HestiaApiMailProviderAdapter(makeConfig(), transport)
     const base = {localPart: 'alice', domain: 'modula.digital', address: 'alice@modula.digital'}
