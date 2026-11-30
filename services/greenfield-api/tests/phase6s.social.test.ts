@@ -304,7 +304,8 @@ describeIf('Phase 6S social product integration', () => {
     const block = await authed(alpha.accessToken, 'POST', `/v1/profiles/${beta.profileId}/block`)
     expect(block.statusCode).toBe(200)
     const blockedProfile = await authed(beta.accessToken, 'GET', `/v1/profiles/${alpha.handle}`)
-    expect(blockedProfile.statusCode).toBe(404)
+    expect(blockedProfile.statusCode).toBe(403)
+    expect(blockedProfile.json().error.code).toBe('PROFILE_NOT_VISIBLE')
     const unblock = await authed(alpha.accessToken, 'DELETE', `/v1/profiles/${beta.profileId}/block`)
     expect(unblock.statusCode).toBe(200)
 
