@@ -4,7 +4,8 @@
  * this), and shows the notification. The payload is the JSON the server
  * sends: {title, body, deepLink, category, notificationId, ...}.
  * Tapping a notification opens the notification centre; when the payload
- * carries a modula.digital link it opens that instead.
+ * carries a modula.digital link it opens that instead. A push with no
+ * usable payload still shows a generic notification rather than an empty one.
  */
 
 'use strict'
@@ -17,8 +18,9 @@ self.addEventListener('push', event => {
     data = {body: event.data ? event.data.text() : ''}
   }
   const title = data.title || 'Modula'
+  const body = data.body || 'You have a new Modula notification — open the centre to read it.'
   const options = {
-    body: data.body || '',
+    body,
     icon: '/icon.svg',
     badge: '/icon.svg',
     data: {
