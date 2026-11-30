@@ -16,6 +16,8 @@ check(deploy.includes('node dist/scripts/db-status.js'), 'deploy invokes the com
 check(existsSync('services/greenfield-api/src/scripts/db-migrate.ts'), 'compiled migration entrypoint source is included in the API build')
 check(existsSync('services/greenfield-api/src/scripts/db-status.ts'), 'compiled migration status entrypoint source is included in the API build')
 check(deploy.indexOf('DEPLOY_PHASE="pre-deploy-backup"') < deploy.indexOf('DEPLOY_PHASE="checkout-fast-forward"'), 'backup precedes checkout fast-forward')
+check(deploy.includes('check-runs'), 'deploy verifies the expected SHA passed CI via the GitHub check-runs API')
+check(deploy.indexOf('DEPLOY_PHASE="ci-verification"') < deploy.indexOf('DEPLOY_PHASE="checkout-fast-forward"'), 'CI verification precedes checkout fast-forward')
 check(backup.includes("process.env.MODULA_BACKUP_EXPECTED_SOURCE_SHA"), 'backup wrapper accepts an explicit expected source SHA')
 check(backup.includes("scheduled backup requires production checkout to match origin/main"), 'scheduled backups remain pinned to origin/main')
 check(backup.includes("revision !== sourceRevision"), 'backup wrapper verifies running API and worker image revisions')

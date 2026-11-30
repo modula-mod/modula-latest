@@ -11,12 +11,18 @@ SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXPECTED_SHA=""
 EXPECTED_MIGRATION=""
 CHECK_LOCK_ONLY=false
+CHECK_CI_ONLY=false
+# M22: required CI checks for the expected SHA. Defaults to the
+# branch-protection required contexts on main; override with
+# MODULA_DEPLOY_REQUIRED_CHECKS (space-separated) only with a recorded reason.
+REQUIRED_CI_CHECKS="${MODULA_DEPLOY_REQUIRED_CHECKS:-atlas migration-validation repository-validation}"
 DEPLOY_PHASE="argument-validation"
 PREVIOUS_SHA="unknown"
 
 usage() {
   echo "usage: greenfield-production.sh --expected-sha <40-hex> --expected-migration <migration-id>" >&2
   echo "       greenfield-production.sh --check-lock-only" >&2
+  echo "       greenfield-production.sh --check-ci-only --expected-sha <40-hex>" >&2
 }
 
 wait_for_endpoint() {
@@ -31,6 +37,67 @@ wait_for_endpoint() {
   done
   echo "endpoint did not become healthy within ${timeout_seconds}s: ${url}" >&2
   return 1
+}
+
+# M22: the expected SHA must have passed CI before it may be deployed.
+# Uses the GitHub check-runs API for the commit (the combined status API
+# returns pending with zero statuses in this repo, so it cannot establish
+# anything). Fails closed: a missing tool, an unparseable origin remote, an
+# API error, an absent or truncated check list, a missing required check, or
+# any check that is not completed+success refuses the deploy. The repository
+# is derived from the checkout's origin remote, so the check always targets
+# the remote the deploy itself verifies against.
+verify_expected_sha_passed_ci() {
+  local sha=$1
+  local origin_url repo checks_json
+  command -v gh >/dev/null 2>&1 || { echo "deployment refused: gh is required to verify CI status for ${sha}" >&2; return 1; }
+  command -v node >/dev/null 2>&1 || { echo "deployment refused: node is required to verify CI status for ${sha}" >&2; return 1; }
+  origin_url="$(git -C "${CHECKOUT}" config --get remote.origin.url)" || { echo "deployment refused: cannot read origin remote for ${CHECKOUT}" >&2; return 1; }
+  repo="$(printf '%s' "${origin_url}" | sed -E -e 's#^https?://[^/]+/##' -e 's#^git@[^:]+:##' -e 's#\.git$##')"
+  [[ "${repo}" =~ ^[^/]+/[^/]+$ ]] || { echo "deployment refused: cannot derive GitHub repository from origin remote: ${origin_url}" >&2; return 1; }
+  checks_json="$(gh api "repos/${repo}/commits/${sha}/check-runs?per_page=100")" || { echo "deployment refused: could not read CI check runs for ${sha} (unknown SHA, no CI, or GitHub API error)" >&2; return 1; }
+  printf '%s' "${checks_json}" | REQUIRED_CI_CHECKS="${REQUIRED_CI_CHECKS}" node -e '
+    let value = "";
+    process.stdin.on("data", chunk => { value += chunk; });
+    process.stdin.on("end", () => {
+      let payload;
+      try {
+        payload = JSON.parse(value);
+      } catch {
+        console.error("deployment refused: CI check-runs response is not valid JSON");
+        process.exit(1);
+      }
+      const required = (process.env.REQUIRED_CI_CHECKS || "").split(/\s+/).filter(Boolean);
+      const runs = Array.isArray(payload.check_runs) ? payload.check_runs : [];
+      if (typeof payload.total_count !== "number" || runs.length === 0) {
+        console.error("deployment refused: no CI check runs reported for the expected SHA");
+        process.exit(1);
+      }
+      if (runs.length !== payload.total_count) {
+        console.error("deployment refused: CI check runs are truncated; cannot establish full status");
+        process.exit(1);
+      }
+      const byName = new Map(runs.map(run => [run.name, run]));
+      for (const name of required) {
+        const run = byName.get(name);
+        if (!run) {
+          console.error(`deployment refused: required CI check missing for the expected SHA: ${name}`);
+          process.exit(1);
+        }
+        if (run.status !== "completed" || run.conclusion !== "success") {
+          console.error(`deployment refused: required CI check not green: ${name} (${run.status}/${run.conclusion})`);
+          process.exit(1);
+        }
+      }
+      for (const run of runs) {
+        if (run.status !== "completed" || run.conclusion !== "success") {
+          console.error(`deployment refused: CI check not green: ${run.name} (${run.status}/${run.conclusion})`);
+          process.exit(1);
+        }
+      }
+    });
+  ' || { echo "deployment refused: expected SHA did not pass CI" >&2; return 1; }
+  echo "ci_status_ok sha=${sha} repo=${repo} required_checks=${REQUIRED_CI_CHECKS}"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -49,12 +116,25 @@ while [[ $# -gt 0 ]]; do
       CHECK_LOCK_ONLY=true
       shift
       ;;
+    --check-ci-only)
+      CHECK_CI_ONLY=true
+      shift
+      ;;
     *)
       usage
       exit 2
       ;;
   esac
 done
+
+# Dry-run probe for the M22 gate only: verifies the expected SHA passed CI
+# and exits without taking the deploy lock or touching anything else.
+if [[ "${CHECK_CI_ONLY}" == true ]]; then
+  [[ "${EXPECTED_SHA}" =~ ^[0-9a-f]{40}$ ]] || { usage; exit 2; }
+  DEPLOY_PHASE="ci-verification"
+  verify_expected_sha_passed_ci "${EXPECTED_SHA}"
+  exit 0
+fi
 
 mkdir -p "$(dirname "${LOCK_FILE}")"
 exec 9>"${LOCK_FILE}"
@@ -109,6 +189,9 @@ git -C "${CHECKOUT}" fetch origin --prune --tags
 ORIGIN_MAIN="$(git -C "${CHECKOUT}" rev-parse origin/main)"
 [[ "${ORIGIN_MAIN}" == "${EXPECTED_SHA}" ]] || { echo "expected SHA does not equal origin/main" >&2; exit 1; }
 git -C "${CHECKOUT}" merge-base --is-ancestor "${PREVIOUS_SHA}" "${EXPECTED_SHA}" || { echo "target is not a fast-forward descendant of production" >&2; exit 1; }
+
+DEPLOY_PHASE="ci-verification"
+verify_expected_sha_passed_ci "${EXPECTED_SHA}"
 
 for service in api worker; do
   image="modula-greenfield-${service}:${PREVIOUS_SHA}"
