@@ -6,7 +6,7 @@ import type {ModulaWorkerDb} from '../database.js'
  * Notification trigger rules (automations): a small rules engine.
  *
  * A rule is a registry entry below — key, qualifier query, copy, deep link
- * and config defaults — plus its `notification_rules` row (migration 121),
+ * and config defaults — plus its `notification_rules` row (migration 120),
  * which carries the admin-editable enabled flag and config overrides. Adding
  * the next rule means one registry entry + one seed row, not a new table or
  * endpoint. The admin API only reads/edits rule rows; it never fires a rule.

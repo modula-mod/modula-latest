@@ -1,6 +1,6 @@
 # Module update feed
 
-Per-account "what's new" for installed modules. **Migration:** `120_module_update_feed`.
+Per-account "what's new" for installed modules. **Migration:** `119_module_update_feed`.
 
 ## Model
 
@@ -14,7 +14,7 @@ The only stored state is read state: one row per `(account_id, release_id)`
 in `greenfield_module_update_feed_reads`. Marking an entry read is an
 idempotent insert. Uninstalling a module, or a release leaving the
 `published` state, simply stops producing the entry (its read row, if any,
-is reaped by the foreign keys). Migration 120 is forward-only, like 107/108:
+is reaped by the foreign keys). Migration 119 is forward-only, like 107/108:
 read markers are per-account user state that cannot be re-derived.
 
 ## Endpoints

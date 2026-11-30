@@ -52,5 +52,5 @@ VALUES (
   '{"cooldownDays": 7, "maxFires": 3}'::jsonb
 );
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '121')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '120')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

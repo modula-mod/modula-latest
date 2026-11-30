@@ -22,5 +22,5 @@ REVOKE ALL ON greenfield_module_update_feed_reads FROM PUBLIC, modula_api, modul
 GRANT SELECT ON greenfield_module_update_feed_reads TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_module_update_feed_reads TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '120')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '119')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

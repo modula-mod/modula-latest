@@ -1,4 +1,4 @@
--- 122_module_review_moderation: admin moderation surface for module reviews.
+-- 121_module_review_moderation: admin moderation surface for module reviews.
 --
 -- Module ratings & reviews landed in migration 113 with no moderation
 -- surface at all: any authenticated account could report nothing, no admin
@@ -32,5 +32,5 @@ ALTER TABLE reports
   ADD CONSTRAINT reports_target_type_check
   CHECK (target_type IN ('profile', 'post', 'comment', 'story', 'message', 'module_review', 'other'));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '122')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '121')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

@@ -1,4 +1,4 @@
--- 122_module_review_moderation (down)
+-- 121_module_review_moderation (down)
 --
 -- This migration is forward-only. Reverting would drop the hide state
 -- (hidden_at / hidden_by_account_id / hidden_reason) from
@@ -12,7 +12,7 @@
 -- validation of the result.
 DO $$
 BEGIN
-  RAISE EXCEPTION 'unsafe automated downgrade of 122 is prohibited; use an explicitly reviewed fail-closed procedure'
+  RAISE EXCEPTION 'unsafe automated downgrade of 121 is prohibited; use an explicitly reviewed fail-closed procedure'
     USING ERRCODE = '42501';
 END;
 $$;

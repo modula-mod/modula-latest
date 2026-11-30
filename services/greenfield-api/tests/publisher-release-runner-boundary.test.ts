@@ -861,12 +861,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 122 is forward-only, so migrateDown at tip 122 refuses and the tip
-    // stays 122.
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 122 is prohibited/i)
+    // 121 is forward-only, so migrateDown at tip 121 refuses and the tip
+    // stays 121.
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 121 is prohibited/i)
     const tip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(tip.rows[0]?.id).toBe('122_module_review_moderation')
+    expect(tip.rows[0]?.id).toBe('121_module_review_moderation')
     const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(version.rows[0]?.value).toBe('122')
+    expect(version.rows[0]?.value).toBe('121')
   })
 })

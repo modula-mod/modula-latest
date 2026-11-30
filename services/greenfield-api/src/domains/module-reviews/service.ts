@@ -19,7 +19,7 @@ import {uuidv7} from '../../lib/uuidv7.js'
  *
  * Reviews are public-readable: the only author fact ever returned is the
  * account's public primary handle, joined at read time and never stored
- * on the review row. Moderation (migration 122) adds hide state: hidden
+ * on the review row. Moderation (migration 121) adds hide state: hidden
  * reviews are excluded from public lists and aggregates, and admins triage
  * them through the generic reports queue plus the hide/unhide endpoints
  * in register-module-reviews-routes.ts.

@@ -29,7 +29,7 @@ const reviewTextProperty = {type: 'string', maxLength: 2000}
  * account per module, no version, no text), which is left untouched.
  * Reviews are public-readable in the sense that any authenticated account
  * can list them; the only author fact ever returned is the public handle.
- * Moderation (migration 122) lives here too: admins with admin:moderation
+ * Moderation (migration 121) lives here too: admins with admin:moderation
  * list reviews with their hide state and hide/unhide them directly, while
  * reports themselves go through the generic POST /v1/reports surface with
  * targetType 'module_review' and are triaged in the admin reports queue.
