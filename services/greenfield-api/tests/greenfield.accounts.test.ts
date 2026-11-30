@@ -1,5 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import {afterAll, beforeAll, beforeEach} from 'vitest'
+import {createHash, randomBytes} from 'node:crypto'
+import {sql} from 'kysely'
 import {inbandAuthTokensEnabled, loadConfig} from '../src/config/env.js'
 import {AccountService} from '../src/accounts/service.js'
 import {RecoveryService} from '../src/accounts/recovery.js'
@@ -23,6 +25,11 @@ import {ChallengeService} from '../src/auth/challenges/service.js'
 import {evaluateStepUpRequirement} from '../src/auth/step-up/policy.js'
 import {processOneJob} from '../../greenfield-worker/src/jobs/runner.js'
 import type {WorkerConfig} from '../../greenfield-worker/src/config.js'
+import {decryptMailboxSecret, decryptWithKey} from '../../greenfield-worker/src/mail/credential-crypto.js'
+
+const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
+/** The ephemeral test key the worker test config encrypts mailbox credentials with. */
+const testMailboxKey = () => Buffer.alloc(32, 7)
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIf = databaseUrl ? describe : describe.skip
@@ -311,6 +318,8 @@ function mailWorkerConfig(): WorkerConfig {
     smtpTlsRejectUnauthorized: true,
     encryptionKeysByVersion: new Map([[1, Buffer.alloc(32, 7)]]),
     encryptionKeyIsEphemeral: true,
+    mailboxCredentialKeysByVersion: new Map([[1, Buffer.alloc(32, 7)]]),
+    mailboxCredentialKeyIsEphemeral: true,
     ssrfAllowPrivateNetworks: false,
     moduleRemoteFunctionsEnabled: false,
     moduleCommunityExecutionEnabled: false,
@@ -356,6 +365,45 @@ async function processMailEventUntil(db: any, accountId: string, eventType: stri
     if (event) return
   }
   throw new Error(`Mail identity event ${eventType} was not recorded`)
+}
+
+/** Enqueues a worker job for a mail identity (same row shape as the API service) and runs it to completion. */
+async function enqueueAndRunMailJob(
+  db: any,
+  jobType: string,
+  mailIdentityId: string,
+  workerConfig: WorkerConfig,
+): Promise<void> {
+  const jobId = `job-${jobType}-${mailIdentityId}`
+  const now = new Date()
+  await db
+    .insertInto('background_jobs')
+    .values({
+      id: jobId,
+      job_type: jobType,
+      payload: jsonb({mailIdentityId}),
+      status: 'QUEUED',
+      action: jobType,
+      trace_id: mailIdentityId,
+      priority: 5,
+      available_at: now,
+      lease_owner: null,
+      lease_expires_at: null,
+      attempt_count: 0,
+      maximum_attempts: 3,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+      completed_at: null,
+    })
+    .execute()
+  await processOneJob(db as any, workerConfig, {jobIds: [jobId]})
+  const job = await db
+    .selectFrom('background_jobs')
+    .select(['status', 'last_error'])
+    .where('id', '=', jobId)
+    .executeTakeFirstOrThrow()
+  expect(job.status).toBe('SUCCEEDED')
 }
 
 describeIf('Greenfield native accounts integration', () => {
@@ -1295,12 +1343,34 @@ describeIf('Greenfield native accounts integration', () => {
 
     const credentials = await db
       .selectFrom('greenfield_mailbox_credentials')
-      .select(['secret_hash', 'encrypted_secret'])
+      .select(['secret_hash', 'encrypted_secret', 'encryption_key_version', 'revoked_at'])
       .where('account_id', '=', account.accountId)
       .execute()
     expect(credentials).toHaveLength(1)
     expect(credentials[0].secret_hash).toHaveLength(64)
-    expect(credentials[0].encrypted_secret).toBeNull()
+    // DESIGN.md §1: the generated secret is stored encrypted at provision
+    // time — ciphertext plus key version, never plaintext.
+    expect(credentials[0].encrypted_secret).toBeInstanceOf(Buffer)
+    expect((credentials[0].encrypted_secret as Buffer).length).toBeGreaterThan(28)
+    expect(credentials[0].encryption_key_version).toBe('1')
+    expect(credentials[0].revoked_at).toBeNull()
+    // The stored ciphertext decrypts (with the test key) to a secret whose
+    // SHA-256 is the stored hash — proving the ciphertext IS the credential
+    // and no plaintext is stored anywhere in the row.
+    const provisionedSecret = decryptMailboxSecret(
+      new Map([[1, testMailboxKey()]]),
+      credentials[0].encrypted_secret as Buffer,
+      Number(credentials[0].encryption_key_version),
+    )
+    try {
+      expect(provisionedSecret.length).toBeGreaterThan(0)
+      expect(createHash('sha256').update(provisionedSecret.toString('utf8')).digest('hex')).toBe(
+        credentials[0].secret_hash,
+      )
+      expect(JSON.stringify(credentials[0])).not.toContain(provisionedSecret.toString('utf8'))
+    } finally {
+      provisionedSecret.fill(0)
+    }
 
     const secondProvision = await app.inject({method: 'POST', url: '/v1/accounts/me/modula-mail/provision', headers})
     expect(secondProvision.statusCode).toBe(202)
@@ -1355,6 +1425,217 @@ describeIf('Greenfield native accounts integration', () => {
         'mail_identity.forwarding_applied',
       ]),
     )
+  })
+
+  it('retries a failed Modula Mail identity via self-service provision', async () => {
+    const account = await createVerifiedAccountWithSession(app, db, {prefix: 'mailretry'})
+    const headers = {authorization: `Bearer ${account.session.accessToken}`}
+    await processMailIdentityUntil(db, account.accountId, 'active')
+    const identity = await db
+      .selectFrom('greenfield_mail_identities')
+      .select(['mail_identity_id'])
+      .where('account_id', '=', account.accountId)
+      .where('released_at', 'is', null)
+      .executeTakeFirstOrThrow()
+
+    // Simulate the failure state the worker records (failRequest): the
+    // identity is failed and its provision request is failed — and the
+    // failed request still holds the fixed idempotency key.
+    const failedRequests = await db
+      .selectFrom('greenfield_mail_identity_requests')
+      .select(['request_id', 'idempotency_key'])
+      .where('account_id', '=', account.accountId)
+      .where('request_type', '=', 'provision')
+      .execute()
+    expect(failedRequests).toHaveLength(1)
+    const failedRequestId = failedRequests[0].request_id
+    expect(failedRequests[0].idempotency_key).toBe(`mail:provision:${identity.mail_identity_id}:v1`)
+    await db
+      .updateTable('greenfield_mail_identity_requests')
+      .set({
+        state: 'failed',
+        last_error_code: 'MAIL_PROVIDER_FAILURE',
+        last_error_message: 'simulated failure',
+        failed_at: new Date(),
+      })
+      .where('request_id', '=', failedRequestId)
+      .execute()
+    await db
+      .updateTable('greenfield_mail_identities')
+      .set({
+        state: 'failed',
+        last_error_code: 'MAIL_PROVIDER_FAILURE',
+        last_error_message: 'simulated failure',
+        failed_at: new Date(),
+      })
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .execute()
+
+    // Before the fix this returned 202 but enqueued a job for a requestId
+    // with no request row, and the worker threw MAIL_REQUEST_NOT_FOUND.
+    const retry = await app.inject({method: 'POST', url: '/v1/accounts/me/modula-mail/provision', headers})
+    expect(retry.statusCode).toBe(202)
+    expect(retry.json().data.status).toBe('queued')
+
+    const requests = await db
+      .selectFrom('greenfield_mail_identity_requests')
+      .select(['request_id', 'state', 'idempotency_key'])
+      .where('account_id', '=', account.accountId)
+      .where('request_type', '=', 'provision')
+      .orderBy('created_at', 'asc')
+      .execute()
+    expect(requests).toHaveLength(2)
+    expect(requests[0].state).toBe('failed')
+    expect(requests[0].idempotency_key).toBe(
+      `mail:provision:${identity.mail_identity_id}:v1:superseded:${failedRequestId}`,
+    )
+    expect(requests[1].state).toBe('queued')
+    expect(requests[1].request_id).not.toBe(failedRequestId)
+    expect(requests[1].idempotency_key).toBe(`mail:provision:${identity.mail_identity_id}:v1`)
+
+    // The retry provisions successfully: the identity is active again with
+    // exactly one live credential.
+    await processMailIdentityUntil(db, account.accountId, 'active')
+    const liveCredentials = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id'])
+      .where('account_id', '=', account.accountId)
+      .where('revoked_at', 'is', null)
+      .execute()
+    expect(liveCredentials).toHaveLength(1)
+
+    // A further provision while active stays idempotent: still 2 requests.
+    const secondRetry = await app.inject({method: 'POST', url: '/v1/accounts/me/modula-mail/provision', headers})
+    expect(secondRetry.statusCode).toBe(202)
+    const requestCount = await db
+      .selectFrom('greenfield_mail_identity_requests')
+      .select(({fn}: any) => fn.countAll<number>().as('count'))
+      .where('account_id', '=', account.accountId)
+      .where('request_type', '=', 'provision')
+      .executeTakeFirstOrThrow()
+    expect(Number((requestCount as any).count)).toBe(2)
+  })
+
+  it('rotates a mailbox credential via mail.identity.rotate-credential', async () => {
+    const account = await createVerifiedAccountWithSession(app, db, {prefix: 'mailrot'})
+    await processMailIdentityUntil(db, account.accountId, 'active')
+    const identity = await db
+      .selectFrom('greenfield_mail_identities')
+      .select(['mail_identity_id', 'state'])
+      .where('account_id', '=', account.accountId)
+      .where('released_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    const before = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id', 'secret_hash', 'encrypted_secret', 'encryption_key_version'])
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirstOrThrow()
+
+    await enqueueAndRunMailJob(db, 'mail.identity.rotate-credential', identity.mail_identity_id, mailWorkerConfig())
+
+    const after = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id', 'secret_hash', 'encrypted_secret', 'encryption_key_version', 'rotated_at'])
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    expect(after.credential_id).not.toBe(before.credential_id)
+    expect(after.secret_hash).not.toBe(before.secret_hash)
+    expect((after.encrypted_secret as Buffer).equals(before.encrypted_secret as Buffer)).toBe(false)
+    expect(after.encryption_key_version).toBe('1')
+    expect(after.rotated_at).not.toBeNull()
+    const oldRow = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['revoked_at'])
+      .where('credential_id', '=', before.credential_id)
+      .executeTakeFirstOrThrow()
+    expect(oldRow.revoked_at).not.toBeNull()
+    const identityAfter = await db
+      .selectFrom('greenfield_mail_identities')
+      .select(['state'])
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .executeTakeFirstOrThrow()
+    expect(identityAfter.state).toBe('active')
+    // The new ciphertext decrypts to a secret matching the new hash.
+    const rotatedSecret = decryptMailboxSecret(
+      new Map([[1, testMailboxKey()]]),
+      after.encrypted_secret as Buffer,
+      Number(after.encryption_key_version),
+    )
+    try {
+      expect(createHash('sha256').update(rotatedSecret.toString('utf8')).digest('hex')).toBe(after.secret_hash)
+    } finally {
+      rotatedSecret.fill(0)
+    }
+    const events = await db
+      .selectFrom('greenfield_mail_identity_events')
+      .select(['event_type'])
+      .where('account_id', '=', account.accountId)
+      .where('event_type', '=', 'mail_identity.credential_rotated')
+      .execute()
+    expect(events).toHaveLength(1)
+  })
+
+  it('re-encrypts a mailbox credential under a new key via mail.identity.rotate-credential-key', async () => {
+    const account = await createVerifiedAccountWithSession(app, db, {prefix: 'mailkeyrot'})
+    await processMailIdentityUntil(db, account.accountId, 'active')
+    const identity = await db
+      .selectFrom('greenfield_mail_identities')
+      .select(['mail_identity_id'])
+      .where('account_id', '=', account.accountId)
+      .where('released_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    const before = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id', 'secret_hash', 'encrypted_secret', 'encryption_key_version'])
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirstOrThrow()
+
+    // The row was sealed with the ephemeral test key while it was current
+    // (version 1); the rotation deploy moves that key to _PREVIOUS (version
+    // 0) and installs a fresh current key.
+    const rotatedKeys = new Map([
+      [0, testMailboxKey()],
+      [1, randomBytes(32)],
+    ])
+    await enqueueAndRunMailJob(db, 'mail.identity.rotate-credential-key', identity.mail_identity_id, {
+      ...mailWorkerConfig(),
+      mailboxCredentialKeysByVersion: rotatedKeys,
+    })
+
+    const after = await db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id', 'secret_hash', 'encrypted_secret', 'encryption_key_version'])
+      .where('mail_identity_id', '=', identity.mail_identity_id)
+      .where('revoked_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    // Key rotation only: same row, same password hash, new ciphertext.
+    expect(after.credential_id).toBe(before.credential_id)
+    expect(after.secret_hash).toBe(before.secret_hash)
+    expect((after.encrypted_secret as Buffer).equals(before.encrypted_secret as Buffer)).toBe(false)
+    expect(after.encryption_key_version).toBe('1')
+    // The new ciphertext decrypts with the new current key to the same secret.
+    const reencryptedSecret = decryptMailboxSecret(
+      rotatedKeys,
+      after.encrypted_secret as Buffer,
+      Number(after.encryption_key_version),
+    )
+    try {
+      expect(createHash('sha256').update(reencryptedSecret.toString('utf8')).digest('hex')).toBe(after.secret_hash)
+    } finally {
+      reencryptedSecret.fill(0)
+    }
+    // The old ciphertext does not decrypt with the new key.
+    expect(() => decryptWithKey(before.encrypted_secret as Buffer, rotatedKeys.get(1)!)).toThrow()
+    const events = await db
+      .selectFrom('greenfield_mail_identity_events')
+      .select(['event_type'])
+      .where('account_id', '=', account.accountId)
+      .where('event_type', '=', 'mail_identity.credential_reencrypted')
+      .execute()
+    expect(events).toHaveLength(1)
   })
 
   it('registers and authenticates passkeys with origin, RP, replay, cross-account, and revocation guards', async () => {

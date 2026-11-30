@@ -168,6 +168,25 @@ export class MailIdentityService {
       return serializeIdentity(current)
     }
     if (current.state === 'adoption_required') return serializeIdentity(current)
+    // A failed provision attempt still holds the fixed idempotency key
+    // `mail:provision:<identity>:v1`, so a fresh insert would hit
+    // onConflict doNothing while the new background job (built with the new
+    // requestId) finds no request row and the worker throws
+    // MAIL_REQUEST_NOT_FOUND — a failed identity could never be retried
+    // from self-service. Release the key from failed requests only, by
+    // renaming it; queued/leased/completed rows keep the idempotency
+    // guarantee for in-flight requests, and the failed row itself is
+    // preserved for audit.
+    await trx
+      .updateTable('greenfield_mail_identity_requests')
+      .set({
+        idempotency_key: sql<string>`idempotency_key || ':superseded:' || request_id`,
+        updated_at: now,
+      })
+      .where('mail_identity_id', '=', current.mail_identity_id)
+      .where('request_type', '=', 'provision')
+      .where('state', '=', 'failed')
+      .execute()
     const requestId = uuidv7()
     const idempotencyKey = `mail:provision:${current.mail_identity_id}:v1`
     await trx
