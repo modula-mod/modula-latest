@@ -672,6 +672,7 @@ jobs:
           tests/phase7e.ai-platform-foundation.test.ts
           tests/phase7e.ai-product-actions.test.ts
           tests/phase7e.ai-provider-runtime.test.ts
+          tests/h2-ai-tool-validate-trust.test.ts
           tests/phase7e.internal-events.test.ts
           tests/phase7e.module-backend-runtime.test.ts
           tests/phase7e.policy-audit-notifications.test.ts
@@ -695,6 +696,7 @@ jobs:
           tests/phase7e.ai-platform-foundation.test.ts
           tests/phase7e.ai-product-actions.test.ts
           tests/phase7e.ai-provider-runtime.test.ts
+          tests/h2-ai-tool-validate-trust.test.ts
           tests/phase7e.internal-events.test.ts
           tests/phase7e.module-backend-runtime.test.ts
           tests/phase7e.policy-audit-notifications.test.ts
