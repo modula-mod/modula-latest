@@ -176,7 +176,7 @@ export function MailSteps(input: MailStepsInput): string {
   const rows = input.steps
     .map(
       (step, index) => `<tr>
-  <td valign="top" class="modula-step-num" style="width:28px;font-size:16px;font-weight:700;color:#268396;padding:0 0 ${index === input.steps.length - 1 ? 0 : 24}px;">${index + 1}</td>
+  <td valign="top" class="modula-step-num" style="width:28px;font-size:16px;font-weight:700;color:#1F7D90;padding:0 0 ${index === input.steps.length - 1 ? 0 : 24}px;">${index + 1}</td>
   <td valign="top" style="padding:0 0 ${index === input.steps.length - 1 ? 0 : 24}px;">
     <div class="modula-ink" style="font-size:15px;font-weight:700;color:#1D1D1F;">${escapeHtml(step.title)}</div>
     <div class="modula-body" style="font-size:14px;line-height:1.5;color:#333333;">${escapeHtml(step.body)}</div>
@@ -191,7 +191,7 @@ ${rows}
 
 export function MailFallbackLink(input: MailButtonInput & {linkLabel?: string}): string {
   const label = input.linkLabel ?? 'open the secure Modula link in your browser'
-  return `<p class="modula-muted" style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#6E6E73;">If the button does not work, <a class="modula-link" href="${escapeAttribute(input.href)}" style="color:#268396;text-decoration:underline;">${escapeHtml(label)}</a>.</p>`
+  return `<p class="modula-muted" style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#6E6E73;">If the button does not work, <a class="modula-link" href="${escapeAttribute(input.href)}" style="color:#1F7D90;text-decoration:underline;">${escapeHtml(label)}</a>.</p>`
 }
 
 export function MailInfoBox(input: MailInfoBoxInput): string {
@@ -233,10 +233,10 @@ export function MailFooter(input: MailFooterInput): string {
       </table>
       <p class="modula-muted" style="margin:0 0 12px;font-size:12px;line-height:1.6;color:#6E6E73;">${escapeHtml(TAGLINE)}</p>
       <p class="modula-muted" style="margin:0;font-size:12px;line-height:1.6;color:#6E6E73;">
-        Support: <a class="modula-link" href="mailto:${support}" style="color:#268396;text-decoration:underline;">${support}</a><br>
-        Security: <a class="modula-link" href="mailto:${security}" style="color:#268396;text-decoration:underline;">${security}</a><br>
-        <a class="modula-link" href="${escapeAttribute(input.privacyUrl)}" style="color:#268396;text-decoration:underline;">Privacy</a> &middot;
-        <a class="modula-link" href="${escapeAttribute(input.accountUrl)}" style="color:#268396;text-decoration:underline;">Account</a>
+        Support: <a class="modula-link" href="mailto:${support}" style="color:#1F7D90;text-decoration:underline;">${support}</a><br>
+        Security: <a class="modula-link" href="mailto:${security}" style="color:#1F7D90;text-decoration:underline;">${security}</a><br>
+        <a class="modula-link" href="${escapeAttribute(input.privacyUrl)}" style="color:#1F7D90;text-decoration:underline;">Privacy</a> &middot;
+        <a class="modula-link" href="${escapeAttribute(input.accountUrl)}" style="color:#1F7D90;text-decoration:underline;">Account</a>
       </p>
     </td>
   </tr>
