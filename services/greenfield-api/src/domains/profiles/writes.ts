@@ -39,6 +39,8 @@ type ProfilePatch = {
   website?: ProfileWebsitePatch
   focusStatus?: ProfileFocusStatusPatch
   visibility?: ProfileVisibility
+  /** Public-likes opt-in (SERVER-REQUIREMENTS §5.2). Default false; stored on `profiles.public_likes`. */
+  publicLikes?: boolean
   expectedVersion?: number
 }
 
@@ -353,6 +355,9 @@ export class ProfileWriteService {
     const focusStatus = normalizeFocusStatus(patch.focusStatus)
     const nextVersion = row.version + 1
     const visibility = normalizeVisibility(patch.visibility, row.visibility as ProfileVisibility)
+    if (patch.publicLikes !== undefined && typeof patch.publicLikes !== 'boolean') {
+      throw Object.assign(new Error('publicLikes must be a boolean'), {code: 'VALIDATION_FAILED'})
+    }
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
     await this.db.transaction().execute(async trx => {
       const now = new Date()
@@ -382,6 +387,7 @@ export class ProfileWriteService {
           focus_status_message: focusStatus?.message ?? row.focus_status_message,
           focus_status_updated_at: focusStatus ? now : row.focus_status_updated_at,
           visibility,
+          public_likes: patch.publicLikes ?? row.public_likes,
           updated_at: now,
           version: nextVersion,
         })

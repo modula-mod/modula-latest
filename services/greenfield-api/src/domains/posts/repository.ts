@@ -1,4 +1,4 @@
-import type {PostContentDto, SocialPostDto} from '@modula/api-contracts'
+import type {PostContentDto, PostParentPreview, SocialPostDto} from '@modula/api-contracts'
 import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
@@ -8,6 +8,17 @@ import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
 
 type PostRow = Database['posts']
+type CommentRow = Database['greenfield_comments']
+
+/** A reply (comment) projected into the post-card shape (SERVER-REQUIREMENTS §5.1). `id` is the reply (comment) id; open the thread via `parentPostId`. */
+export type ProfileReplyDto = SocialPostDto & {
+  parentPostId: string
+  rootPostId: string
+  parentPreview: PostParentPreview | null
+}
+
+/** A liked post with the time the owner liked it (SERVER-REQUIREMENTS §5.2). */
+export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
 
 export class PostRepository {
   private readonly profiles: ProfileRepository
@@ -206,6 +217,256 @@ export class PostRepository {
     }
     const rows = await query.execute()
     return Promise.all(rows.map(row => this.hydrate(row, viewerActorId)))
+  }
+
+  /**
+   * Profile Replies (SERVER-REQUIREMENTS §5.1): the author's comments,
+   * newest first, projected into the post-card shape the profile shelf
+   * already renders. Replies live only as comments — `posts` has no
+   * parent/reply column, so no new table or column is introduced.
+   *
+   * Visibility: the profile must be viewable (blocks/private → null, the
+   * route answers 404, same as the posts feed). Each reply is kept only
+   * when the viewer may list comments on its parent post (the same
+   * `comment.list` policy as GET /v1/posts/:id/comments, which covers
+   * blocks and post audience) and the parent author is not blocked or
+   * muted by the viewer. A reply whose parent post cannot be opened is
+   * skipped, never leaked with a redacted preview. The parent post's
+   * `reply_permission` is a write-time gate (it decides who may reply);
+   * reads follow `comment.list`, exactly like the comments endpoint.
+   * Comment media is not projected (text-only cards); that is a known
+   * limitation, recorded in the PR report.
+   */
+  async listRepliesForHandle(
+    handle: string,
+    limit: number,
+    cursor: string | null,
+    viewerActorId: string | null = null,
+  ): Promise<ProfileReplyDto[] | null> {
+    const profile = await this.profiles.getByHandle(handle, viewerActorId)
+    if (!profile) return null
+    const actor = await this.db
+      .selectFrom('profiles')
+      .select('actor_id')
+      .where('id', '=', profile.id)
+      .executeTakeFirstOrThrow()
+    const excluded = viewerActorId ? await this.excludedActorIds(viewerActorId) : []
+    const excludedSet = new Set(excluded)
+    const start = this.parseCreatedAtCursor(cursor, 'comment')
+    const visible: ProfileReplyDto[] = []
+    // Policy filtering happens after the query, so scan in bounded batches
+    // until the page is full (or the author's replies run out) instead of
+    // trusting a single limit+1 fetch that filtering could empty.
+    const parentCache = new Map<string, {row: PostRow; allowed: boolean} | null>()
+    let batchCursor = start
+    for (let batch = 0; batch < 6 && visible.length <= limit; batch += 1) {
+      let query = this.db
+        .selectFrom('greenfield_comments')
+        .selectAll()
+        .where('author_actor_id', '=', actor.actor_id)
+        .where('deleted_at', 'is', null)
+        .orderBy('created_at', 'desc')
+        .orderBy('comment_id', 'desc')
+        .limit(50)
+      if (batchCursor) {
+        const cursor = batchCursor
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', cursor.createdAt),
+            and([eb('created_at', '=', cursor.createdAt), eb('comment_id', '<', cursor.id)]),
+          ]),
+        )
+      }
+      const rows = await query.execute()
+      if (rows.length === 0) break
+      batchCursor = {createdAt: rows[rows.length - 1]!.created_at, id: rows[rows.length - 1]!.comment_id}
+      const projected = await this.projectReplies(rows, profile, viewerActorId, excludedSet, parentCache)
+      visible.push(...projected)
+      if (rows.length < 50) break
+    }
+    return visible.slice(0, limit + 1)
+  }
+
+  /**
+   * Profile Likes (SERVER-REQUIREMENTS §5.2): posts the owner liked
+   * (`greenfield_reactions` with `reaction_type = 'like'`, the same rows
+   * the POST /v1/posts/:id/like write path maintains — no second source
+   * of truth), newest first by the time they were liked.
+   *
+   * Returns `'private'` when the owner has not opted in and the viewer is
+   * not the owner; the route answers 404, indistinguishable from an
+   * unknown handle. Liked posts the viewer cannot read (private, blocked,
+   * deleted, or by a blocked/muted author) are skipped.
+   */
+  async listLikedForHandle(
+    handle: string,
+    limit: number,
+    cursor: string | null,
+    viewerActorId: string | null = null,
+  ): Promise<ProfileLikedPostDto[] | 'private' | null> {
+    const profile = await this.profiles.getByHandle(handle, viewerActorId)
+    if (!profile) return null
+    const actor = await this.db
+      .selectFrom('profiles')
+      .select(['actor_id', 'public_likes'])
+      .where('id', '=', profile.id)
+      .executeTakeFirstOrThrow()
+    const isSelf = viewerActorId === actor.actor_id
+    if (!isSelf && !actor.public_likes) return 'private'
+    const excluded = viewerActorId ? await this.excludedActorIds(viewerActorId) : []
+    const excludedSet = new Set(excluded)
+    const start = this.parseCreatedAtCursor(cursor, 'like')
+    const visible: ProfileLikedPostDto[] = []
+    let batchCursor = start
+    for (let batch = 0; batch < 6 && visible.length <= limit; batch += 1) {
+      let query = this.db
+        .selectFrom('greenfield_reactions')
+        .innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id')
+        .select(['greenfield_reactions.post_id as post_id', 'greenfield_reactions.created_at as liked_at', 'posts.author_actor_id as author_actor_id'])
+        .where('greenfield_reactions.actor_id', '=', actor.actor_id)
+        .where('greenfield_reactions.reaction_type', '=', 'like')
+        .where('posts.deleted_at', 'is', null)
+        .orderBy('greenfield_reactions.created_at', 'desc')
+        .orderBy('greenfield_reactions.post_id', 'desc')
+        .limit(50)
+      if (batchCursor) {
+        const cursor = batchCursor
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('greenfield_reactions.created_at', '<', cursor.createdAt),
+            and([
+              eb('greenfield_reactions.created_at', '=', cursor.createdAt),
+              eb('greenfield_reactions.post_id', '<', cursor.id),
+            ]),
+          ]),
+        )
+      }
+      const rows = await query.execute()
+      if (rows.length === 0) break
+      batchCursor = {createdAt: rows[rows.length - 1]!.liked_at, id: rows[rows.length - 1]!.post_id}
+      for (const row of rows) {
+        if (visible.length > limit) break
+        if (excludedSet.has(row.author_actor_id)) continue
+        const post = await this.getById(row.post_id, viewerActorId)
+        if (!post) continue
+        visible.push({...post, likedAt: row.liked_at.toISOString()})
+      }
+      if (rows.length < 50) break
+    }
+    return visible.slice(0, limit + 1)
+  }
+
+  /** Actors the viewer blocked, was blocked by, or muted — same set the comments service excludes from lists. */
+  private async excludedActorIds(viewerActorId: string): Promise<string[]> {
+    const [blocks, mutes] = await Promise.all([
+      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id']).where('deleted_at', 'is', null).where(({eb, or}) => or([eb('blocker_actor_id', '=', viewerActorId), eb('blocked_actor_id', '=', viewerActorId)])).execute(),
+      this.db.selectFrom('mutes').select('muted_actor_id').where('muter_actor_id', '=', viewerActorId).where('deleted_at', 'is', null).execute(),
+    ])
+    return [...new Set([...blocks.map(row => row.blocker_actor_id === viewerActorId ? row.blocked_actor_id : row.blocker_actor_id), ...mutes.map(row => row.muted_actor_id)])]
+  }
+
+  private parseCreatedAtCursor(cursor: string | null, kind: 'comment' | 'like'): {createdAt: Date; id: string} | null {
+    if (!cursor) return null
+    const [createdAtRaw, id] = cursor.split('|')
+    const createdAt = createdAtRaw ? new Date(createdAtRaw) : null
+    if (!createdAt || Number.isNaN(createdAt.getTime()) || !id) {
+      throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+    }
+    return {createdAt, id}
+  }
+
+  private async projectReplies(
+    rows: CommentRow[],
+    ownerProfile: Awaited<ReturnType<ProfileRepository['getByHandle']>>,
+    viewerActorId: string | null,
+    excludedSet: Set<string>,
+    parentCache: Map<string, {row: PostRow; allowed: boolean} | null>,
+  ): Promise<ProfileReplyDto[]> {
+    if (!ownerProfile || rows.length === 0) return []
+    const postIds = [...new Set(rows.map(row => row.post_id))]
+    const uncached = postIds.filter(id => !parentCache.has(id))
+    if (uncached.length > 0) {
+      const postRows = await this.db.selectFrom('posts').selectAll().where('id', 'in', uncached).where('deleted_at', 'is', null).execute()
+      const byId = new Map(postRows.map(row => [row.id, row]))
+      for (const postId of uncached) {
+        const postRow = byId.get(postId)
+        if (!postRow) {
+          parentCache.set(postId, null)
+          continue
+        }
+        if (excludedSet.has(postRow.author_actor_id)) {
+          parentCache.set(postId, {row: postRow, allowed: false})
+          continue
+        }
+        const decision = await this.policies.evaluateAndAudit({
+          actorId: viewerActorId,
+          action: 'comment.list',
+          resource: {type: 'post', id: postId, ownerActorId: postRow.author_actor_id, visibility: postRow.audience},
+        })
+        parentCache.set(postId, {row: postRow, allowed: decision.allowed})
+      }
+    }
+    const visiblePosts = postIds.flatMap(id => {
+      const entry = parentCache.get(id)
+      return entry?.allowed ? [entry.row] : []
+    })
+    if (visiblePosts.length === 0) return []
+    const visiblePostIds = new Set(visiblePosts.map(row => row.id))
+    const authorRows = await this.db.selectFrom('profiles').select(['id', 'actor_id', 'handle', 'display_name', 'avatar_url'])
+      .where('actor_id', 'in', [...new Set(visiblePosts.map(row => row.author_actor_id))]).where('deleted_at', 'is', null).execute()
+    const authorByActor = new Map(authorRows.map(row => [row.actor_id, row]))
+    const commentIds = rows.map(row => row.comment_id)
+    const reactionRows = await this.db.selectFrom('greenfield_comment_reactions').select(['comment_id', 'reaction_type', 'actor_id'])
+      .where('comment_id', 'in', commentIds).execute()
+    const postById = new Map(visiblePosts.map(row => [row.id, row]))
+    const items: ProfileReplyDto[] = []
+    for (const row of rows) {
+      const parent = postById.get(row.post_id)
+      if (!parent || !visiblePostIds.has(row.post_id)) continue
+      const parentAuthor = authorByActor.get(parent.author_actor_id)
+      if (!parentAuthor) continue
+      let viewerReaction: string | null = null
+      let likeCount = 0
+      let reactionCount = 0
+      for (const reaction of reactionRows) {
+        if (reaction.comment_id !== row.comment_id) continue
+        reactionCount += 1
+        if (reaction.reaction_type === 'like') likeCount += 1
+        if (viewerActorId && reaction.actor_id === viewerActorId) viewerReaction = reaction.reaction_type
+      }
+      items.push({
+        id: row.comment_id,
+        author: ownerProfile,
+        createdAt: row.created_at.toISOString(),
+        feed: parent.feed,
+        kind: 'text',
+        text: row.text,
+        liked: viewerReaction === 'like',
+        viewerReaction: viewerReaction as ProfileReplyDto['viewerReaction'],
+        reactionCount,
+        saved: false,
+        reposted: false,
+        likeCount,
+        replyCount: row.reply_count,
+        repostCount: 0,
+        quoteCount: 0,
+        audience: parent.audience,
+        version: row.version,
+        parentPostId: row.post_id,
+        rootPostId: row.post_id,
+        parentPreview: {
+          id: parent.id,
+          text: (parent.text ?? '').slice(0, 500),
+          author: {
+            id: parentAuthor.id,
+            handle: parentAuthor.handle,
+            displayName: parentAuthor.display_name,
+            avatarUrl: parentAuthor.avatar_url ?? undefined,
+          },
+        },
+      })
+    }
+    return items
   }
 
   async listForCommunity(

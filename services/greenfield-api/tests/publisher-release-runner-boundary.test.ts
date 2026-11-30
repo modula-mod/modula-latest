@@ -87,7 +87,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 115', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 118', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -861,12 +861,13 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 116 is forward-only, so migrateDown at tip 116 refuses and the tip
-    // stays 116.
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 116 is prohibited/i)
+    // The chain now runs through 118 (profile Replies + public Likes); 118 itself
+    // is forward-only, so the first automated downgrade is refused and the
+    // ledger tip stays at 118.
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 118 is prohibited/i)
     const tip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(tip.rows[0]?.id).toBe('116_admin_announcement_activity')
+    expect(tip.rows[0]?.id).toBe('118_profile_replies_likes')
     const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(version.rows[0]?.value).toBe('116')
+    expect(version.rows[0]?.value).toBe('118')
   })
 })

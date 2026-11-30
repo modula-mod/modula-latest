@@ -1,7 +1,8 @@
+import type {Selectable} from 'kysely'
 import type {ModulaProfileDto, ProfileLink, ProfileVisibility} from '@modula/api-contracts'
 import type {Database} from '../../database/types.js'
 
-type ProfileRow = Database['profiles']
+type ProfileRow = Selectable<Database['profiles']>
 type LinkRow = Database['profile_links']
 
 function mapLink(row: LinkRow): ProfileLink {
