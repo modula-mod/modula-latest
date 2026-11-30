@@ -394,7 +394,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 116_admin_announcement_activity
+          scripts/verify-migration-tip.ts 117_call_ids_user_chosen
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -735,4 +735,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 116_admin_announcement_activity
+          scripts/verify-migration-tip.ts 117_call_ids_user_chosen
