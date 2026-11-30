@@ -37,7 +37,7 @@ only. Full audit + design: `~/workspace/notifications-redesign/REPORT.md`.
 
 Live: web push end-to-end, the notifications list (cursor-paginated,
 mark-read / mark-all-read), both preference systems, live `/v1/status`.
-In #232 (unmerged): admin sends + history + aggregate delivery counts.
+Live: admin sends + history + aggregate delivery counts (#232, merged and deployed 2026-11-29).
 Not available yet: audience preview before sending, scheduled sends,
 server-side drafts/templates, per-recipient delivery detail, admin
 broadcasts in the centre list, unread-count endpoint, list filters,
