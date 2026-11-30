@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {sql, type Kysely} from 'kysely'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import type {GreenfieldModuleCollectionDefinition} from '@modula/greenfield-module-ui-contracts'
@@ -325,6 +326,7 @@ async function seedModule(
   const manifest = moduleManifest(moduleId, collection, permissions)
   const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
   const imported = await releases.importPendingReview(manifest)
+  await stageVerifiedRelease(db, imported.releaseId)
   const published = await releases.publishRelease(moduleId, manifest.version)
   const installationId = `mp02-installation:${moduleId}:${accountId}`
   const reviewId = `mp02-review:${moduleId}:${accountId}`
@@ -374,7 +376,8 @@ async function seedCompatibleModuleUpdate(db: Kysely<Database>, fixture: ModuleF
   const collection = alphaCollection()
   const manifest = moduleManifest(fixture.moduleId, collection, fixture.permissions, '1.1.0')
   const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
-  await releases.importPendingReview(manifest)
+  const imported = await releases.importPendingReview(manifest)
+  await stageVerifiedRelease(db, imported.releaseId)
   const published = await releases.publishRelease(fixture.moduleId, manifest.version)
   await db.insertInto('greenfield_module_record_collections').values({
     collection_id: `collection:${published.releaseId}:${collection.collection}`,

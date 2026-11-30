@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {sql, type Kysely} from 'kysely'
 import {
   governedFunctionInvokeCapability,
@@ -393,6 +394,7 @@ async function installModule(db: Kysely<Database>, accountId: string, manifest: 
   manifest.integrity.manifestSha256 = manifestChecksum({...manifest, integrity: {...manifest.integrity, manifestSha256: ''}})
   const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
   const imported = await releases.importPendingReview(manifest)
+  await stageVerifiedRelease(db, imported.releaseId)
   const published = await releases.publishRelease(manifest.moduleId, manifest.version)
   const installationId = `mp02b-installation:${manifest.moduleId}:${accountId}`
   const reviewId = `mp02b-review:${manifest.moduleId}:${accountId}`

@@ -9,7 +9,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldModuleSettingsService} from '../src/modules/settings-service.js'
 import {statusForError} from '../src/transport/envelope.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
 import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
 
@@ -148,6 +148,7 @@ describeIfDb.sequential('neutral module settings authorization matrix', () => {
     })
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(moduleId, '1.0.0')
     const installationId = `settings-installation:${moduleId}:${accountId}`
     await db.insertInto('greenfield_extension_installations').values({

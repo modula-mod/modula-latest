@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {sql, type Kysely} from 'kysely'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import type {GreenfieldModuleCollectionDefinition} from '@modula/greenfield-module-ui-contracts'
@@ -220,6 +221,7 @@ async function seedModule(db: Kysely<Database>, accountIds: string[], moduleId: 
   const manifest = moduleManifest(moduleId, collection, permissions)
   const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
   const imported = await releases.importPendingReview(manifest)
+  await stageVerifiedRelease(db, imported.releaseId)
   const published = await releases.publishRelease(moduleId, manifest.version)
   await db.insertInto('greenfield_module_record_collections').values({collection_id: `collection:${published.releaseId}:item`, release_id: published.releaseId, module_id: moduleId, collection: 'item', schema_ref: collection.schemaRef, default_visibility: 'private', fields: jsonb(collection.fields), searchable_fields: jsonb(collection.searchableFields), filterable_fields: jsonb([]), sortable_fields: jsonb(collection.sortableFields), folder_field: null, reference_fields: jsonb([]), schema_definition: jsonb({}), retention_policy: 'keepOnUninstall', registration_status: 'registered', created_at: new Date(), updated_at: new Date()}).execute()
   let recipientInstallationId = ''

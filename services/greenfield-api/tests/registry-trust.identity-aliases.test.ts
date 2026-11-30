@@ -15,7 +15,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {classifyBetaModule} from '../src/modules/beta-catalogue-policy.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -75,7 +75,10 @@ describeIfDb('registry trust pipeline: aliases come from modula.product.json, no
     await app.ready()
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     const manifest = adapterManifest(productId, '1.0.0')
-    await releases.importPendingReview(manifest, evidenceFor(manifest))
+    const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+    // H1: unsigned fixtures can no longer verify; stage the verified state
+    // directly (this suite tests alias resolution, not verification).
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await releases.publishRelease(productId, '1.0.0')
     const product = fixtureProduct(productId, '1.0.0', mps => { mps.identity.aliases = [alias] })
     await new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets})
@@ -103,7 +106,8 @@ describeIfDb('registry trust pipeline: aliases come from modula.product.json, no
     const other = `digital.modula.alias-thief-${suffix}`
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     const manifest = adapterManifest(other, '1.0.0')
-    await releases.importPendingReview(manifest, evidenceFor(manifest))
+    const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await releases.publishRelease(other, '1.0.0')
     const product = fixtureProduct(other, '1.0.0', mps => { mps.identity.aliases = [alias] })
     await expect(new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets}))

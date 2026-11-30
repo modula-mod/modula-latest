@@ -1,4 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {readFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -51,7 +52,9 @@ describeIfDb('MPS product-owned frontend exact-release runtime', () => {
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     let release = await releases.getRelease(productId, version)
     if (!release) {
-      await releases.importPendingReview(manifest, releaseEvidence(manifest))
+      const imported = await releases.importPendingReview(manifest, releaseEvidence(manifest))
+      // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+      await stageVerifiedRelease(db, imported.releaseId)
       release = await releases.publishRelease(productId, version)
     }
     releaseId = release.releaseId
@@ -136,7 +139,8 @@ describeIfDb('MPS product-owned frontend exact-release runtime', () => {
     const legacyVersion = '1.0.0'
     const manifest = productManifest(legacyId, legacyVersion)
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
-    await releases.importPendingReview(manifest, releaseEvidence(manifest))
+    const imported = await releases.importPendingReview(manifest, releaseEvidence(manifest))
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await releases.publishRelease(legacyId, legacyVersion)
     await installAndEnable(legacyId, legacyVersion, release.releaseId, `legacy-${suffix}`)
     const response = await frontend(legacyId)

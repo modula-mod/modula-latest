@@ -7,7 +7,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 import {descriptorDigest} from '../src/modules/install-descriptor-service.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, sha256, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
@@ -34,10 +34,12 @@ describeIfDb('registry trust pipeline: immutable install descriptor', () => {
     const releases = new GreenfieldModuleReleaseService(db)
     const manifest = adapterManifest(id, version)
     const evidence = evidenceFor(manifest)
-    await releases.importPendingReview(manifest, evidence)
-    const verified = await releases.verifyRelease(id, version)
+    const imported = await releases.importPendingReview(manifest, evidence)
+    // H1: unsigned fixtures can no longer verify; stage the verified state
+    // directly (this suite tests the install descriptor, not verification).
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await publishAuthorizedRelease({
-      adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: verified.releaseId,
+      adminDb: db, targetDatabaseUrl: databaseUrl!, fixture: authorities!, releaseId: imported.releaseId,
     })
     await new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets})
     facts[`${id}@${version}`] = {releaseId: release.releaseId, artifactSha: evidence.artifactSha256, frontendSha: sha256(product.frontend.bytes), mpsSha: sha256(product.mpsBytes), manifestSha: manifest.integrity.manifestSha256}

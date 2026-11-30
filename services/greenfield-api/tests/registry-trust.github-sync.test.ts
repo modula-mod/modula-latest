@@ -314,37 +314,31 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     expect(await new GreenfieldModuleReleaseService(db).getRelease(built.productId, '1.0.0')).toBeUndefined()
   })
 
-  it('imports, verifies, publishes and ingests a release; serves its package and media; re-sync is a backfill', async () => {
+  it('refuses to verify or publish an unsigned release; it is quarantined, never published', async () => {
+    // H1: the unsigned sync path used to verify and publish. It now fails
+    // closed; the signed-sync coverage below still exercises the full
+    // import -> publish -> ingest -> serve -> backfill flow.
     const built = buildRelease(nextId(), '1.0.0')
     const service = syncService(built.source)
-    const result = await service.sync({repository: REPOSITORY, releaseTag: built.tag, publish: true, dryRun: false})
-    expect(result).toMatchObject({mode: 'APPLIED', action: 'import', releaseState: 'published', packageStored: true, signed: false})
-    const run = await db.selectFrom('greenfield_module_sync_runs').select(['status']).where('sync_run_id', '=', (result as {syncRunId: string}).syncRunId).executeTakeFirstOrThrow()
-    expect(run.status).toBe('completed')
-
+    await expect(service.sync({repository: REPOSITORY, releaseTag: built.tag, publish: true, dryRun: false}))
+      .rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    const release = await new GreenfieldModuleReleaseService(db).getRelease(built.productId, '1.0.0')
+    expect(release?.releaseState).toBe('quarantined')
+    const run = await db.selectFrom('greenfield_module_sync_runs').select(['status'])
+      .where(sql`summary::text`, 'like', `%${built.tag}%`)
+      .orderBy('started_at', 'desc').executeTakeFirstOrThrow()
+    expect(run.status).toBe('failed')
     const detail = await app.inject({method: 'GET', url: `/v1/registry/modules/${built.productId}`})
     expect(detail.statusCode, detail.body).toBe(200)
-    const data = detail.json().data
-    expect(data.registryTrust.signature.state).toBe('unsigned')
-    expect(data.registryTrust.digests).toMatchObject({releaseSha256: sha256(built.packageBytes)})
-    const icon = data.presentation.icon
-    expect(icon?.url).toMatch(/\/v1\/registry\/releases\/.+\/assets\//)
-    const media = await app.inject({method: 'GET', url: new URL(icon.url).pathname})
-    expect(media.statusCode).toBe(200)
-    expect(sha256(media.rawPayload)).toBe(icon.sha256)
-    const artifact = await app.inject({method: 'GET', url: `/v1/registry/releases/${encodeURIComponent(data.registryReleaseId)}/artifact`})
-    expect(artifact.statusCode).toBe(404)
-    const stored = await db.selectFrom('greenfield_release_asset_blobs').select(['bytes']).where('sha256', '=', sha256(built.packageBytes)).executeTakeFirstOrThrow()
-    expect(sha256(stored.bytes)).toBe(sha256(built.packageBytes))
-
-    const again = await service.sync({repository: REPOSITORY, releaseTag: built.tag, publish: true, dryRun: false})
-    expect(again).toMatchObject({mode: 'APPLIED', action: 'backfill', releaseState: 'published'})
+    expect(detail.json().data.registryTrust).toMatchObject({verified: false, signature: {state: 'unsigned'}, releaseState: 'quarantined'})
   })
 
-  it('leaves the release verified (unpublished) unless publish is requested', async () => {
+  it('refuses to leave an unsigned release verified when publish is not requested', async () => {
     const built = buildRelease(nextId(), '1.0.0')
-    const result = await syncService(built.source).sync({repository: REPOSITORY, releaseTag: built.tag, dryRun: false})
-    expect(result).toMatchObject({mode: 'APPLIED', releaseState: 'verified'})
+    await expect(syncService(built.source).sync({repository: REPOSITORY, releaseTag: built.tag, dryRun: false}))
+      .rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    const release = await new GreenfieldModuleReleaseService(db).getRelease(built.productId, '1.0.0')
+    expect(release?.releaseState).toBe('quarantined')
   })
 
   it('verifies a publisher signature carried in the provenance sidecar', async () => {
@@ -1356,8 +1350,12 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     expect(await status()).toBe('enabling')
 
     // Non-game modules are not affected by the gate (no game projection).
+    // H1: the plain module must be signed to sync-publish now.
+    const plainKeys = generateKeyPairSync('ed25519')
+    const plainKeyId = `gubic-enable-plain-${suffix}`
+    await registerKey('modula', plainKeyId, plainKeys.publicKey.export({format: 'pem', type: 'spki'}).toString())
     const plain = nextId()
-    const plainBuilt = buildRelease(plain, '1.0.0')
+    const plainBuilt = buildRelease(plain, '1.0.0', {sign: {keyId: plainKeyId, privateKey: plainKeys.privateKey}})
     await syncService(plainBuilt.source).sync({repository: REPOSITORY, releaseTag: plainBuilt.tag, publish: true, dryRun: false})
     const plainEnable = await app.inject({method: 'POST', url: `/v1/modules/${plain}/enable`, headers: {...headers, 'idempotency-key': `gubic-enable-plain-${suffix}`}, payload: {}})
     expect(plainEnable.json().error?.message ?? '').not.toMatch(/catalogue|entitlement/)

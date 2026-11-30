@@ -11,7 +11,7 @@ import {loadConfig as loadWorkerConfig} from '../../greenfield-worker/src/config
 import {handleModuleInstall} from '../../greenfield-worker/src/modules/installation-handler.js'
 import {handleModuleEnable} from '../../greenfield-worker/src/modules/enable-handler.js'
 import {handleModuleUpdate} from '../../greenfield-worker/src/modules/update-handler.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -70,6 +70,9 @@ describeIfDb('module version switching: upgrade and downgrade through the regist
         .where('release_id', '=', pending.releaseId)
         .execute()
     }
+    // H1: unsigned fixtures can no longer verify; stage the verified state
+    // directly (this suite tests version switching, not verification).
+    await stageVerifiedRelease(db, pending.releaseId)
     const release = await service.publishRelease(moduleId, version)
     const product = fixtureProduct(moduleId, version)
     await new GreenfieldMpsIngestService(db).ingest({filename: 'modula.product.json', bytes: product.mpsBytes, releaseId: release.releaseId, frontend: product.frontend, schemas: product.schemas, assets: product.assets})

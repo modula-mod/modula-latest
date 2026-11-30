@@ -5,7 +5,7 @@ import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, sha256} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, sha256, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedRegistryAuthorityFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -33,7 +33,10 @@ describeIfDb('registry trust pipeline: immutable release media', () => {
     })
     const releases = new GreenfieldModuleReleaseService(db, authorizedRegistryAuthorityFromEnv(db, databaseUrl!))
     const manifest = adapterManifest(productId, '0.1.0')
-    await releases.importPendingReview(manifest, evidenceFor(manifest))
+    const imported = await releases.importPendingReview(manifest, evidenceFor(manifest))
+    // H1: unsigned fixtures can no longer verify; stage the verified state
+    // directly (this suite tests media projection, not verification).
+    await stageVerifiedRelease(db, imported.releaseId)
     releaseId = (await releases.publishRelease(productId, '0.1.0')).releaseId
     await new GreenfieldMpsIngestService(db).ingest({
       filename: 'modula.product.json', bytes: product.mpsBytes, releaseId,

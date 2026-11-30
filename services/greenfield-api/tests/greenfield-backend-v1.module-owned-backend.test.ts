@@ -1,4 +1,5 @@
 import {randomBytes, randomUUID} from 'node:crypto'
+import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {readFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {Client, Pool} from 'pg'
@@ -67,6 +68,8 @@ describeIfDb('Greenfield Backend V1 TEST_ONLY module-owned backend', () => {
     expect(validation.issues).toEqual([])
     const releases = authorizedReleaseServiceFromEnv(db, databaseUrl!)
     const imported = await releases.importPendingReview(manifest)
+    // H1: unsigned fixtures can no longer verify; stage the verified state directly.
+    await stageVerifiedRelease(db, imported.releaseId)
     const published = await releases.publishRelease(fixtureProductId, manifest.version)
     releaseId = published.releaseId
     extensionVersionId = imported.extensionVersionId

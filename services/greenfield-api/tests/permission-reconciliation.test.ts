@@ -8,7 +8,7 @@ import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service
 import {GreenfieldInstallDescriptorService} from '../src/modules/install-descriptor-service.js'
 import {GreenfieldModuleRegistryService} from '../src/modules/registry-service.js'
 import {GreenfieldModulePermissionReconciliationService} from '../src/modules/permission-reconciliation-service.js'
-import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount} from './helpers/registry-fixtures.js'
+import {adapterManifest, configureRegistryTestEnv, evidenceFor, fixtureProduct, registerAccount, stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -53,7 +53,8 @@ describeIfDb.sequential('generic historical permission reconciliation', () => {
       permissions: permissions.map(permission => ({permission, risk: permission.includes('delete') ? 'high' : 'medium', reason: `Fixture ${permission}`})) as any,
     })
     const service = authorizedReleaseServiceFromEnv(db, databaseUrl!)
-    await service.importPendingReview(manifest, evidenceFor(manifest))
+    const imported = await service.importPendingReview(manifest, evidenceFor(manifest))
+    await stageVerifiedRelease(db, imported.releaseId)
     const release = await service.publishRelease(moduleId, version)
     const product = fixtureProduct(moduleId, version)
     await new GreenfieldMpsIngestService(db).ingest({
