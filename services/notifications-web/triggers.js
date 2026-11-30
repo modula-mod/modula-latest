@@ -167,8 +167,19 @@ async function loadFires (rule) {
   }
 }
 
+/* Double-submit guard: a second submit while the first sign-in is in
+ * flight must not mint a second session - two POST /v1/sessions 13 ms
+ * and 56 ms apart were observed in production on 2026-11-29. The flag
+ * is the guard; disabling the button is the visible half. Both are
+ * released in `finally`, so a failed sign-in can be retried. */
+var signingIn = false
+
 $('signin-form').addEventListener('submit', async function (event) {
   event.preventDefault()
+  if (signingIn) return
+  signingIn = true
+  var submitBtn = event.target.querySelector('button[type="submit"]')
+  if (submitBtn) submitBtn.disabled = true
   var email = $('email').value.trim()
   var password = $('password').value
   var remember = $('remember-me').checked
@@ -189,6 +200,9 @@ $('signin-form').addEventListener('submit', async function (event) {
     } else {
       showSigninError('Sign-in failed: ' + error.message)
     }
+  } finally {
+    signingIn = false
+    if (submitBtn) submitBtn.disabled = false
   }
 })
 
