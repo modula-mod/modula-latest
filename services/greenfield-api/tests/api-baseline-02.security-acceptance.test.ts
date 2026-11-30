@@ -75,7 +75,8 @@ describeIfDb('API-BASELINE-02 ownership and trust acceptance', () => {
     })
     expect(hideB.statusCode, hideB.body).toBe(200)
     const privateProfile = await app.inject({method: 'GET', url: `/v1/profiles/${handleB}`, headers: auth(tokenA)})
-    expect(privateProfile.statusCode).toBe(404)
+    expect(privateProfile.statusCode).toBe(403)
+    expect(privateProfile.json().error.code).toBe('PROFILE_NOT_VISIBLE')
     const crossProfileUpdate = await app.inject({
       method: 'PATCH', url: '/v1/profiles/me', headers: auth(tokenA),
       payload: {actorId: profileB.actor_id, displayName: 'cross-user mutation'},
@@ -141,12 +142,13 @@ describeIfDb('API-BASELINE-02 ownership and trust acceptance', () => {
       expect(update.statusCode, update.body).toBe(200)
     }
     const before = await app.inject({method: 'GET', url: `/v1/profiles/${handleB}`, headers: auth(tokenA)})
-    expect(before.statusCode).toBe(404)
+    expect(before.statusCode).toBe(403)
+    expect(before.json().error.code).toBe('PROFILE_NOT_VISIBLE')
     const follow = await app.inject({method: 'POST', url: `/v1/profiles/${profileB.id}/follow`, headers: auth(tokenA)})
     expect(follow.statusCode, follow.body).toBe(200)
     expect(follow.json().data).toMatchObject({relationship: 'pending', following: false, pending: true, isFollowing: false})
     const requestId = follow.json().data.requestId as string
-    expect((await app.inject({method: 'GET', url: `/v1/profiles/${handleB}`, headers: auth(tokenA)})).statusCode).toBe(404)
+    expect((await app.inject({method: 'GET', url: `/v1/profiles/${handleB}`, headers: auth(tokenA)})).statusCode).toBe(403)
 
     const incoming = await app.inject({method: 'GET', url: '/v1/profiles/me/follow-requests', headers: auth(tokenB)})
     expect(incoming.statusCode, incoming.body).toBe(200)

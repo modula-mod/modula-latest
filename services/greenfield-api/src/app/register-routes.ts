@@ -1760,9 +1760,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/profiles/:handle', profileConfig, async (request, reply) => {
     const {handle} = request.params as {handle: string}
     if (!isModulaHandle(handle)) return sendError(reply, 'VALIDATION_FAILED', 'Invalid handle', request.id)
-    const profile = await profiles.getByHandle(handle, request.auth?.actorId ?? null)
-    if (!profile) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
-    return reply.send(successEnvelope(profile, request.id))
+    const resolved = await profiles.resolveByHandle(handle, request.auth?.actorId ?? null)
+    if (resolved.status === 'missing') return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+    if (resolved.status === 'not-visible') return sendError(reply, 'PROFILE_NOT_VISIBLE', 'Profile not visible', request.id)
+    return reply.send(successEnvelope(resolved.profile, request.id))
   })
 
   app.get('/v1/profiles/:handle/posts', feedConfig, async (request, reply) => {

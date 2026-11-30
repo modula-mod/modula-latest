@@ -251,6 +251,144 @@ describeLive('Phase 7E search projector worker (live database)', () => {
     expect(rows[0]!.status).toBe('active')
     expect(rows[0]!.title).toBe(`Worker Search ${suffix}`)
   })
+
+  it('re-projects an author post when their profile handle changes', async () => {
+    const profileId = `profile-${actorId}`
+    const postEventId = `event-worker-search-rename-post-${suffix}`
+    const profileEventId = `event-worker-search-rename-profile-${suffix}`
+    await insertDomainEvent(db, postEventId, postId, 2, suffix)
+    await handleSearchIndex(db, {
+      event: {
+        eventId: postEventId,
+        eventType: 'post.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'post',
+        aggregateId: postId,
+        aggregateVersion: 2,
+        accountId,
+        actorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${postEventId}`,
+        requestId: `req-${postEventId}`,
+        correlationId: `corr-${postEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {postId, sourceVersion: 2},
+        metadata: {},
+      },
+      projectorId: 'search.post-projector',
+    })
+    const profileRow = await db.selectFrom('profiles').select('version').where('id', '=', profileId).executeTakeFirstOrThrow()
+    const nextVersion = profileRow.version + 1
+    await db.updateTable('profiles').set({handle: `renamed-${suffix}`, display_name: 'Renamed Author', version: nextVersion}).where('id', '=', profileId).execute()
+    await insertSearchDomainEvent(db, {eventId: profileEventId, eventType: 'profile.updated', aggregateType: 'profile', aggregateId: profileId, aggregateVersion: nextVersion, accountId, actorId, payload: {profileId, sourceVersion: nextVersion}})
+    await handleSearchIndex(db, {
+      event: {
+        eventId: profileEventId,
+        eventType: 'profile.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'profile',
+        aggregateId: profileId,
+        aggregateVersion: nextVersion,
+        accountId,
+        actorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${profileEventId}`,
+        requestId: `req-${profileEventId}`,
+        correlationId: `corr-${profileEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {profileId, sourceVersion: nextVersion},
+        metadata: {},
+      },
+      projectorId: 'search.profile-projector',
+    })
+    const postRow = await db.selectFrom('search_documents').select(['source_version', 'metadata', 'status']).where('entity_type', '=', 'post').where('entity_id', '=', postId).executeTakeFirstOrThrow()
+    const postMetadata = postRow.metadata as Record<string, unknown>
+    expect(postRow.status).toBe('active')
+    expect(postMetadata.handle).toBe(`renamed-${suffix}`)
+    expect(postMetadata.authorDisplayName).toBe('Renamed Author')
+    // The re-projection keeps the post row version as the source version;
+    // it must not freeze the document at an epoch-millisecond version.
+    expect(Number(postRow.source_version)).toBe(2)
+    const profileDoc = await db.selectFrom('search_documents').select(['title']).where('entity_type', '=', 'profile').where('entity_id', '=', profileId).executeTakeFirstOrThrow()
+    expect(profileDoc.title).toBe('Renamed Author')
+  })
+
+  it('does not rewrite posts on a bio-only profile change', async () => {
+    const profileId = `profile-${actorId}`
+    const postEventId = `event-worker-search-bio-post-${suffix}`
+    const profileEventId = `event-worker-search-bio-profile-${suffix}`
+    await insertDomainEvent(db, postEventId, postId, 2, suffix)
+    await handleSearchIndex(db, {
+      event: {
+        eventId: postEventId,
+        eventType: 'post.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'post',
+        aggregateId: postId,
+        aggregateVersion: 2,
+        accountId,
+        actorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${postEventId}`,
+        requestId: `req-${postEventId}`,
+        correlationId: `corr-${postEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {postId, sourceVersion: 2},
+        metadata: {},
+      },
+      projectorId: 'search.post-projector',
+    })
+    // The post document is in sync with the current profile now. Record
+    // its indexed_at, then make a bio-only change: a rewrite would stamp
+    // a new indexed_at, so equality (after a sleep past the clock
+    // granularity) proves the comparison gate skipped the post.
+    const before = await db.selectFrom('search_documents').select(['indexed_at', 'metadata']).where('entity_type', '=', 'post').where('entity_id', '=', postId).executeTakeFirstOrThrow()
+    await new Promise(resolve => setTimeout(resolve, 50))
+    const profileRow = await db.selectFrom('profiles').select(['version', 'handle']).where('id', '=', profileId).executeTakeFirstOrThrow()
+    const nextVersion = profileRow.version + 1
+    await db.updateTable('profiles').set({bio: 'Bio only, no handle change', version: nextVersion}).where('id', '=', profileId).execute()
+    await insertSearchDomainEvent(db, {eventId: profileEventId, eventType: 'profile.updated', aggregateType: 'profile', aggregateId: profileId, aggregateVersion: nextVersion, accountId, actorId, payload: {profileId, sourceVersion: nextVersion}})
+    await handleSearchIndex(db, {
+      event: {
+        eventId: profileEventId,
+        eventType: 'profile.updated',
+        eventVersion: '1.0.0',
+        aggregateType: 'profile',
+        aggregateId: profileId,
+        aggregateVersion: nextVersion,
+        accountId,
+        actorId,
+        producerKind: 'service',
+        producerId: 'service.greenfield-worker.test',
+        traceId: `corr-${profileEventId}`,
+        requestId: `req-${profileEventId}`,
+        correlationId: `corr-${profileEventId}`,
+        occurredAt: new Date().toISOString(),
+        recordedAt: new Date().toISOString(),
+        visibility: 'public',
+        classification: 'internal',
+        payload: {profileId, sourceVersion: nextVersion},
+        metadata: {},
+      },
+      projectorId: 'search.profile-projector',
+    })
+    const after = await db.selectFrom('search_documents').select(['indexed_at', 'metadata']).where('entity_type', '=', 'post').where('entity_id', '=', postId).executeTakeFirstOrThrow()
+    expect(after.indexed_at.getTime()).toBe(before.indexed_at.getTime())
+    const afterMetadata = after.metadata as Record<string, unknown>
+    expect(afterMetadata.handle).toBe(profileRow.handle)
+  })
 })
 
 async function seedPost(db: ModulaWorkerDb, accountId: string, actorId: string, postId: string, suffix: string): Promise<void> {

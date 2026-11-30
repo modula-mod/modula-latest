@@ -75,7 +75,7 @@ describeIfDb.sequential('API-FIX-01 follower approval lifecycle', () => {
     const requestId = first.json().data.requestId as string
     expect(await activeFollowCount()).toBe(0)
     expect(await pendingRequestCount()).toBe(1)
-    expect((await app.inject({method: 'GET', url: `/v1/profiles/${ownerHandle}`, headers: auth(requester.token)})).statusCode).toBe(404)
+    expect((await app.inject({method: 'GET', url: `/v1/profiles/${ownerHandle}`, headers: auth(requester.token)})).statusCode).toBe(403)
     expect((await app.inject({method: 'GET', url: `/v1/posts/${postId}`, headers: auth(requester.token)})).statusCode).toBe(404)
     const ownerPending = await app.inject({method: 'GET', url: `/v1/profiles/${ownerHandle}`, headers: auth(owner.token)})
     expect(ownerPending.json().data.followerCount).toBe(followerCountBefore)
