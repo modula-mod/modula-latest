@@ -707,6 +707,27 @@ jobs:
           tests/support-status.integration.test.ts
           tests/synthetic-module-intelligence.integration.test.ts
           tests/intelligence-ui-readiness.test.ts
+      # #225 follow-up: the Nodus encrypted-backup and Kaizen suites landed
+      # in PR #225 but were never named in this job, so in CI they only ran
+      # in the blanket pnpm api:test step (repository-validation), where
+      # there is no Postgres service and their DB-gated describes silently
+      # skip. Naming them here runs them against the migration-validation
+      # Postgres, and the report check proves every test ran (none skipped).
+      - name: Nodus encrypted backup and Kaizen database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/nodus-backup.test.ts
+          tests/nodus-kaizen.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/nodus-backup-kaizen-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/nodus-backup-kaizen-vitest.json
+          tests/nodus-backup.test.ts
+          tests/nodus-kaizen.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
