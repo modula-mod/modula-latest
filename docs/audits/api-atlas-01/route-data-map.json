@@ -3187,6 +3187,22 @@
       "services/greenfield-api/src/domains/board/service.ts#patch"
     ]
   },
+  "GET /v1/browser-extensions": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "GET /v1/browser-extensions/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "GET /v1/calls/:callId": {
     "reads": [
       "greenfield_call_participants",

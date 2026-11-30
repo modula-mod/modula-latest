@@ -21,6 +21,7 @@ import {RecoveryService} from '../accounts/recovery.js'
 import {AccountService} from '../accounts/service.js'
 import {AuthenticationService} from '../authentication/service.js'
 import {ExtensionRegistry} from '../extensions/extension-registry.js'
+import {browserExtensionsCapabilities, listBrowserExtensions} from '../extensions/browser-extensions.js'
 import {InstallationService} from '../extensions/installation-service.js'
 import {FunctionService} from '../functions/service.js'
 import {GreenfieldSessionService} from '../sessions/service.js'
@@ -1309,6 +1310,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Preference update failed')
     }
+  })
+  app.get('/v1/browser-extensions', profileConfig, async (request, reply) => {
+    return reply.send(successEnvelope({items: await listBrowserExtensions(db)}, request.id))
+  })
+  app.get('/v1/browser-extensions/capabilities', profileConfig, async (request, reply) => {
+    return reply.send(successEnvelope(browserExtensionsCapabilities(await listBrowserExtensions(db)), request.id))
   })
   app.get('/v1/tools', profileConfig, async (request, reply) => {
     const tools = await db.selectFrom('greenfield_tools').selectAll().orderBy('slug').execute()

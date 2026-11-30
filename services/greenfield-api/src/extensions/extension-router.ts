@@ -5,6 +5,8 @@
 export const GREENFIELD_EXTENSION_ROUTES = [
   'GET /v1/extensions',
   'GET /v1/extensions/catalogue',
+  'GET /v1/browser-extensions',
+  'GET /v1/browser-extensions/capabilities',
   'GET /v1/extensions/:extensionId',
   'GET /v1/extensions/installed',
   'POST /v1/extensions/:extensionId/install',

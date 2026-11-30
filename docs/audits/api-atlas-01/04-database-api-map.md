@@ -2407,7 +2407,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `006_phase6s_social_product.sql`
 - Routes reading: `PATCH /v1/extensions/:extensionId/configuration`, `POST /v1/extensions/:extensionId/disable`, `POST /v1/extensions/:extensionId/enable`, `GET /v1/extensions/catalogue`, `GET /v1/registry/modules`, `GET /v1/registry/modules/:moduleId`, `GET /v1/registry/products`, `GET /v1/registry/products/:productId`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/extensions/lifecycle-service.ts`, `services/greenfield-api/src/modules/registry-service.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/module-projector.ts`
+- API/worker source reads: `services/greenfield-api/src/extensions/browser-extensions.ts`, `services/greenfield-api/src/extensions/lifecycle-service.ts`, `services/greenfield-api/src/modules/registry-service.ts`, `services/greenfield-worker/src/search/index.ts`, `services/greenfield-worker/src/search/module-projector.ts`
 - API/worker source writes: `services/greenfield-api/src/modules/release-service.ts`
 - Disposition: active read/write or ledger/schema table
 
