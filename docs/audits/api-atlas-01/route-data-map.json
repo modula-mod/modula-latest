@@ -3512,7 +3512,6 @@
       "greenfield_accounts",
       "greenfield_call_ids",
       "greenfield_call_settings",
-      "greenfield_conversation_members",
       "greenfield_conversations",
       "profiles"
     ],
@@ -3523,7 +3522,7 @@
     "evidence": [
       "services/greenfield-api/src/domains/calls/service.ts#activeAccount",
       "services/greenfield-api/src/domains/calls/service.ts#blockedBetween",
-      "services/greenfield-api/src/domains/calls/service.ts#lookupCallableByCode",
+      "services/greenfield-api/src/domains/calls/service.ts#lookupPersonByCode",
       "services/greenfield-api/src/domains/calls/service.ts#profiles",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
       "services/greenfield-api/src/domains/calls/service.ts#resolveCallId",
@@ -3563,6 +3562,7 @@
       "services/greenfield-api/src/domains/calls/service.ts#dto",
       "services/greenfield-api/src/domains/calls/service.ts#expireIfDue",
       "services/greenfield-api/src/domains/calls/service.ts#lookupCallableByCode",
+      "services/greenfield-api/src/domains/calls/service.ts#lookupPersonByCode",
       "services/greenfield-api/src/domains/calls/service.ts#participantDtos",
       "services/greenfield-api/src/domains/calls/service.ts#profiles",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled",
@@ -3597,6 +3597,21 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/calls/service.ts#myCallId",
+      "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
+    ]
+  },
+  "PUT /v1/calls/ids/me": {
+    "reads": [
+      "greenfield_call_ids"
+    ],
+    "writes": [
+      "greenfield_call_ids"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/calls/service.ts#claimCallId",
       "services/greenfield-api/src/domains/calls/service.ts#requireEnabled"
     ]
   },

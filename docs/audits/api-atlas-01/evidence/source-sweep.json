@@ -290,7 +290,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/calls/service.ts",
-      "line": 341,
+      "line": 340,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!canTransition(call.state, input.to)) throw new Error(`illegal call transition ${call.state} -> ${input.to}`)"
@@ -2686,7 +2686,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/calls/service.ts",
-      "line": 341,
+      "line": 340,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!canTransition(call.state, input.to)) throw new Error(`illegal call transition ${call.state} -> ${input.to}`)"
