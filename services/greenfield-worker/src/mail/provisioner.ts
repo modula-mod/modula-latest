@@ -5,6 +5,11 @@ import {sql, type Transaction} from 'kysely'
 import type {WorkerConfig} from '../config.js'
 import type {Database, ModulaWorkerDb} from '../database.js'
 import {PermanentJobError, TransientJobError} from '../jobs/errors.js'
+import {
+  encryptMailboxSecret,
+  MailboxCredentialUnavailableError,
+  reencryptMailboxSecret,
+} from './credential-crypto.js'
 import {HestiaApiMailProviderAdapter} from './hestia-api.js'
 
 const execFileAsync = promisify(execFile)
@@ -46,6 +51,13 @@ export type MailProviderAdapter = {
   resume(input: {localPart: string; domain: string; address: string}): Promise<ProviderOperationResult>
   forward(input: ProviderForwardInput): Promise<ProviderOperationResult>
   release(input: {localPart: string; domain: string; address: string}): Promise<ProviderOperationResult>
+  /**
+   * Set the mailbox password on an existing provider account. Optional:
+   * only adapters backed by a provider that can change a password
+   * implement it (Hestia API, dry-run). The legacy CLI adapter does not —
+   * rotation on it fails closed with MAIL_PROVIDER_ROTATION_UNSUPPORTED.
+   */
+  changePassword?(input: ProviderProvisionInput): Promise<ProviderOperationResult>
 }
 
 export async function handleMailIdentityProvision(db: ModulaWorkerDb, config: WorkerConfig, payload: unknown): Promise<void> {
@@ -54,6 +66,16 @@ export async function handleMailIdentityProvision(db: ModulaWorkerDb, config: Wo
 
 export async function handleMailIdentityForward(db: ModulaWorkerDb, config: WorkerConfig, payload: unknown): Promise<void> {
   await new ModulaMailProvisioner(db, config).forward(parseRequestId(payload))
+}
+
+/** `mail.identity.rotate-credential`: rotate the mailbox password (DESIGN.md §1). Payload carries ids only. */
+export async function handleMailIdentityRotateCredential(db: ModulaWorkerDb, config: WorkerConfig, payload: unknown): Promise<void> {
+  await new ModulaMailProvisioner(db, config).rotateCredential(parseMailIdentityId(payload))
+}
+
+/** `mail.identity.rotate-credential-key`: re-encrypt under the current env key (DESIGN.md §5). Payload carries ids only. */
+export async function handleMailIdentityRotateCredentialKey(db: ModulaWorkerDb, config: WorkerConfig, payload: unknown): Promise<void> {
+  await new ModulaMailProvisioner(db, config).reencryptCredential(parseMailIdentityId(payload))
 }
 
 export class ModulaMailProvisioner {
@@ -117,31 +139,13 @@ export class ModulaMailProvisioner {
 
     const now = new Date()
     const secretHash = hashSecret(secret)
+    // DESIGN.md §1/§5: encrypt the generated secret at provision time and
+    // store the ciphertext with its key version. The plaintext is never
+    // logged, never returned, and never placed in a job payload; it leaves
+    // scope with this call.
+    const encrypted = encryptMailboxSecret(this.config.mailboxCredentialKeysByVersion, secret)
     await this.db.transaction().execute(async trx => {
-      const existingCredential = await trx
-        .selectFrom('greenfield_mailbox_credentials')
-        .select('credential_id')
-        .where('mail_identity_id', '=', identity.mail_identity_id)
-        .where('credential_kind', '=', 'imap_smtp_password')
-        .where('revoked_at', 'is', null)
-        .executeTakeFirst()
-      if (!existingCredential) {
-        await trx
-          .insertInto('greenfield_mailbox_credentials')
-          .values({
-            credential_id: `mailbox-cred-${randomBytes(16).toString('hex')}`,
-            mail_identity_id: identity.mail_identity_id,
-            account_id: identity.account_id,
-            credential_kind: 'imap_smtp_password',
-            secret_hash: secretHash,
-            encrypted_secret: null,
-            encryption_key_version: null,
-            created_at: now,
-            rotated_at: null,
-            revoked_at: null,
-          })
-          .execute()
-      }
+      await storeEncryptedCredential(trx, identity, secretHash, encrypted.ciphertext, String(encrypted.keyVersion), now, null)
       await trx
         .updateTable('greenfield_mail_identities')
         .set({
@@ -222,6 +226,142 @@ export class ModulaMailProvisioner {
 
   async release(requestId: string): Promise<void> {
     await this.completeUnsupportedProviderRequest(requestId, 'release', 'mail_identity.release_recorded')
+  }
+
+  /**
+   * Rotate the mailbox password (DESIGN.md §1): generate a new secret, set
+   * it on the provider, then store it encrypted. The only recovery for an
+   * identity whose credential was never stored encrypted.
+   *
+   * Provider first, database second: if the database write fails, the next
+   * retry generates another secret and sets it again, so the stored
+   * credential can never disagree with the provider password. A rotation
+   * failure never takes the identity offline — the old password still
+   * works, so only the last-error fields are recorded, never state 'failed'.
+   */
+  async rotateCredential(mailIdentityId: string): Promise<void> {
+    if (this.config.mailProvisionerMode === 'disabled') {
+      throw new PermanentJobError('MAIL_PROVISIONER_DISABLED', 'Modula Mail provisioner is disabled')
+    }
+    const identity = await this.db
+      .selectFrom('greenfield_mail_identities')
+      .selectAll()
+      .where('mail_identity_id', '=', mailIdentityId)
+      .executeTakeFirst()
+    if (!identity) throw new PermanentJobError('MAIL_IDENTITY_NOT_FOUND', 'Mail identity not found')
+    if (identity.state !== 'active') throw new PermanentJobError('MAIL_IDENTITY_NOT_ACTIVE', 'Active mail identity not found')
+    if (!this.adapter.changePassword) {
+      throw new PermanentJobError(
+        'MAIL_PROVIDER_ROTATION_UNSUPPORTED',
+        'Mail provider adapter does not support credential rotation',
+      )
+    }
+    const secret = generateMailboxSecret()
+    try {
+      await this.adapter.changePassword({
+        localPart: identity.local_part,
+        domain: identity.domain,
+        address: identity.address,
+        secret,
+      })
+    } catch (error) {
+      await this.failRotation(mailIdentityId, identity.account_id, 'MAIL_PROVIDER_FAILURE', redactedError(error))
+      throw new TransientJobError('MAIL_PROVIDER_FAILURE', redactedError(error))
+    }
+    const now = new Date()
+    const secretHash = hashSecret(secret)
+    const encrypted = encryptMailboxSecret(this.config.mailboxCredentialKeysByVersion, secret)
+    await this.db.transaction().execute(async trx => {
+      await storeEncryptedCredential(trx, identity, secretHash, encrypted.ciphertext, String(encrypted.keyVersion), now, now)
+      await trx
+        .updateTable('greenfield_mail_identities')
+        .set({last_error_code: null, last_error_message: null, updated_at: now})
+        .where('mail_identity_id', '=', mailIdentityId)
+        .execute()
+      await insertEvent(trx, {
+        mailIdentityId,
+        accountId: identity.account_id,
+        eventType: 'mail_identity.credential_rotated',
+        serviceActor: 'modula-mail-provisioner',
+        metadata: {provider: this.adapter.providerId, encryptionKeyVersion: String(encrypted.keyVersion)},
+        createdAt: now,
+      })
+    })
+  }
+
+  /**
+   * Re-encrypt the live credential under the current env key (DESIGN.md §5).
+   * Key rotation only — the mailbox password itself does not change, and the
+   * provider is never contacted. A credential that cannot be decrypted with
+   * any configured key is permanent: retrying cannot help until the operator
+   * restores the previous key.
+   */
+  async reencryptCredential(mailIdentityId: string): Promise<void> {
+    const identity = await this.db
+      .selectFrom('greenfield_mail_identities')
+      .selectAll()
+      .where('mail_identity_id', '=', mailIdentityId)
+      .executeTakeFirst()
+    if (!identity) throw new PermanentJobError('MAIL_IDENTITY_NOT_FOUND', 'Mail identity not found')
+    const credential = await this.db
+      .selectFrom('greenfield_mailbox_credentials')
+      .select(['credential_id', 'encrypted_secret', 'encryption_key_version'])
+      .where('mail_identity_id', '=', mailIdentityId)
+      .where('credential_kind', '=', 'imap_smtp_password')
+      .where('revoked_at', 'is', null)
+      .executeTakeFirst()
+    if (!credential || !credential.encrypted_secret || credential.encryption_key_version === null) {
+      throw new PermanentJobError('MAILBOX_CREDENTIAL_UNAVAILABLE', 'No encrypted mailbox credential stored for this identity')
+    }
+    const storedVersion = Number(credential.encryption_key_version)
+    if (!Number.isInteger(storedVersion)) {
+      throw new PermanentJobError('MAILBOX_CREDENTIAL_UNAVAILABLE', 'Stored mailbox credential has an invalid encryption key version')
+    }
+    let reencrypted
+    try {
+      reencrypted = reencryptMailboxSecret(this.config.mailboxCredentialKeysByVersion, credential.encrypted_secret, storedVersion)
+    } catch (error) {
+      if (error instanceof MailboxCredentialUnavailableError) {
+        throw new PermanentJobError('MAILBOX_CREDENTIAL_UNAVAILABLE', error.message)
+      }
+      throw error
+    }
+    if (!reencrypted) return
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .updateTable('greenfield_mailbox_credentials')
+        .set({encrypted_secret: reencrypted.ciphertext, encryption_key_version: String(reencrypted.keyVersion)})
+        .where('credential_id', '=', credential.credential_id)
+        .execute()
+      await insertEvent(trx, {
+        mailIdentityId,
+        accountId: identity.account_id,
+        eventType: 'mail_identity.credential_reencrypted',
+        serviceActor: 'modula-mail-provisioner',
+        metadata: {encryptionKeyVersion: String(reencrypted.keyVersion)},
+        createdAt: now,
+      })
+    })
+  }
+
+  private async failRotation(mailIdentityId: string, accountId: string, code: string, message: string): Promise<void> {
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .updateTable('greenfield_mail_identities')
+        .set({last_error_code: code, last_error_message: message, updated_at: now})
+        .where('mail_identity_id', '=', mailIdentityId)
+        .execute()
+      await insertEvent(trx, {
+        mailIdentityId,
+        accountId,
+        eventType: 'mail_identity.credential_rotation_failed',
+        serviceActor: 'modula-mail-provisioner',
+        metadata: {code, message},
+        createdAt: now,
+      })
+    })
   }
 
   private async claimRequest(requestId: string, requestType: string) {
@@ -346,6 +486,10 @@ class DryRunMailProviderAdapter implements MailProviderAdapter {
     return {providerReference: `dry-run-hestia:${input.address}`, storageUsedBytes: 0}
   }
 
+  async changePassword(input: ProviderProvisionInput): Promise<ProviderOperationResult> {
+    return {providerReference: `dry-run-hestia:${input.address}`, storageUsedBytes: 0}
+  }
+
   async adopt(input: {providerReference: string}): Promise<ProviderOperationResult> {
     return {providerReference: input.providerReference}
   }
@@ -445,6 +589,56 @@ function parseRequestId(payload: unknown): string {
     throw new PermanentJobError('VALIDATION_FAILED', 'mail identity payload missing requestId')
   }
   return requestId
+}
+
+function parseMailIdentityId(payload: unknown): string {
+  const mailIdentityId = (payload as MailIdentityPayload | null)?.mailIdentityId
+  if (typeof mailIdentityId !== 'string' || !mailIdentityId) {
+    throw new PermanentJobError('VALIDATION_FAILED', 'mail identity payload missing mailIdentityId')
+  }
+  return mailIdentityId
+}
+
+/**
+ * Replaces the live credential for an identity with a freshly encrypted
+ * one. The partial unique index on (mail_identity_id, credential_kind)
+ * allows exactly one live credential, so the old row is revoked in the same
+ * transaction the new row is inserted — the old ciphertext stays readable
+ * in history, never live. Used by provision (including its retry path, where
+ * the provider password was already rotated to the new secret) and by
+ * rotation.
+ */
+async function storeEncryptedCredential(
+  trx: Transaction<Database>,
+  identity: {mail_identity_id: string; account_id: string},
+  secretHash: string,
+  ciphertext: Buffer,
+  keyVersion: string,
+  now: Date,
+  rotatedAt: Date | null,
+): Promise<void> {
+  await trx
+    .updateTable('greenfield_mailbox_credentials')
+    .set({revoked_at: now})
+    .where('mail_identity_id', '=', identity.mail_identity_id)
+    .where('credential_kind', '=', 'imap_smtp_password')
+    .where('revoked_at', 'is', null)
+    .execute()
+  await trx
+    .insertInto('greenfield_mailbox_credentials')
+    .values({
+      credential_id: `mailbox-cred-${randomBytes(16).toString('hex')}`,
+      mail_identity_id: identity.mail_identity_id,
+      account_id: identity.account_id,
+      credential_kind: 'imap_smtp_password',
+      secret_hash: secretHash,
+      encrypted_secret: ciphertext,
+      encryption_key_version: keyVersion,
+      created_at: now,
+      rotated_at: rotatedAt,
+      revoked_at: null,
+    })
+    .execute()
 }
 
 async function insertEvent(
