@@ -10,7 +10,7 @@ const describeIfDb = databaseUrl ? describe : describe.skip
 const suffix = randomUUID().replaceAll('-', '').slice(0, 10)
 const accountId = `support-a-${suffix}`
 const otherAccountId = `support-b-${suffix}`
-const config = {mailSupportEmail: 'support@modula.digital', publicWebUrl: 'https://modula.digital', mutationsEnabled: true, mailLogoUrl: 'https://modula.digital/pwa/modula-icon-512.png', mailWordmarkUrl: 'https://modula.digital/pwa/modula-wordmark.png', mailWordmarkDarkUrl: 'https://modula.digital/pwa/modula-wordmark-dark.png'} as any
+const config = {mailSupportEmail: 'support@modula.digital', publicWebUrl: 'https://modula.digital', mutationsEnabled: true, mailLogoUrl: 'https://modula.digital/pwa/modula-icon-512.png', mailWordmarkUrl: 'https://modula.digital/pwa/modula-wordmark-teal.png'} as any
 
 describeIfDb('support cases and public status (database)', () => {
   let db: ModulaDb

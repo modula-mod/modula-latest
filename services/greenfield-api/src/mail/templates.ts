@@ -18,13 +18,11 @@ type TemplateContext = {
   publicWebUrl: string
   logoUrl: string
   wordmarkUrl: string
-  wordmarkDarkUrl: string
 }
 
 type TemplateModel = {
   subject: string
   preheader: string
-  eyebrow: string
   headline: string
   body: string
   ctaLabel: string
@@ -69,7 +67,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     verification: {
       subject: 'Verify your Modula email',
       preheader: 'Confirm your email to finish setting up Modula.',
-      eyebrow: 'Account security',
       headline: 'Verify your email',
       body: `Hi ${displayName}. Confirm this email address to finish securing your Modula account.`,
       ctaLabel: 'Verify email',
@@ -84,7 +81,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'verify-email': {
       subject: 'Verify your Modula email',
       preheader: 'Confirm your email to finish setting up Modula.',
-      eyebrow: 'Account security',
       headline: 'Verify your email',
       body: `Hi ${displayName}. Confirm this email address to finish securing your Modula account.`,
       ctaLabel: 'Verify email',
@@ -99,7 +95,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     welcome: {
       subject: 'Welcome to Modula',
       preheader: 'Your digital home is ready — pick a Moliboo and make it yours.',
-      eyebrow: 'Welcome',
       headline: `Welcome to Modula, ${displayName}`,
       body: 'Your email is verified and your account is ready. Modula is your digital home — you pick what lives in it, and everything works together. Here is a good place to start.',
       ctaLabel: 'Open Modula',
@@ -117,7 +112,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'verification-code': {
       subject: 'Your Modula verification code',
       preheader: 'Use this code to verify your Modula contact email.',
-      eyebrow: 'Account security',
       headline: 'Verify your email',
       body: `Hi ${displayName}. Enter this code in Modula to finish securing your account.`,
       ctaLabel: 'Open Modula',
@@ -134,7 +128,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'password-reset': {
       subject: 'Reset your Modula password',
       preheader: 'Use this secure link to reset your Modula password.',
-      eyebrow: 'Account recovery',
       headline: 'Reset your password',
       body: `Hi ${displayName}. Use this secure link to choose a new Modula password.`,
       ctaLabel: 'Reset password',
@@ -149,7 +142,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'passwordless-login': {
       subject: 'Your Modula sign-in code',
       preheader: 'Use this one-time code to continue signing in to Modula.',
-      eyebrow: 'Sign-in code',
       headline: 'Continue signing in',
       body: `Hi ${displayName}. Enter this code in Modula to finish signing in.`,
       ctaLabel: 'Open Modula',
@@ -166,7 +158,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'password-changed': {
       subject: 'Your Modula password changed',
       preheader: 'Your Modula password was changed.',
-      eyebrow: 'Security alert',
       headline: 'Your password changed',
       body: `Hi ${displayName}. Your Modula password was changed and active sessions were revoked according to policy.`,
       ctaLabel: 'Review security',
@@ -180,7 +171,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'new-sign-in': {
       subject: 'New sign-in to Modula',
       preheader: 'A new sign-in to your Modula account succeeded.',
-      eyebrow: 'Security alert',
       headline: 'New sign-in detected',
       body: `Hi ${displayName}. A new sign-in to your Modula account just succeeded.`,
       ctaLabel: 'Review sessions',
@@ -195,7 +185,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'email-changed': {
       subject: 'Your Modula email changed',
       preheader: 'The email address for your Modula account was changed.',
-      eyebrow: 'Security alert',
       headline: 'Your email changed',
       body: `Hi ${displayName}. The email address for your Modula account was changed.`,
       ctaLabel: 'Review account',
@@ -209,7 +198,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'contact-email-changed': {
       subject: 'Your Modula contact email changed',
       preheader: 'The contact email for your Modula account changed.',
-      eyebrow: 'Security alert',
       headline: 'Contact email changed',
       body: `Hi ${displayName}. The verified contact email for your Modula account was changed.`,
       ctaLabel: 'Review account',
@@ -313,7 +301,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'modula-mail-activated': {
       subject: 'Modula Mail activated',
       preheader: 'Your Modula Mail identity is active.',
-      eyebrow: 'Modula Mail',
       headline: 'Modula Mail activated',
       body: `Hi ${displayName}. Your Modula Mail address is active and ready for account-level settings.`,
       ctaLabel: 'Review Modula Mail',
@@ -328,7 +315,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     invite: {
       subject: 'You are invited to Modula',
       preheader: 'A Modula invitation was issued for this email address.',
-      eyebrow: 'Invitation',
       headline: 'You are invited to Modula',
       body: valueOr(
         variables.explanation,
@@ -342,7 +328,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'account-deletion': {
       subject: valueOr(variables.title, 'Modula account deletion update'),
       preheader: 'There is an update about a Modula account deletion request.',
-      eyebrow: 'Account notice',
       headline: valueOr(variables.title, 'Account deletion update'),
       body: valueOr(
         variables.explanation,
@@ -359,7 +344,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'account-deletion-requested': {
       subject: 'Modula account deletion requested',
       preheader: 'A Modula account deletion request was received.',
-      eyebrow: 'Account notice',
       headline: 'Account deletion requested',
       body: valueOr(
         variables.explanation,
@@ -376,7 +360,6 @@ function templateModel(message: MailMessage, context: TemplateContext): Template
     'support-case': {
       subject: `[${valueOr(variables.reference, 'MOD-UNKNOWN')}] ${valueOr(variables.category, 'help')}: ${valueOr(variables.subject, 'Support request')}`,
       preheader: `Support request ${valueOr(variables.reference, '')} from @${valueOr(variables.handle, 'member').replace(/^@/, '')}`,
-      eyebrow: 'Support request',
       headline: valueOr(variables.subject, 'Support request'),
       body: valueOr(variables.message, 'No message was provided.'),
       ctaLabel: variables.replyTo?.trim() ? 'Reply to member' : 'Open Modula',
@@ -430,8 +413,8 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
     title: definition.subject,
     preheader: definition.preheader,
     receiptNote: definition.receiptNote,
-    hero: MailHeader({eyebrow: definition.eyebrow, logoUrl: context.logoUrl, wordmarkDarkUrl: context.wordmarkDarkUrl}),
     children: [
+      MailHeader({logoUrl: context.logoUrl, wordmarkUrl: context.wordmarkUrl}),
       MailHeading({headline: definition.headline, body: definition.body}),
       definition.steps ? MailSteps({steps: definition.steps}) : '',
       definition.code ? MailCode({label: definition.codeLabel ?? 'Code', code: definition.code}) : '',
@@ -450,7 +433,6 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
         accountUrl: withPath(context.publicWebUrl, '/settings/account'),
         logoUrl: context.logoUrl,
         wordmarkUrl: context.wordmarkUrl,
-        wordmarkDarkUrl: context.wordmarkDarkUrl,
       }),
     ].join('\n'),
   })
@@ -469,7 +451,6 @@ function securityAlert(input: {
   return {
     subject: input.subject,
     preheader: input.preheader,
-    eyebrow: 'Security alert',
     headline: input.headline,
     body: input.body,
     ctaLabel: 'Review security',

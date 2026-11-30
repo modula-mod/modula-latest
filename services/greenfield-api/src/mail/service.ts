@@ -8,7 +8,6 @@ import {uuidv7} from '../lib/uuidv7.js'
 import type {MailMessage, QueuedMailJob} from './contract.js'
 import {
   DEFAULT_MAIL_LOGO_URL,
-  DEFAULT_MAIL_WORDMARK_DARK_URL,
   DEFAULT_MAIL_WORDMARK_URL,
   isMailTemplateId,
 } from './contract.js'
@@ -411,7 +410,6 @@ async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMe
     publicWebUrl: config.publicWebUrl,
     logoUrl: config.mailLogoUrl ?? DEFAULT_MAIL_LOGO_URL,
     wordmarkUrl: config.mailWordmarkUrl ?? DEFAULT_MAIL_WORDMARK_URL,
-    wordmarkDarkUrl: config.mailWordmarkDarkUrl ?? DEFAULT_MAIL_WORDMARK_DARK_URL,
   })
   const recipientDomain = to.split('@')[1] ?? 'unknown'
   const recipientSafe = maskRecipient(to)

@@ -68,13 +68,15 @@ export type QueuedMailJob = {
 // - logo: the real Modula app icon (white four-lobed flower on the teal
 //   gradient). NOTE: public/pwa/icon-512.png is a different image (a blue
 //   lambda) and must not be used for mail.
-// - wordmark: the traced lowercase "modula" wordmark, dark ink (#141C1F)
-//   for light surfaces.
-// - wordmark-dark: the same wordmark in light ink (#F2F5F6) for teal and
-//   dark surfaces (hero band, dark mode).
+// - wordmark: the traced lowercase "modula" wordmark in Modula Teal
+//   (#369CAA). One wordmark for both modes: teal reads on the white canvas
+//   and on a dark canvas alike, so mail never depends on a
+//   prefers-color-scheme image swap — Gmail on iOS ignores that query and
+//   inverts inline colours instead, which left the old light/dark wordmark
+//   swap showing dark ink on a dark background. Images are never inverted
+//   by Gmail, so the teal wordmark image is legible in both modes.
 export const DEFAULT_MAIL_LOGO_URL = 'https://modula.digital/pwa/modula-icon-512.png'
-export const DEFAULT_MAIL_WORDMARK_URL = 'https://modula.digital/pwa/modula-wordmark.png'
-export const DEFAULT_MAIL_WORDMARK_DARK_URL = 'https://modula.digital/pwa/modula-wordmark-dark.png'
+export const DEFAULT_MAIL_WORDMARK_URL = 'https://modula.digital/pwa/modula-wordmark-teal.png'
 
 export function isMailTemplateId(value: string): value is MailTemplateId {
   return (MAIL_TEMPLATE_IDS as readonly string[]).includes(value)

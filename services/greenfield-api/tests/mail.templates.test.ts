@@ -7,8 +7,7 @@ const context = {
   publicWebUrl: 'https://modula.digital',
   supportEmail: 'support@modula.digital',
   logoUrl: 'https://modula.digital/pwa/modula-icon-512.png',
-  wordmarkUrl: 'https://modula.digital/pwa/modula-wordmark.png',
-  wordmarkDarkUrl: 'https://modula.digital/pwa/modula-wordmark-dark.png',
+  wordmarkUrl: 'https://modula.digital/pwa/modula-wordmark-teal.png',
 }
 
 // The welcome email has no "Expires" row — nothing in it expires — so it
@@ -50,8 +49,9 @@ describe('Modula transactional mail templates', () => {
       expect(rendered.htmlBody).toContain('color-scheme')
       expect(rendered.htmlBody).toContain('support@modula.digital')
       expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-icon-512.png')
-      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark.png')
-      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
+      expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-teal.png')
+      expect(rendered.htmlBody).not.toContain('https://modula.digital/pwa/modula-wordmark.png')
+      expect(rendered.htmlBody).not.toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
       expect(rendered.htmlBody).toContain('Your profile-first modular digital ecosystem.')
       if (!templatesWithoutExpiry.has(templateId)) {
         expect(rendered.htmlBody).toContain('Expires')
@@ -88,6 +88,31 @@ describe('Modula transactional mail templates', () => {
     expect(rendered.textBody).not.toContain('Expires')
   })
 
+  it('renders the quiet shell: no hero band, no eyebrow, one teal wordmark, pill button', () => {
+    const rendered = renderMailTemplate(message('passwordless-login'), context)
+
+    // Round 3 (Apple-quiet): the gradient hero band and the right-aligned
+    // eyebrow are gone; the header is the lockup on the bare canvas.
+    expect(rendered.htmlBody).not.toContain('modula-hero')
+    expect(rendered.htmlBody).not.toContain('linear-gradient')
+    expect(rendered.htmlBody).not.toContain('modula-eyebrow')
+    // One wordmark only, in Modula Teal — no light/dark image swap, which
+    // Gmail on iOS never applied (dark ink stayed visible on dark).
+    expect(rendered.htmlBody).toContain('modula-wordmark-teal.png')
+    expect(rendered.htmlBody).not.toContain('modula-wordmark-dark')
+    expect(rendered.htmlBody).not.toContain('modula-wordmark.png')
+    // The CTA is a pill, dark in light mode and near-white in dark mode.
+    expect(rendered.htmlBody).toContain('border-radius:999px')
+    expect(rendered.htmlBody).toContain('modula-button')
+    // Dark-mode styles are still declared for clients that honour them.
+    expect(rendered.htmlBody).toContain('@media (prefers-color-scheme: dark)')
+    expect(rendered.htmlBody).toContain('color-scheme')
+    // The code is the calm hero: big, tabular, hairline-framed, no box.
+    expect(rendered.htmlBody).toContain('font-size:44px')
+    expect(rendered.htmlBody).toContain('tabular-nums')
+    expect(rendered.htmlBody).not.toContain('modula-code-panel')
+  })
+
   it('renders with the shipped brand defaults when the logo and wordmark URLs are missing', () => {
     // A partial config used to crash every render (escapeAttribute on an
     // undefined logoUrl). The components must fall back to the defaults.
@@ -96,11 +121,10 @@ describe('Modula transactional mail templates', () => {
       publicWebUrl: 'https://modula.digital',
       logoUrl: undefined as never,
       wordmarkUrl: undefined as never,
-      wordmarkDarkUrl: undefined as never,
     })
     expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-icon-512.png')
-    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark.png')
-    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
+    expect(rendered.htmlBody).toContain('https://modula.digital/pwa/modula-wordmark-teal.png')
+    expect(rendered.htmlBody).not.toContain('https://modula.digital/pwa/modula-wordmark-dark.png')
   })
 
   it('keeps opaque action tokens out of visible HTML copy while retaining the CTA href', () => {
