@@ -6,7 +6,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {commentAttachmentIds, expireUnreferencedCommentAttachments} from '../comments/media.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
-const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'other'])
+const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'other'])
 const REPORT_CATEGORIES = new Set(['spam', 'harassment', 'impersonation', 'illegal-content', 'privacy', 'other'])
 const REVIEW_STATUSES = new Set<ReportStatus>(['reviewing', 'resolved', 'dismissed'])
 const ACTION_TYPES = new Set<ModerationActionType>(['warning_recorded', 'content_removed', 'no_action'])
@@ -183,7 +183,7 @@ export class ModerationRepository {
     return rows.map(mapReport)
   }
 
-  async listReports(input: {status?: string; limit?: number; cursor?: string | null}): Promise<ReportDto[]> {
+  async listReports(input: {status?: string; targetType?: string; limit?: number; cursor?: string | null}): Promise<ReportDto[]> {
     const limit = Math.max(1, Math.min(input.limit ?? 50, 100))
     let query = this.db
       .selectFrom('reports')
@@ -197,6 +197,12 @@ export class ModerationRepository {
         throw Object.assign(new Error('Invalid report status'), {code: 'VALIDATION_FAILED'})
       }
       query = query.where('status', '=', input.status as ReportStatus)
+    }
+    if (input.targetType) {
+      if (!REPORT_TARGETS.has(input.targetType)) {
+        throw Object.assign(new Error('Invalid report target type'), {code: 'VALIDATION_FAILED'})
+      }
+      query = query.where('target_type', '=', input.targetType as CreateReportInput['targetType'])
     }
     if (input.cursor) {
       const [createdAt, id] = input.cursor.split('|')
@@ -287,7 +293,7 @@ export class ModerationRepository {
       if (row.version !== input.expectedVersion) throw Object.assign(new Error('Report version conflict'), {code: 'CONFLICT'})
       if (row.status === 'resolved' || row.status === 'dismissed') throw Object.assign(new Error('Report is already closed'), {code: 'CONFLICT'})
       const now = new Date()
-      if (input.actionType === 'content_removed') await this.removeReportedContent(trx as ModulaDb, row.target_type, row.target_id, now)
+      if (input.actionType === 'content_removed') await this.removeReportedContent(trx as ModulaDb, row.target_type, row.target_id, now, {actorId: input.reviewerActorId, reason: note || null})
       const status: ReportStatus = input.actionType === 'no_action' ? 'dismissed' : 'resolved'
       await trx.updateTable('reports').set({
         status,
@@ -340,7 +346,14 @@ export class ModerationRepository {
     return new Set(rows.map(r => r.muted_actor_id))
   }
 
+  private async accountIdForActor(db: ModulaDb, actorId: string): Promise<string | null> {
+    if (!actorId) return null
+    const row = await db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
+    return row?.account_id ?? null
+  }
+
   private async reportTargetExists(targetType: string, targetId: string): Promise<boolean> {
+    if (targetType === 'module_review') return Boolean(await this.db.selectFrom('greenfield_module_reviews').select('review_id').where('review_id', '=', targetId).executeTakeFirst())
     if (targetType === 'post') return Boolean(await this.db.selectFrom('posts').select('id').where('id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     if (targetType === 'comment') return Boolean(await this.db.selectFrom('greenfield_comments').select('comment_id').where('comment_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     if (targetType === 'profile') return Boolean(await this.db.selectFrom('profiles').select('id').where('id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
@@ -352,7 +365,7 @@ export class ModerationRepository {
     return true
   }
 
-  private async removeReportedContent(db: ModulaDb, targetType: string, targetId: string, now: Date): Promise<void> {
+  private async removeReportedContent(db: ModulaDb, targetType: string, targetId: string, now: Date, options: {actorId: string; reason: string | null}): Promise<void> {
     if (targetType === 'post') {
       const result = await db.updateTable('posts').set({deleted_at: now, updated_at: now, version: sql`version + 1`}).where('id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst()
       if (!Number(result.numUpdatedRows ?? 0)) throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
@@ -373,6 +386,21 @@ export class ModerationRepository {
       const group = await db.updateTable('greenfield_story_groups').set({deleted_at: now, updated_at: now}).where('group_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst()
       if (Number(group.numUpdatedRows ?? 0)) return
       throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
+    }
+    if (targetType === 'module_review') {
+      const review = await db.selectFrom('greenfield_module_reviews').select(['review_id', 'hidden_at', 'hidden_by_account_id', 'hidden_reason']).where('review_id', '=', targetId).executeTakeFirst()
+      if (!review) throw Object.assign(new Error('Reported content not found'), {code: 'NOT_FOUND'})
+      // Hide, never delete: the review row and its rating/text are preserved
+      // and unhide restores it. Preserve an earlier hide's attribution.
+      const moderatorAccountId = await this.accountIdForActor(db, options.actorId)
+      const reason = options.reason && options.reason.length > 0 ? options.reason.slice(0, 500) : 'Removed by moderation'
+      await db.updateTable('greenfield_module_reviews').set({
+        hidden_at: review.hidden_at ?? now,
+        hidden_by_account_id: review.hidden_by_account_id ?? moderatorAccountId,
+        hidden_reason: review.hidden_reason ?? reason,
+        updated_at: now,
+      }).where('review_id', '=', targetId).execute()
+      return
     }
     throw Object.assign(new Error('Content removal is not valid for this target type'), {code: 'VALIDATION_FAILED'})
   }

@@ -39,7 +39,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -1226,7 +1226,7 @@ export interface Database {
   greenfield_module_versions: {module_version_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; manifest: unknown; status: GreenfieldModuleReleaseState; created_at: Date; updated_at: Date}
   greenfield_module_releases: {release_id: string; module_version_id: string; extension_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; release_state: GreenfieldModuleReleaseState; release_channel: Generated<'stable' | 'beta' | 'rc' | 'dev'>; source_repository: string; source_commit: string; manifest_path: string; manifest_sha256: string; release_sha256: string | null; signature_key_id: string | null; signature: string | null; compatibility: unknown; license_status: GreenfieldModuleLicenseStatus; trust_level: GreenfieldModuleTrustLevel; product_kind: GreenfieldExtensionProductKind; extension_product: unknown; published_at: Date | null; quarantined_at: Date | null; revoked_at: Date | null; superseded_at: Date | null; created_at: Date; updated_at: Date}
   greenfield_module_ratings: {rating_id: string; module_id: string; account_id: string; rating: number; created_at: Date; updated_at: Date}
-  greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; created_at: Date; updated_at: Date}
+  greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; hidden_at: Date | null; hidden_by_account_id: string | null; hidden_reason: string | null; created_at: Date; updated_at: Date}
   greenfield_module_sources: {source_id: string; release_id: string; provider: 'github'; repository: string; repository_id: string | null; default_branch: string | null; commit: string; manifest_path: string; release_tag: string | null; release_asset_name: string | null; fetched_at: Date; etag: string | null}
   greenfield_module_dependencies: {dependency_id: string; release_id: string; module_id: string; dependency_module_id: string; version_range: string; optional: boolean; reason: string | null; created_at: Date}
   greenfield_module_permissions: {permission_id: string; release_id: string; permission: string; reason: string; risk: 'low' | 'medium' | 'high' | 'restricted'; requested_at: Date}
