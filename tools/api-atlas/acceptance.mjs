@@ -176,7 +176,7 @@ async function main() {
     recordAssertion('pending follow grants no relationship', follow.relationship === 'pending' && follow.following === false && follow.pending === true && follow.isFollowing === false && typeof follow.requestId === 'string')
     const duplicateFollow = record('duplicate private follow stays pending', await call('POST', `/v1/profiles/${profileB.id}/follow`, {token: a.token}), [200]).payload.data
     recordAssertion('duplicate private follow reuses request', duplicateFollow.requestId === follow.requestId && duplicateFollow.following === false)
-    record('pending private profile remains hidden', await call('GET', '/v1/profiles/api-atlas-b', {token: a.token}), [404], ['NOT_FOUND'])
+    record('pending private profile remains hidden', await call('GET', '/v1/profiles/api-atlas-b', {token: a.token}), [403], ['PROFILE_NOT_VISIBLE'])
     const pendingOwnerProfile = record('private profile owner read before approval', await call('GET', '/v1/profiles/api-atlas-b', {token: b.token}), [200]).payload.data
     recordAssertion('pending request does not increment followers', pendingOwnerProfile.followerCount === followerCountBefore)
     const incoming = record('private owner lists incoming requests', await call('GET', '/v1/profiles/me/follow-requests', {token: b.token}), [200]).payload.data
@@ -193,7 +193,7 @@ async function main() {
     for (const item of fixtures.follows.reverse()) {
       const result = await call('DELETE', `/v1/profiles/${item.profileId}/follow`, {token: item.token})
       const verification = await call('GET', '/v1/profiles/api-atlas-b', {token: item.token})
-      cleanupResult('follow', digest(item.profileId), result, [200, 404], verification.status, [404])
+      cleanupResult('follow', digest(item.profileId), result, [200, 404], verification.status, [403])
     }
     for (const item of fixtures.comments.reverse()) {
       const result = await call('DELETE', `/v1/comments/${item.id}`, {token: item.token})
