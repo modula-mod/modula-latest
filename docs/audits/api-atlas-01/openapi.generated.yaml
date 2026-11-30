@@ -4189,7 +4189,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:87",
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:199",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4219,7 +4219,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:76",
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:188",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4251,7 +4251,61 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:100",
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:212",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
+    "/v1/attachments/{attachmentId}/preview": {
+      "get": {
+        "operationId": "get_v1_attachments_attachmentId_preview",
+        "summary": "Media: GET /v1/attachments/:attachmentId/preview",
+        "tags": [
+          "Media"
+        ],
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:246",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
+    "/v1/attachments/{attachmentId}/thumbnail": {
+      "get": {
+        "operationId": "get_v1_attachments_attachmentId_thumbnail",
+        "summary": "Media: GET /v1/attachments/:attachmentId/thumbnail",
+        "tags": [
+          "Media"
+        ],
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:245",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4271,7 +4325,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:45",
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:157",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4303,7 +4357,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:58",
+        "x-modula-source": "services/greenfield-api/src/app/register-attachment-routes.ts:170",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
