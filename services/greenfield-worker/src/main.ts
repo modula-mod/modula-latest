@@ -17,6 +17,7 @@ import {ApnsSender, loadApnsConfig} from './push/apns.js'
 import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
+import {runSessionExpirySweep} from './sessions/expiry.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
 
 const METRICS_LOG_INTERVAL_MS = 60_000
@@ -50,6 +51,7 @@ async function main() {
   let lastMediaCleanup = 0
   let lastPush = 0
   let lastRulesSweep = 0
+  let lastSessionExpiry = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -138,6 +140,21 @@ async function main() {
           if (result.enqueued > 0) log.info({operation: 'push.rules', ...result}, 'notification rules sweep')
         } catch (error) {
           log.error({operation: 'push.rules', error}, 'notification rules sweep failed')
+        }
+      }
+      // Expired sessions keep status='active' forever unless something marks
+      // them: this sweep flips them to 'expired' (no deletes, no revocations).
+      // Hourly by default; a 30-day session TTL makes anything faster pointless.
+      if (now - lastSessionExpiry >= config.sessionExpiryIntervalMs) {
+        lastSessionExpiry = now
+        try {
+          const result = await runSessionExpirySweep(db, {batchSize: config.sessionExpiryBatchSize})
+          metrics.increment('sessionExpiryRuns')
+          metrics.increment('sessionExpiryExpired', result.expired)
+          if (result.expired > 0) log.info({operation: 'sessions.expiry', ...result}, 'session expiry sweep')
+        } catch (error) {
+          metrics.increment('sessionExpiryErrors')
+          log.error({operation: 'sessions.expiry', error}, 'session expiry sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {

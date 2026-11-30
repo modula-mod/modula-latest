@@ -86,6 +86,14 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  // Minimal projection of greenfield_sessions for the session expiry sweep
+  // (src/sessions/expiry.ts). The full row shape lives in the API's
+  // services/greenfield-api/src/database/types.ts.
+  greenfield_sessions: {
+    session_id: string
+    status: 'active' | 'revoked' | 'expired'
+    expires_at: Date
+  }
   greenfield_worker_heartbeats: {
     worker_id: string
     release_sha: string | null
