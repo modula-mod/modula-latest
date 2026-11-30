@@ -402,9 +402,11 @@
   },
   "POST /v1/accounts/me/modula-mail/provision": {
     "reads": [
+      "failed",
       "greenfield_accounts",
       "greenfield_auth_identities",
-      "greenfield_mail_identities"
+      "greenfield_mail_identities",
+      "self"
     ],
     "writes": [
       "background_jobs",

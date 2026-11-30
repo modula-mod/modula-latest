@@ -89,278 +89,288 @@
       "handler": "await handleMailIdentityProvision(db, config, job.payload)"
     },
     {
-      "jobType": "mail.identity.forward",
+      "jobType": "mail.identity.rotate-credential",
       "source": "services/greenfield-worker/src/jobs/runner.ts:120",
+      "handler": "await handleMailIdentityRotateCredential(db, config, job.payload)"
+    },
+    {
+      "jobType": "mail.identity.rotate-credential-key",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:123",
+      "handler": "await handleMailIdentityRotateCredentialKey(db, config, job.payload)"
+    },
+    {
+      "jobType": "mail.identity.forward",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:126",
       "handler": "await handleMailIdentityForward(db, config, job.payload)"
     },
     {
       "jobType": "module.registry.sync",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:123",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:129",
       "handler": "await handleModuleRegistrySync(db, config, job.payload)"
     },
     {
       "jobType": "module.github.syncRepository",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:126",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:132",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.github.fetchManifest",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:127",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:133",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.github.fetchLicenseEvidence",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:128",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:134",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.github.fetchReleaseMetadata",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:129",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:135",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.github.verifyCommit",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:130",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:136",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.github.verifyReleaseIntegrity",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:131",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:137",
       "handler": "await handleModuleGithubJob(db, config, job.payload)"
     },
     {
       "jobType": "module.discovered",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:134",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.release.imported",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:135",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.release.verified",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:136",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.release.published",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:137",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.release.quarantined",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:138",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.release.revoked",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:139",
-      "handler": "no-op (acknowledged event or reserved job type)"
-    },
-    {
-      "jobType": "module.install.requested",
       "source": "services/greenfield-worker/src/jobs/runner.ts:140",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.installed",
+      "jobType": "module.release.imported",
       "source": "services/greenfield-worker/src/jobs/runner.ts:141",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.enable.requested",
+      "jobType": "module.release.verified",
       "source": "services/greenfield-worker/src/jobs/runner.ts:142",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.enabled",
+      "jobType": "module.release.published",
       "source": "services/greenfield-worker/src/jobs/runner.ts:143",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.disable.requested",
+      "jobType": "module.release.quarantined",
       "source": "services/greenfield-worker/src/jobs/runner.ts:144",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.disabled",
+      "jobType": "module.release.revoked",
       "source": "services/greenfield-worker/src/jobs/runner.ts:145",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.update.requested",
+      "jobType": "module.install.requested",
       "source": "services/greenfield-worker/src/jobs/runner.ts:146",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.updated",
+      "jobType": "module.installed",
       "source": "services/greenfield-worker/src/jobs/runner.ts:147",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.uninstall.requested",
+      "jobType": "module.enable.requested",
       "source": "services/greenfield-worker/src/jobs/runner.ts:148",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.uninstalled",
+      "jobType": "module.enabled",
       "source": "services/greenfield-worker/src/jobs/runner.ts:149",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.failed",
+      "jobType": "module.disable.requested",
       "source": "services/greenfield-worker/src/jobs/runner.ts:150",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
-      "jobType": "module.release.verify",
+      "jobType": "module.disabled",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:151",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.update.requested",
       "source": "services/greenfield-worker/src/jobs/runner.ts:152",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.updated",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:153",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.uninstall.requested",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:154",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.uninstalled",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:155",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.failed",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:156",
+      "handler": "no-op (acknowledged event or reserved job type)"
+    },
+    {
+      "jobType": "module.release.verify",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:158",
       "handler": "await handleModuleReleaseVerify(db, config, job.payload)"
     },
     {
       "jobType": "module.release.publish",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:155",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:161",
       "handler": "await handleModuleReleasePublish(db, config, job.payload)"
     },
     {
       "jobType": "module.install",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:158",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:164",
       "handler": "await handleModuleInstall(db, config, job.payload)"
     },
     {
       "jobType": "module.enable",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:161",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:167",
       "handler": "await handleModuleEnable(db, config, job.payload)"
     },
     {
       "jobType": "module.disable",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:164",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:170",
       "handler": "await handleModuleDisable(db, job.payload)"
     },
     {
       "jobType": "module.update",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:167",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:173",
       "handler": "await handleModuleUpdate(db, config, job.payload)"
     },
     {
       "jobType": "module.uninstall",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:170",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:176",
       "handler": "await handleModuleUninstall(db, job.payload)"
     },
     {
       "jobType": "module.schemas.register",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:173",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:179",
       "handler": "await registerModuleSchemas(db, (job.payload as any)?.releaseId)"
     },
     {
       "jobType": "module.schemas.unregister",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:176",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:182",
       "handler": "await unregisterModuleSchemas(db, (job.payload as any)?.releaseId)"
     },
     {
       "jobType": "module.settings.migrate",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:179",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:185",
       "handler": "no-op (acknowledged event or reserved job type)"
     },
     {
       "jobType": "module.contributions.register",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:181",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:187",
       "handler": "await registerModuleContributions(db, (job.payload as any)?.releaseId, (job.payload as any)?.extensionVersionId, {enableExecutable: false})"
     },
     {
       "jobType": "module.contributions.unregister",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:184",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:190",
       "handler": "await unregisterModuleContributions(db, (job.payload as any)?.releaseId)"
     },
     {
       "jobType": "module.plugin.install",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:187",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:193",
       "handler": "await handleModulePluginLifecycle(db, config, job.payload)"
     },
     {
       "jobType": "module.plugin.enable",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:188",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:194",
       "handler": "await handleModulePluginLifecycle(db, config, job.payload)"
     },
     {
       "jobType": "module.plugin.disable",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:189",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:195",
       "handler": "await handleModulePluginLifecycle(db, config, job.payload)"
     },
     {
       "jobType": "module.plugin.uninstall",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:190",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:196",
       "handler": "await handleModulePluginLifecycle(db, config, job.payload)"
     },
     {
       "jobType": "extension.job.execute",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:193",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:199",
       "handler": "await handleExtensionJob(db, job.payload)"
     },
     {
       "jobType": "extension.event.dispatch",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:196",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:202",
       "handler": "await handleExtensionEventDispatch(db, job.payload)"
     },
     {
       "jobType": "search.index",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:199",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:205",
       "handler": "await handleSearchIndex(db, normalizeSearchPayload(job.job_type, job.payload))"
     },
     {
       "jobType": "search.index.post",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:200",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:206",
       "handler": "await handleSearchIndex(db, normalizeSearchPayload(job.job_type, job.payload))"
     },
     {
       "jobType": "search.index.profile",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:201",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:207",
       "handler": "await handleSearchIndex(db, normalizeSearchPayload(job.job_type, job.payload))"
     },
     {
       "jobType": "search.reindex",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:204",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:210",
       "handler": "await handleSearchReindex(db, job.payload)"
     },
     {
       "jobType": "atproto.publish",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:207",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:213",
       "handler": "await handleAtprotoPublish(db, config, job.payload)"
     },
     {
       "jobType": "atproto.publish.create",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:208",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:214",
       "handler": "await handleAtprotoPublish(db, config, job.payload)"
     },
     {
       "jobType": "atproto.update",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:211",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:217",
       "handler": "await handleAtprotoUpdate(db, config, job.payload)"
     },
     {
       "jobType": "atproto.publish.update",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:212",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:218",
       "handler": "await handleAtprotoUpdate(db, config, job.payload)"
     },
     {
       "jobType": "atproto.delete",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:215",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:221",
       "handler": "await handleAtprotoDelete(db, config, job.payload)"
     },
     {
       "jobType": "atproto.publish.delete",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:216",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:222",
       "handler": "await handleAtprotoDelete(db, config, job.payload)"
     },
     {
       "jobType": "atproto.profile.publish",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:219",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:225",
       "handler": "await handleAtprotoProfilePublish(db, config, job.payload)"
     },
     {
       "jobType": "audit.checkpoint",
-      "source": "services/greenfield-worker/src/jobs/runner.ts:222",
+      "source": "services/greenfield-worker/src/jobs/runner.ts:228",
       "handler": "no-op (acknowledged event or reserved job type)"
     }
   ]
