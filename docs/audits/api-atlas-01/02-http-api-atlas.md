@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-30T18:48:53.710Z for branch `serverfix/profile-not-visible-403`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T23:19:32.259Z for branch `serverfix/inmail-credential-encryption`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785
@@ -1973,7 +1973,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `202`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_mail_identities`
+- Database reads: `failed`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_mail_identities`, `self`
 - Database writes: `background_jobs`, `greenfield_mail_identities`, `greenfield_mail_identity_events`, `greenfield_mail_identity_requests`
 - Storage: none observed
 - Events produced: none observed

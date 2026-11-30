@@ -759,21 +759,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 156,
+      "line": 163,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 174,
+      "line": 181,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 176,
+      "line": 183,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -786,6 +786,27 @@
       "excerpt": "* Background function job runner. Deterministic preview helpers only — no fake AI."
     },
     {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 44,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encryption key must be 32 bytes for AES-256-GCM')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 56,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encryption key must be 32 bytes for AES-256-GCM')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 59,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encrypted blob is too short to contain iv + authTag')"
+    },
+    {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
       "line": 88,
       "marker": "throw new Error",
@@ -794,35 +815,35 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 267,
+      "line": 272,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 272,
+      "line": 277,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaApiUrl) throw new Error('MODULA_MAIL_HESTIA_API_URL is required for Hestia API provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 278,
+      "line": 283,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_KEY is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 285,
+      "line": 290,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 420,
+      "line": 564,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
@@ -3155,21 +3176,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 156,
+      "line": 163,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 174,
+      "line": 181,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 176,
+      "line": 183,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3182,6 +3203,27 @@
       "excerpt": "* Background function job runner. Deterministic preview helpers only — no fake AI."
     },
     {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 44,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encryption key must be 32 bytes for AES-256-GCM')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 56,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encryption key must be 32 bytes for AES-256-GCM')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/credential-crypto.ts",
+      "line": 59,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Encrypted blob is too short to contain iv + authTag')"
+    },
+    {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
       "line": 88,
       "marker": "throw new Error",
@@ -3190,35 +3232,35 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 267,
+      "line": 272,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 272,
+      "line": 277,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaApiUrl) throw new Error('MODULA_MAIL_HESTIA_API_URL is required for Hestia API provisioning')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 278,
+      "line": 283,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_KEY is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/hestia-api.ts",
-      "line": 285,
+      "line": 290,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 420,
+      "line": 564,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
