@@ -9771,6 +9771,65 @@
       "services/greenfield-api/src/modules/distribution-service.ts#updateFeed"
     ]
   },
+  "GET /v1/modules/updates/feed": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_module_update_feed_reads",
+      "greenfield_module_versions",
+      "greenfield_mps_ingestions"
+    ],
+    "writes": [
+      "feed"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#listFeed",
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#loadEntries"
+    ]
+  },
+  "POST /v1/modules/updates/feed/read": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_module_update_feed_reads",
+      "greenfield_module_versions",
+      "greenfield_mps_ingestions"
+    ],
+    "writes": [
+      "as",
+      "feed",
+      "greenfield_module_update_feed_reads"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#loadEntries",
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#markRead"
+    ]
+  },
+  "POST /v1/modules/updates/feed/read-all": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_module_update_feed_reads",
+      "greenfield_module_versions",
+      "greenfield_mps_ingestions"
+    ],
+    "writes": [
+      "greenfield_module_update_feed_reads"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#loadEntries",
+      "services/greenfield-api/src/domains/module-update-feed/service.ts#markAllRead"
+    ]
+  },
   "POST /v1/moliboo/activities/complete": {
     "reads": [
       "greenfield_moliboo_active_buffs",
