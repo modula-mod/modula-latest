@@ -525,6 +525,7 @@ jobs:
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
           tests/phase7l.profile-update.test.ts
+          tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
           tests/greenfield-backend-v1.social-completion.test.ts
           --maxWorkers=1 --no-file-parallelism
@@ -545,6 +546,7 @@ jobs:
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
           tests/phase7l.profile-update.test.ts
+          tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
           tests/greenfield-backend-v1.social-completion.test.ts
 

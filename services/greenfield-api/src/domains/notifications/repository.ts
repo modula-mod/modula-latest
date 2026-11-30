@@ -9,16 +9,27 @@ export class NotificationRepository {
     const excludedActorIds = await this.excludedActorIds(actorId)
     let query = this.db
       .selectFrom('notifications')
-      .selectAll()
-      .where('recipient_actor_id', '=', actorId)
-      .where('deleted_at', 'is', null)
-      .orderBy('created_at', 'desc')
-      .orderBy('id', 'desc')
+      .leftJoin('profiles', join =>
+        join
+          .onRef('profiles.actor_id', '=', 'notifications.actor_id')
+          .on('profiles.deleted_at', 'is', null),
+      )
+      .selectAll('notifications')
+      .select([
+        'profiles.id as profile_id',
+        'profiles.handle as profile_handle',
+        'profiles.display_name as profile_display_name',
+        'profiles.avatar_url as profile_avatar_url',
+      ])
+      .where('notifications.recipient_actor_id', '=', actorId)
+      .where('notifications.deleted_at', 'is', null)
+      .orderBy('notifications.created_at', 'desc')
+      .orderBy('notifications.id', 'desc')
       .limit(limit + 1)
     if (excludedActorIds.length > 0) {
       query = query.where(({eb, or}) => or([
-        eb('actor_id', 'is', null),
-        eb('actor_id', 'not in', excludedActorIds),
+        eb('notifications.actor_id', 'is', null),
+        eb('notifications.actor_id', 'not in', excludedActorIds),
       ]))
     }
     if (cursor) {
@@ -26,8 +37,8 @@ export class NotificationRepository {
       if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
       query = query.where(({eb, or, and}) =>
         or([
-          eb('created_at', '<', new Date(createdAt)),
-          and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          eb('notifications.created_at', '<', new Date(createdAt)),
+          and([eb('notifications.created_at', '=', new Date(createdAt)), eb('notifications.id', '<', id)]),
         ]),
       )
     }
@@ -41,6 +52,15 @@ export class NotificationRepository {
       aggregateCount: row.aggregate_count,
       body: row.body,
       actorId: row.actor_id ?? undefined,
+      actor: row.profile_id && row.actor_id && row.profile_handle && row.profile_display_name
+        ? {
+            id: row.profile_id,
+            actorId: row.actor_id,
+            handle: row.profile_handle,
+            displayName: row.profile_display_name,
+            ...(row.profile_avatar_url ? {avatarUrl: row.profile_avatar_url} : {}),
+          }
+        : undefined,
       resourceType: row.resource_type ?? undefined,
       resourceId: row.resource_id ?? undefined,
       title: row.title ?? undefined,

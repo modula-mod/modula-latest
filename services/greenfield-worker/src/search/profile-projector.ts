@@ -1,5 +1,6 @@
-import type {GreenfieldSearchDocument} from '@modula/greenfield-contracts'
+import type {GreenfieldDomainEvent, GreenfieldSearchDocument} from '@modula/greenfield-contracts'
 import type {ModulaWorkerDb} from '../database.js'
+import {projectPost} from './post-projector.js'
 import {entityIdFromEvent, SearchProjector, type SearchProjectionContext} from './projector.js'
 
 export async function projectProfile(db: ModulaWorkerDb, projector: SearchProjector, context: SearchProjectionContext): Promise<void> {
@@ -125,4 +126,76 @@ async function tombstoneAccountProfiles(db: ModulaWorkerDb, projector: SearchPro
       updatedAt: row.updated_at,
     })
   }
+}
+
+const AUTHOR_POST_REPROJECTION_LIMIT = 100
+
+/**
+ * A profile change also changes the author metadata stored on the author's
+ * post documents (metadata.handle / metadata.authorDisplayName). The search
+ * subscriber re-projects profile documents only, so without this a handle
+ * rename leaves every post document carrying the old handle.
+ * After projecting the profile, re-project just the post documents whose
+ * stored author metadata differs from the current profile. Bio-only
+ * changes are a no-op: post documents do not store the bio, so the
+ * comparison finds nothing to do.
+ * Runs on profile.updated only: account deactivation/deletion tombstones
+ * profiles without touching post documents, and that stays as it is.
+ */
+export async function reprojectAuthorPosts(db: ModulaWorkerDb, projector: SearchProjector, context: SearchProjectionContext): Promise<void> {
+  if (context.event.eventType !== 'profile.updated') return
+  const profileId = entityIdFromEvent(context.event, context.event.aggregateId)
+  const profile = await db
+    .selectFrom('profiles')
+    .select(['actor_id', 'handle', 'display_name'])
+    .where('id', '=', profileId)
+    .executeTakeFirst()
+  if (!profile) return
+  const documents = await db
+    .selectFrom('search_documents')
+    .select(['entity_id', 'metadata'])
+    .where('entity_type', '=', 'post')
+    .where('owner_id', '=', profile.actor_id)
+    .orderBy('entity_id', 'asc')
+    .limit(AUTHOR_POST_REPROJECTION_LIMIT)
+    .execute()
+  for (const document of documents) {
+    const metadata = metadataRecord(document.metadata)
+    if (metadata.handle === profile.handle && metadata.authorDisplayName === profile.display_name) continue
+    const postId = document.entity_id
+    const event: GreenfieldDomainEvent<Record<string, unknown>> = {
+      eventId: 'event-search-profile-reproject-post-' + postId + '-' + context.event.eventId,
+      eventType: 'post.updated',
+      eventVersion: '1.0.0',
+      aggregateType: 'post',
+      aggregateId: postId,
+      // aggregateVersion is deliberately omitted: sourceVersionFor then
+      // falls back to the post row version instead of freezing the
+      // document at an epoch-millisecond source version (the reindex
+      // path's synthetic event carries aggregateVersion: now.getTime()).
+      accountId: context.event.accountId,
+      actorId: context.event.actorId,
+      producerKind: 'service',
+      producerId: 'service.greenfield-worker',
+      traceId: context.event.traceId,
+      requestId: context.event.requestId,
+      correlationId: context.event.correlationId,
+      occurredAt: context.event.occurredAt,
+      recordedAt: new Date().toISOString(),
+      visibility: 'public',
+      classification: 'internal',
+      payload: {postId},
+      metadata: {source: 'greenfield.search.profile-reproject'},
+    }
+    await projectPost(db, projector, {
+      projectorId: 'search.post-projector',
+      event,
+      entityType: 'post',
+      entityId: postId,
+    })
+  }
+}
+
+function metadataRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }

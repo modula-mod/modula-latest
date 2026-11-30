@@ -1,5 +1,3 @@
-import type {ModulaProfileDto} from './profiles.js'
-
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 
 export type NotificationBundleStyle = 'individual' | 'focus' | 'digest'
@@ -14,6 +12,14 @@ export type QuietHoursPreferences = {
   timezone?: string
 }
 
+export type NotificationActorDto = {
+  id: string
+  actorId: string
+  handle: string
+  displayName: string
+  avatarUrl?: string
+}
+
 export type NotificationDto = {
   id: string
   type: NotificationType
@@ -21,7 +27,7 @@ export type NotificationDto = {
   channels?: NotificationChannel[]
   dedupeKey?: string
   aggregateCount?: number
-  actor?: ModulaProfileDto
+  actor?: NotificationActorDto
   actorId?: string
   resourceType?: string
   resourceId?: string
