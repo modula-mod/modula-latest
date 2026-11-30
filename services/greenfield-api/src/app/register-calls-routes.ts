@@ -5,6 +5,8 @@ import type {CallsConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {
   CALL_ID_CODE_LENGTH,
+  CALL_ID_MAX_LENGTH,
+  CALL_ID_MIN_LENGTH,
   CALL_NEGOTIATION_TIMEOUT_MS,
   CALL_RECONNECT_GRACE_MS,
   CALL_RING_TIMEOUT_MS,
@@ -29,8 +31,8 @@ const CALL_ID = {type: 'string', pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 const callParams = {schema: {params: {type: 'object', additionalProperties: false, required: ['callId'], properties: {callId: CALL_ID}}}}
 const conversationParams = {schema: {params: {type: 'object', additionalProperties: false, required: ['id'], properties: {id: {type: 'string', minLength: 1, maxLength: 64}}}}}
 const registrationParams = {schema: {params: {type: 'object', additionalProperties: false, required: ['registrationId'], properties: {registrationId: {type: 'string', minLength: 1, maxLength: 64}}}}}
-/** Dialable call-ID codes: 8 digits, optionally grouped as "1234 5678" or "1234-5678". */
-const callIdCodeParams = {schema: {params: {type: 'object', additionalProperties: false, required: ['code'], properties: {code: {type: 'string', pattern: '^[0-9]{4}[ -]?[0-9]{4}$'}}}}}
+/** Dialable call-ID codes: 4-10 digits, optionally grouped with one space or dash ("4821", "1234 5678"). */
+const callIdCodeParams = {schema: {params: {type: 'object', additionalProperties: false, required: ['code'], properties: {code: {type: 'string', pattern: '^[0-9]{4,10}$|^[0-9]{1,5}[ -][0-9]{1,5}$'}}}}}
 
 /** Capability block advertised in GET /v1/messaging/capabilities. Off unless every prerequisite is configured. */
 export function callsCapabilities(config: CallsConfig) {
@@ -41,7 +43,8 @@ export function callsCapabilities(config: CallsConfig) {
     voipPush: config.enabled && config.voipTokenKey !== null,
     maxParticipants: config.groupMaxParticipants,
     groupCalls: config.enabled && config.groupMaxParticipants > 2,
-    callIDs: {enabled: config.enabled, codeLength: CALL_ID_CODE_LENGTH, codeFormat: 'XXXX XXXX'},
+    callIDs: {enabled: config.enabled, codeLength: CALL_ID_CODE_LENGTH, codeFormat: 'XXXX XXXX', minLength: CALL_ID_MIN_LENGTH, maxLength: CALL_ID_MAX_LENGTH},
+    callIds: {enabled: config.enabled, minLength: CALL_ID_MIN_LENGTH, maxLength: CALL_ID_MAX_LENGTH},
     ringTimeoutMs: CALL_RING_TIMEOUT_MS,
     negotiationTimeoutMs: CALL_NEGOTIATION_TIMEOUT_MS,
     reconnectGraceMs: CALL_RECONNECT_GRACE_MS,
@@ -230,7 +233,8 @@ export async function registerCallsRoutes(
   })
 
   // ---- dialable call IDs -------------------------------------------------------------------
-  // A call ID is a per-account dialable alias for a person (8 digits, "1234 5678").
+  // A call ID is a per-account dialable alias for a person: minted as a random
+  // 8-digit code ("1234 5678") or chosen by the user (4-10 digits, PUT /me).
   // Resolving one reveals nothing beyond a public callee card, and dialling one
   // starts a 1:1 call in the existing accepted DM only — it never creates a DM.
 
@@ -247,6 +251,18 @@ export async function registerCallsRoutes(
       return reply.code(result.isNew ? 201 : 200).send(successEnvelope({callId: result.callId}, request.id))
     } catch (error) {
       return sendCallError(reply, error, request.id, 'Unable to issue a call ID')
+    }
+  })
+
+  app.put('/v1/calls/ids/me', write(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      if (!isValidIdempotencyKey(key(request))) throw new CallError('VALIDATION_FAILED', 'Idempotency-Key header (16-128 printable characters) is required')
+      const result = await calls.claimCallId(actorOf(auth), request.body)
+      return reply.code(result.isNew ? 201 : 200).send(successEnvelope({callId: result.callId}, request.id))
+    } catch (error) {
+      return sendCallError(reply, error, request.id, 'Unable to claim a call ID')
     }
   })
 
