@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-11-30T18:22:55.023Z for branch `serverfix/profile-not-visible-403`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-11-30T18:48:53.710Z for branch `serverfix/profile-not-visible-403`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785
@@ -31667,7 +31667,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `blocks`, `mutes`, `notifications`
+- Database reads: `blocks`, `mutes`, `notifications`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

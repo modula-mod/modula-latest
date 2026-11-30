@@ -10495,7 +10495,8 @@
     "reads": [
       "blocks",
       "mutes",
-      "notifications"
+      "notifications",
+      "profiles"
     ],
     "writes": [],
     "emits": [],

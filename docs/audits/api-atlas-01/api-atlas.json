@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "serverfix/profile-not-visible-403",
-      "sourceSha256": "cd224404415eaba45f79372c36ccf6b1f63623cdb00ce5ec8f8d45ad895533c9",
-      "capturedAt": "2026-11-30T18:22:55.023Z",
+      "sourceSha256": "88667f0a7bdf3f7fb19dd81077004bde2fb17277f9dfdddab6ce3762bef43142",
+      "capturedAt": "2026-11-30T18:48:53.710Z",
       "routeCount": 1122
     },
     "status": "PASS"
@@ -75151,7 +75151,8 @@
         "reads": [
           "blocks",
           "mutes",
-          "notifications"
+          "notifications",
+          "profiles"
         ],
         "writes": [],
         "evidence": [
@@ -138657,6 +138658,7 @@
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/moderation/repository.ts",
+        "services/greenfield-api/src/domains/notifications/repository.ts",
         "services/greenfield-api/src/domains/policy/engine.ts",
         "services/greenfield-api/src/domains/posts/repository.ts",
         "services/greenfield-api/src/domains/profiles/repository.ts",
@@ -138719,6 +138721,7 @@
         "GET /v1/me/calls",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
+        "GET /v1/notifications",
         "GET /v1/posts/:postId/comments",
         "POST /v1/posts/:postId/comments",
         "GET /v1/profiles/:handle",
