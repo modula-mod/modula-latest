@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T01:16:37.327Z",
+  "capturedAt": "2026-11-30T02:24:48.813Z",
   "source": {
-    "branch": "feature/account-data-export",
-    "headAtCapture": "6973888323415d396324821f0a15da63e33a5348",
+    "branch": "serverreq/media-derivatives",
+    "headAtCapture": "24d7aec31f5e17418774b69d01bde4b6392f095b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "ef61b57732893675e4e19af0e88c9a931b58679d67420c9acb497ca78dd3e36d"
+    "apiSourceSha256": "aca7d78a74e8b15183dcaf5a9abdd6c669ef74dbca6bf16c896ad31989a1683c"
   },
   "runtimeRoutes": [
     {
@@ -78,6 +78,42 @@
       "method": "HEAD",
       "url": "/v1/attachments/:attachmentId/content",
       "path": "/v1/attachments/:attachmentId/content",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/attachments/:attachmentId/thumbnail",
+      "path": "/v1/attachments/:attachmentId/thumbnail",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/attachments/:attachmentId/thumbnail",
+      "path": "/v1/attachments/:attachmentId/thumbnail",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/attachments/:attachmentId/preview",
+      "path": "/v1/attachments/:attachmentId/preview",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/attachments/:attachmentId/preview",
+      "path": "/v1/attachments/:attachmentId/preview",
       "prefix": "",
       "schema": null,
       "config": null,

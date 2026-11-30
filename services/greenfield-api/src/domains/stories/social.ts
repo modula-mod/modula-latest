@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
+import {derivativeUrlsForAttachments} from '../attachments/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {storyItemLiveCutoff, type StoryService} from './service.js'
 
@@ -25,6 +26,9 @@ export type HighlightItemDto = {
   groupId: string
   mediaKind: 'image' | 'video'
   mediaUrl: string | null
+  /** Generated derivatives; omitted until the thumbnail/preview exist. */
+  thumbnailUrl?: string
+  previewUrl?: string
   caption: string | null
   durationMs: number | null
   createdAt: string
@@ -82,7 +86,11 @@ function clampLimit(raw: unknown, fallback: number, max: number): number {
 }
 
 export class StorySocialService {
-  constructor(private readonly db: ModulaDb, private readonly stories: StoryService) {}
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly stories: StoryService,
+    private readonly publicApiUrl: string,
+  ) {}
 
   // ---- helpers -------------------------------------------------------------
 
@@ -270,7 +278,7 @@ export class StorySocialService {
     const cursor = decodeCursor(cursorRaw)
     let query = this.db.selectFrom('greenfield_story_items as i')
       .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
-      .select(['i.item_id', 'i.group_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
+      .select(['i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
       .where('g.owner_actor_id', '=', ownerActorId)
       .where('g.deleted_at', 'is', null)
       .where('i.deleted_at', 'is', null)
@@ -286,12 +294,17 @@ export class StorySocialService {
     const page = rows.slice(0, limit)
     const last = page.at(-1)
     const liveCutoff = storyItemLiveCutoff()
+    const derivatives = await derivativeUrlsForAttachments(
+      this.db, this.publicApiUrl, page.map(row => row.attachment_id),
+    )
     return {
       items: page.map(row => ({
         itemId: row.item_id,
         groupId: row.group_id,
         mediaKind: row.media_kind,
         mediaUrl: row.media_url,
+        thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
+        previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
         caption: row.caption,
         durationMs: row.duration_ms,
         createdAt: row.created_at.toISOString(),
@@ -422,7 +435,7 @@ export class StorySocialService {
     const rows = await this.db.selectFrom('greenfield_story_highlight_items as h')
       .innerJoin('greenfield_story_items as i', 'i.item_id', 'h.item_id')
       .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
-      .select(['h.highlight_id', 'h.sort_order', 'i.item_id', 'i.group_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
+      .select(['h.highlight_id', 'h.sort_order', 'i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
       .where('h.highlight_id', 'in', highlightIds)
       .where('g.owner_actor_id', '=', ownerActorId)
       .where('g.deleted_at', 'is', null)
@@ -434,11 +447,16 @@ export class StorySocialService {
     for (const visibility of new Set(rows.map(row => row.visibility))) {
       allowed.set(visibility, await this.stories.canViewGroup(viewerActorId, ownerActorId, visibility))
     }
+    const derivatives = await derivativeUrlsForAttachments(
+      this.db, this.publicApiUrl, rows.map(row => row.attachment_id),
+    )
     for (const row of rows) {
       if (!allowed.get(row.visibility)) continue
       const list = byHighlight.get(row.highlight_id) ?? []
       list.push({
         itemId: row.item_id, groupId: row.group_id, mediaKind: row.media_kind, mediaUrl: row.media_url,
+        thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
+        previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
         caption: row.caption, durationMs: row.duration_ms, createdAt: row.created_at.toISOString(),
       })
       byHighlight.set(row.highlight_id, list)

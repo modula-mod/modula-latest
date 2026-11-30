@@ -36,73 +36,16 @@ export async function registerAttachmentRoutes(
   const posts = new PostRepository(db, config.publicApiUrl)
   const profiles = new ProfileRepository(db)
   const stories = new StoryService(db, config)
-  const storySocial = new StorySocialService(db, stories)
+  const storySocial = new StorySocialService(db, stories, config.publicApiUrl)
   const highlightsEnabled = socialFeatures(config).storyHighlights
   const messaging = new MessagingService(db, {publicApiUrl: config.publicApiUrl})
   const moduleAccess = new GreenfieldModuleRuntimeAccessService(db, config)
   const {writeConfig, feedConfig, mutationsAllowed} = options
 
-  app.post('/v1/attachments/uploads', writeConfig, async (request, reply) => {
-    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
-    const auth = requireCapability(request, reply, 'attachment:upload')
-    if (!auth) return
-    try {
-      const created = await attachments.createUpload(auth.accountId, (request.body ?? {}) as any)
-      request.log.info({uploadId: created.uploadId, attachmentId: created.attachmentId}, 'attachment upload session created')
-      return reply.code(201).send(successEnvelope(created, request.id))
-    } catch (error) {
-      return mapError(reply, error, request.id, 'Unable to create upload session')
-    }
-  })
-
-  app.put('/v1/attachments/uploads/:uploadId/content', {
-    ...writeConfig,
-    bodyLimit: 100 * 1024 * 1024,
-  }, async (request, reply) => {
-    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
-    const auth = requireCapability(request, reply, 'attachment:upload')
-    if (!auth) return
-    const {uploadId} = request.params as {uploadId: string}
-    try {
-      const attachment = await attachments.upload(auth.accountId, uploadId, request.body as any)
-      request.log.info({uploadId, attachmentId: attachment.id, status: attachment.status}, 'attachment upload verified')
-      return reply.send(successEnvelope({attachment}, request.id))
-    } catch (error) {
-      request.log.warn({uploadId, code: (error as any)?.code}, 'attachment upload rejected')
-      return mapError(reply, error, request.id, 'Unable to upload attachment')
-    }
-  })
-
-  app.get('/v1/attachments/:attachmentId', feedConfig, async (request, reply) => {
-    const auth = requireCapability(request, reply, 'attachment:upload')
-    if (!auth) return
-    try {
-      const {attachmentId} = request.params as {attachmentId: string}
-      return reply.send(successEnvelope({attachment: await attachments.status(auth.accountId, attachmentId)}, request.id))
-    } catch (error) {
-      return mapError(reply, error, request.id, 'Unable to load attachment')
-    }
-  })
-
-  app.delete('/v1/attachments/:attachmentId', writeConfig, async (request, reply) => {
-    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
-    const auth = requireCapability(request, reply, 'attachment:upload')
-    if (!auth) return
-    try {
-      const {attachmentId} = request.params as {attachmentId: string}
-      await attachments.removeOrphan(auth.accountId, attachmentId)
-      return reply.send(successEnvelope({deleted: true}, request.id))
-    } catch (error) {
-      return mapError(reply, error, request.id, 'Unable to remove attachment')
-    }
-  })
-
-  app.get('/v1/attachments/:attachmentId/content', feedConfig, async (request, reply) => {
-    const {attachmentId} = request.params as {attachmentId: string}
-    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status'])
-      .where('attachment_id', '=', attachmentId).executeTakeFirst()
-    if (!row || row.status !== 'ready') return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
-    let allowed = request.auth?.accountId === row.owner_account_id
+  // One viewer check for the original and both derivatives: a URL alone
+  // never grants access to a private attachment.
+  const canViewAttachment = async (request: any, attachmentId: string, ownerAccountId: string): Promise<boolean> => {
+    let allowed = request.auth?.accountId === ownerAccountId
     if (!allowed) {
       const profileBinding = await db.selectFrom('profile_media as media')
         .innerJoin('profiles as profile', 'profile.id', 'media.profile_id')
@@ -207,9 +150,98 @@ export async function registerAttachmentRoutes(
         }
       }
     }
-    if (!allowed) return sendError(reply, 'FORBIDDEN', 'Attachment unavailable', request.id)
+    return allowed
+  }
+
+
+  app.post('/v1/attachments/uploads', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    try {
+      const created = await attachments.createUpload(auth.accountId, (request.body ?? {}) as any)
+      request.log.info({uploadId: created.uploadId, attachmentId: created.attachmentId}, 'attachment upload session created')
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to create upload session')
+    }
+  })
+
+  app.put('/v1/attachments/uploads/:uploadId/content', {
+    ...writeConfig,
+    bodyLimit: 100 * 1024 * 1024,
+  }, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    const {uploadId} = request.params as {uploadId: string}
+    try {
+      const attachment = await attachments.upload(auth.accountId, uploadId, request.body as any)
+      request.log.info({uploadId, attachmentId: attachment.id, status: attachment.status}, 'attachment upload verified')
+      return reply.send(successEnvelope({attachment}, request.id))
+    } catch (error) {
+      request.log.warn({uploadId, code: (error as any)?.code}, 'attachment upload rejected')
+      return mapError(reply, error, request.id, 'Unable to upload attachment')
+    }
+  })
+
+  app.get('/v1/attachments/:attachmentId', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    try {
+      const {attachmentId} = request.params as {attachmentId: string}
+      return reply.send(successEnvelope({attachment: await attachments.status(auth.accountId, attachmentId)}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to load attachment')
+    }
+  })
+
+  app.delete('/v1/attachments/:attachmentId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'attachment:upload')
+    if (!auth) return
+    try {
+      const {attachmentId} = request.params as {attachmentId: string}
+      await attachments.removeOrphan(auth.accountId, attachmentId)
+      return reply.send(successEnvelope({deleted: true}, request.id))
+    } catch (error) {
+      return mapError(reply, error, request.id, 'Unable to remove attachment')
+    }
+  })
+
+  app.get('/v1/attachments/:attachmentId/content', feedConfig, async (request, reply) => {
+    const {attachmentId} = request.params as {attachmentId: string}
+    const row = await db.selectFrom('attachments').select(['owner_account_id', 'status'])
+      .where('attachment_id', '=', attachmentId).executeTakeFirst()
+    if (!row || row.status !== 'ready') return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
+    if (!(await canViewAttachment(request, attachmentId, row.owner_account_id))) {
+      return sendError(reply, 'FORBIDDEN', 'Attachment unavailable', request.id)
+    }
     const stored = await attachments.openStored(attachmentId)
     if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
     return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
   })
+
+  // Generated derivatives share /content's authorization exactly. A
+  // missing derivative (keys unset, or the file gone) is a 404, the same
+  // as an unready original; the DTO only advertises URLs once the keys
+  // exist, so a client should not normally hit that case.
+  const serveDerivative = async (kind: 'thumbnail' | 'preview', request: any, reply: any) => {
+    const {attachmentId} = request.params as {attachmentId: string}
+    const row = await db.selectFrom('attachments')
+      .select(['owner_account_id', 'status', 'thumbnail_key', 'preview_key'])
+      .where('attachment_id', '=', attachmentId).executeTakeFirst()
+    const key = kind === 'thumbnail' ? row?.thumbnail_key : row?.preview_key
+    if (!row || row.status !== 'ready' || !key) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
+    if (!(await canViewAttachment(request, attachmentId, row.owner_account_id))) {
+      return sendError(reply, 'FORBIDDEN', 'Attachment unavailable', request.id)
+    }
+    const stored = await attachments.openDerivative(attachmentId, kind)
+    if (!stored) return sendError(reply, 'NOT_FOUND', 'Attachment not found', request.id)
+    return applyBrowserVisibleMediaHeaders(reply).type(stored.contentType).send(stored.stream)
+  }
+  // Both paths are literal so the API Atlas static route scan can match
+  // them; a loop over a template string left them runtime-only.
+  app.get('/v1/attachments/:attachmentId/thumbnail', feedConfig, async (request, reply) => serveDerivative('thumbnail', request, reply))
+  app.get('/v1/attachments/:attachmentId/preview', feedConfig, async (request, reply) => serveDerivative('preview', request, reply))
 }

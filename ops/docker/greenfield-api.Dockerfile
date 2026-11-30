@@ -61,8 +61,17 @@ RUN pnpm --config.inject-workspace-packages=true --filter @modula/greenfield-api
 FROM node:24.18.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
+# Media derivatives need two binaries, both best-effort (a missing binary only
+# skips that derivative; uploads keep working):
+# - ffmpeg: one poster frame per video upload.
+# - heif-convert (libheif-examples) + libde265-0: HEIC stills. sharp's bundled
+#   libheif ships without an HEVC decoder, so HEIC pixels cannot be decoded
+#   in-process; heif-convert is the fallback. Versions are Debian bookworm's
+#   (ffmpeg 5.1, libheif-examples 1.15, libde265 1.0); pin only if a rebuild
+#   pulls a breaking change.
 RUN apt-get update \
  && apt-get upgrade -y \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg libheif-examples libde265-0 \
  && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
  && groupadd --system modula \
  && useradd --system --gid modula --create-home modula

@@ -8,7 +8,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldDomainEventRepository} from '../../events/domain-events.js'
 import {AttachmentPolicy} from '../attachments/policy.js'
-import {inspectImageDimensions, verifyAttachmentSignature} from '../attachments/service.js'
+import {derivativeUrlsForAttachments, inspectImageDimensions, verifyAttachmentSignature} from '../attachments/service.js'
 import {MessagingService, normalizeMessageText, type StoryMessageContext} from '../messaging/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 
@@ -47,6 +47,9 @@ export type StoryItemDto = {
   groupId: string
   mediaKind: 'image' | 'video'
   mediaUrl: string | null
+  /** Generated derivatives; omitted until the thumbnail/preview exist. */
+  thumbnailUrl?: string
+  previewUrl?: string
   caption: string | null
   status: 'uploading' | 'ready' | 'failed'
   durationMs: number | null
@@ -272,6 +275,9 @@ export class StoryService {
         .execute()
       for (const view of views) viewedIds.add(view.item_id)
     }
+    const derivatives = await derivativeUrlsForAttachments(
+      this.db, this.config.publicApiUrl, items.map(item => item.attachment_id),
+    )
 
     return {
       groupId: group.group_id,
@@ -288,6 +294,8 @@ export class StoryService {
         groupId: item.group_id,
         mediaKind: item.media_kind,
         mediaUrl: item.media_url,
+        thumbnailUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.thumbnailURL : undefined,
+        previewUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.previewURL : undefined,
         caption: item.caption,
         status: item.status,
         durationMs: item.duration_ms,
@@ -630,10 +638,14 @@ export class StoryService {
       await trx.updateTable('greenfield_story_items').set({deleted_at: now})
         .where('item_id', '=', itemId).where('deleted_at', 'is', null).execute()
       let storageKey: string | null = null
+      let thumbnailKey: string | null = null
+      let previewKey: string | null = null
       if (item.attachment_id) {
-        const attachment = await trx.selectFrom('attachments').select('storage_key')
+        const attachment = await trx.selectFrom('attachments').select(['storage_key', 'thumbnail_key', 'preview_key'])
           .where('attachment_id', '=', item.attachment_id).forUpdate().executeTakeFirst()
         storageKey = attachment?.storage_key ?? null
+        thumbnailKey = attachment?.thumbnail_key ?? null
+        previewKey = attachment?.preview_key ?? null
         await trx.updateTable('attachments').set({status: 'expired', attached_at: null, updated_at: now})
           .where('attachment_id', '=', item.attachment_id).execute()
       }
@@ -643,7 +655,7 @@ export class StoryService {
         await trx.updateTable('greenfield_story_groups').set({deleted_at: now, updated_at: now})
           .where('group_id', '=', item.group_id).execute()
       }
-      return {storageKey}
+      return {storageKey, thumbnailKey, previewKey}
     })
 
     if (cleanup.storageKey && /^[0-9a-f-]{36}\.[a-z0-9]+$/i.test(cleanup.storageKey)) {
@@ -655,6 +667,20 @@ export class StoryService {
         // The expired row keeps the storage key so bounded orphan cleanup can
         // retry without making the bytes accessible through the API.
       }
+    }
+    // Derivatives go with the original; a leftover thumbnail would otherwise
+    // stay on disk after the story (and its bytes) are gone.
+    for (const key of [cleanup.thumbnailKey, cleanup.previewKey]) {
+      if (!key || !/^[0-9a-f-]{36}\.(thumb|preview)\.jpg$/i.test(key)) continue
+      try {
+        await rm(join(this.config.mediaRoot, 'attachments', key), {force: true})
+      } catch {
+        // The deleted story is already inaccessible.
+      }
+    }
+    if (cleanup.thumbnailKey || cleanup.previewKey) {
+      await this.db.updateTable('attachments').set({thumbnail_key: null, preview_key: null, updated_at: new Date()})
+        .where('attachment_id', '=', item.attachment_id).where('status', '=', 'expired').execute()
     }
     if (item.media_file_name && /^[0-9a-f-]{36}\.(jpg|png|webp|mp4)$/i.test(item.media_file_name)) {
       try {

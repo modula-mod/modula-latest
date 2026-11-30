@@ -88,7 +88,7 @@ export async function registerPhase7fStoriesRoutes(
   },
 ): Promise<void> {
   const stories = new StoryService(db, config)
-  const social = new StorySocialService(db, stories)
+  const social = new StorySocialService(db, stories, config.publicApiUrl)
   const {feedConfig, writeConfig} = options
   const features: SocialFeaturesConfig = {...SOCIAL_FEATURES_ALL_OFF, ...(options.features ?? {})}
   const disabled = (reply: any, request: any, what: string) =>
