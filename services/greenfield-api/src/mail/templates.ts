@@ -16,7 +16,6 @@ import {
 type TemplateContext = {
   supportEmail: string
   publicWebUrl: string
-  logoUrl: string
   wordmarkUrl: string
 }
 
@@ -414,7 +413,7 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
     preheader: definition.preheader,
     receiptNote: definition.receiptNote,
     children: [
-      MailHeader({logoUrl: context.logoUrl, wordmarkUrl: context.wordmarkUrl}),
+      MailHeader({wordmarkUrl: context.wordmarkUrl}),
       MailHeading({headline: definition.headline, body: definition.body}),
       definition.steps ? MailSteps({steps: definition.steps}) : '',
       definition.code ? MailCode({label: definition.codeLabel ?? 'Code', code: definition.code}) : '',
@@ -431,7 +430,6 @@ function renderHtml(definition: TemplateModel, context: TemplateContext): string
         securityEmail,
         privacyUrl: withPath(context.publicWebUrl, '/privacy'),
         accountUrl: withPath(context.publicWebUrl, '/settings/account'),
-        logoUrl: context.logoUrl,
         wordmarkUrl: context.wordmarkUrl,
       }),
     ].join('\n'),
