@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T01:16:37.327Z",
+  "capturedAt": "2026-11-30T02:33:46.580Z",
   "source": {
-    "branch": "feature/account-data-export",
-    "headAtCapture": "6973888323415d396324821f0a15da63e33a5348",
+    "branch": "serverreq/profile-replies-likes",
+    "headAtCapture": "2588ec0e592b8ad5f721e2c3fbf8218bcec41add",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "ef61b57732893675e4e19af0e88c9a931b58679d67420c9acb497ca78dd3e36d"
+    "apiSourceSha256": "6b40b07ac83fef52344d42c094088d19d44bc0e55d2005d98682fee64703cbe6"
   },
   "runtimeRoutes": [
     {
@@ -2595,6 +2595,33 @@
       "method": "PATCH",
       "url": "/v1/accounts/me",
       "path": "/v1/accounts/me",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/accounts/me/privacy",
+      "path": "/v1/accounts/me/privacy",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -6541,6 +6568,42 @@
       "method": "HEAD",
       "url": "/v1/profiles/:handle/posts",
       "path": "/v1/profiles/:handle/posts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/replies",
+      "path": "/v1/profiles/:handle/replies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/replies",
+      "path": "/v1/profiles/:handle/replies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/likes",
+      "path": "/v1/profiles/:handle/likes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/likes",
+      "path": "/v1/profiles/:handle/likes",
       "prefix": "",
       "schema": null,
       "config": null,
