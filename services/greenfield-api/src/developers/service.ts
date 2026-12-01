@@ -23,6 +23,25 @@ const VISIBILITIES = new Set<DeveloperProductVisibility>(['PRIVATE', 'INTERNAL',
 const PRODUCT_STATES = new Set(['DRAFT', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'])
 const PROGRAMME_STATES = new Set<DeveloperProgrammeState>(['NOT_ENROLLED', 'PENDING', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'TERMINATED'])
 
+/**
+ * Builder Programme step 5: the organisation role set. DESIGNER edits a
+ * product's listing and drafts its announcements; it never touches code,
+ * builds, releases, signing or publishing (PLAN.md §2.2). This is the one
+ * allowlist for the role set — the enforcement lists below are subsets of
+ * it, not per-call-site copies of the list.
+ */
+export const ORGANISATION_ROLES = ['OWNER', 'ADMIN', 'DESIGNER', 'DEVELOPER', 'RELEASE_MANAGER', 'VIEWER'] as const
+/** Roles an OWNER/ADMIN may invite: every role except OWNER itself. */
+const INVITABLE_ORGANISATION_ROLES: readonly string[] = ORGANISATION_ROLES.filter(role => role !== 'OWNER')
+/** Product writes: sources, builds, releases, test groups, reviews. */
+const PRODUCT_WRITE_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'DEVELOPER', 'RELEASE_MANAGER']
+/** Listing writes: product title/description. RELEASE_MANAGER is not a listing role; DESIGNER is. */
+const PRODUCT_LISTING_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'DESIGNER', 'DEVELOPER']
+/** Publisher authority: publish, signing, release and namespace paths. DESIGNER is deliberately excluded. */
+const PUBLISHER_ACCESS_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'DEVELOPER', 'RELEASE_MANAGER']
+/** Listing/draft authority on a publisher: publisher access plus DESIGNER. */
+const PUBLISHER_LISTING_ACCESS_ROLES: readonly string[] = [...PUBLISHER_ACCESS_ROLES, 'DESIGNER']
+
 export class DeveloperService {
   constructor(private readonly db: ModulaDb, private readonly config: AppConfig) {}
 
@@ -81,7 +100,7 @@ export class DeveloperService {
     await this.requireOrganisationRole(accountId, organisationId, ['OWNER', 'ADMIN'])
     const invitedAccountId = requiredText(input.accountId, 120, 'Member account is required')
     const role = String(input.role)
-    if (!['ADMIN', 'DEVELOPER', 'RELEASE_MANAGER', 'VIEWER'].includes(role)) invalid('Invalid organisation role')
+    if (!INVITABLE_ORGANISATION_ROLES.includes(role)) invalid('Invalid organisation role')
     const target = await this.db.selectFrom('greenfield_accounts').select('account_id').where('account_id', '=', invitedAccountId).executeTakeFirst()
     if (!target) notFound('Member account not found')
     const now = new Date()
@@ -317,6 +336,27 @@ export class DeveloperService {
     return {product: mapProduct(product), sources, builds, releases, testGroups, reviews}
   }
 
+  /**
+   * Builder Programme step 5: edit a product's listing (title and
+   * description — the listing fields the developer domain owns; icon,
+   * screenshots and category live in the marketplace projection, not
+   * here). Admitted: the owning account, or an ACTIVE org member with
+   * OWNER, ADMIN, DEVELOPER or DESIGNER. RELEASE_MANAGER and VIEWER are
+   * refused: listing copy is not a release action, and VIEWER is
+   * read-only. No state restriction: listing copy changes after launch
+   * too. This is the only product write DESIGNER is admitted to.
+   */
+  async updateProductListing(accountId: string, productId: string, input: {displayName?: unknown; description?: unknown}): Promise<DeveloperProductDto> {
+    const product = await this.requireProductAccess(accountId, productId, PRODUCT_LISTING_ROLES)
+    const displayName = input.displayName === undefined ? product.display_name : requiredText(input.displayName, 120, 'Product display name is required')
+    const description = input.description === undefined ? product.description : optionalText(input.description, 2_000)
+    const row = await this.db.updateTable('greenfield_developer_products')
+      .set({display_name: displayName, description, updated_at: new Date()})
+      .where('product_id', '=', productId)
+      .returningAll().executeTakeFirstOrThrow()
+    return mapProduct(row)
+  }
+
   async connectSource(accountId: string, productId: string, input: {provider?: unknown; repository?: unknown; repositoryId?: unknown; defaultBranch?: unknown; credentialRef?: unknown}) {
     await this.requireProductAccess(accountId, productId)
     const provider = String(input.provider)
@@ -407,31 +447,42 @@ export class DeveloperService {
     })
   }
 
-  private async requireProductAccess(accountId: string, productId: string) {
+  private async requireProductAccess(accountId: string, productId: string, roles: readonly string[] = PRODUCT_WRITE_ROLES) {
     const product = await this.db.selectFrom('greenfield_developer_products').selectAll().where('product_id', '=', productId).executeTakeFirst()
     if (!product) notFound('Product not found')
     if (product.owner_account_id === accountId) return product
     if (product.owner_organisation_id) {
-      await this.requireOrganisationRole(accountId, product.owner_organisation_id, ['OWNER', 'ADMIN', 'DEVELOPER', 'RELEASE_MANAGER'])
+      await this.requireOrganisationRole(accountId, product.owner_organisation_id, roles)
       return product
     }
     forbidden('Product access denied')
   }
 
-  /** Publisher authority: an owner account, or an ACTIVE org member with OWNER, ADMIN, DEVELOPER or RELEASE_MANAGER. Admin handles are not consulted. */
-  async requirePublisherAccess(accountId: string, publisherId: string) {
+  /** Publisher authority: an owner account, or an ACTIVE org member with OWNER, ADMIN, DEVELOPER or RELEASE_MANAGER. Admin handles are not consulted. DESIGNER is deliberately excluded — see requirePublisherListingAccess. */
+  async requirePublisherAccess(accountId: string, publisherId: string, roles: readonly string[] = PUBLISHER_ACCESS_ROLES) {
     const owners = await this.db.selectFrom('greenfield_publisher_owners').selectAll().where('publisher_id', '=', publisherId).execute()
     if (owners.some(owner => owner.account_id === accountId)) return
     for (const owner of owners) {
       if (!owner.organisation_id) continue
       const membership = await this.db.selectFrom('greenfield_developer_organisation_memberships').select(['role', 'state'])
         .where('organisation_id', '=', owner.organisation_id).where('account_id', '=', accountId).executeTakeFirst()
-      if (membership?.state === 'ACTIVE' && ['OWNER', 'ADMIN', 'DEVELOPER', 'RELEASE_MANAGER'].includes(membership.role)) return
+      if (membership?.state === 'ACTIVE' && roles.includes(membership.role)) return
     }
     forbidden('Publisher access denied')
   }
 
-  private async requireOrganisationRole(accountId: string, organisationId: string, roles: string[]) {
+  /**
+   * Listing/draft authority on a publisher: publisher access plus
+   * DESIGNER. Drafting a release note or editing a listing is not
+   * publishing — a release note still needs admin approval before it can
+   * be scheduled or sent, and this check never grants namespace, product,
+   * build, release or signing access.
+   */
+  async requirePublisherListingAccess(accountId: string, publisherId: string) {
+    return this.requirePublisherAccess(accountId, publisherId, PUBLISHER_LISTING_ACCESS_ROLES)
+  }
+
+  private async requireOrganisationRole(accountId: string, organisationId: string, roles: readonly string[]) {
     const membership = await this.db.selectFrom('greenfield_developer_organisation_memberships').selectAll().where('organisation_id', '=', organisationId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
     if (!membership || !roles.includes(membership.role)) forbidden('Organisation access denied')
   }

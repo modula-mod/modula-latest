@@ -498,6 +498,7 @@ describeIfDb.sequential('Newsroom data model migration 128', () => {
   let url: string
   let workerUrl: string | null
   let migrationsThrough127: string
+  let migrationsThrough128: string
 
   beforeAll(async () => {
     adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
@@ -510,9 +511,17 @@ describeIfDb.sequential('Newsroom data model migration 128', () => {
     url = target.toString()
     workerUrl = workerDatabaseUrl ? (() => { const w = new URL(workerDatabaseUrl); w.pathname = `/${database}`; return w.toString() })() : null
     migrationsThrough127 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-128-127-'))
+    migrationsThrough128 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-128-128-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 127) continue
       await fs.copyFile(migration.file, path.join(migrationsThrough127, migration.name))
+    }
+    // Builder Programme step 5 added migration 129: this suite proves 128
+    // in isolation, so the second apply and the status check run against
+    // the through-128 dir, not the full chain (which now ends at 129).
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 128) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough128, migration.name))
     }
   }, 120_000)
 
@@ -523,18 +532,19 @@ describeIfDb.sequential('Newsroom data model migration 128', () => {
       await adminPool.end()
     }
     if (migrationsThrough127) await fs.rm(migrationsThrough127, {recursive: true, force: true})
+    if (migrationsThrough128) await fs.rm(migrationsThrough128, {recursive: true, force: true})
   }, 120_000)
 
   it('applies cleanly over the 127 schema and reports tip 128', async () => {
     expect((await migrateUp(url, migrationsThrough127)).at(-1)).toBe('127_newsroom_phase2_review')
-    expect(await migrateUp(url)).toEqual(['128_newsroom_runtime_role_grants'])
+    expect(await migrateUp(url, migrationsThrough128)).toEqual(['128_newsroom_runtime_role_grants'])
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(version.rows[0]?.value).toBe('128')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('128_newsroom_runtime_role_grants')
-    const status = await migrateStatus(url)
+    const status = await migrateStatus(url, migrationsThrough128)
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
     await after.end()
@@ -573,7 +583,7 @@ describeIfDb.sequential('Newsroom data model migration 128', () => {
       await expect(worker.query(`SELECT count(*) FROM greenfield_newsroom_editions`)).rejects.toThrow(/permission denied/i)
       await worker.end()
     }
-    expect(await migrateUp(url)).toEqual(['128_newsroom_runtime_role_grants'])
+    expect(await migrateUp(url, migrationsThrough128)).toEqual(['128_newsroom_runtime_role_grants'])
     const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(finalVersion.rows[0]?.value).toBe('128')
     if (workerUrl) {

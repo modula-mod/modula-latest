@@ -360,7 +360,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
-      "line": 355,
+      "line": 359,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
@@ -3302,7 +3302,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
-      "line": 355,
+      "line": 359,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"

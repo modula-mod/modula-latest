@@ -5440,6 +5440,23 @@
       "services/greenfield-api/src/developers/service.ts#requireProductAccess"
     ]
   },
+  "PATCH /v1/developer/products/:productId": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_developer_products"
+    ],
+    "writes": [
+      "greenfield_developer_products"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#requireOrganisationRole",
+      "services/greenfield-api/src/developers/service.ts#requireProductAccess",
+      "services/greenfield-api/src/developers/service.ts#updateProductListing"
+    ]
+  },
   "POST /v1/developer/products/:productId/builds": {
     "reads": [
       "greenfield_developer_builds",

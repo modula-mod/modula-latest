@@ -87,7 +87,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 128 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 129 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -861,11 +861,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 128, 127 and 126 are reversible, so the first three migrateDowns
+    // 129, 128, 127 and 126 are reversible, so the first four migrateDowns
     // roll them back to 125; 125 is forward-only, so the next migrateDown
-    // refuses and the tip stays 125. The test re-applies 126, 127 and 128
+    // refuses and the tip stays 125. The test re-applies 126, 127, 128 and 129
     // at the end so the shared primary database is left at the tip the
     // later workflow steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('129_designer_organisation_role')
     expect(await migrateDown(adminUrl!)).toBe('128_newsroom_runtime_role_grants')
     expect(await migrateDown(adminUrl!)).toBe('127_newsroom_phase2_review')
     expect(await migrateDown(adminUrl!)).toBe('126_newsroom_data_model')
@@ -874,10 +875,10 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(tip.rows[0]?.id).toBe('125_mail_welcome_template')
     const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(version.rows[0]?.value).toBe('125')
-    expect(await migrateUp(adminUrl!)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants'])
+    expect(await migrateUp(adminUrl!)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('128_newsroom_runtime_role_grants')
+    expect(restoredTip.rows[0]?.id).toBe('129_designer_organisation_role')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('128')
+    expect(restoredVersion.rows[0]?.value).toBe('129')
   })
 })

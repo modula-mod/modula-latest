@@ -57,6 +57,7 @@ export async function registerDeveloperRoutes(
   app.get('/v1/developer/products', routeConfig.profileConfig, action((accountId) => developers.listProducts(accountId)))
   app.post('/v1/developer/products', routeConfig.writeConfig, action((accountId, request) => developers.createProduct(accountId, request.body ?? {}), true))
   app.get('/v1/developer/products/:productId', routeConfig.profileConfig, action((accountId, request) => developers.productDetail(accountId, String(request.params.productId))))
+  app.patch('/v1/developer/products/:productId', routeConfig.writeConfig, action((accountId, request) => developers.updateProductListing(accountId, String(request.params.productId), request.body ?? {})))
   app.post('/v1/developer/products/:productId/sources', routeConfig.writeConfig, action((accountId, request) => developers.connectSource(accountId, String(request.params.productId), request.body ?? {}), true))
   app.post('/v1/developer/products/:productId/builds', routeConfig.writeConfig, action((accountId, request) => developers.requestBuild(accountId, String(request.params.productId), request.body ?? {}), true))
   app.post('/v1/developer/products/:productId/releases', routeConfig.writeConfig, action((accountId, request) => developers.createRelease(accountId, String(request.params.productId), request.body ?? {}), true))
