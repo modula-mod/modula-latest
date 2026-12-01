@@ -137,6 +137,17 @@ type EditionRow = Selectable<Database['greenfield_newsroom_editions']>
 /** Kysely jsonb value helper (same one-liner as the mail service and the tests). */
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 
+/**
+ * The handle composeInMail can resolve: the account's current profile
+ * handle (via its actor), falling back to primary_handle. primary_handle
+ * can go stale (handle changes, directly-seeded accounts), and resolving
+ * a stale handle fails the thread leg with NOT_FOUND — so the fan-out
+ * delivers to the live profile, not the possibly-stale account field.
+ */
+function recipientHandleSql(accountIdColumn: string) {
+  return sql`COALESCE((SELECT p.handle FROM profiles p JOIN actors ac ON ac.id = p.actor_id WHERE ac.account_id = ${sql.ref(accountIdColumn)} AND p.deleted_at IS NULL AND ac.deleted_at IS NULL ORDER BY p.created_at LIMIT 1), ${sql.ref('a.primary_handle')})`
+}
+
 type FanOutRecipient = {
   account_id: string
   handle: string
@@ -466,20 +477,33 @@ export class NewsroomService {
       result.failed += outcome === 'failed' ? 1 : 0
     }
 
-    // Claim new recipients, then deliver to each claimed one.
-    const batch = budget > 0 ? await this.unclaimedRecipients(edition, budget) : []
-    for (const recipient of batch) {
-      if (inQuietHours(recipient.quiet_hours, now)) {
-        result.held += 1
-        continue
+    // Claim new recipients, then deliver to each claimed one. Held
+    // recipients must not consume the pass: the fetch is ordered, so a
+    // run of held recipients at its head would otherwise fill the whole
+    // window and stall the pass (and the edition) indefinitely — with a
+    // small limit, two held recipients at the head are enough. Keep
+    // fetching past them, each seen once per pass, until the budget is
+    // filled or no unclaimed recipients remain.
+    const seenHeld = new Set<string>()
+    let remainingBudget = budget
+    while (remainingBudget > 0) {
+      const batch = await this.unclaimedRecipients(edition, remainingBudget, seenHeld)
+      if (batch.length === 0) break
+      for (const recipient of batch) {
+        if (inQuietHours(recipient.quiet_hours, now)) {
+          result.held += 1
+          seenHeld.add(recipient.account_id)
+          continue
+        }
+        const claimed = await this.claimRecipient(editionId, recipient.account_id)
+        if (!claimed) continue // another pass claimed them first
+        remainingBudget -= 1
+        result.claimed += 1
+        const outcome = await this.deliverToRecipient(edition, rendered, recipient, sendAt, platformActorId, category, null)
+        result.queued += outcome === 'queued' ? 1 : 0
+        result.noEmail += outcome === 'no-email' ? 1 : 0
+        result.failed += outcome === 'failed' ? 1 : 0
       }
-      const claimed = await this.claimRecipient(editionId, recipient.account_id)
-      if (!claimed) continue // another pass claimed them first
-      result.claimed += 1
-      const outcome = await this.deliverToRecipient(edition, rendered, recipient, sendAt, platformActorId, category, null)
-      result.queued += outcome === 'queued' ? 1 : 0
-      result.noEmail += outcome === 'no-email' ? 1 : 0
-      result.failed += outcome === 'failed' ? 1 : 0
     }
     result.remaining = await this.countUnclaimed(edition)
     return result
@@ -682,7 +706,7 @@ export class NewsroomService {
   /** Sends rows claimed but missing a leg (crash resume); at most `limit`. */
   private async partialSends(editionId: string, limit: number): Promise<PartialSend[]> {
     const rows = await sql<PartialSend>`
-      SELECT s.recipient_account_id AS account_id, a.primary_handle AS handle,
+      SELECT s.recipient_account_id AS account_id, ${recipientHandleSql('s.recipient_account_id')} AS handle,
         (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = s.recipient_account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
         (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = s.recipient_account_id LIMIT 1) AS quiet_hours,
         s.mail_job_id, s.inmail_conversation_id
@@ -694,17 +718,22 @@ export class NewsroomService {
     return rows.rows
   }
 
-  /** Audience members with no sends row yet; at most `limit`. */
-  private async unclaimedRecipients(edition: EditionRow, limit: number): Promise<FanOutRecipient[]> {
+  /**
+   * Audience members with no sends row yet; at most `limit`.
+   * `excludeAccountIds` skips already-seen held recipients, so a pass can
+   * fetch past them instead of stalling on the same held head rows.
+   */
+  private async unclaimedRecipients(edition: EditionRow, limit: number, excludeAccountIds: ReadonlySet<string> = new Set()): Promise<FanOutRecipient[]> {
     const predicate =
       edition.audience === 'test-group'
         ? sql`a.account_id = ${edition.author_account_id}`
         : edition.audience === 'digest-readers'
           ? sql`((p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true')`
           : sql`TRUE`
+    const excluded = [...excludeAccountIds]
     const rows = await sql<FanOutRecipient>`
       WITH audience AS (
-        SELECT a.account_id, a.primary_handle AS handle,
+        SELECT a.account_id, ${recipientHandleSql('a.account_id')} AS handle,
           (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = a.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
           (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
         FROM greenfield_accounts a
@@ -716,6 +745,7 @@ export class NewsroomService {
         SELECT 1 FROM greenfield_newsroom_sends s
         WHERE s.edition_id = ${edition.edition_id} AND s.recipient_account_id = audience.account_id
       )
+      ${excluded.length > 0 ? sql`AND audience.account_id NOT IN (${sql.join(excluded.map(id => sql`${id}`))})` : sql``}
       ORDER BY account_id LIMIT ${limit}
     `.execute(this.db)
     return rows.rows

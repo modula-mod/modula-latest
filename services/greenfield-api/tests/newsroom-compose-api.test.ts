@@ -4,8 +4,9 @@ import {sql} from 'kysely'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {normalizeEmail} from '../src/mail/service.js'
 import {MessagingService} from '../src/domains/messaging/service.js'
-import {NewsroomService} from '../src/domains/newsroom/service.js'
+import {NewsroomService, inQuietHours} from '../src/domains/newsroom/service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -170,6 +171,34 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     return actorId
   }
 
+  /**
+   * Three undeliverable-by-construction audience members, so the batch
+   * test proves the per-row invariant on a clean DB too (not just against
+   * whatever earlier suites left in the shared DB): one with a verified
+   * email but no profile, one whose primary_handle is stale (its live
+   * profile handle differs — the fan-out must still deliver via the live
+   * handle), and one whose only verified email is not a valid address.
+   */
+  async function seedUndeliverableAccounts(): Promise<{noProfile: string; staleHandle: string; badEmail: string}> {
+    const now = new Date()
+    const noProfile = `newsroom-noprofile-${runSuffix}`
+    await db.insertInto('greenfield_accounts').values({account_id: noProfile, primary_handle: `noprofile-${runSuffix}`, status: 'active', created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_auth_identities').values({identity_id: `identity-${noProfile}`, account_id: noProfile, kind: 'email', identifier: `noprofile-${runSuffix}@example.com`, verified_at: now, metadata: {}, created_at: now, updated_at: now}).execute()
+
+    const staleHandle = `newsroom-stale-${runSuffix}`
+    await db.insertInto('greenfield_accounts').values({account_id: staleHandle, primary_handle: `stale-${runSuffix}`, status: 'active', created_at: now, updated_at: now}).execute()
+    await db.insertInto('actors').values({id: `actor-${staleHandle}`, account_id: staleHandle, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    await db.insertInto('profiles').values({id: `profile-${staleHandle}`, actor_id: `actor-${staleHandle}`, handle: `real-${runSuffix}`, display_name: 'Stale Handle', kind: 'person', focus_status_id: 'live', focus_status_label: 'Live', focus_status_message: '', focus_status_updated_at: now, visibility: 'public', joined_at: now}).execute()
+
+    const badEmail = `newsroom-bademail-${runSuffix}`
+    await db.insertInto('greenfield_accounts').values({account_id: badEmail, primary_handle: `bademail-${runSuffix}`, status: 'active', created_at: now, updated_at: now}).execute()
+    await db.insertInto('actors').values({id: `actor-${badEmail}`, account_id: badEmail, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+    await db.insertInto('profiles').values({id: `profile-${badEmail}`, actor_id: `actor-${badEmail}`, handle: `bademail-${runSuffix}`, display_name: 'Bad Email', kind: 'person', focus_status_id: 'live', focus_status_label: 'Live', focus_status_message: '', focus_status_updated_at: now, visibility: 'public', joined_at: now}).execute()
+    await db.insertInto('greenfield_auth_identities').values({identity_id: `identity-${badEmail}`, account_id: badEmail, kind: 'email', identifier: `not-an-email-${runSuffix}`, verified_at: now, metadata: {}, created_at: now, updated_at: now}).execute()
+
+    return {noProfile, staleHandle, badEmail}
+  }
+
   async function seedDigestPref(accountId: string, morning = true): Promise<void> {
     await db
       .insertInto('greenfield_account_app_preferences')
@@ -241,6 +270,20 @@ describeIfDb('Newsroom compose API + fan-out', () => {
       .where(sql`((p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true')`)
       .executeTakeFirstOrThrow()
     return Number(row.count)
+  }
+
+  /**
+   * Active accounts whose quiet hours are on at `now` — the service's
+   * own predicate over the same per-account lookup the fan-out uses.
+   * The batch audience is `everyone`, so this is the held count the
+   * loop must plateau on.
+   */
+  async function heldRecipientCount(now: Date): Promise<number> {
+    const rows = await sql<{quiet_hours: unknown}>`
+      SELECT (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
+      FROM greenfield_accounts a WHERE a.status = 'active'
+    `.execute(db)
+    return rows.rows.filter(row => inQuietHours(row.quiet_hours, now)).length
   }
 
   it('refuses unauthenticated and non-admin compose', async () => {
@@ -384,8 +427,16 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     await seedDigestPref(reader.accountId)
     const editionId = await createDraftAsAdmin(paperPayload())
     await testSendAsAdmin(editionId)
-    const data = await sendAsAdmin(editionId)
-    expect(data.status).toBe('sent')
+    await sendAsAdmin(editionId)
+    // Leftover quiet-hours digest readers from earlier runs against the
+    // shared DB stay held until their windows end; release them before
+    // asserting completion, so the test is re-runnable. On a fresh DB
+    // the send already completed and these are no-ops.
+    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    await service.runFanOutPass(editionId, {now: later})
+    await service.runDueSendsOnce({now: later})
+    const row = await editionRow(editionId)
+    expect(row.status).toBe('sent')
     const sends = await sendsRows(editionId)
     // Every digest reader gets a row (the count is dynamic — other suites
     // seed digest prefs too); the reader is one of them, the author none.
@@ -427,6 +478,8 @@ describeIfDb('Newsroom compose API + fan-out', () => {
   })
 
   it('fans out in batches (limit respected) and completes everyone', async () => {
+    // Seeded first, so they are inside the audience count below.
+    const undeliverable = await seedUndeliverableAccounts()
     const editionId = await createDraftAsAdmin(announcementPayload('everyone'))
     await testSendAsAdmin(editionId)
     await db.updateTable('greenfield_newsroom_editions').set({status: 'sending'}).where('edition_id', '=', editionId).execute()
@@ -444,10 +497,27 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     let claimed = 0
     let passes = 0
     let remaining = total
+    // One fixed `now` for the whole loop, so the held set is stable.
+    const now = new Date()
     while (remaining > 0 && passes < maxPasses) {
-      const result = await service.runFanOutPass(editionId, {limit: 2})
+      const result = await service.runFanOutPass(editionId, {limit: 2, now})
       passes += 1
       expect(result.claimed).toBeLessThanOrEqual(2)
+      claimed += result.claimed
+      remaining = result.remaining
+      // A pass that claims nothing made no progress: only held
+      // recipients are left unclaimed, so stop burning passes here.
+      if (result.claimed === 0) break
+    }
+    // Only held recipients remain: quiet hours hold, they never stall
+    // the pass, and the loop plateaus exactly on them.
+    expect(remaining).toBe(await heldRecipientCount(now))
+    // Release the held recipients and finish.
+    const later = new Date(now.getTime() + 3 * 60 * 60_000)
+    let guard = 0
+    while (remaining > 0 && guard < maxPasses) {
+      const result = await service.runFanOutPass(editionId, {limit: 2, now: later})
+      guard += 1
       claimed += result.claimed
       remaining = result.remaining
     }
@@ -456,20 +526,54 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(passes).toBeGreaterThan(1)
     const sends = await sendsRows(editionId)
     expect(sends).toHaveLength(total)
-    // Accounts without a verified email get thread-only delivery — in the
-    // shared CI DB that is most accounts (earlier suites seed accounts
-    // directly), not just the platform actor. Count them the same way the
-    // fan-out resolves the email leg.
-    const withEmail = await db
-      .selectFrom('greenfield_accounts as ga')
-      .select(sql<number>`count(*)`.as('count'))
-      .where('ga.status', '=', 'active')
-      .where(sql`EXISTS (SELECT 1 FROM greenfield_auth_identities i WHERE i.account_id = ga.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL)`)
-      .executeTakeFirstOrThrow()
-    const withEmailCount = Number(withEmail.count)
-    expect(sends.filter(row => row.mail_job_id !== null)).toHaveLength(withEmailCount)
-    expect(sends.filter(row => row.mail_job_id === null)).toHaveLength(total - withEmailCount)
-    expect(sends.filter(row => row.inmail_conversation_id !== null)).toHaveLength(total)
+    // Per-recipient invariant. The shared CI DB holds accounts seeded by
+    // earlier suites, some of which are undeliverable (no profile, a stale
+    // primary handle, an invalid verified-email identifier, or a block
+    // against the platform actor), so the legs are asserted per row, not
+    // as global counts: every row is terminal; every deliverable
+    // recipient got both legs; every failed row is provably undeliverable.
+    const detail = await db
+      .selectFrom('greenfield_newsroom_sends as s')
+      .select([
+        's.recipient_account_id as account_id',
+        's.status as status',
+        's.mail_job_id as mail_job_id',
+        's.inmail_conversation_id as inmail_conversation_id',
+        sql<string | null>`(SELECT p.handle FROM profiles p JOIN actors ac ON ac.id = p.actor_id WHERE ac.account_id = s.recipient_account_id AND p.deleted_at IS NULL AND ac.deleted_at IS NULL ORDER BY p.created_at LIMIT 1)`.as('profile_handle'),
+        sql<string | null>`(SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = s.recipient_account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1)`.as('email'),
+        // Either direction: the recipient blocked the platform actor,
+        // or the platform actor blocked the recipient.
+        sql<boolean>`(EXISTS (SELECT 1 FROM blocks b JOIN actors ac ON ac.id = b.blocker_actor_id WHERE ac.account_id = s.recipient_account_id AND b.blocked_actor_id = ${platformActorId} AND b.deleted_at IS NULL) OR EXISTS (SELECT 1 FROM blocks b JOIN actors ac ON ac.id = b.blocked_actor_id WHERE ac.account_id = s.recipient_account_id AND b.blocker_actor_id = ${platformActorId} AND b.deleted_at IS NULL))`.as('blocked'),
+      ])
+      .where('s.edition_id', '=', editionId)
+      .execute()
+    expect(detail).toHaveLength(total)
+    for (const row of detail) {
+      expect(['queued', 'failed']).toContain(row.status)
+      const validEmail = row.email ? normalizeEmail(row.email) : null
+      if (row.status === 'queued') {
+        expect(row.inmail_conversation_id).not.toBeNull()
+        if (validEmail) expect(row.mail_job_id).not.toBeNull()
+        else expect(row.mail_job_id).toBeNull()
+      } else {
+        // Failed only where delivery is impossible: no resolvable profile
+        // handle, the only verified email is not a valid address, or a
+        // block runs between the recipient and the platform actor.
+        expect(row.profile_handle === null || (row.email !== null && validEmail === null) || row.blocked).toBe(true)
+      }
+    }
+    // The seeded shapes land exactly as designed: the stale-handle
+    // account is delivered via its live profile handle; the no-profile
+    // account fails with neither leg; the bad-email account fails after
+    // the thread leg (thread exists, mail job does not).
+    const staleRow = detail.find(row => row.account_id === undeliverable.staleHandle)
+    expect(staleRow?.status).toBe('queued')
+    expect(staleRow?.inmail_conversation_id).not.toBeNull()
+    expect(detail.find(row => row.account_id === undeliverable.noProfile)?.status).toBe('failed')
+    const badEmailRow = detail.find(row => row.account_id === undeliverable.badEmail)
+    expect(badEmailRow?.status).toBe('failed')
+    expect(badEmailRow?.inmail_conversation_id).not.toBeNull()
+    expect(badEmailRow?.mail_job_id).toBeNull()
     await service.runDueSendsOnce()
     const row = await editionRow(editionId)
     expect(row.status).toBe('sent')
@@ -485,20 +589,21 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const editionId = await createDraftAsAdmin(paperPayload())
     await testSendAsAdmin(editionId)
     await db.updateTable('greenfield_newsroom_editions').set({status: 'sending'}).where('edition_id', '=', editionId).execute()
-    // The earlier paper reader (no quiet hours) is claimed; the quiet
-    // reader is held — not skipped — and stays unclaimed.
-    const readers = await digestReaderCount()
+    // The quiet reader is held — not skipped — and stays unclaimed,
+    // while the other readers are claimed. Counts are lower bounds:
+    // earlier runs against the shared DB may have left their own quiet
+    // readers held too.
     const held = await service.runFanOutPass(editionId, {now})
-    expect(held.held).toBe(1)
-    expect(held.claimed).toBe(readers - 1)
-    expect(held.remaining).toBe(1)
-    expect(await sendsRows(editionId)).toHaveLength(readers - 1)
+    expect(held.held).toBeGreaterThanOrEqual(1)
+    expect(held.remaining).toBeGreaterThanOrEqual(1)
+    const heldSends = await sendsRows(editionId)
+    expect(heldSends.find(row => row.recipient_account_id === quiet.accountId)).toBeUndefined()
     const later = new Date(now.getTime() + 3 * 60 * 60_000)
     const released = await service.runFanOutPass(editionId, {now: later})
-    expect(released.claimed).toBe(1)
-    expect(released.queued).toBe(1)
     expect(released.remaining).toBe(0)
-    expect(await sendsRows(editionId)).toHaveLength(readers)
+    const releasedSends = await sendsRows(editionId)
+    const quietRow = releasedSends.find(row => row.recipient_account_id === quiet.accountId)!
+    expect(quietRow.status).toBe('queued')
   })
 
   it('resumes partial sends without duplicating either leg', async () => {
@@ -598,9 +703,10 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     await testSendAsAdmin(editionId)
     await db.updateTable('greenfield_newsroom_editions').set({status: 'sending'}).where('edition_id', '=', editionId).execute()
     // Run outside the earlier quiet reader's window so only the block
-    // decides the outcome here.
+    // decides the outcome here. Failed is a lower bound: earlier runs
+    // against the shared DB left their own blocked readers behind.
     const result = await service.runFanOutPass(editionId, {now: new Date(Date.now() + 3 * 60 * 60_000)})
-    expect(result.failed).toBe(1)
+    expect(result.failed).toBeGreaterThanOrEqual(1)
     expect(result.remaining).toBe(0)
     const sends = await sendsRows(editionId)
     const row = sends.find(item => item.recipient_account_id === blocked.accountId)!
