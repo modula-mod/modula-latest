@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T02:41:44.512Z",
+  "capturedAt": "2026-12-01T08:10:14.835Z",
   "source": {
-    "branch": "serverfix/inmail-read-surface",
-    "headAtCapture": "2a4ea44e89bec2deff5c0d642b29b522840110d8",
+    "branch": "double-signin-fix",
+    "headAtCapture": "2bc88aadebe8e1c7ab24904977029d3f5552c66a",
     "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "86664db8f4efcfb1e766e96ab33c11bcf5341987982d652dbbc840a2048d1e42"
   },

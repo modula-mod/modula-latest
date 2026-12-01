@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/inmail-read-surface",
+      "branch": "double-signin-fix",
       "sourceSha256": "86664db8f4efcfb1e766e96ab33c11bcf5341987982d652dbbc840a2048d1e42",
-      "capturedAt": "2026-12-01T02:41:44.512Z",
+      "capturedAt": "2026-12-01T08:10:14.835Z",
       "routeCount": 1122
     },
     "status": "PASS"
@@ -89410,6 +89410,7 @@
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts",
+          "services/greenfield-api/tests/notifications-double-signin.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
@@ -89592,6 +89593,7 @@
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts",
+          "services/greenfield-api/tests/notifications-double-signin.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
