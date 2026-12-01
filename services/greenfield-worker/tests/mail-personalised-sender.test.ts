@@ -2,9 +2,10 @@ import {describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config.js'
 import {PERSONALISED_MAIL_TEMPLATE_IDS, resolveMailSender} from '../src/mail/transport.js'
 
-// Unit tests for the inmail.modula.digital sending domain: personalised mail
-// (digests) routes through the personalised sender, everything else keeps
-// the transactional sender. Nothing here touches the network or SMTP.
+// Unit tests for the personalised sender: personalised mail (digests,
+// Newsroom editions) routes through the personalised sender, everything
+// else keeps the transactional sender. Nothing here touches the network
+// or SMTP.
 
 const main = {
   mailFrom: 'no-reply@modula.digital',
@@ -30,7 +31,7 @@ function baseEnv(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
 
 describe('resolveMailSender', () => {
   it('routes both digest templates to the personalised sender', () => {
-    expect(PERSONALISED_MAIL_TEMPLATE_IDS).toEqual(['digest-morning', 'digest-weekly'])
+    expect(PERSONALISED_MAIL_TEMPLATE_IDS).toEqual(['digest-morning', 'digest-weekly', 'newsroom-send'])
     for (const templateId of PERSONALISED_MAIL_TEMPLATE_IDS) {
       expect(resolveMailSender(main, templateId)).toEqual({
         from: 'Modula <no-reply@inmail.modula.digital>',
@@ -38,6 +39,15 @@ describe('resolveMailSender', () => {
         pass: 'personalised-password',
       })
     }
+  })
+
+  it('routes newsroom-send to the personalised sender (Newsroom phase 1 PR 3)', () => {
+    expect(PERSONALISED_MAIL_TEMPLATE_IDS).toContain('newsroom-send')
+    expect(resolveMailSender(main, 'newsroom-send')).toEqual({
+      from: 'Modula <no-reply@inmail.modula.digital>',
+      user: 'no-reply@inmail.modula.digital',
+      pass: 'personalised-password',
+    })
   })
 
   it('keeps transactional templates on the main sender', () => {

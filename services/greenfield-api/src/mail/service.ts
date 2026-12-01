@@ -575,6 +575,108 @@ export async function insertInMailSendJob(
   }
 }
 
+export type NewsroomMailJobInput = {
+  /** The recipient's verified email address. */
+  to: string
+  recipientAccountId: string
+  /** The rendered edition (API-side render, already conformance-checked by the caller). */
+  subject: string
+  textBody: string
+  htmlBody: string
+  /** The edition id — the audit trail for the email leg (NEWSROOM-DESIGN.md §4). */
+  correlationId: string
+  /** Scheduled send time; the job is not picked up before this. Defaults to now. */
+  availableAt?: Date
+}
+
+/**
+ * Newsroom mail job (NEWSROOM-DESIGN.md §4): the fan-out inserts one
+ * greenfield_mail_jobs row per recipient with template id 'newsroom-send'
+ * and a background_jobs (`mail.deliver`) row in the caller's transaction —
+ * the same pattern as insertMailJob for transactional mail, so the send is
+ * durably queued before the API answers. No template is rendered here: the
+ * subject/bodies are the edition's render, produced by the caller through
+ * the real render path and refused there if it fails design conformance.
+ * The worker sends the stored bodies with the personalised sender
+ * (MODULA_MAIL_FROM_PERSONALISED) because 'newsroom-send' is in
+ * PERSONALISED_MAIL_TEMPLATE_IDS.
+ */
+export async function insertNewsroomMailJob(
+  db: Transaction<Database>,
+  input: NewsroomMailJobInput,
+): Promise<QueuedMailJob> {
+  const to = normalizeEmail(input.to)
+  if (!to) throw mailValidationError('Valid mail recipient required')
+  const now = new Date()
+  const availableAt = input.availableAt ?? now
+  const mailJobId = `mail-${uuidv7()}`
+  const recipientDomain = to.split('@')[1] ?? 'unknown'
+  const recipientSafe = maskRecipient(to)
+
+  await db
+    .insertInto('greenfield_mail_jobs')
+    .values({
+      mail_job_id: mailJobId,
+      template_id: 'newsroom-send',
+      recipient_account_id: input.recipientAccountId,
+      recipient_address: to,
+      recipient_hash: hashRecipient(to),
+      recipient_domain: recipientDomain,
+      recipient_safe: recipientSafe,
+      locale: 'en',
+      variables: jsonb({}),
+      subject: input.subject,
+      text_body: input.textBody,
+      html_body: input.htmlBody,
+      status: 'queued',
+      attempt_count: 0,
+      maximum_attempts: 4,
+      provider_message_id: null,
+      failure_category: null,
+      failure_message: null,
+      correlation_id: input.correlationId,
+      available_at: availableAt,
+      queued_at: now,
+      sending_at: null,
+      sent_at: null,
+      failed_at: null,
+      dead_lettered_at: null,
+      created_at: now,
+      updated_at: now,
+    })
+    .execute()
+
+  await db
+    .insertInto('background_jobs')
+    .values({
+      id: `job-${mailJobId}`,
+      job_type: 'mail.deliver',
+      payload: jsonb({mailJobId, templateId: 'newsroom-send', correlationId: input.correlationId}),
+      status: 'QUEUED',
+      action: 'mail.deliver',
+      trace_id: input.correlationId,
+      priority: 20,
+      available_at: availableAt,
+      lease_owner: null,
+      lease_expires_at: null,
+      attempt_count: 0,
+      maximum_attempts: 4,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+      completed_at: null,
+    })
+    .execute()
+
+  return {
+    mailJobId,
+    templateId: 'newsroom-send',
+    recipientSafe,
+    recipientDomain,
+    status: 'queued',
+  }
+}
+
 /**
  * Repair trigger for a missing/revoked/undecryptable mailbox credential
  * (DESIGN.md §3): enqueues `mail.identity.rotate-credential` (payload

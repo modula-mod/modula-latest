@@ -1099,6 +1099,31 @@ export interface Database {
     last_error_message: string | null
     updated_at: Generated<Date>
   }
+  greenfield_newsroom_editions: {
+    edition_id: string
+    kind: 'morning-paper' | 'week-in-review' | 'announcement' | 'module-release-note'
+    status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled'
+    author_account_id: string
+    module_id: string | null
+    headline: string
+    subject: string
+    standfirst: string | null
+    blocks: unknown
+    audience: 'digest-readers' | 'everyone' | 'test-group' | 'module-installers'
+    scheduled_for: Date | null
+    test_sent_at: Date | null
+    sent_at: Date | null
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
+  }
+  greenfield_newsroom_sends: {
+    edition_id: string
+    recipient_account_id: string
+    mail_job_id: string | null
+    inmail_conversation_id: string | null
+    status: Generated<'claimed' | 'queued' | 'sent' | 'failed'>
+    created_at: Generated<Date>
+  }
   job_failures: {
     id: string
     job_id: string

@@ -117,6 +117,12 @@ export type InMailThreadDto = {
   folder: string
   /** Inbox tab; null outside the inbox (NULL in the inbox reads as primary). */
   category: InMailCategory | null
+  /**
+   * True when the thread is a Newsroom broadcast (NEWSROOM-DESIGN.md §4):
+   * read-only in v1, no reply composer. Absent (not false) for ordinary
+   * threads, so older clients ignore it.
+   */
+  broadcast?: boolean
   important: boolean
   trashedAt: string | null
   updatedAt: string
@@ -275,6 +281,28 @@ type SendAsInput = {
   /** A crafted From/sender is ignored: the worker forces From from the identity. */
   from?: unknown
   sender?: unknown
+}
+
+/**
+ * Internal-only options for {@link MessagingService.composeInMail}.
+ * Only the Newsroom fan-out passes these; the public compose path never
+ * does, so its behaviour is unchanged.
+ *
+ * `broadcastCategory` sets the recipient's inbox tab at creation (paper →
+ * `primary`, announcements → `updates`); unset keeps the existing NULL
+ * (which reads as `primary`).
+ *
+ * `allowSelfSend` exists because the platform actor (@modula.digital) is a
+ * real account and therefore also a recipient of `everyone` and
+ * `test-group` sends: without it the fan-out could never deliver the
+ * In-Mail leg to the platform actor itself, and the test-group proof
+ * (send to Andrei) would always fail. It only lifts the self-send refusal
+ * for the fan-out's own call; the member-row collapse for a self-send is
+ * handled inside composeInMail.
+ */
+export type ComposeInMailOptions = {
+  broadcastCategory?: InMailCategory
+  allowSelfSend?: boolean
 }
 
 /** True when the caller passed anything that only makes sense for external mail. */
@@ -2131,10 +2159,11 @@ export class MessagingService {
   async listInMail(viewer: string, cursor: unknown, limit: unknown, filters: InMailListFilters = {}): Promise<Page<InMailThreadDto>> {
     const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'inmail', 'active', cursor, limit, null, filters)
     const ids = page.map(row => row.conversation_id)
-    const [others, latest, unread] = await Promise.all([
+    const [others, latest, unread, broadcast] = await Promise.all([
       this.otherMembers(ids, viewer),
       this.latestMessages(ids),
       this.unreadCounts(page, viewer),
+      this.newsroomBroadcastIds(ids),
     ])
     const people = await this.participants([...others.values()].flat())
     const mail = await this.mailSummaries([...latest.values()].map(m => m.message_id))
@@ -2151,12 +2180,28 @@ export class MessagingService {
         hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
         folder: row.inmail_folder,
         category: row.inmail_folder === 'inbox' ? (row.inmail_category ?? 'primary') : row.inmail_category,
+        ...(broadcast.has(row.conversation_id) ? {broadcast: true as const} : {}),
         important: row.inmail_important,
         trashedAt: row.inmail_trashed_at ? row.inmail_trashed_at.toISOString() : null,
         updatedAt: row.last_message_at.toISOString(),
       }
     })
     return {items, nextCursor, hasMore}
+  }
+
+  /**
+   * Which of these conversations are Newsroom broadcasts: the fan-out
+   * records every broadcast thread in greenfield_newsroom_sends, so the
+   * flag is derived from that table — no new column, no migration.
+   */
+  private async newsroomBroadcastIds(conversationIds: string[]): Promise<Set<string>> {
+    if (conversationIds.length === 0) return new Set()
+    const rows = await this.db
+      .selectFrom('greenfield_newsroom_sends')
+      .select('inmail_conversation_id')
+      .where('inmail_conversation_id', 'in', conversationIds)
+      .execute()
+    return new Set(rows.map(row => row.inmail_conversation_id).filter((id): id is string => id !== null))
   }
 
   private async threadDto(viewer: string, threadId: string, unread: boolean): Promise<InMailThreadDto> {
@@ -2166,6 +2211,7 @@ export class MessagingService {
     const people = await this.participants(others.get(threadId) ?? [])
     const last = latest.get(threadId)
     const mail = await this.mailSummaries(last ? [last.message_id] : [])
+    const broadcast = (await this.newsroomBroadcastIds([threadId])).has(threadId)
     return {
       id: threadId,
       subject: member.subject ?? '(No subject)',
@@ -2177,21 +2223,28 @@ export class MessagingService {
       hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
       folder: member.inmail_folder,
       category: member.inmail_folder === 'inbox' ? (member.inmail_category ?? 'primary') : member.inmail_category,
+      ...(broadcast ? {broadcast: true as const} : {}),
       important: member.inmail_important,
       trashedAt: member.inmail_trashed_at ? member.inmail_trashed_at.toISOString() : null,
       updatedAt: member.last_message_at.toISOString(),
     }
   }
 
-  async composeInMail(viewer: string, input: SendAsInput): Promise<InMailThreadDto> {
+  /**
+   * Internal-only options for the Newsroom fan-out. The public compose
+   * path is unchanged: no options means the exact behaviour this method
+   * always had (self-send refused, no category set).
+   */
+  async composeInMail(viewer: string, input: SendAsInput, opts: ComposeInMailOptions = {}): Promise<InMailThreadDto> {
     // External recipients ride the existing compose path (DESIGN.md §3):
     // one endpoint, the recipient shape decides internal vs send-as.
     if (hasExternalRecipientInput(input)) {
       return this.composeExternalInMail(viewer, parseExternalRecipients(input), input)
     }
     const recipient = await this.resolveHandle(input.to)
-    if (recipient === viewer) fail('VALIDATION_FAILED', 'You cannot send In-Mail to yourself')
-    if (await this.isBlockedEitherWay(viewer, recipient)) fail('FORBIDDEN', 'You cannot message this account')
+    const selfSend = recipient === viewer
+    if (selfSend && !opts.allowSelfSend) fail('VALIDATION_FAILED', 'You cannot send In-Mail to yourself')
+    if (!selfSend && (await this.isBlockedEitherWay(viewer, recipient))) fail('FORBIDDEN', 'You cannot message this account')
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const threadId = randomUUID()
@@ -2201,13 +2254,24 @@ export class MessagingService {
         .insertInto('greenfield_conversations')
         .values({conversation_id: threadId, kind: 'inmail', subject, direct_key: null, created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now})
         .execute()
-      await trx
-        .insertInto('greenfield_conversation_members')
-        .values([
-          {conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now, inmail_folder: 'sent'},
-          {conversation_id: threadId, actor_id: recipient, state: 'active', last_read_at: null, joined_at: now, updated_at: now, inmail_folder: 'inbox'},
-        ])
-        .execute()
+      if (selfSend) {
+        // One member row, not two: the members PK is (conversation_id,
+        // actor_id), so sender + recipient rows for the same actor would
+        // violate it. The single row is the inbox one (unread), so the
+        // broadcast lands in the platform actor's own inbox.
+        await trx
+          .insertInto('greenfield_conversation_members')
+          .values({conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: null, joined_at: now, updated_at: now, inmail_folder: 'inbox', ...(opts.broadcastCategory ? {inmail_category: opts.broadcastCategory} : {})})
+          .execute()
+      } else {
+        await trx
+          .insertInto('greenfield_conversation_members')
+          .values([
+            {conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now, inmail_folder: 'sent'},
+            {conversation_id: threadId, actor_id: recipient, state: 'active', last_read_at: null, joined_at: now, updated_at: now, inmail_folder: 'inbox', ...(opts.broadcastCategory ? {inmail_category: opts.broadcastCategory} : {})},
+          ])
+          .execute()
+      }
       await trx
         .insertInto('greenfield_conversation_messages')
         .values({message_id: randomUUID(), conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
@@ -2353,6 +2417,14 @@ export class MessagingService {
 
   async replyInMail(viewer: string, threadId: string, input: SendAsInput): Promise<MessageDto> {
     const member = await this.membership(threadId, viewer, 'inmail')
+    // Newsroom broadcasts are read-only in v1 (NEWSROOM-DESIGN.md §4, D5):
+    // a broadcast with a reply box is an unstaffed support queue. Replies
+    // to the external email go to the Digest@ mailbox instead. The check
+    // runs after the membership gate so a stranger probing a thread id
+    // still gets a 404, never a confirmation that it exists.
+    if ((await this.newsroomBroadcastIds([threadId])).has(threadId)) {
+      fail('FORBIDDEN', 'Newsroom broadcasts do not accept replies')
+    }
     // An external thread (any mail sidecar row) replies as send-as; an
     // internal thread keeps the existing internal reply. External
     // recipients on an internal thread are a validation error, not a

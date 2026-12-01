@@ -78,6 +78,15 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/admin/moliboos/marketplace/creator-characters/:id/review` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:237` |
 | POST | `/v1/admin/moliboos/marketplace/editions` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:280` |
 | POST | `/v1/admin/moliboos/marketplace/listings` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:254` |
+| GET | `/v1/admin/newsroom/editions` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:139` |
+| POST | `/v1/admin/newsroom/editions` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:129` |
+| GET | `/v1/admin/newsroom/editions/:editionId` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:149` |
+| PATCH | `/v1/admin/newsroom/editions/:editionId` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:159` |
+| POST | `/v1/admin/newsroom/editions/:editionId/cancel` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:199` |
+| GET | `/v1/admin/newsroom/editions/:editionId/preview` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:169` |
+| POST | `/v1/admin/newsroom/editions/:editionId/schedule` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:189` |
+| POST | `/v1/admin/newsroom/editions/:editionId/send` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:209` |
+| POST | `/v1/admin/newsroom/editions/:editionId/test-send` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/app/register-newsroom-routes.ts:179` |
 | GET | `/v1/admin/ops/ai/executions` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/ai/routes.ts:377` |
 | GET | `/v1/admin/ops/ai/providers` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/ai/routes.ts:342` |
 | POST | `/v1/admin/ops/ai/providers/:providerId/credentials` | no | yes | no | yes | no | none | yes | no | no | `services/greenfield-api/src/ai/routes.ts:366` |
