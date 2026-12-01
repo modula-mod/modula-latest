@@ -59,6 +59,7 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
   let adminPool: pg.Pool
   let url: string
   let migrationsThrough125: string
+  let migrationsThrough126: string
 
   async function insertMailJob(client: pg.Client, mailJobId: string, templateId: string): Promise<void> {
     await client.query(
@@ -101,9 +102,14 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
     target.pathname = `/${database}`
     url = target.toString()
     migrationsThrough125 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-125-'))
+    migrationsThrough126 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-126-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 125) continue
       await fs.copyFile(migration.file, path.join(migrationsThrough125, migration.name))
+    }
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 126) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough126, migration.name))
     }
   }, 120_000)
 
@@ -114,6 +120,7 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
       await adminPool.end()
     }
     if (migrationsThrough125) await fs.rm(migrationsThrough125, {recursive: true, force: true})
+    if (migrationsThrough126) await fs.rm(migrationsThrough126, {recursive: true, force: true})
   }, 120_000)
 
   it('applies cleanly over the 125 schema and reports tip 126', async () => {
@@ -132,14 +139,14 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
     }
     await before.end()
 
-    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model'])
+    expect(await migrateUp(url, migrationsThrough126)).toEqual(['126_newsroom_data_model'])
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(version.rows[0]?.value).toBe('126')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('126_newsroom_data_model')
-    const status = await migrateStatus(url)
+    const status = await migrateStatus(url, migrationsThrough126)
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
     await after.end()
@@ -326,7 +333,7 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
     expect(version.rows[0]?.value).toBe('125')
     const tip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('125_mail_welcome_template')
-    const status = await migrateStatus(url)
+    const status = await migrateStatus(url, migrationsThrough126)
     expect(status.pending).toEqual(['126_newsroom_data_model'])
     expect(status.unknown).toEqual([])
 
@@ -339,11 +346,132 @@ describeIfDb.sequential('Newsroom data model migration 126', () => {
     await insertMailJob(client, `newsroom-126-down-inmail-${suffix}`, 'inmail-send')
 
     // The cycle is repeatable: re-applying 126 brings the tip back.
-    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model'])
+    expect(await migrateUp(url, migrationsThrough126)).toEqual(['126_newsroom_data_model'])
     const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(finalVersion.rows[0]?.value).toBe('126')
     const finalTip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(finalTip.rows[0]?.id).toBe('126_newsroom_data_model')
+    await client.end()
+  }, 120_000)
+})
+
+// Migration 127 (Newsroom phase 2, NEWSROOM-DESIGN.md §7 phase 2): adds the
+// admin-review columns to greenfield_newsroom_editions (review_status +
+// review_note + reviewed_by_account_id + reviewed_at). This test proves the
+// up migration applies over the 126 schema, the columns default to
+// approved, the CHECK admits only pending/approved/rejected, the reviewer
+// FK holds, and the down migration drops the columns and restores 126.
+describeIfDb.sequential('Newsroom data model migration 127', () => {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+  const database = `modula_newsroom_data_model_127_${suffix}`
+  const authorAccountId = `newsroom-127-author-${suffix}`
+  const editionId = `newsroom-127-edition-${suffix}`
+  let adminPool: pg.Pool
+  let url: string
+  let migrationsThrough126: string
+
+  beforeAll(async () => {
+    adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
+    await adminPool.query(`CREATE DATABASE "${database}" OWNER modula_migrator`)
+    const target = new URL(databaseUrl!)
+    target.pathname = `/${database}`
+    url = target.toString()
+    migrationsThrough126 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-127-126-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 126) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough126, migration.name))
+    }
+  }, 120_000)
+
+  afterAll(async () => {
+    if (adminPool) {
+      await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
+      await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
+      await adminPool.end()
+    }
+    if (migrationsThrough126) await fs.rm(migrationsThrough126, {recursive: true, force: true})
+  }, 120_000)
+
+  it('applies cleanly over the 126 schema and reports tip 127', async () => {
+    expect((await migrateUp(url, migrationsThrough126)).at(-1)).toBe('126_newsroom_data_model')
+    const before = new pg.Client({connectionString: url})
+    await before.connect()
+    await before.query(
+      `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at) VALUES ($1, $2, 'active', NOW(), NOW())`,
+      [authorAccountId, `newsroom-127-author-${suffix}`],
+    )
+    await before.end()
+
+    expect(await migrateUp(url)).toEqual(['127_newsroom_phase2_review'])
+    const after = new pg.Client({connectionString: url})
+    await after.connect()
+    const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('127')
+    const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('127_newsroom_phase2_review')
+    const status = await migrateStatus(url)
+    expect(status.pending).toEqual([])
+    expect(status.unknown).toEqual([])
+    await after.end()
+  }, 180_000)
+
+  it('review columns default to approved, CHECK admits only the three states, reviewer FK holds', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    // A row inserted without review columns is approved by default (admin
+    // editions never enter review).
+    await client.query(
+      `INSERT INTO greenfield_newsroom_editions
+         (edition_id, kind, status, author_account_id, headline, subject, standfirst, blocks, audience)
+       VALUES ($1, 'announcement', 'draft', $2, 'Hello from Modula', 'Hello from Modula', NULL, '{"blocks":[]}'::jsonb, 'test-group')`,
+      [editionId, authorAccountId],
+    )
+    const edition = await client.query(
+      `SELECT review_status, review_note, reviewed_by_account_id, reviewed_at FROM greenfield_newsroom_editions WHERE edition_id = $1`,
+      [editionId],
+    )
+    expect(edition.rows[0]).toMatchObject({review_status: 'approved', review_note: null, reviewed_by_account_id: null, reviewed_at: null})
+    // A pending release note inserts with its review state.
+    await client.query(
+      `INSERT INTO greenfield_newsroom_editions
+         (edition_id, kind, status, author_account_id, module_id, headline, subject, standfirst, blocks, audience, review_status)
+       VALUES ($1, 'module-release-note', 'draft', $2, 'digital.modula.vault-notes', 'Vault Notes 2.1.0', 'Vault Notes 2.1.0', NULL, '{"blocks":[]}'::jsonb, 'module-installers', 'pending')`,
+      [`newsroom-127-pending-${suffix}`, authorAccountId],
+    )
+    // The CHECK rejects anything but pending/approved/rejected.
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_editions
+           (edition_id, kind, status, author_account_id, headline, subject, standfirst, blocks, audience, review_status)
+         VALUES ($1, 'announcement', 'draft', $2, 'x', 'x', NULL, '{"blocks":[]}'::jsonb, 'test-group', 'submitted')`,
+        [`newsroom-127-bad-${suffix}`, authorAccountId],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_editions_review_status_check/i)
+    // The reviewer FK rejects an unknown account.
+    await expect(
+      client.query(`UPDATE greenfield_newsroom_editions SET reviewed_by_account_id = $2 WHERE edition_id = $1`, [
+        editionId,
+        `newsroom-127-no-such-reviewer-${suffix}`,
+      ]),
+    ).rejects.toThrow(/greenfield_newsroom_editions_reviewed_by_account_id_fkey/i)
+    await client.end()
+  })
+
+  it('down drops the review columns and restores 126, and re-applying brings 127 back', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    expect(await migrateDown(url)).toBe('127_newsroom_phase2_review')
+    const columns = await client.query(
+      `SELECT column_name FROM information_schema.columns WHERE table_name = 'greenfield_newsroom_editions' AND column_name LIKE 'review%'`,
+    )
+    expect(columns.rows).toHaveLength(0)
+    const version = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('126')
+    const tip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('126_newsroom_data_model')
+    expect(await migrateUp(url)).toEqual(['127_newsroom_phase2_review'])
+    const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(finalVersion.rows[0]?.value).toBe('127')
     await client.end()
   }, 120_000)
 })
