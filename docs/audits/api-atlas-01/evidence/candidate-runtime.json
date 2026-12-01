@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T18:10:57.642Z",
+  "capturedAt": "2026-12-01T20:57:53.448Z",
   "source": {
-    "branch": "serverfix/newsroom-phase2b",
-    "headAtCapture": "df0f039915e61324bdd2f706370766d29a061db6",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "356d5c09933fc72dd06be7c15ba4fa45e9f2d92593cd9f464896d3da67922f68"
+    "branch": "builder-admin-lists",
+    "headAtCapture": "387b22b05d311d7b05928def3e069ca46fea874d",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "3b7789f47f5a06618d020bf3c11aa2067a044d8ec54062670c0d794327506804"
   },
   "runtimeRoutes": [
     {
@@ -15609,6 +15609,78 @@
       "method": "PATCH",
       "url": "/v1/admin/developer/programme/:accountId",
       "path": "/v1/admin/developer/programme/:accountId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/programme",
+      "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/programme",
+      "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/organisations",
+      "path": "/v1/admin/developer/organisations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/organisations",
+      "path": "/v1/admin/developer/organisations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/publishers",
+      "path": "/v1/admin/developer/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/publishers",
+      "path": "/v1/admin/developer/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/developer/products",
+      "path": "/v1/admin/developer/products",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/products",
+      "path": "/v1/admin/developer/products",
       "prefix": "",
       "schema": null,
       "config": null,

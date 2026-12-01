@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/newsroom-phase2b",
-      "sourceSha256": "356d5c09933fc72dd06be7c15ba4fa45e9f2d92593cd9f464896d3da67922f68",
-      "capturedAt": "2026-12-01T18:10:57.642Z",
-      "routeCount": 1155
+      "branch": "builder-admin-lists",
+      "sourceSha256": "3b7789f47f5a06618d020bf3c11aa2067a044d8ec54062670c0d794327506804",
+      "capturedAt": "2026-12-01T20:57:53.448Z",
+      "routeCount": 1163
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1155,
-    "applicationRuntimeRoutes": 810,
-    "mappedApplicationRoutes": 810,
+    "runtimeMethodRoutes": 1163,
+    "applicationRuntimeRoutes": 814,
+    "mappedApplicationRoutes": 814,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 810,
+    "sourceRoutes": 814,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 345,
+    "explicitlyExcludedFrameworkRoutes": 349,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1556,6 +1556,26 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/admin/developer/programme",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/admin/developer/organisations",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/admin/developer/publishers",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/admin/developer/products",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/developer/products",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -1751,7 +1771,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1155 = 810 application + 345 framework-derived"
+    "equation": "1163 = 814 application + 349 framework-derived"
   },
   "routes": [
     {
@@ -7259,7 +7279,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 49
+        "line": 53
       },
       "handler": "inline",
       "controllerServices": [
@@ -7362,7 +7382,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 48
+        "line": 52
       },
       "handler": "inline",
       "controllerServices": [
@@ -7446,6 +7466,309 @@
         "tests": []
       },
       "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/admin/developer/organisations",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/developer/organisations",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/organisations",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 49
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listAdminOrganisations"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_developer_organisation_memberships",
+          "greenfield_developer_organisations"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#listAdminOrganisations",
+          "services/greenfield-api/src/developers/service.ts#requireAdmin"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/admin/developer/products",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/developer/products",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/products",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 51
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listAdminProducts"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_developer_products"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#listAdminProducts",
+          "services/greenfield-api/src/developers/service.ts#requireAdmin"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/admin/developer/programme",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/developer/programme",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/programme",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 48
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listProgrammeEnrolments"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_developer_programme_memberships"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#listProgrammeEnrolments",
+          "services/greenfield-api/src/developers/service.ts#requireAdmin"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "scripts/verify-greenfield-backend-v1-developer.mjs"
+        ]
+      },
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -7551,6 +7874,108 @@
         ]
       },
       "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/admin/developer/publishers",
+      "domain": "Admin",
+      "method": "GET",
+      "effectiveRoute": "/v1/admin/developer/publishers",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/publishers",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 50
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listAdminPublishers"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_publisher_namespaces",
+          "greenfield_publisher_owners",
+          "greenfield_publishers"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#listAdminPublishers",
+          "services/greenfield-api/src/developers/service.ts#requireAdmin"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -7899,7 +8324,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 51
+        "line": 55
       },
       "handler": "inline",
       "controllerServices": [
@@ -37060,7 +37485,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 50
+        "line": 54
       },
       "handler": "inline",
       "controllerServices": [
@@ -37792,7 +38217,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 52
+        "line": 56
       },
       "handler": "inline",
       "controllerServices": [
@@ -37893,7 +38318,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 53
+        "line": 57
       },
       "handler": "inline",
       "controllerServices": [
@@ -38003,7 +38428,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 54
+        "line": 58
       },
       "handler": "inline",
       "controllerServices": [
@@ -38110,7 +38535,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 56
+        "line": 60
       },
       "handler": "inline",
       "controllerServices": [
@@ -38218,7 +38643,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 57
+        "line": 61
       },
       "handler": "inline",
       "controllerServices": [
@@ -38328,7 +38753,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 59
+        "line": 63
       },
       "handler": "inline",
       "controllerServices": [
@@ -38438,7 +38863,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 60
+        "line": 64
       },
       "handler": "inline",
       "controllerServices": [
@@ -38549,7 +38974,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 55
+        "line": 59
       },
       "handler": "inline",
       "controllerServices": [
@@ -38655,7 +39080,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 58
+        "line": 62
       },
       "handler": "inline",
       "controllerServices": [
@@ -52135,7 +52560,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 76
+        "line": 80
       },
       "handler": "inline",
       "controllerServices": [
@@ -52241,7 +52666,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 75
+        "line": 79
       },
       "handler": "inline",
       "controllerServices": [
@@ -102427,7 +102852,11 @@
         "POST /v1/admin/commerce/entitlements",
         "PUT /v1/admin/developer/build-services/:serviceId",
         "POST /v1/admin/developer/namespaces/:namespace/verify",
+        "GET /v1/admin/developer/organisations",
+        "GET /v1/admin/developer/products",
+        "GET /v1/admin/developer/programme",
         "PATCH /v1/admin/developer/programme/:accountId",
+        "GET /v1/admin/developer/publishers",
         "POST /v1/admin/gubic/games/:gameId/review",
         "GET /v1/admin/gubic/submissions",
         "POST /v1/admin/gubic/submissions/:submissionId/decision",
@@ -109987,6 +110416,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/developer/organisations",
         "GET /v1/developer/board",
         "PUT /v1/developer/gubic/games/:gameId",
         "GET /v1/developer/gubic/submissions",
@@ -110112,6 +110542,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/commerce/entitlements",
+        "GET /v1/admin/developer/organisations",
         "GET /v1/developer/board"
       ],
       "routeWrites": [
@@ -110267,6 +110698,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/admin/developer/products",
         "GET /v1/developer/board",
         "GET /v1/developer/products",
         "GET /v1/developer/products/:productId",
@@ -110506,6 +110938,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/developer/programme",
         "GET /v1/developer/board",
         "POST /v1/developer/products",
         "POST /v1/developer/products/:productId/reviews"
@@ -130547,6 +130980,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/developer/publishers",
         "POST /v1/developer/products",
         "POST /v1/developer/publishers/:publisherId/namespaces"
       ],
@@ -130693,6 +131127,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/developer/publishers",
         "PUT /v1/developer/gubic/games/:gameId",
         "GET /v1/developer/gubic/submissions",
         "POST /v1/developer/gubic/submissions",
@@ -131309,6 +131744,7 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/admin/developer/publishers",
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
         "POST /v1/admin/qa/moliboos/packs/:packId/withdraw",
         "POST /v1/admin/registry/publishers/:publisherId/revoke",

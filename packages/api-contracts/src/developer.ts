@@ -36,6 +36,53 @@ export type DeveloperProductDto = {
   updatedAt: string
 }
 
+export type DeveloperOrganisationRole = 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'RELEASE_MANAGER' | 'VIEWER'
+export type DeveloperPublisherStatus = 'pending' | 'verified' | 'suspended' | 'revoked'
+export type DeveloperPublisherTrustLevel = 'firstParty' | 'verifiedPublisher' | 'reviewedCommunity' | 'untrustedManifest'
+
+/** Admin list surface (Builder Programme step 3): one row per programme enrolment. */
+export type AdminProgrammeEnrolmentDto = {
+  programmeMembershipId: string
+  accountId: string | null
+  organisationId: string | null
+  state: DeveloperProgrammeState
+  stateReason: string | null
+  startedAt: string | null
+  endedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** Admin list surface: one row per organisation, with member counts and the distinct ACTIVE roles. */
+export type AdminOrganisationDto = {
+  organisationId: string
+  slug: string
+  displayName: string
+  status: 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
+  createdByAccountId: string
+  memberCount: number
+  invitedMemberCount: number
+  roles: DeveloperOrganisationRole[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** Admin list surface: one row per publisher, with namespaces and owners. */
+export type AdminPublisherDto = {
+  publisherId: string
+  displayName: string
+  website: string | null
+  status: DeveloperPublisherStatus
+  trustLevel: DeveloperPublisherTrustLevel
+  verifiedAt: string | null
+  suspendedAt: string | null
+  revokedAt: string | null
+  namespaces: {namespace: string; verified: boolean}[]
+  owners: {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]
+  createdAt: string
+  updatedAt: string
+}
+
 export type DeveloperBoardDto = {
   profile: DeveloperProfileDto | null
   organisations: DeveloperOrganisationDto[]
