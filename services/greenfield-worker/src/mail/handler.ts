@@ -84,6 +84,7 @@ export async function handleMailDeliver(
       subject: job.subject,
       text: job.text_body,
       html: job.html_body,
+      templateId: job.template_id,
     })
     await db
       .updateTable('greenfield_mail_jobs')
