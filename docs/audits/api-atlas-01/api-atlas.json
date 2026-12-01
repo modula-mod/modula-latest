@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "double-signin-fix",
-      "sourceSha256": "86664db8f4efcfb1e766e96ab33c11bcf5341987982d652dbbc840a2048d1e42",
-      "capturedAt": "2026-12-01T08:10:14.835Z",
+      "branch": "serverfix/feeds-manifest",
+      "sourceSha256": "f937aea7dbbd217af6970d513ddb957505753333bfade2fa3224ba7895936211",
+      "capturedAt": "2026-12-01T08:32:12.248Z",
       "routeCount": 1122
     },
     "status": "PASS"
