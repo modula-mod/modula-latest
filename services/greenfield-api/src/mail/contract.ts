@@ -54,7 +54,10 @@ export type RenderedMail = {
 
 export type QueuedMailJob = {
   mailJobId: string
-  templateId: MailTemplateId
+  // 'inmail-send' is a real greenfield_mail_jobs template id (migration 122)
+  // but has no renderable template: it is only ever queued through
+  // insertInMailSendJob, never through insertMailJob's template render.
+  templateId: MailTemplateId | 'inmail-send'
   recipientSafe: string
   recipientDomain: string
   status: MailJobStatus

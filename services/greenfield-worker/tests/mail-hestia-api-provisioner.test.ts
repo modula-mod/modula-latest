@@ -139,6 +139,19 @@ describe('HestiaApiMailProviderAdapter', () => {
     expect(calls[2].args).toEqual(['andrei', 'modula.digital', 'alice', 'mailbox-secret-0123456789abcdef'])
   })
 
+  it('changePassword() sets the password on an existing account via v-change-mail-account-password', async () => {
+    const {transport, calls} = fakeTransport(() => ok())
+    const adapter = new HestiaApiMailProviderAdapter(makeConfig(), transport)
+    const result = await adapter.changePassword(provisionInput)
+    expect(result.providerReference).toBe('hestia:andrei:modula.digital:alice')
+    expect(calls).toEqual([
+      {
+        cmd: 'v-change-mail-account-password',
+        args: ['andrei', 'modula.digital', 'alice', 'mailbox-secret-0123456789abcdef'],
+      },
+    ])
+  })
+
   it('provision() treats E_FORBIDEN (exit 10) as a failure, not as a missing account', async () => {
     // Regression: HESTIA_EXIT_NOT_EXIST was 10 (E_FORBIDEN), so a list
     // returning 10 was misread as "missing" and provision() proceeded to

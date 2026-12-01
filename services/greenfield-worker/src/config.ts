@@ -40,6 +40,8 @@ const envSchema = z.object({
   MODULA_MAIL_TRANSPORT: z.enum(['disabled', 'log', 'smtp']).optional(),
   MODULA_MAIL_PROVISIONER_MODE: z.enum(['disabled', 'dry-run', 'hestia', 'hestia-api']).optional(),
   MODULA_MAIL_DOMAIN: z.string().min(1).default('modula.digital'),
+  MODULA_MAIL_IMAP_HOST: z.string().min(1).default('mail.modula.digital'),
+  MODULA_MAIL_IMAP_PORT: z.coerce.number().int().positive().default(993),
   MODULA_MAIL_HESTIA_USER: z.string().min(1).optional(),
   MODULA_MAIL_HESTIA_API_URL: z.string().min(1).default('https://host.docker.internal:8083/api/'),
   MODULA_MAIL_HESTIA_API_KEY: z.string().min(1).optional(),
@@ -78,6 +80,10 @@ const envSchema = z.object({
   // single secret can be shared across /etc/modula/api.env and /etc/modula/worker.env.
   MODULA_ATPROTO_OAUTH_ENCRYPTION_KEY: z.string().min(1).optional(),
   MODULA_ATPROTO_OAUTH_ENCRYPTION_KEY_PREVIOUS: z.string().min(1).optional(),
+  // Dedicated key for mailbox credentials (DESIGN.md §5): worker-only, never
+  // seen by the API. Same loading pattern as the ATProto key above.
+  MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY: z.string().min(1).optional(),
+  MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY_PREVIOUS: z.string().min(1).optional(),
   MODULA_ATPROTO_SSRF_ALLOW_PRIVATE_NETWORKS: z
     .string()
     .optional()
@@ -132,6 +138,8 @@ export type WorkerConfig = {
   mailTransport: 'disabled' | 'log' | 'smtp'
   mailProvisionerMode: 'disabled' | 'dry-run' | 'hestia' | 'hestia-api'
   mailDomain: string
+  mailImapHost: string
+  mailImapPort: number
   mailHestiaUser?: string
   mailHestiaApiUrl: string
   mailHestiaApiKey?: string
@@ -154,6 +162,9 @@ export type WorkerConfig = {
   /** version -> 32-byte key. Version 1 is "current"; version 0 is the previous key kept for rotation. */
   encryptionKeysByVersion: Map<number, Buffer>
   encryptionKeyIsEphemeral: boolean
+  /** Mailbox credential keys (MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY); same version slots as above, separate key material. */
+  mailboxCredentialKeysByVersion: Map<number, Buffer>
+  mailboxCredentialKeyIsEphemeral: boolean
   ssrfAllowPrivateNetworks: boolean
   moduleRemoteFunctionsEnabled: boolean
   moduleCommunityExecutionEnabled: boolean
@@ -256,6 +267,27 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     refuse('MODULA_ATPROTO_OAUTH_ENCRYPTION_KEY is required outside development/test (base64-encoded 32 bytes)')
   }
 
+  // Mailbox credential key: same pattern as the ATProto key above (current
+  // version 1, previous version 0). Worker-only — the API never loads it.
+  // Ephemeral in development/test, so tests and local runs work without a
+  // real key; production refuses to start without one.
+  const mailboxCredentialKeysByVersion = new Map<number, Buffer>()
+  let mailboxCredentialKeyIsEphemeral = false
+  if (raw.MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY) {
+    mailboxCredentialKeysByVersion.set(1, decodeBase64Key('MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY', raw.MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY))
+    if (raw.MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY_PREVIOUS) {
+      mailboxCredentialKeysByVersion.set(
+        0,
+        decodeBase64Key('MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY_PREVIOUS', raw.MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY_PREVIOUS),
+      )
+    }
+  } else if (isEphemeralEligible) {
+    mailboxCredentialKeysByVersion.set(1, Buffer.alloc(32, 7))
+    mailboxCredentialKeyIsEphemeral = true
+  } else {
+    refuse('MODULA_MAILBOX_CREDENTIAL_ENCRYPTION_KEY is required outside development/test (base64-encoded 32 bytes)')
+  }
+
   return {
     nodeEnv: raw.NODE_ENV,
     environment,
@@ -286,6 +318,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mailTransport,
     mailProvisionerMode,
     mailDomain: raw.MODULA_MAIL_DOMAIN,
+    mailImapHost: raw.MODULA_MAIL_IMAP_HOST,
+    mailImapPort: raw.MODULA_MAIL_IMAP_PORT,
     mailHestiaUser: raw.MODULA_MAIL_HESTIA_USER,
     mailHestiaApiUrl: raw.MODULA_MAIL_HESTIA_API_URL,
     mailHestiaApiKey: raw.MODULA_MAIL_HESTIA_API_KEY,
@@ -307,6 +341,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     smtpTlsRejectUnauthorized: raw.MODULA_SMTP_TLS_REJECT_UNAUTHORIZED !== false,
     encryptionKeysByVersion,
     encryptionKeyIsEphemeral: isEphemeral,
+    mailboxCredentialKeysByVersion,
+    mailboxCredentialKeyIsEphemeral,
     ssrfAllowPrivateNetworks: Boolean(raw.MODULA_ATPROTO_SSRF_ALLOW_PRIVATE_NETWORKS),
     moduleRemoteFunctionsEnabled: Boolean(raw.GREENFIELD_MODULE_REMOTE_FUNCTIONS_ENABLED),
     moduleCommunityExecutionEnabled: Boolean(raw.GREENFIELD_MODULE_COMMUNITY_EXECUTION_ENABLED),

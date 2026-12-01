@@ -1,17 +1,46 @@
+import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {WorkerConfig} from '../config.js'
 import type {MailFailureCategory, ModulaWorkerDb} from '../database.js'
 import {PermanentJobError, TransientJobError} from '../jobs/errors.js'
-import {sendTransactionalMail, MailDeliveryError, sanitizeFailureMessage} from './transport.js'
+import {decryptMailboxSecret, MailboxCredentialUnavailableError, zeroBuffer} from './credential-crypto.js'
+import {
+  classifySmtpError,
+  MailDeliveryError,
+  sanitizeFailureMessage,
+  sendSendAsMail,
+  sendTransactionalMail,
+  type SendAsTransportFactory,
+} from './transport.js'
 
 type MailDeliverPayload = {
   mailJobId?: unknown
+}
+
+export type MailDeliverDeps = {
+  createSendAsTransport?: SendAsTransportFactory
+}
+
+type ClaimedMailJob = {
+  mail_job_id: string
+  template_id: string
+  recipient_address: string
+  subject: string
+  text_body: string
+  html_body: string
+  attempt_count: number
+  maximum_attempts: number
+  sender_account_id: string | null
+  sender_mail_identity_id: string | null
+  inmail_conversation_id: string | null
+  inmail_message_id: string | null
 }
 
 export async function handleMailDeliver(
   db: ModulaWorkerDb,
   config: WorkerConfig,
   payload: unknown,
+  deps: MailDeliverDeps = {},
 ): Promise<void> {
   const mailJobId = (payload as MailDeliverPayload | null)?.mailJobId
   if (typeof mailJobId !== 'string' || !mailJobId) {
@@ -19,16 +48,7 @@ export async function handleMailDeliver(
   }
 
   const now = new Date()
-  const claimed = await sql<{
-    mail_job_id: string
-    template_id: string
-    recipient_address: string
-    subject: string
-    text_body: string
-    html_body: string
-    attempt_count: number
-    maximum_attempts: number
-  }>`
+  const claimed = await sql<ClaimedMailJob>`
     UPDATE greenfield_mail_jobs
     SET
       status = 'sending',
@@ -37,7 +57,7 @@ export async function handleMailDeliver(
       updated_at = ${now}
     WHERE mail_job_id = ${mailJobId}
       AND status IN ('queued', 'failed', 'retrying')
-    RETURNING mail_job_id, template_id, recipient_address, subject, text_body, html_body, attempt_count, maximum_attempts
+    RETURNING mail_job_id, template_id, recipient_address, subject, text_body, html_body, attempt_count, maximum_attempts, sender_account_id, sender_mail_identity_id, inmail_conversation_id, inmail_message_id
   `.execute(db)
   const job = claimed.rows[0]
   if (!job) {
@@ -50,13 +70,20 @@ export async function handleMailDeliver(
     return
   }
 
+  // Send-as branch (DESIGN.md §3): the job names a sender mailbox instead
+  // of the system SMTP account. The transactional path below is untouched
+  // for jobs without sender columns.
+  if (job.sender_mail_identity_id) {
+    await handleSendAsMail(db, config, job, job.sender_mail_identity_id, deps)
+    return
+  }
+
   try {
     const result = await sendTransactionalMail(config, {
       to: job.recipient_address,
       subject: job.subject,
       text: job.text_body,
       html: job.html_body,
-      templateId: job.template_id,
     })
     await db
       .updateTable('greenfield_mail_jobs')
@@ -95,6 +122,240 @@ export async function handleMailDeliver(
     }
     throw new TransientJobError(mailTransientCode(classified.category), classified.message)
   }
+}
+
+/**
+ * Send-as delivery (DESIGN.md §3/§5): decrypt the sender's mailbox
+ * password in worker memory only, send authenticated as the user's own
+ * address with a forced From, and record the outcome on both the job row
+ * and the In-Mail message so failures stay visible in the thread.
+ */
+async function handleSendAsMail(
+  db: ModulaWorkerDb,
+  config: WorkerConfig,
+  job: ClaimedMailJob,
+  mailIdentityId: string,
+  deps: MailDeliverDeps,
+): Promise<void> {
+  const mailJobId = job.mail_job_id
+
+  const failMessage = async (reason: string): Promise<void> => {
+    if (!job.inmail_message_id) return
+    await db
+      .updateTable('greenfield_conversation_messages')
+      .set({send_status: 'failed', send_error: reason})
+      .where('message_id', '=', job.inmail_message_id)
+      .execute()
+  }
+
+  const failJob = async (category: MailFailureCategory, message: string): Promise<void> => {
+    const failedAt = new Date()
+    await db
+      .updateTable('greenfield_mail_jobs')
+      .set({
+        status: 'dead-letter',
+        failure_category: category,
+        failure_message: message,
+        failed_at: failedAt,
+        dead_lettered_at: failedAt,
+        updated_at: failedAt,
+      })
+      .where('mail_job_id', '=', mailJobId)
+      .execute()
+  }
+
+  // Layer-2 isolation (DESIGN.md §5): the worker re-resolves the identity
+  // and account from the database and re-checks state before touching the
+  // network, so a forged payload can never send as another user's mailbox.
+  // No SMTP attempt and no repair job here — the identity is fine (or
+  // absent); the job itself is wrong.
+  const identity = await db
+    .selectFrom('greenfield_mail_identities')
+    .select(['mail_identity_id', 'account_id', 'address', 'state'])
+    .where('mail_identity_id', '=', mailIdentityId)
+    .where('released_at', 'is', null)
+    .executeTakeFirst()
+  if (!identity || identity.state !== 'active' || identity.account_id !== job.sender_account_id) {
+    await failJob('authentication', 'Your mailbox needs reconnecting')
+    await failMessage('Authentication failed — your mailbox needs reconnecting')
+    throw new PermanentJobError('SMTP_AUTHENTICATION_FAILED', 'Send-as identity does not belong to the sender')
+  }
+
+  const credential = await db
+    .selectFrom('greenfield_mailbox_credentials')
+    .select(['credential_id', 'encrypted_secret', 'encryption_key_version'])
+    .where('mail_identity_id', '=', identity.mail_identity_id)
+    .where('credential_kind', '=', 'imap_smtp_password')
+    .where('revoked_at', 'is', null)
+    .executeTakeFirst()
+  if (!credential || !credential.encrypted_secret || credential.encryption_key_version === null) {
+    await failJob('authentication', 'Your mailbox needs reconnecting')
+    await failMessage('Authentication failed — your mailbox needs reconnecting')
+    await enqueueRotateCredentialJob(db, identity.mail_identity_id)
+    throw new PermanentJobError('SMTP_AUTHENTICATION_FAILED', 'No usable mailbox credential for send-as')
+  }
+  const storedVersion = Number(credential.encryption_key_version)
+  if (!Number.isInteger(storedVersion)) {
+    await failJob('authentication', 'Your mailbox needs reconnecting')
+    await failMessage('Authentication failed — your mailbox needs reconnecting')
+    await enqueueRotateCredentialJob(db, identity.mail_identity_id)
+    throw new PermanentJobError('SMTP_AUTHENTICATION_FAILED', 'Stored mailbox credential has an invalid encryption key version')
+  }
+
+  const sidecar = job.inmail_message_id
+    ? await db
+        .selectFrom('greenfield_mail_messages')
+        .select(['to_addresses', 'cc_addresses', 'from_display_name', 'in_reply_to', 'references_header', 'thread_root_message_id'])
+        .where('message_id', '=', job.inmail_message_id)
+        .executeTakeFirst()
+    : undefined
+  if (!sidecar) {
+    await failJob('permanent', 'Delivery failed — please try again later')
+    await failMessage('Delivery failed — please try again later')
+    throw new PermanentJobError('SMTP_PERMANENT_FAILURE', 'Send-as message is missing its mail record')
+  }
+
+  let password: Buffer | null = null
+  try {
+    try {
+      password = decryptMailboxSecret(config.mailboxCredentialKeysByVersion, credential.encrypted_secret, storedVersion)
+    } catch (error) {
+      if (error instanceof MailboxCredentialUnavailableError) {
+        await failJob('authentication', 'Your mailbox needs reconnecting')
+        await failMessage('Authentication failed — your mailbox needs reconnecting')
+        await enqueueRotateCredentialJob(db, identity.mail_identity_id)
+        throw new PermanentJobError('SMTP_AUTHENTICATION_FAILED', 'Stored mailbox credential cannot be decrypted')
+      }
+      throw error
+    }
+
+    // The Message-ID is generated by the worker and stored on the job +
+    // sidecar BEFORE sending, so replies thread correctly even if the
+    // send itself fails.
+    const messageId = `<${randomUUID()}@modula.digital>`
+    const threadRoot = sidecar.thread_root_message_id ?? messageId
+    await db
+      .updateTable('greenfield_mail_jobs')
+      .set({provider_message_id: messageId, updated_at: new Date()})
+      .where('mail_job_id', '=', mailJobId)
+      .execute()
+    await db
+      .updateTable('greenfield_mail_messages')
+      .set({rfc822_message_id: messageId, thread_root_message_id: threadRoot})
+      .where('message_id', '=', job.inmail_message_id!)
+      .execute()
+    await db
+      .updateTable('greenfield_conversation_messages')
+      .set({send_status: 'sending'})
+      .where('message_id', '=', job.inmail_message_id!)
+      .execute()
+
+    try {
+      const result = await sendSendAsMail(
+        config,
+        {
+          fromName: sidecar.from_display_name ?? identity.address.split('@')[0] ?? identity.address,
+          fromAddress: identity.address,
+          to: sidecar.to_addresses,
+          cc: sidecar.cc_addresses,
+          subject: job.subject,
+          text: job.text_body,
+          messageId,
+          inReplyTo: sidecar.in_reply_to,
+          references: sidecar.references_header,
+          password,
+        },
+        {createTransport: deps.createSendAsTransport},
+      )
+      await db
+        .updateTable('greenfield_mail_jobs')
+        .set({
+          status: 'sent',
+          provider_message_id: result.providerMessageId,
+          failure_category: null,
+          failure_message: null,
+          sent_at: new Date(),
+          updated_at: new Date(),
+        })
+        .where('mail_job_id', '=', mailJobId)
+        .execute()
+      await db
+        .updateTable('greenfield_conversation_messages')
+        .set({send_status: 'sent', send_error: null})
+        .where('message_id', '=', job.inmail_message_id!)
+        .execute()
+    } catch (error) {
+      const classified =
+        error instanceof MailDeliveryError ? error : classifySmtpError(error)
+      const exhausted = classified.permanent || job.attempt_count >= job.maximum_attempts
+      const reason = userFacingSendReason(classified.category)
+      if (classified.category === 'authentication') {
+        // Permanent by design (DESIGN.md §3): retrying a bad credential
+        // cannot succeed. Also triggers the rotate-repair path.
+        await failJob('authentication', 'Your mailbox needs reconnecting')
+        await failMessage('Authentication failed — your mailbox needs reconnecting')
+        await enqueueRotateCredentialJob(db, identity.mail_identity_id)
+        throw new PermanentJobError('SMTP_AUTHENTICATION_FAILED', 'Send-as SMTP authentication failed')
+      }
+      if (exhausted) {
+        await failJob(classified.category, reason)
+        await failMessage(reason)
+        throw new PermanentJobError(mailPermanentCode(classified.category), classified.message)
+      }
+      // Transient: the job retries via the existing retry path; the
+      // message stays visibly queued (not failed) while delivery is
+      // still in flight.
+      const retryingAt = new Date()
+      await db
+        .updateTable('greenfield_mail_jobs')
+        .set({
+          status: 'retrying',
+          failure_category: classified.category,
+          failure_message: classified.message,
+          failed_at: retryingAt,
+          updated_at: retryingAt,
+        })
+        .where('mail_job_id', '=', mailJobId)
+        .execute()
+      await db
+        .updateTable('greenfield_conversation_messages')
+        .set({send_status: 'queued', send_error: null})
+        .where('message_id', '=', job.inmail_message_id!)
+        .execute()
+      throw new TransientJobError(mailTransientCode(classified.category), classified.message)
+    }
+  } finally {
+    // The decrypted password is zeroed immediately after sendMail settles.
+    if (password) zeroBuffer(password)
+  }
+}
+
+/**
+ * Rotate-repair trigger (DESIGN.md §3): one `mail.identity.rotate-credential`
+ * job per identity at a time — a second one is not queued while one is
+ * already pending, so repeated auth failures cannot spam rotations.
+ */
+async function enqueueRotateCredentialJob(db: ModulaWorkerDb, mailIdentityId: string): Promise<void> {
+  const now = new Date()
+  const jobId = `job-mail-rotate-${randomUUID()}`
+  await sql`
+    INSERT INTO background_jobs (id, job_type, payload, status, action, trace_id, priority, available_at, attempt_count, maximum_attempts, created_at, updated_at)
+    SELECT ${jobId}, 'mail.identity.rotate-credential', ${JSON.stringify({mailIdentityId})}::jsonb,
+      'QUEUED', 'mail.identity.rotate-credential', ${mailIdentityId}, 5, ${now}, 0, 3, ${now}, ${now}
+    WHERE NOT EXISTS (
+      SELECT 1 FROM background_jobs
+      WHERE job_type = 'mail.identity.rotate-credential'
+        AND payload->>'mailIdentityId' = ${mailIdentityId}
+        AND status IN ('QUEUED', 'RETRYING', 'LEASED', 'RUNNING')
+    )
+  `.execute(db)
+}
+
+/** Short user-facing reason for a failed send: no credential, token, or SMTP transcript. */
+function userFacingSendReason(category: MailFailureCategory): string {
+  if (category === 'authentication') return 'Authentication failed — your mailbox needs reconnecting'
+  if (category === 'invalid-recipient') return 'A recipient address was rejected'
+  return 'Temporary delivery problem — please try again later'
 }
 
 function mailPermanentCode(category: MailFailureCategory): 'SMTP_AUTHENTICATION_FAILED' | 'SMTP_INVALID_RECIPIENT' | 'SMTP_PERMANENT_FAILURE' {

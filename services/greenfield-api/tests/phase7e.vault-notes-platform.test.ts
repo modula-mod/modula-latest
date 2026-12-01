@@ -847,6 +847,8 @@ function workerConfig(): WorkerConfig {
     smtpTlsRejectUnauthorized: true,
     encryptionKeysByVersion: new Map([[1, Buffer.alloc(32, 7)]]),
     encryptionKeyIsEphemeral: true,
+    mailboxCredentialKeysByVersion: new Map([[1, Buffer.alloc(32, 7)]]),
+    mailboxCredentialKeyIsEphemeral: true,
     ssrfAllowPrivateNetworks: false,
     moduleRemoteFunctionsEnabled: false,
     moduleCommunityExecutionEnabled: false,

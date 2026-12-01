@@ -21,6 +21,7 @@ describeIfDb.sequential('Search test-account marker migration 109', () => {
   let adminPool: pg.Pool
   let url: string
   let migrationsThrough098: string
+  let migrationsThrough109: string
 
   beforeAll(async () => {
     adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
@@ -41,6 +42,19 @@ describeIfDb.sequential('Search test-account marker migration 109', () => {
         // for the upward run to 098, so a missing down file is fine.
       }
     }
+    migrationsThrough109 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-109-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 109) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough109, migration.name))
+      const downFile109 = migration.file.replace(/\.sql$/, '.down.sql')
+      const downName109 = migration.name.replace(/\.sql$/, '.down.sql')
+      try {
+        await fs.copyFile(downFile109, path.join(migrationsThrough109, downName109))
+      } catch {
+        // Not every migration ships a down file; the temp dir is only used
+        // for the upward run to 109, so a missing down file is fine.
+      }
+    }
   }, 120_000)
 
   afterAll(async () => {
@@ -50,6 +64,7 @@ describeIfDb.sequential('Search test-account marker migration 109', () => {
       await adminPool.end()
     }
     if (migrationsThrough098) await fs.rm(migrationsThrough098, {recursive: true, force: true})
+    if (migrationsThrough109) await fs.rm(migrationsThrough109, {recursive: true, force: true})
   }, 120_000)
 
   it('marks the two fixture accounts when migrating 098 to 109', async () => {
@@ -69,7 +84,10 @@ describeIfDb.sequential('Search test-account marker migration 109', () => {
     )
     await client.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('109_search_test_account_marker')
+    // The second leg stops at 109: the full chain now continues past 109
+    // (122 adds the In-Mail data model), so an uncapped migrateUp would
+    // report a later tip and schema version.
+    expect((await migrateUp(url, migrationsThrough109)).at(-1)).toBe('109_search_test_account_marker')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const flags = await after.query(`SELECT account_id, is_test_account FROM greenfield_accounts WHERE account_id IN ('account-phase6s-fixture', '01a00605-6671-7117-bf46-2dbfb3430a42', 'search-testmark-normal-${suffix}') ORDER BY account_id`)
@@ -82,7 +100,7 @@ describeIfDb.sequential('Search test-account marker migration 109', () => {
     expect(tip.rows[0]?.id).toBe('109_search_test_account_marker')
     await after.end()
 
-    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 109 is prohibited/i)
+    await expect(migrateDown(url, migrationsThrough109)).rejects.toThrow(/unsafe automated downgrade of 109 is prohibited/i)
     const hardened = new pg.Client({connectionString: url})
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)

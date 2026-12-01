@@ -7,7 +7,7 @@ Worker service: `modula-production-greenfield-worker-1` (DB heartbeat fresh; no 
 Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
 HTTP routes discovered: 785 application / 1122 runtime method routes
-Route evidence: local-candidate-runtime for feature branch serverfix/profile-not-visible-403; not deployed
+Route evidence: local-candidate-runtime for feature branch serverfix/inmail-read-surface; not deployed
 Public routes: 121
 Authenticated routes: 537
 Admin/internal routes: 127
@@ -17,8 +17,8 @@ Routes with request schemas: 196
 Routes with response schemas: 0
 Routes with automated tests: 703
 Routes live-probed: 26 unique routes
-Routes with known callers: 301
-Database tables: 439
+Routes with known callers: 307
+Database tables: 441
 Workers: 1 GreenField worker
 Queues: PostgreSQL outbox plus background job tables
 Scheduled jobs: 0 module schedules; worker poll/reap loops are process timers
