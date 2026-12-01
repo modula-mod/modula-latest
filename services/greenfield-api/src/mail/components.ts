@@ -129,6 +129,21 @@ export function MailHeading(input: MailHeadingInput): string {
 <p class="modula-body" style="margin:0 0 48px;font-size:17px;line-height:1.55;color:#333333;text-align:center;">${escapeHtml(input.body)}</p>`
 }
 
+/**
+ * One 17px centred body paragraph of a Newsroom edition. The last paragraph
+ * before the list/button/footer keeps the shell's 48px gap; earlier ones
+ * get 24px — the same rule the worker-side renderNewsroom mirror uses, so
+ * the API render and the worker mirror stay structurally identical.
+ */
+export function MailBodyParagraph(input: {text: string; last: boolean}): string {
+  const margin = input.last ? '0 0 48px' : '0 0 24px'
+  return `<p class="modula-body" style="margin:${margin};font-size:17px;line-height:1.55;color:#333333;text-align:center;">${escapeHtml(input.text)}</p>`
+}
+
+export function MailHeadline(input: {headline: string}): string {
+  return `<h1 class="modula-headline modula-ink" style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1D1D1F;text-align:center;">${escapeHtml(input.headline)}</h1>`
+}
+
 export function MailButton(input: MailButtonInput): string {
   const href = escapeAttribute(input.href)
   // A near-black pill in light mode, a near-white pill in dark mode. The
@@ -200,6 +215,27 @@ ${rows}
 
 export function MailSecurityNotice(input: MailSecurityNoticeInput): string {
   return `<p class="modula-muted" style="margin:0 0 40px;font-size:13px;line-height:1.55;color:#6E6E73;text-align:center;">${escapeHtml(input.text)}</p>`
+}
+
+/**
+ * The Newsroom ruled summary list (NEWSROOM-DESIGN.md §3): plain rows, no
+ * label/value split — unlike MailInfoBox, which is a two-column key/value
+ * table. Same markup as the worker-side renderNewsroom mirror.
+ */
+export function MailSummaryList(input: {rows: string[]}): string {
+  if (!input.rows.length) return ''
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-rule" style="width:100%;margin:0 0 28px;border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA;">
+${input.rows.map(row => `<tr><td class="modula-ink" style="padding:14px 0;font-size:15px;line-height:1.4;color:#1D1D1F;">${escapeHtml(row)}</td></tr>`).join('')}
+</table>`
+}
+
+/**
+ * The Newsroom opt-out line (digest paper, or the announcement opt-out
+ * from D8 once it exists): a sentence plus a link to where it is turned
+ * off. Same markup as the worker-side renderNewsroom mirror.
+ */
+export function MailOptOutLine(input: {reason: string; where: string; settingsUrl: string}): string {
+  return `<p class="modula-muted" style="margin:0 0 40px;font-size:13px;line-height:1.55;color:#6E6E73;text-align:center;">${escapeHtml(input.reason)} Turn it off in <a class="modula-link" href="${escapeAttribute(input.settingsUrl)}" style="color:#1D1D1F;text-decoration:underline;">${escapeHtml(input.where)}</a>.</p>`
 }
 
 export function MailFooter(input: MailFooterInput): string {

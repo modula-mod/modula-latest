@@ -124,6 +124,22 @@ jobs:
           --reporter=default --reporter=json
           --outputFile.json=/tmp/newsroom-render-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-render-vitest.json tests/newsroom-render.test.ts
+      # Newsroom phase 1 PR 3: the personalised-sender join (one line:
+      # 'newsroom-send' in PERSONALISED_MAIL_TEMPLATE_IDS) is covered by
+      # the worker suite, which already runs inside `pnpm worker:test`
+      # above. This step re-runs it explicitly with a JSON report and
+      # the zero-skip guard, so a describe.skip in CI fails the job
+      # instead of passing silently.
+      - name: Newsroom personalised-sender join suite ran
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-worker exec vitest run
+          tests/mail-personalised-sender.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-personalised-sender-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-personalised-sender-vitest.json tests/mail-personalised-sender.test.ts
+          && node -e "const report=require('/tmp/newsroom-personalised-sender-vitest.json');
+          if(report.numTotalTests!==7||report.numPassedTests!==7||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected newsroom personalised-sender result 7 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Module SDK contract tests
         run: CI=true pnpm --filter @modula/greenfield-module-sdk test
       - name: Product UI contract tests
@@ -769,6 +785,27 @@ jobs:
           --outputFile.json=/tmp/inmail-send-as-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/inmail-send-as-vitest.json
           tests/inmail-send-as.integration.test.ts
+      # Newsroom phase 1 PR 3: the compose API + fan-out suite is
+      # DB-gated and would silently skip in the blanket pnpm api:test
+      # step (repository-validation), where there is no Postgres service.
+      # Naming it here runs it against the migration-validation Postgres,
+      # and the report check proves every test ran (none skipped).
+      - name: Newsroom compose API + fan-out database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/newsroom-compose-api.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-compose-api-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-compose-api-vitest.json
+          tests/newsroom-compose-api.test.ts
+          && node -e "const report=require('/tmp/newsroom-compose-api-vitest.json');
+          if(report.numTotalTests!==19||report.numPassedTests!==19||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected newsroom compose result 19 passed, 0 skipped, 0 failed');process.exit(1)}"
       # In-Mail Phase 4 PR 5: same reason as the send-as suite above — the
       # read-surface suite is DB-gated and would silently skip in the blanket
       # api:test step, so it is named here against the migration-validation

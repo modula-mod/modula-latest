@@ -7,7 +7,7 @@ export type MailTransportInput = {
   text: string
   html: string
   /** The mail job's template id. When it names personalised mail, the
-   * inmail.modula.digital sender is used (see resolveMailSender). */
+   * personalised sender (MODULA_MAIL_FROM_PERSONALISED) is used (see resolveMailSender). */
   templateId?: string
 }
 
@@ -18,12 +18,14 @@ export type MailSender = {
 }
 
 /**
- * Template ids whose mail is personalised (digests, In-Mail summaries) and
- * therefore sends from inmail.modula.digital instead of the transactional
- * sender. Transactional auth mail stays on no-reply@modula.digital. A new
- * personalised template joins this set by adding one id here.
+ * Template ids whose mail is personalised (digests, In-Mail summaries,
+ * Newsroom editions) and therefore sends from the personalised sender
+ * (MODULA_MAIL_FROM_PERSONALISED — Digest@modula.digital once set at
+ * deploy) instead of the transactional sender. Transactional auth mail
+ * stays on no-reply@modula.digital. A new personalised template joins
+ * this set by adding one id here.
  */
-export const PERSONALISED_MAIL_TEMPLATE_IDS: readonly string[] = ['digest-morning', 'digest-weekly']
+export const PERSONALISED_MAIL_TEMPLATE_IDS: readonly string[] = ['digest-morning', 'digest-weekly', 'newsroom-send']
 
 export function resolveMailSender(
   config: Pick<WorkerConfig, 'mailFrom' | 'mailFromPersonalised' | 'smtpUser' | 'smtpUserPersonalised' | 'smtpPassword' | 'smtpPasswordPersonalised'>,

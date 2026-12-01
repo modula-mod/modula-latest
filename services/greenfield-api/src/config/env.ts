@@ -235,6 +235,8 @@ const envSchema = z.object({
     .transform(v => v === 'true'),
   /** Scheduled-message dispatch and disappearing-message sweep interval (ms). 0 disables the in-process timer. */
   MODULA_MESSAGING_SCHEDULER_INTERVAL_MS: z.coerce.number().int().min(0).max(600_000).optional(),
+  /** Newsroom due-sends sweep interval (ms): starts due scheduled editions and resumes stuck sends. 0 disables the in-process timer. */
+  MODULA_NEWSROOM_SWEEP_INTERVAL_MS: z.coerce.number().int().min(0).max(600_000).optional(),
   /** Photo and video direct/group messages. Off by default; voice notes do not need this. */
   MODULA_MESSAGING_MEDIA_ENABLED: z
     .string()
@@ -416,6 +418,8 @@ export type AppConfig = {
   social: SocialFeaturesConfig
   /** Messaging features 4; each is advertised in /v1/messaging/capabilities. */
   messagingFeatures: MessagingFeaturesConfig
+  /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. */
+  newsroomSweepIntervalMs: number
   premium: {
     enabled: boolean
     qaAssignmentsEnabled: boolean
@@ -771,6 +775,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       chatThemes: raw.MODULA_MESSAGING_CHAT_THEMES_ENABLED === true,
       schedulerIntervalMs: raw.MODULA_MESSAGING_SCHEDULER_INTERVAL_MS ?? 15_000,
     },
+    /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. Default 60s so scheduled editions fire within a minute. */
+    newsroomSweepIntervalMs: raw.MODULA_NEWSROOM_SWEEP_INTERVAL_MS ?? 60_000,
     premium: premiumConfig(raw),
   }
 }

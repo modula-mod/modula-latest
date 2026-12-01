@@ -241,21 +241,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 468,
+      "line": 472,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 496,
+      "line": 500,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 498,
+      "line": 502,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -420,6 +420,174 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 104,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(blocks)) throw new Error('Newsroom blocks must be an array')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 106,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length === 0) throw new Error('Newsroom headline is required (exactly one)')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length > 1) throw new Error('Newsroom headline must appear exactly once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 109,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!headline) throw new Error('Newsroom headline must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 111,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom headline must be at most ${NEWSROOM_HEADLINE_MAX} characters (got ${headline.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (standfirsts.length > 1) throw new Error('Newsroom standfirst must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 118,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!standfirst) throw new Error('Newsroom standfirst must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 120,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom standfirst must be at most ${NEWSROOM_STANDFIRST_MAX} characters (got ${standfirst.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 126,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (story.length === 0) throw new Error('Newsroom story needs at least one paragraph')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!paragraph) throw new Error('Newsroom story paragraphs must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 137,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 139,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 148,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!label) throw new Error('Newsroom button label must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 150,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom button label must be at most ${NEWSROOM_BUTTON_LABEL_MAX} characters (got ${label.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 152,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 202,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 216,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('Newsroom subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 218,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom subject must be at most ${NEWSROOM_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 220,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(context.webUrl)) throw new Error('Newsroom webUrl must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 287,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (start === -1) throw new Error('Newsroom dark preview needs the dark media query in the render')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 302,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (end === -1) throw new Error('Newsroom dark preview could not close the dark media query')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 309,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (styleClose === -1) throw new Error('Newsroom dark preview needs a <style> block in the render')"
     },
     {
       "file": "services/greenfield-api/src/modules/backend/gateway-service.ts",
@@ -2847,21 +3015,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 468,
+      "line": 472,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 496,
+      "line": 500,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 498,
+      "line": 502,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3026,6 +3194,174 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 104,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(blocks)) throw new Error('Newsroom blocks must be an array')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 106,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length === 0) throw new Error('Newsroom headline is required (exactly one)')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length > 1) throw new Error('Newsroom headline must appear exactly once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 109,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!headline) throw new Error('Newsroom headline must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 111,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom headline must be at most ${NEWSROOM_HEADLINE_MAX} characters (got ${headline.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (standfirsts.length > 1) throw new Error('Newsroom standfirst must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 118,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!standfirst) throw new Error('Newsroom standfirst must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 120,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom standfirst must be at most ${NEWSROOM_STANDFIRST_MAX} characters (got ${standfirst.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 126,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (story.length === 0) throw new Error('Newsroom story needs at least one paragraph')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!paragraph) throw new Error('Newsroom story paragraphs must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 137,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 139,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 148,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!label) throw new Error('Newsroom button label must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 150,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom button label must be at most ${NEWSROOM_BUTTON_LABEL_MAX} characters (got ${label.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 152,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 202,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 216,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('Newsroom subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 218,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom subject must be at most ${NEWSROOM_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 220,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(context.webUrl)) throw new Error('Newsroom webUrl must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 287,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (start === -1) throw new Error('Newsroom dark preview needs the dark media query in the render')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 302,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (end === -1) throw new Error('Newsroom dark preview could not close the dark media query')"
+    },
+    {
+      "file": "services/greenfield-api/src/mail/newsroom.ts",
+      "line": 309,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (styleClose === -1) throw new Error('Newsroom dark preview needs a <style> block in the render')"
     },
     {
       "file": "services/greenfield-api/src/modules/backend/gateway-service.ts",

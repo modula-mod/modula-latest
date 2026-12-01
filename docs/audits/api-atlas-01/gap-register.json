@@ -478,7 +478,7 @@
       "affectedFiles": [
         "services/greenfield-api/src"
       ],
-      "productionImpact": "All 791 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.",
+      "productionImpact": "All 800 routes rely on ad hoc handler/service validation; derived OpenAPI cannot describe request/response bodies.",
       "recommendedFix": "Adopt shared schemas incrementally at trust-boundary and mutating routes, then generate canonical OpenAPI.",
       "dependencies": [
         "API contract ownership"
@@ -1021,7 +1021,7 @@
       "domain": "database",
       "type": "orphan table",
       "severity": "P3",
-      "title": "25 tables have no API/worker source reference",
+      "title": "23 tables have no API/worker source reference",
       "evidence": [
         "04-database-api-map.md"
       ],
