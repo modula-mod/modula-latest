@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T17:49:06.041Z",
+  "capturedAt": "2026-12-01T18:10:57.642Z",
   "source": {
-    "branch": "serverfix/newsroom-phase2",
-    "headAtCapture": "5875cb2dad026592ba75c1c864734071267af55c",
+    "branch": "serverfix/newsroom-phase2b",
+    "headAtCapture": "df0f039915e61324bdd2f706370766d29a061db6",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "5f3765da558b278606b29017bf331ffaa2759e5d9d3de17c7e44bd42aec54365"
+    "apiSourceSha256": "356d5c09933fc72dd06be7c15ba4fa45e9f2d92593cd9f464896d3da67922f68"
   },
   "runtimeRoutes": [
     {
