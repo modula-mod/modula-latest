@@ -12,7 +12,7 @@ import type {GreenfieldModuleFeedContribution} from '@modula/greenfield-module-m
  * is phase 2 and must NOT be implemented here).
  *
  * `moduleId` is the first-party pseudo-module that owns the built-in;
- * built-in pins store NULL module_id (see migration 122).
+ * built-in pins store NULL module_id (see migration 123).
  */
 export const BUILT_IN_FEED_MODULE_ID = 'modula'
 

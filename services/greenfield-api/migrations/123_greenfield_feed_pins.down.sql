@@ -1,4 +1,4 @@
--- 122_greenfield_feed_pins (down)
+-- 123_greenfield_feed_pins (down)
 --
 -- Reversible by design (see the up migration): pins are user preference
 -- state, re-creatable by re-pinning, so dropping the table on downgrade
@@ -15,5 +15,5 @@ ALTER TABLE greenfield_module_contributions
   ADD CONSTRAINT greenfield_module_contributions_contribution_type_check
   CHECK (contribution_type IN ('route','profileTab','boardSurface','setting','schema','tool','function','interModuleAction','widget','plugin','connector','job','event'));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '121')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '122')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

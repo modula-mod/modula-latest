@@ -1,4 +1,4 @@
--- 122_greenfield_feed_pins: per-account feed pins ("My Feeds" order) +
+-- 123_greenfield_feed_pins: per-account feed pins ("My Feeds" order) +
 -- admit 'feed' as a module contribution type (design §1.2, §2.3).
 --
 -- A feed is a module: a pinned feed is always installed, an installed feed
@@ -39,5 +39,5 @@ REVOKE ALL ON greenfield_feed_pins FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT ON greenfield_feed_pins TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_feed_pins TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '122')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '123')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

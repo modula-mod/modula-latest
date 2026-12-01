@@ -1053,6 +1053,10 @@ export interface Database {
     failure_category: MailFailureCategory | null
     failure_message: string | null
     correlation_id: string | null
+    sender_account_id: Generated<string | null>
+    sender_mail_identity_id: Generated<string | null>
+    inmail_conversation_id: Generated<string | null>
+    inmail_message_id: Generated<string | null>
     available_at: Date
     queued_at: Date
     sending_at: Date | null
@@ -1061,6 +1065,39 @@ export interface Database {
     dead_lettered_at: Date | null
     created_at: Date
     updated_at: Date
+  }
+  greenfield_mail_messages: {
+    message_id: string
+    mail_identity_id: string
+    direction: 'inbound' | 'outbound'
+    rfc822_message_id: string | null
+    in_reply_to: string | null
+    references_header: string | null
+    thread_root_message_id: string | null
+    from_address: string
+    from_display_name: string | null
+    to_addresses: Generated<string[]>
+    cc_addresses: Generated<string[]>
+    subject_raw: string | null
+    text_body_full: string | null
+    html_body_sanitized: string | null
+    has_attachments: Generated<boolean>
+    imap_uidvalidity: number | null
+    imap_uid: number | null
+    imap_folder: Generated<string>
+    received_at: Date | null
+    created_at: Generated<Date>
+  }
+  greenfield_mail_sync_state: {
+    mail_identity_id: string
+    uidvalidity: number | null
+    last_uid: number | null
+    last_polled_at: Date | null
+    last_success_at: Date | null
+    consecutive_failures: Generated<number>
+    last_error_code: string | null
+    last_error_message: string | null
+    updated_at: Generated<Date>
   }
   job_failures: {
     id: string
@@ -1507,7 +1544,10 @@ export interface Database {
   greenfield_conversation_messages: {
     message_id: string
     conversation_id: string
-    sender_actor_id: string
+    sender_actor_id: string | null
+    sender_mail_address: Generated<string | null>
+    send_status: Generated<'queued' | 'sending' | 'sent' | 'failed' | null>
+    send_error: Generated<string | null>
     subject: string | null
     body: string
     created_at: Date

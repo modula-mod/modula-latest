@@ -23,9 +23,9 @@ import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publish
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Feeds Phase 1 PR 2: FeedService (design §2.1/§2.2), the 122 feed_pins
+// Feeds Phase 1 PR 2: FeedService (design §2.1/§2.2), the 123 feed_pins
 // migration, and the registration-path proof that a feed-bearing manifest
-// stores contribution_type 'feed' (PR #273 review: without migration 122
+// stores contribution_type 'feed' (PR #273 review: without migration 123
 // the 070 CHECK aborts the whole registration transaction).
 describeIfDb('Feeds Phase 1 service', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
@@ -140,9 +140,9 @@ describeIfDb('Feeds Phase 1 service', () => {
     return post.id
   }
 
-  it('applies migration 122 (tip 122), creates greenfield_feed_pins and admits feed contributions', async () => {
+  it('applies migration 123 (tip 123), creates greenfield_feed_pins and admits feed contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('122')
+    expect(version.value).toBe('123')
     const table = await db.selectFrom('greenfield_feed_pins').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
