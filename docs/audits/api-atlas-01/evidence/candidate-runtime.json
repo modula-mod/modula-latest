@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T17:26:24.419Z",
+  "capturedAt": "2026-12-01T17:49:06.041Z",
   "source": {
-    "branch": "serverfix/newsroom-morning-paper",
-    "headAtCapture": "9ccd4a0e789f721a799cd00512428b4805c28e7d",
+    "branch": "serverfix/newsroom-phase2",
+    "headAtCapture": "5875cb2dad026592ba75c1c864734071267af55c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8777b5bc531d3ee8dde9ae5039e8a4de028dcddffeb4cd94215e683e16f9e5b1"
+    "apiSourceSha256": "5f3765da558b278606b29017bf331ffaa2759e5d9d3de17c7e44bd42aec54365"
   },
   "runtimeRoutes": [
     {
@@ -13431,6 +13431,403 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/newsroom/release-notes",
+      "path": "/v1/newsroom/release-notes",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId",
+            "headline",
+            "subject",
+            "blocks"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "headline": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 90
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "standfirst": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "headline",
+                      "standfirst",
+                      "story",
+                      "summary",
+                      "button"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "rows": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/newsroom/release-notes",
+      "path": "/v1/newsroom/release-notes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/newsroom/release-notes",
+      "path": "/v1/newsroom/release-notes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/newsroom/release-notes/:editionId",
+      "path": "/v1/newsroom/release-notes/:editionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/newsroom/release-notes/:editionId",
+      "path": "/v1/newsroom/release-notes/:editionId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/newsroom/release-notes/:editionId",
+      "path": "/v1/newsroom/release-notes/:editionId",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "headline": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 90
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "standfirst": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "headline",
+                      "standfirst",
+                      "story",
+                      "summary",
+                      "button"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "rows": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/newsroom/release-notes/:editionId/preview",
+      "path": "/v1/newsroom/release-notes/:editionId/preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/newsroom/release-notes/:editionId/preview",
+      "path": "/v1/newsroom/release-notes/:editionId/preview",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/newsroom/release-notes/:editionId/test-send",
+      "path": "/v1/newsroom/release-notes/:editionId/test-send",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/newsroom/release-notes/:editionId/schedule",
+      "path": "/v1/newsroom/release-notes/:editionId/schedule",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheduledFor"
+          ],
+          "properties": {
+            "scheduledFor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/newsroom/release-notes/:editionId/cancel",
+      "path": "/v1/newsroom/release-notes/:editionId/cancel",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/newsroom/release-notes/:editionId/send",
+      "path": "/v1/newsroom/release-notes/:editionId/send",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "editionId"
+          ],
+          "properties": {
+            "editionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/newsroom/editions/:editionId/review",
+      "path": "/v1/admin/newsroom/editions/:editionId/review",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "reject"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 1000
             }
           }
         }

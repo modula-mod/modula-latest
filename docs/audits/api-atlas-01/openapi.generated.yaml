@@ -1987,7 +1987,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:139",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:205",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2010,7 +2010,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:129",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:195",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2042,7 +2042,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:149",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:215",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2072,7 +2072,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:159",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:225",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2104,7 +2104,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:199",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:265",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2136,7 +2136,39 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:169",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:235",
+        "x-modula-auth": "greenfield bearer access session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/newsroom/editions/{editionId}/review": {
+      "post": {
+        "operationId": "post_v1_admin_newsroom_editions_editionId_review",
+        "summary": "Admin: POST /v1/admin/newsroom/editions/:editionId/review",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:386",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2168,7 +2200,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:189",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:255",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2200,7 +2232,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:209",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:275",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2232,7 +2264,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:179",
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:245",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19618,6 +19650,276 @@
           "idempotencyConcurrency": "Safe read; every request re-evaluates current trust and withdrawal state.",
           "versioningCompatibility": "Compatibility endpoint for native PackageManager; catalogue schema is fixed at modula.moliboo.catalog.1."
         }
+      }
+    },
+    "/v1/newsroom/release-notes": {
+      "get": {
+        "operationId": "get_v1_newsroom_release_notes",
+        "summary": "Platform: GET /v1/newsroom/release-notes",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:302",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post_v1_newsroom_release_notes",
+        "summary": "Platform: POST /v1/newsroom/release-notes",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:291",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}": {
+      "get": {
+        "operationId": "get_v1_newsroom_release_notes_editionId",
+        "summary": "Platform: GET /v1/newsroom/release-notes/:editionId",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:312",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patch_v1_newsroom_release_notes_editionId",
+        "summary": "Platform: PATCH /v1/newsroom/release-notes/:editionId",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:322",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}/cancel": {
+      "post": {
+        "operationId": "post_v1_newsroom_release_notes_editionId_cancel",
+        "summary": "Platform: POST /v1/newsroom/release-notes/:editionId/cancel",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:365",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}/preview": {
+      "get": {
+        "operationId": "get_v1_newsroom_release_notes_editionId_preview",
+        "summary": "Platform: GET /v1/newsroom/release-notes/:editionId/preview",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:332",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}/schedule": {
+      "post": {
+        "operationId": "post_v1_newsroom_release_notes_editionId_schedule",
+        "summary": "Platform: POST /v1/newsroom/release-notes/:editionId/schedule",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:355",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}/send": {
+      "post": {
+        "operationId": "post_v1_newsroom_release_notes_editionId_send",
+        "summary": "Platform: POST /v1/newsroom/release-notes/:editionId/send",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:375",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/newsroom/release-notes/{editionId}/test-send": {
+      "post": {
+        "operationId": "post_v1_newsroom_release_notes_editionId_test_send",
+        "summary": "Platform: POST /v1/newsroom/release-notes/:editionId/test-send",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-newsroom-routes.ts:345",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/notifications": {

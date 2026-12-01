@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-01T17:26:24.419Z for branch `serverfix/newsroom-morning-paper`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-01T17:49:06.041Z for branch `serverfix/newsroom-phase2`; this does not claim deployment.
 
-- Runtime method routes: 1142
-- Application routes: 800
-- Automatically generated HEAD routes: 341
+- Runtime method routes: 1155
+- Application routes: 810
+- Automatically generated HEAD routes: 344
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1142 = 800 application + 342 framework-derived`
+- Reconciliation: `1155 = 810 application + 345 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 800 |
+| yes | yes | not yet | candidate-registered | 810 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 342 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 345 |
 
 ## Error contract
 
@@ -108,15 +108,16 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | POST | `/v1/admin/moliboos/marketplace/creator-characters/:id/review` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:237` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/editions` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:280` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/listings` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:254` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/newsroom/editions` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:139` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/newsroom/editions` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:129` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/newsroom/editions/:editionId` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:149` | candidate-registered-not-production-probed |
-| Admin | PATCH | `/v1/admin/newsroom/editions/:editionId` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:159` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/newsroom/editions/:editionId/cancel` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:199` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/newsroom/editions/:editionId/preview` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:169` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/newsroom/editions/:editionId/schedule` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:189` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/newsroom/editions/:editionId/send` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:209` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/newsroom/editions/:editionId/test-send` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:179` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/newsroom/editions` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:205` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:195` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/newsroom/editions/:editionId` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:215` | candidate-registered-not-production-probed |
+| Admin | PATCH | `/v1/admin/newsroom/editions/:editionId` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:225` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions/:editionId/cancel` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:265` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/newsroom/editions/:editionId/preview` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:235` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions/:editionId/review` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:386` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions/:editionId/schedule` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:255` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions/:editionId/send` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:275` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/newsroom/editions/:editionId/test-send` | ADMIN | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:245` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/ops/ai/executions` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:377` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/ops/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:342` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ops/ai/providers/:providerId/credentials` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:366` | candidate-registered-not-production-probed |
@@ -678,6 +679,15 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/moliboos/packs/:packId/download` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:84` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/packs/:packId/manifest` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:71` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/packs/catalog.json` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-routes.ts:63` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/newsroom/release-notes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:302` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/newsroom/release-notes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:291` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/newsroom/release-notes/:editionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:312` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/newsroom/release-notes/:editionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:322` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/newsroom/release-notes/:editionId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:365` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/newsroom/release-notes/:editionId/preview` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:332` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/newsroom/release-notes/:editionId/schedule` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:355` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/newsroom/release-notes/:editionId/send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:375` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/newsroom/release-notes/:editionId/test-send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:345` | candidate-registered-not-production-probed |
 | Activity | GET | `/v1/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2285` | candidate-registered-not-production-probed |
 | Activity | POST | `/v1/notifications/:notificationId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2300` | candidate-registered-not-production-probed |
 | Activity | POST | `/v1/notifications/read-all` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2309` | candidate-registered-not-production-probed |
@@ -4471,7 +4481,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:139`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:205`
 - Handler: inline
 - Controller/service calls: `service.listEditions`
 - Authentication: greenfield bearer access session
@@ -4520,7 +4530,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:129`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:195`
 - Handler: inline
 - Controller/service calls: `service.createEdition`
 - Authentication: greenfield bearer access session
@@ -4569,7 +4579,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:149`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:215`
 - Handler: inline
 - Controller/service calls: `service.getEdition`
 - Authentication: greenfield bearer access session
@@ -4618,7 +4628,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:159`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:225`
 - Handler: inline
 - Controller/service calls: `service.updateEdition`
 - Authentication: greenfield bearer access session
@@ -4667,7 +4677,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId/cancel`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/cancel`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:199`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:265`
 - Handler: inline
 - Controller/service calls: `service.cancelEdition`
 - Authentication: greenfield bearer access session
@@ -4716,7 +4726,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId/preview`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/preview`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:169`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:235`
 - Handler: inline
 - Controller/service calls: `service.previewEdition`
 - Authentication: greenfield bearer access session
@@ -4758,6 +4768,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>POST /v1/admin/newsroom/editions/:editionId/review</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Admin
+- Method: POST
+- Effective route: `/v1/admin/newsroom/editions/:editionId/review`
+- Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/review`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:386`
+- Handler: inline
+- Controller/service calls: `service.reviewEdition`
+- Authentication: greenfield bearer access session
+- Authorization: ADMIN
+- Ownership rule: admin capability is the resource boundary; per-user ownership is not applicable
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: `greenfield_newsroom_editions`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Admin
+- Contract authentication: greenfield bearer access session
+- Contract authorization: ADMIN
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
 <summary><code>POST /v1/admin/newsroom/editions/:editionId/schedule</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Admin
@@ -4765,7 +4824,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId/schedule`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/schedule`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:189`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:255`
 - Handler: inline
 - Controller/service calls: `service.scheduleEdition`
 - Authentication: greenfield bearer access session
@@ -4814,7 +4873,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId/send`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/send`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:209`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:275`
 - Handler: inline
 - Controller/service calls: `service.sendEdition`
 - Authentication: greenfield bearer access session
@@ -4830,8 +4889,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
-- Database writes: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `actors`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
+- Database writes: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `news`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -4863,7 +4922,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/newsroom/editions/:editionId/test-send`
 - Public URL: `https://api.modula.digital/v1/admin/newsroom/editions/:editionId/test-send`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:179`
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:245`
 - Handler: inline
 - Controller/service calls: `service.testSendEdition`
 - Authentication: greenfield bearer access session
@@ -32390,6 +32449,447 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Idempotency/concurrency: Safe read; every request re-evaluates current trust and withdrawal state.
 - Versioning/compatibility: Compatibility endpoint for native PackageManager; catalogue schema is fixed at modula.moliboo.catalog.1.
 - Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>GET /v1/newsroom/release-notes</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/newsroom/release-notes`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:302`
+- Handler: inline
+- Controller/service calls: `service.listReleaseNotes`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: none observed
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
+<summary><code>POST /v1/newsroom/release-notes</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/newsroom/release-notes`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:291`
+- Handler: inline
+- Controller/service calls: `service.createReleaseNote`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_developer_products`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: `greenfield_newsroom_editions`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>GET /v1/newsroom/release-notes/:editionId</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/newsroom/release-notes/:editionId`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:312`
+- Handler: inline
+- Controller/service calls: `service.getReleaseNote`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: none observed
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>PATCH /v1/newsroom/release-notes/:editionId</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: PATCH
+- Effective route: `/v1/newsroom/release-notes/:editionId`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:322`
+- Handler: inline
+- Controller/service calls: `service.updateEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: `greenfield_newsroom_editions`, `release`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/newsroom/release-notes/:editionId/cancel</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/newsroom/release-notes/:editionId/cancel`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId/cancel`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:365`
+- Handler: inline
+- Controller/service calls: `service.cancelEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: `greenfield_newsroom_editions`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>GET /v1/newsroom/release-notes/:editionId/preview</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: GET
+- Effective route: `/v1/newsroom/release-notes/:editionId/preview`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId/preview`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:332`
+- Handler: inline
+- Controller/service calls: `service.getReleaseNote`, `service.previewEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: none observed
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/newsroom/release-notes/:editionId/schedule</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/newsroom/release-notes/:editionId/schedule`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId/schedule`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:355`
+- Handler: inline
+- Controller/service calls: `service.scheduleEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database writes: `greenfield_newsroom_editions`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/newsroom/release-notes/:editionId/send</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/newsroom/release-notes/:editionId/send`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId/send`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:375`
+- Handler: inline
+- Controller/service calls: `service.sendEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `actors`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
+- Database writes: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `news`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/newsroom/release-notes/:editionId/test-send</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/newsroom/release-notes/:editionId/test-send`
+- Public URL: `https://api.modula.digital/v1/newsroom/release-notes/:editionId/test-send`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-newsroom-routes.ts:345`
+- Handler: inline
+- Controller/service calls: `service.testSendEdition`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `greenfield_newsroom_editions`
+- Database writes: `greenfield_newsroom_editions`
+- Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
 
 </details>
 

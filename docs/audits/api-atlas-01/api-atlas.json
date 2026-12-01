@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/newsroom-morning-paper",
-      "sourceSha256": "8777b5bc531d3ee8dde9ae5039e8a4de028dcddffeb4cd94215e683e16f9e5b1",
-      "capturedAt": "2026-12-01T17:26:24.419Z",
-      "routeCount": 1142
+      "branch": "serverfix/newsroom-phase2",
+      "sourceSha256": "5f3765da558b278606b29017bf331ffaa2759e5d9d3de17c7e44bd42aec54365",
+      "capturedAt": "2026-12-01T17:49:06.041Z",
+      "routeCount": 1155
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1142,
-    "applicationRuntimeRoutes": 800,
-    "mappedApplicationRoutes": 800,
+    "runtimeMethodRoutes": 1155,
+    "applicationRuntimeRoutes": 810,
+    "mappedApplicationRoutes": 810,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 800,
+    "sourceRoutes": 810,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 342,
+    "explicitlyExcludedFrameworkRoutes": 345,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1451,6 +1451,21 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/newsroom/release-notes",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/newsroom/release-notes/:editionId",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/newsroom/release-notes/:editionId/preview",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/me/nodus/backup",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -1736,7 +1751,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1142 = 800 application + 342 framework-derived"
+    "equation": "1155 = 810 application + 345 framework-derived"
   },
   "routes": [
     {
@@ -10180,7 +10195,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 139
+        "line": 205
       },
       "handler": "inline",
       "controllerServices": [
@@ -10286,7 +10301,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 129
+        "line": 195
       },
       "handler": "inline",
       "controllerServices": [
@@ -10402,7 +10417,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 149
+        "line": 215
       },
       "handler": "inline",
       "controllerServices": [
@@ -10510,7 +10525,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 159
+        "line": 225
       },
       "handler": "inline",
       "controllerServices": [
@@ -10583,6 +10598,7 @@
         "evidence": [
           "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
           "services/greenfield-api/src/domains/newsroom/service.ts#parseComposeInput",
+          "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
           "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
           "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
           "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
@@ -10627,7 +10643,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 199
+        "line": 265
       },
       "handler": "inline",
       "controllerServices": [
@@ -10740,7 +10756,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 169
+        "line": 235
       },
       "handler": "inline",
       "controllerServices": [
@@ -10837,6 +10853,119 @@
       "contract": null
     },
     {
+      "id": "POST /v1/admin/newsroom/editions/:editionId/review",
+      "domain": "Admin",
+      "method": "POST",
+      "effectiveRoute": "/v1/admin/newsroom/editions/:editionId/review",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/newsroom/editions/:editionId/review",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 386
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.reviewEdition"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#reviewEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/admin/newsroom/editions/:editionId/schedule",
       "domain": "Admin",
       "method": "POST",
@@ -10846,7 +10975,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 189
+        "line": 255
       },
       "handler": "inline",
       "controllerServices": [
@@ -10959,7 +11088,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 209
+        "line": 275
       },
       "handler": "inline",
       "controllerServices": [
@@ -11026,6 +11155,8 @@
           "greenfield_account_app_preferences",
           "greenfield_accounts",
           "greenfield_auth_identities",
+          "greenfield_extension_installations",
+          "greenfield_module_releases",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends",
           "notification_preferences",
@@ -11033,9 +11164,11 @@
         ],
         "writes": [
           "greenfield_newsroom_editions",
-          "greenfield_newsroom_sends"
+          "greenfield_newsroom_sends",
+          "news"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#audiencePredicate",
           "services/greenfield-api/src/domains/newsroom/service.ts#claimRecipient",
           "services/greenfield-api/src/domains/newsroom/service.ts#countUnclaimed",
           "services/greenfield-api/src/domains/newsroom/service.ts#deliverToRecipient",
@@ -11090,7 +11223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
-        "line": 179
+        "line": 245
       },
       "handler": "inline",
       "controllerServices": [
@@ -76917,6 +77050,1022 @@
       }
     },
     {
+      "id": "GET /v1/newsroom/release-notes",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/newsroom/release-notes",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 302
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listReleaseNotes"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#listReleaseNotes",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/newsroom/release-notes",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/newsroom/release-notes",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 291
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.createReleaseNote"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_developer_products",
+          "greenfield_module_releases",
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#createReleaseNote",
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireOwnedModule",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/newsroom/release-notes/:editionId",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 312
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getReleaseNote"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#getReleaseNote",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "PATCH /v1/newsroom/release-notes/:editionId",
+      "domain": "Platform",
+      "method": "PATCH",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 322
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.updateEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions",
+          "release"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#parseComposeInput",
+          "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto",
+          "services/greenfield-api/src/domains/newsroom/service.ts#updateEdition"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/newsroom/release-notes/:editionId/cancel",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId/cancel",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId/cancel",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 365
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.cancelEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#cancelEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/newsroom/release-notes/:editionId/preview",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId/preview",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId/preview",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 332
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.getReleaseNote",
+        "service.previewEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#getReleaseNote",
+          "services/greenfield-api/src/domains/newsroom/service.ts#previewEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/newsroom/release-notes/:editionId/schedule",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId/schedule",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId/schedule",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 355
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.scheduleEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#scheduleEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/newsroom/release-notes/:editionId/send",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId/send",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId/send",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 375
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.sendEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_account_app_preferences",
+          "greenfield_accounts",
+          "greenfield_auth_identities",
+          "greenfield_extension_installations",
+          "greenfield_module_releases",
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends",
+          "notification_preferences",
+          "profiles"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions",
+          "greenfield_newsroom_sends",
+          "news"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#audiencePredicate",
+          "services/greenfield-api/src/domains/newsroom/service.ts#claimRecipient",
+          "services/greenfield-api/src/domains/newsroom/service.ts#countUnclaimed",
+          "services/greenfield-api/src/domains/newsroom/service.ts#deliverToRecipient",
+          "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#markSent",
+          "services/greenfield-api/src/domains/newsroom/service.ts#partialSends",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#resolvePlatformActorId",
+          "services/greenfield-api/src/domains/newsroom/service.ts#runFanOutPass",
+          "services/greenfield-api/src/domains/newsroom/service.ts#runFanOutPassInner",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#sendEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#toDto",
+          "services/greenfield-api/src/domains/newsroom/service.ts#unclaimedRecipients"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/newsroom/release-notes/:editionId/test-send",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/newsroom/release-notes/:editionId/test-send",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/newsroom/release-notes/:editionId/test-send",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-newsroom-routes.ts",
+        "line": 345
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.testSendEdition"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_newsroom_editions"
+        ],
+        "writes": [
+          "greenfield_newsroom_editions"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+          "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+          "services/greenfield-api/src/domains/newsroom/service.ts#testSendEdition"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/notifications",
       "domain": "Activity",
       "method": "GET",
@@ -95971,6 +97120,7 @@
         "PATCH /v1/me/membership/badge-visibility",
         "POST /v1/me/verification/applications",
         "POST /v1/modules/:moduleId/ai/requests",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "POST /v1/posts",
         "DELETE /v1/posts/:postId",
         "PATCH /v1/posts/:postId",
@@ -100427,7 +101577,8 @@
         "GET /v1/accounts/me/app-preferences",
         "PATCH /v1/accounts/me/app-preferences",
         "POST /v1/admin/newsroom/editions/:editionId/send",
-        "GET /v1/me/export"
+        "GET /v1/me/export",
+        "POST /v1/newsroom/release-notes/:editionId/send"
       ],
       "routeWrites": [
         "PATCH /v1/accounts/me/app-preferences"
@@ -101303,6 +102454,7 @@
         "GET /v1/me/export",
         "PUT /v1/me/moliboos/outfit",
         "POST /v1/modules/:moduleId/records/:collection/:recordId/shares",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "PATCH /v1/profiles/me",
         "GET /v1/registry/modules/:moduleId/reviews",
         "POST /v1/registry/modules/:moduleId/reviews",
@@ -103091,6 +104243,7 @@
         "POST /v1/admin/newsroom/editions/:editionId/send",
         "POST /v1/auth/passkeys/registration/options",
         "GET /v1/me/export",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "POST /v1/sessions",
         "POST /v1/sessions/email-code",
         "POST /v1/sessions/email-code/request",
@@ -109088,6 +110241,7 @@
       "sourceReads": [
         "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/developers/service.ts",
+        "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
         "services/greenfield-api/src/publisher/signing-authority.ts"
       ],
@@ -109108,6 +110262,7 @@
         "POST /v1/developer/products/:productId/reviews",
         "POST /v1/developer/products/:productId/sources",
         "POST /v1/developer/products/:productId/test-groups",
+        "POST /v1/newsroom/release-notes",
         "GET /v1/publisher/modules",
         "GET /v1/publisher/modules/:moduleId",
         "GET /v1/publisher/modules/:moduleId/github-releases",
@@ -113461,6 +114616,7 @@
         "services/greenfield-api/src/domains/account-export/service.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/module-update-feed/service.ts",
+        "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/domains/policy/engine.ts",
         "services/greenfield-api/src/extensions/capability-resolver.ts",
         "services/greenfield-api/src/extensions/installation-service.ts",
@@ -113517,6 +114673,7 @@
         "services/greenfield-worker/src/modules/update-handler.ts"
       ],
       "routeReads": [
+        "POST /v1/admin/newsroom/editions/:editionId/send",
         "POST /v1/admin/ops/policy/evaluate",
         "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/backend/products/:productId/records/:collection",
@@ -113568,6 +114725,7 @@
         "GET /v1/modules/updates/feed",
         "POST /v1/modules/updates/feed/read",
         "POST /v1/modules/updates/feed/read-all",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "GET /v1/providers/:capabilityRole",
         "PUT /v1/providers/:capabilityRole/default",
         "GET /v1/providers/:capabilityRole/resolve"
@@ -123488,6 +124646,7 @@
         "services/greenfield-api/src/domains/module-reviews/service.ts",
         "services/greenfield-api/src/domains/module-update-feed/service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts",
+        "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/domains/saved-items/service.ts",
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
@@ -123542,6 +124701,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/gubic/games/:gameId/review",
+        "POST /v1/admin/newsroom/editions/:editionId/send",
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
         "POST /v1/admin/qa/moliboos/packs/:packId/withdraw",
         "GET /v1/admin/registry/artifacts/orphans",
@@ -123610,6 +124770,8 @@
         "GET /v1/moliboos/packs/:packId/download",
         "GET /v1/moliboos/packs/:packId/manifest",
         "GET /v1/moliboos/packs/catalog.json",
+        "POST /v1/newsroom/release-notes",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "GET /v1/providers/:capabilityRole",
         "PUT /v1/providers/:capabilityRole/default",
         "GET /v1/providers/:capabilityRole/resolve",
@@ -127161,17 +128323,34 @@
         "PATCH /v1/admin/newsroom/editions/:editionId",
         "POST /v1/admin/newsroom/editions/:editionId/cancel",
         "GET /v1/admin/newsroom/editions/:editionId/preview",
+        "POST /v1/admin/newsroom/editions/:editionId/review",
         "POST /v1/admin/newsroom/editions/:editionId/schedule",
         "POST /v1/admin/newsroom/editions/:editionId/send",
-        "POST /v1/admin/newsroom/editions/:editionId/test-send"
+        "POST /v1/admin/newsroom/editions/:editionId/test-send",
+        "GET /v1/newsroom/release-notes",
+        "POST /v1/newsroom/release-notes",
+        "GET /v1/newsroom/release-notes/:editionId",
+        "PATCH /v1/newsroom/release-notes/:editionId",
+        "POST /v1/newsroom/release-notes/:editionId/cancel",
+        "GET /v1/newsroom/release-notes/:editionId/preview",
+        "POST /v1/newsroom/release-notes/:editionId/schedule",
+        "POST /v1/newsroom/release-notes/:editionId/send",
+        "POST /v1/newsroom/release-notes/:editionId/test-send"
       ],
       "routeWrites": [
         "POST /v1/admin/newsroom/editions",
         "PATCH /v1/admin/newsroom/editions/:editionId",
         "POST /v1/admin/newsroom/editions/:editionId/cancel",
+        "POST /v1/admin/newsroom/editions/:editionId/review",
         "POST /v1/admin/newsroom/editions/:editionId/schedule",
         "POST /v1/admin/newsroom/editions/:editionId/send",
-        "POST /v1/admin/newsroom/editions/:editionId/test-send"
+        "POST /v1/admin/newsroom/editions/:editionId/test-send",
+        "POST /v1/newsroom/release-notes",
+        "PATCH /v1/newsroom/release-notes/:editionId",
+        "POST /v1/newsroom/release-notes/:editionId/cancel",
+        "POST /v1/newsroom/release-notes/:editionId/schedule",
+        "POST /v1/newsroom/release-notes/:editionId/send",
+        "POST /v1/newsroom/release-notes/:editionId/test-send"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -127205,11 +128384,21 @@
         "GET /v1/admin/newsroom/editions/:editionId",
         "PATCH /v1/admin/newsroom/editions/:editionId",
         "POST /v1/admin/newsroom/editions/:editionId/cancel",
+        "POST /v1/admin/newsroom/editions/:editionId/review",
         "POST /v1/admin/newsroom/editions/:editionId/schedule",
-        "POST /v1/admin/newsroom/editions/:editionId/send"
+        "POST /v1/admin/newsroom/editions/:editionId/send",
+        "GET /v1/newsroom/release-notes",
+        "POST /v1/newsroom/release-notes",
+        "GET /v1/newsroom/release-notes/:editionId",
+        "PATCH /v1/newsroom/release-notes/:editionId",
+        "POST /v1/newsroom/release-notes/:editionId/cancel",
+        "GET /v1/newsroom/release-notes/:editionId/preview",
+        "POST /v1/newsroom/release-notes/:editionId/schedule",
+        "POST /v1/newsroom/release-notes/:editionId/send"
       ],
       "routeWrites": [
-        "POST /v1/admin/newsroom/editions/:editionId/send"
+        "POST /v1/admin/newsroom/editions/:editionId/send",
+        "POST /v1/newsroom/release-notes/:editionId/send"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -138977,7 +140166,8 @@
         "GET /v1/accounts/me/notification-preferences",
         "PATCH /v1/accounts/me/notification-preferences",
         "POST /v1/admin/newsroom/editions/:editionId/send",
-        "GET /v1/me/export"
+        "GET /v1/me/export",
+        "POST /v1/newsroom/release-notes/:editionId/send"
       ],
       "routeWrites": [
         "GET /v1/accounts/me/notification-preferences",
@@ -140937,6 +142127,7 @@
         "GET /v1/me/calls",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "GET /v1/notifications",
         "GET /v1/posts/:postId/comments",
         "POST /v1/posts/:postId/comments",
