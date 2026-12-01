@@ -1,5 +1,10 @@
 import type {
+  AdminOrganisationDto,
+  AdminProgrammeEnrolmentDto,
+  AdminPublisherDto,
+  CursorPage,
   DeveloperBoardDto,
+  DeveloperOrganisationRole,
   DeveloperProductDto,
   DeveloperProductKind,
   DeveloperProductVisibility,
@@ -10,9 +15,11 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {AuditRepository} from '../domains/audit/repository.js'
+import {decodeCursor, parseLimit, toCursorPage} from '../transport/pagination.js'
 
 const PRODUCT_KINDS = new Set<DeveloperProductKind>(['module', 'addon', 'plugin', 'function', 'tool', 'widget', 'connector', 'backend-service', 'backend-engine', 'game-module', 'service', 'engine', 'game', 'integration', 'theme'])
 const VISIBILITIES = new Set<DeveloperProductVisibility>(['PRIVATE', 'INTERNAL', 'UNLISTED', 'BETA', 'PUBLIC'])
+const PRODUCT_STATES = new Set(['DRAFT', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'])
 const PROGRAMME_STATES = new Set<DeveloperProgrammeState>(['NOT_ENROLLED', 'PENDING', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'TERMINATED'])
 
 export class DeveloperService {
@@ -144,6 +151,92 @@ export class DeveloperService {
     const updated = await this.db.updateTable('greenfield_developer_programme_memberships').set({state, state_reason: optionalText(reason, 1_000) || null, started_at: state === 'ACTIVE' ? now : undefined, ended_at: ['TERMINATED'].includes(state) ? now : null, updated_at: now}).where('account_id', '=', targetAccountId).returningAll().executeTakeFirst()
     if (!updated) notFound('Programme membership not found')
     return updated
+  }
+
+  /**
+   * Admin list surface (Builder Programme step 3). All four list methods
+   * require an admin handle and share the cursor pagination in
+   * transport/pagination.ts (created_at desc, id desc; cursor is
+   * `<createdAt ISO>|<id>`). No install-code list here: the codes table does
+   * not exist until step 6 creates it — GET /v1/admin/developer/codes lands
+   * with step 6, against the step-6 schema in the Builder Programme plan.
+   */
+  async listProgrammeEnrolments(operatorAccountId: string, input: {state?: unknown; limit?: unknown; cursor?: unknown}): Promise<CursorPage<AdminProgrammeEnrolmentDto>> {
+    await this.requireAdmin(operatorAccountId)
+    const state = typeof input.state === 'string' && input.state !== '' ? input.state : null
+    if (state && !PROGRAMME_STATES.has(state as DeveloperProgrammeState)) invalid('Invalid programme state')
+    const limit = parseLimit(input.limit)
+    const cursor = parsePageCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_developer_programme_memberships').selectAll()
+    if (state) query = query.where('state', '=', state as DeveloperProgrammeState)
+    if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('programme_membership_id', '<', cursor.id)])]))
+    const rows = await query.orderBy('created_at', 'desc').orderBy('programme_membership_id', 'desc').limit(limit + 1).execute()
+    return toCursorPage(rows.map(mapProgrammeEnrolment), limit, item => `${item.createdAt}|${item.programmeMembershipId}`)
+  }
+
+  async listAdminOrganisations(operatorAccountId: string, input: {limit?: unknown; cursor?: unknown}): Promise<CursorPage<AdminOrganisationDto>> {
+    await this.requireAdmin(operatorAccountId)
+    const limit = parseLimit(input.limit)
+    const cursor = parsePageCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_developer_organisations').selectAll()
+    if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('organisation_id', '<', cursor.id)])]))
+    const rows = await query.orderBy('created_at', 'desc').orderBy('organisation_id', 'desc').limit(limit + 1).execute()
+    const organisationIds = rows.map(row => row.organisation_id)
+    const membershipRows = organisationIds.length === 0 ? [] : await this.db.selectFrom('greenfield_developer_organisation_memberships')
+      .select(['organisation_id', 'state', 'role']).select(({fn}) => fn.countAll().as('count'))
+      .where('organisation_id', 'in', organisationIds).groupBy(['organisation_id', 'state', 'role']).execute()
+    const countsByOrganisation = new Map<string, {memberCount: number; invitedMemberCount: number; roles: Set<DeveloperOrganisationRole>}>()
+    for (const row of membershipRows) {
+      const entry = countsByOrganisation.get(row.organisation_id) ?? {memberCount: 0, invitedMemberCount: 0, roles: new Set<DeveloperOrganisationRole>()}
+      const count = Number(row.count)
+      if (row.state === 'ACTIVE') { entry.memberCount += count; entry.roles.add(row.role) }
+      if (row.state === 'INVITED') entry.invitedMemberCount += count
+      countsByOrganisation.set(row.organisation_id, entry)
+    }
+    return toCursorPage(rows.map(row => mapAdminOrganisation(row, countsByOrganisation.get(row.organisation_id))), limit, item => `${item.createdAt}|${item.organisationId}`)
+  }
+
+  async listAdminPublishers(operatorAccountId: string, input: {limit?: unknown; cursor?: unknown}): Promise<CursorPage<AdminPublisherDto>> {
+    await this.requireAdmin(operatorAccountId)
+    const limit = parseLimit(input.limit)
+    const cursor = parsePageCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_publishers').selectAll()
+    if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('publisher_id', '<', cursor.id)])]))
+    const rows = await query.orderBy('created_at', 'desc').orderBy('publisher_id', 'desc').limit(limit + 1).execute()
+    const publisherIds = rows.map(row => row.publisher_id)
+    const [namespaceRows, ownerRows] = publisherIds.length === 0 ? [[], []] : await Promise.all([
+      this.db.selectFrom('greenfield_publisher_namespaces').select(['publisher_id', 'namespace', 'verified_at', 'revoked_at']).where('publisher_id', 'in', publisherIds).orderBy('namespace', 'asc').execute(),
+      this.db.selectFrom('greenfield_publisher_owners').select(['publisher_id', 'owner_type', 'account_id', 'organisation_id']).where('publisher_id', 'in', publisherIds).execute(),
+    ])
+    const namespacesByPublisher = new Map<string, {namespace: string; verified: boolean}[]>()
+    for (const row of namespaceRows) {
+      const list = namespacesByPublisher.get(row.publisher_id) ?? []
+      list.push({namespace: row.namespace, verified: row.verified_at !== null && row.revoked_at === null})
+      namespacesByPublisher.set(row.publisher_id, list)
+    }
+    const ownersByPublisher = new Map<string, {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]>()
+    for (const row of ownerRows) {
+      const list = ownersByPublisher.get(row.publisher_id) ?? []
+      list.push({ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id})
+      ownersByPublisher.set(row.publisher_id, list)
+    }
+    return toCursorPage(rows.map(row => mapAdminPublisher(row, namespacesByPublisher.get(row.publisher_id) ?? [], ownersByPublisher.get(row.publisher_id) ?? [])), limit, item => `${item.createdAt}|${item.publisherId}`)
+  }
+
+  async listAdminProducts(operatorAccountId: string, input: {visibility?: unknown; state?: unknown; limit?: unknown; cursor?: unknown}): Promise<CursorPage<DeveloperProductDto>> {
+    await this.requireAdmin(operatorAccountId)
+    const visibility = typeof input.visibility === 'string' && input.visibility !== '' ? input.visibility : null
+    if (visibility && !VISIBILITIES.has(visibility as DeveloperProductVisibility)) invalid('Invalid product visibility')
+    const state = typeof input.state === 'string' && input.state !== '' ? input.state : null
+    if (state && !PRODUCT_STATES.has(state)) invalid('Invalid product state')
+    const limit = parseLimit(input.limit)
+    const cursor = parsePageCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_developer_products').selectAll()
+    if (visibility) query = query.where('visibility', '=', visibility as DeveloperProductVisibility)
+    if (state) query = query.where('state', '=', state as 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED')
+    if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('product_id', '<', cursor.id)])]))
+    const rows = await query.orderBy('created_at', 'desc').orderBy('product_id', 'desc').limit(limit + 1).execute()
+    return toCursorPage(rows.map(mapProduct), limit, item => `${item.createdAt}|${item.productId}`)
   }
 
   async createProduct(accountId: string, input: {productId?: unknown; publisherId?: unknown; organisationId?: unknown; kind?: unknown; displayName?: unknown; description?: unknown; visibility?: unknown}): Promise<DeveloperProductDto> {
@@ -324,6 +417,26 @@ export class DeveloperService {
 
 function mapProduct(row: any): DeveloperProductDto {
   return {productId: row.product_id, publisherId: row.publisher_id, ownerAccountId: row.owner_account_id, ownerOrganisationId: row.owner_organisation_id, kind: row.kind, displayName: row.display_name, description: row.description, visibility: row.visibility, state: row.state, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function mapProgrammeEnrolment(row: any): AdminProgrammeEnrolmentDto {
+  return {programmeMembershipId: row.programme_membership_id, accountId: row.account_id, organisationId: row.organisation_id, state: row.state, stateReason: row.state_reason, startedAt: row.started_at ? row.started_at.toISOString() : null, endedAt: row.ended_at ? row.ended_at.toISOString() : null, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function mapAdminOrganisation(row: any, counts?: {memberCount: number; invitedMemberCount: number; roles: Set<DeveloperOrganisationRole>}): AdminOrganisationDto {
+  return {organisationId: row.organisation_id, slug: row.slug, displayName: row.display_name, status: row.status, createdByAccountId: row.created_by_account_id, memberCount: counts?.memberCount ?? 0, invitedMemberCount: counts?.invitedMemberCount ?? 0, roles: [...(counts?.roles ?? [])].sort(), createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function mapAdminPublisher(row: any, namespaces: {namespace: string; verified: boolean}[], owners: {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]): AdminPublisherDto {
+  return {publisherId: row.publisher_id, displayName: row.display_name, website: row.website, status: row.status, trustLevel: row.trust_level, verifiedAt: row.verified_at ? row.verified_at.toISOString() : null, suspendedAt: row.suspended_at ? row.suspended_at.toISOString() : null, revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null, namespaces, owners, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+/** Cursor for the admin lists: `<createdAt ISO>|<id>`, matching the (created_at desc, id desc) order. */
+function parsePageCursor(raw: unknown): {createdAt: Date; id: string} | null {
+  const cursor = decodeCursor(raw)
+  if (!cursor) return null
+  const separator = cursor.lastIndexOf('|')
+  if (separator <= 0 || separator === cursor.length - 1) invalid('Invalid page cursor')
+  const createdAt = new Date(cursor.slice(0, separator))
+  const id = cursor.slice(separator + 1)
+  if (Number.isNaN(createdAt.getTime()) || !id) invalid('Invalid page cursor')
+  return {createdAt, id}
 }
 function requiredText(value: unknown, max: number, message: string) { const text = typeof value === 'string' ? value.trim() : ''; if (!text || text.length > max) invalid(message); return text }
 function optionalText(value: unknown, max: number) { const text = typeof value === 'string' ? value.trim() : ''; if (text.length > max) invalid('Text value is too long'); return text }

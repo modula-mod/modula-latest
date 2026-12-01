@@ -831,6 +831,49 @@
       "services/greenfield-api/src/developers/service.ts#verifyNamespace"
     ]
   },
+  "GET /v1/admin/developer/organisations": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_organisation_memberships",
+      "greenfield_developer_organisations"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listAdminOrganisations",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
+  "GET /v1/admin/developer/products": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_products"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listAdminProducts",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
+  "GET /v1/admin/developer/programme": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_programme_memberships"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listProgrammeEnrolments",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
   "PATCH /v1/admin/developer/programme/:accountId": {
     "reads": [
       "greenfield_accounts"
@@ -844,6 +887,22 @@
     "evidence": [
       "services/greenfield-api/src/developers/service.ts#requireAdmin",
       "services/greenfield-api/src/developers/service.ts#setProgrammeState"
+    ]
+  },
+  "GET /v1/admin/developer/publishers": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_namespaces",
+      "greenfield_publisher_owners",
+      "greenfield_publishers"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listAdminPublishers",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
     ]
   },
   "GET /v1/admin/forge/reviews": {

@@ -101,6 +101,106 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     expect(board.counts).toMatchObject({products: 2, builds: 1, releases: 1, pendingReviews: 1})
     expect(JSON.stringify(board)).not.toContain('secret://')
   })
+
+  it('lists programme enrolments for admins with state filter and cursor pagination', async () => {
+    await service.enrol(attacker.accountId)
+    // Admin lists are unscoped: other suites share this database in CI, so
+    // assert containment (never exact global counts).
+    const all = await service.listProgrammeEnrolments(admin.accountId, {})
+    expect(all.items.map(item => item.accountId)).toContain(owner.accountId)
+    expect(all.items.map(item => item.accountId)).toContain(attacker.accountId)
+    const active = await service.listProgrammeEnrolments(admin.accountId, {state: 'ACTIVE'})
+    expect(active.items.map(item => item.accountId)).toContain(owner.accountId)
+    expect(active.items.every(item => item.state === 'ACTIVE')).toBe(true)
+    expect(active.items.find(item => item.accountId === owner.accountId)?.stateReason).toBe('Fixture operator approval')
+    const pending = await service.listProgrammeEnrolments(admin.accountId, {state: 'PENDING'})
+    expect(pending.items.map(item => item.accountId)).toContain(attacker.accountId)
+    expect(pending.items.every(item => item.state === 'PENDING')).toBe(true)
+    const seenAccounts: string[] = []
+    let cursor: string | null | undefined
+    let pages = 0
+    do {
+      const page = await service.listProgrammeEnrolments(admin.accountId, {limit: 1, cursor})
+      expect(page.items).toHaveLength(1)
+      seenAccounts.push(page.items[0].accountId!)
+      cursor = page.nextCursor
+      pages += 1
+    } while (cursor && pages < 10)
+    expect(cursor).toBeNull()
+    expect(seenAccounts).toContain(owner.accountId)
+    expect(seenAccounts).toContain(attacker.accountId)
+    await expect(service.listProgrammeEnrolments(admin.accountId, {state: 'NOPE'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listProgrammeEnrolments(admin.accountId, {limit: 0})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listProgrammeEnrolments(admin.accountId, {limit: 51})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listProgrammeEnrolments(admin.accountId, {cursor: 'not-a-cursor'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listProgrammeEnrolments(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.listProgrammeEnrolments(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
+
+  it('lists organisations with member counts and roles for admins only', async () => {
+    const orgs = await service.listAdminOrganisations(admin.accountId, {})
+    const org = orgs.items.find(item => item.organisationId === organisationId)
+    expect(org).toBeDefined()
+    expect(org!.slug).toBe(`team-${suffix}`)
+    expect(org!.memberCount).toBe(2)
+    expect(org!.invitedMemberCount).toBe(0)
+    expect(org!.roles).toEqual(['OWNER', 'VIEWER'])
+    await expect(service.listAdminOrganisations(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.listAdminOrganisations(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
+
+  it('lists publishers with status, trust level and namespaces for admins only', async () => {
+    const publishers = await service.listAdminPublishers(admin.accountId, {})
+    expect(publishers.items.length).toBeGreaterThanOrEqual(1)
+    expect(publishers.hasMore).toBe(false)
+    // The seeded first-party publisher is listed alongside developer-created ones.
+    expect(publishers.items.some(item => item.publisherId === 'modula')).toBe(true)
+    const publisher = publishers.items.find(item => item.publisherId === publisherId)
+    expect(publisher).toBeDefined()
+    expect(publisher!.status).toBe('verified')
+    // Test 3's publisher-trust-authority transition moved this publisher to verifiedPublisher.
+    expect(publisher!.trustLevel).toBe('verifiedPublisher')
+    expect(publisher!.namespaces).toEqual([{namespace, verified: true}])
+    expect(publisher!.owners).toEqual([{ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null}])
+    await expect(service.listAdminPublishers(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.listAdminPublishers(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
+
+  it('lists all products for admins with visibility and state filters', async () => {
+    const publicProductId = `${namespace}.public-product`
+    // Admin lists are unscoped: other suites share this database in CI, so
+    // assert containment (never exact global counts).
+    const all = await service.listAdminProducts(admin.accountId, {})
+    expect(all.items.map(item => item.productId)).toContain(privateProductId)
+    expect(all.items.map(item => item.productId)).toContain(publicProductId)
+    const publicOnly = await service.listAdminProducts(admin.accountId, {visibility: 'PUBLIC'})
+    expect(publicOnly.items.map(item => item.productId)).toContain(publicProductId)
+    expect(publicOnly.items.every(item => item.visibility === 'PUBLIC')).toBe(true)
+    const privateOnly = await service.listAdminProducts(admin.accountId, {visibility: 'PRIVATE'})
+    expect(privateOnly.items.map(item => item.productId)).toContain(privateProductId)
+    expect(privateOnly.items.every(item => item.visibility === 'PRIVATE')).toBe(true)
+    const drafts = await service.listAdminProducts(admin.accountId, {state: 'DRAFT'})
+    expect(drafts.items.map(item => item.productId)).toContain(privateProductId)
+    expect(drafts.items.map(item => item.productId)).toContain(publicProductId)
+    expect(drafts.items.every(item => item.state === 'DRAFT')).toBe(true)
+    const seenProducts: string[] = []
+    let cursor: string | null | undefined
+    let pages = 0
+    do {
+      const page = await service.listAdminProducts(admin.accountId, {limit: 1, cursor})
+      expect(page.items).toHaveLength(1)
+      seenProducts.push(page.items[0].productId)
+      cursor = page.nextCursor
+      pages += 1
+    } while (cursor && pages < 10)
+    expect(cursor).toBeNull()
+    expect(seenProducts).toContain(privateProductId)
+    expect(seenProducts).toContain(publicProductId)
+    await expect(service.listAdminProducts(admin.accountId, {visibility: 'NOPE'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listAdminProducts(admin.accountId, {state: 'NOPE'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.listAdminProducts(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.listAdminProducts(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
 })
 
 async function seedAccount(db: ModulaDb, identity: {accountId: string; handle: string}) {
