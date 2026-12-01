@@ -80,6 +80,9 @@ export type ResolveFeedOptions = {
 
 const MAX_PAGE_LIMIT = 50
 
+/** Upstream pages scanned at most while filling one filtered page (see collectFilteredPosts). */
+const MAX_FILTER_SCAN_PAGES = 100
+
 /** Positional cursor for the curated discover feed (see resolveDiscover). */
 type DiscoverCursor = {v: 1; offset: number}
 
@@ -177,9 +180,25 @@ export class FeedService {
     options: {viewerActorId: string | null; limit: number; cursor: string | null},
   ): Promise<FeedPage> {
     const excluded = await this.excludedActorIds(options.viewerActorId)
-    const posts = await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId)
-    const filtered = this.applyPostFilters(posts, definition.filters, options.viewerActorId)
     const ranked = mode === 'forYou'
+    // Filters run AFTER the collect step, so a single limit+1 fetch can
+    // return a short page — or a false end-of-feed — when the filter drops
+    // items (e.g. a mediaOnly feed whose newest posts are text-only: the
+    // first page would claim hasMore=false while media posts sit further
+    // down). When no post filter is set this stays the old single fetch,
+    // unchanged. Otherwise collectFilteredPosts pages upstream until the
+    // page is full (limit+1 filtered items, so hasMore is exact) or
+    // upstream is exhausted. The fix is general — mediaOnly,
+    // minLikeCount, maxAgeHours and excludeAuthors alike — because they
+    // all truncate the same way; fixing only mediaOnly would leave the
+    // identical latent bug in the other filters.
+    const filtered = hasPostFilters(definition.filters)
+      ? await this.collectFilteredPosts(definition.filters, mode, options, excluded, ranked)
+      : this.applyPostFilters(
+          await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId),
+          definition.filters,
+          options.viewerActorId,
+        )
     const items: FeedItem[] = filtered.map(post => ({
       kind: 'post' as const,
       id: post.id,
@@ -187,12 +206,52 @@ export class FeedService {
       rankedAt: post.createdAt,
       payload: post,
     }))
-    // listHome already fetched limit+1; filtering can only shrink the page,
-    // never grow it, so the limit+1 boundary still marks hasMore.
     const page = toCursorPage(items, options.limit, item =>
       item.rankScore !== null ? `${item.rankScore}|${item.rankedAt}|${item.id}` : `${item.rankedAt}|${item.id}`,
     )
     return { ...page, feedId: definition.feedId, ranking: definition.ranking }
+  }
+
+  /**
+   * Filter-aware collect for resolvePostFeed: pages the upstream listHome
+   * query until limit+1 posts survive the feed's filters, or upstream runs
+   * out. The cursor always advances past the last upstream row examined
+   * (filtered-out rows included), so no post is skipped; rows already seen
+   * are deduped, so a boundary row re-served by ranked-score drift cannot
+   * duplicate an item. Guards: stops on an empty fetch, when the cursor
+   * stops advancing, or after MAX_FILTER_SCAN_PAGES upstream pages
+   * (>=1000 rows scanned — unreachable for a real page, since upstream is
+   * finite and the cursor advances past at least one row per page).
+   */
+  private async collectFilteredPosts(
+    filters: FeedFilter,
+    mode: 'following' | 'modules' | 'forYou',
+    options: {viewerActorId: string | null; limit: number; cursor: string | null},
+    excluded: string[],
+    ranked: boolean,
+  ): Promise<SocialPostDto[]> {
+    const collected: SocialPostDto[] = []
+    const seenUpstream = new Set<string>()
+    // At least 10 rows per upstream round trip; never more than the page cap.
+    const fetchLimit = Math.min(MAX_PAGE_LIMIT, Math.max(options.limit, 10))
+    const cursorFor = (post: SocialPostDto): string =>
+      ranked ? `${rankingV1Score(post)}|${post.createdAt}|${post.id}` : `${post.createdAt}|${post.id}`
+    let cursor = options.cursor
+    for (let pageNo = 0; pageNo < MAX_FILTER_SCAN_PAGES && collected.length <= options.limit; pageNo += 1) {
+      const batch = await this.posts.listHome(mode, fetchLimit, cursor, excluded, options.viewerActorId)
+      if (batch.length === 0) break
+      const upstreamHasMore = batch.length > fetchLimit
+      const fresh = batch.filter(post => !seenUpstream.has(post.id))
+      for (const post of fresh) seenUpstream.add(post.id)
+      collected.push(...this.applyPostFilters(fresh, filters, options.viewerActorId))
+      if (!upstreamHasMore) break
+      const last = batch[batch.length - 1]
+      if (!last) break
+      const nextCursor = cursorFor(last)
+      if (nextCursor === cursor) break
+      cursor = nextCursor
+    }
+    return collected
   }
 
   private async resolveVideoFeed(
@@ -259,6 +318,11 @@ export class FeedService {
         if (ageHours > filters.maxAgeHours) return false
       }
       if (filters.excludeAuthors?.includes(post.author.id)) return false
+      // mediaOnly: a post counts as media if it carries legacy post_media
+      // rows OR rich content attachments (image/video/audio/pdf/document).
+      // Text posts carry neither in the DTO — hydrate only attaches them
+      // to kind='media' posts — so checking content here does NOT let text
+      // through; it is the rich-attachment half of the media signal.
       if (filters.mediaOnly && !(post.media?.length || post.content?.length)) return false
       void viewerActorId
       return true
@@ -436,14 +500,36 @@ export class FeedService {
     return new Set(rows.map(row => row.feed_id))
   }
 
-  /** Uninstall removes pins for that module (design §2.3). */
-  async removePinsForModule(moduleId: string): Promise<number> {
+  /**
+   * Uninstall removes that account's pins for the module (design §2.3).
+   * Called by GreenfieldModuleUninstallService when the uninstall transition
+   * is enqueued. Account-scoped on purpose: uninstall is per-account, so
+   * one account uninstalling a module must never drop another account's
+   * pins for it. Built-in pins (module_id NULL) are never touched.
+   */
+  async removePinsForModule(accountId: string, moduleId: string): Promise<number> {
     const deleted = await this.db
       .deleteFrom('greenfield_feed_pins')
+      .where('account_id', '=', accountId)
       .where('module_id', '=', moduleId)
       .executeTakeFirst()
     return Number(deleted.numDeletedRows ?? 0n)
   }
+}
+
+/**
+ * Whether a feed's filters can drop posts after the collect step. Only
+ * these filters are evaluated by applyPostFilters; `languages` is
+ * documented as ignored there, and `excludeBlockedMuted` is enforced
+ * upstream by the collect step, so neither triggers the scan.
+ */
+function hasPostFilters(filters: FeedFilter): boolean {
+  return Boolean(
+    filters.mediaOnly ||
+      filters.minLikeCount !== undefined ||
+      filters.maxAgeHours !== undefined ||
+      (filters.excludeAuthors?.length ?? 0) > 0,
+  )
 }
 
 /**
