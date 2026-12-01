@@ -7,7 +7,9 @@ import type {Database} from '../../database/types.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
-export type ParticipantDto = {id: string; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
+export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
+/** External mail sender (DESIGN.md §4.1): an address with no Modula profile. There is no actor id to point at, so `sender.id` is null for these messages. */
+export type ExternalSenderDto = {address: string; displayName: string | null}
 export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string | null; kind?: MessageKind}
 export type ConversationDto = {
   id: string
@@ -57,6 +59,20 @@ export type MessageDto = {
   sendStatus?: 'queued' | 'sending' | 'sent' | 'failed'
   /** Short user-facing reason for a failed send; never a credential or SMTP transcript. */
   sendError?: string | null
+  /**
+   * External mail sender (DESIGN.md §4.1). Set exactly when the message has
+   * no actor sender — i.e. inbound mail. Internal messages and outbound
+   * send-as messages carry a profile sender, so this is null for them.
+   */
+  externalSender: ExternalSenderDto | null
+  /** True when the excerpt was truncated and the full plain text lives in the mail sidecar (DESIGN.md §4.4). */
+  hasFullBody: boolean
+  /**
+   * Full plain-text body. Only populated when the read explicitly asks for it
+   * (`?fullBody=true` on GET /v1/in-mail/:id); otherwise absent, so list
+   * responses never carry unbounded bodies.
+   */
+  fullBody?: string | null
   /** Forward attribution (capability `forwarding`). `sender` is null when hidden by a block. */
   forwardedFrom?: {sender: ParticipantDto | null; sentAt: string | null} | null
   /** Set when the chat had a disappearing timer when this was sent. */
@@ -86,6 +102,17 @@ export type InMailThreadDto = {
   participants: ParticipantDto[]
   preview: string
   unread: boolean
+  /**
+   * External sender of the thread's latest message; null for internal threads
+   * and when the latest message is the owner's own send-as message.
+   */
+  externalSender: ExternalSenderDto | null
+  /** Send-as state of the thread's latest message; only present for outbound send-as. */
+  sendStatus?: 'queued' | 'sending' | 'sent' | 'failed'
+  /** Short user-facing reason for a failed send; only present with sendStatus. */
+  sendError?: string | null
+  /** True when the thread's latest message was truncated and its full plain text is available. */
+  hasFullBody: boolean
   /** Per-viewer folder: a system name or a custom folder id. */
   folder: string
   /** Inbox tab; null outside the inbox (NULL in the inbox reads as primary). */
@@ -95,7 +122,7 @@ export type InMailThreadDto = {
   updatedAt: string
 }
 export type ReactionDto = {emoji: string; count: number; mine: boolean}
-export type ReplyPreviewDto = {id: string; senderId: string | null; senderName: string; body: string; deleted: boolean}
+export type ReplyPreviewDto = {id: string; senderId: string | null; senderName: string; externalSender?: ExternalSenderDto | null; body: string; deleted: boolean}
 export type MessageKind = 'text' | 'voice' | 'media'
 export type MessageAttachmentDto = {
   id: string
@@ -143,6 +170,18 @@ type MessageRow = {
   expires_at?: Date | null
   message_kind?: MessageKind
   client_message_id?: string | null
+}
+
+/**
+ * Mail-sidecar summary for read DTOs (DESIGN.md §4.1/§4.4). `hasFullBody`
+ * is computed in SQL as "full text longer than the stored excerpt", which is
+ * exactly the poller's truncation condition — outbound and short inbound
+ * messages store the full text as the excerpt, so this is false for them.
+ */
+type MailMessageSummary = {
+  fromAddress: string
+  fromDisplayName: string | null
+  hasFullBody: boolean
 }
 
 /** Own messages can be edited for 15 minutes (like iMessage). */
@@ -501,11 +540,11 @@ export class MessagingService {
   }
 
   private async latestMessages(conversationIds: string[], hiddenSenders: string[] = []) {
-    const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
+    const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null; send_status: 'queued' | 'sending' | 'sent' | 'failed' | null; send_error: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
     if (conversationIds.length === 0) return map
     let query = this.db
       .selectFrom('greenfield_conversation_messages')
-      .select(['conversation_id', 'message_id', 'body', 'created_at', 'sender_actor_id', 'deleted_at', 'message_kind'])
+      .select(['conversation_id', 'message_id', 'body', 'created_at', 'sender_actor_id', 'sender_mail_address', 'send_status', 'send_error', 'deleted_at', 'message_kind'])
       .distinctOn('conversation_id')
       .where('conversation_id', 'in', conversationIds)
       .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
@@ -688,8 +727,11 @@ export class MessagingService {
       } else if (typeof inmail.folder === 'string' && inmail.folder.length > 0) {
         query = query.where('m.inmail_folder', '=', inmail.folder)
         if (inmail.folder === 'inbox') {
-          // The inbox defaults to the Primary tab; NULL reads as primary.
-          if (inmail.category === undefined || inmail.category === null) {
+          // The inbox defaults to the Primary tab; NULL reads as primary —
+          // including when the client asks for `category=primary` explicitly.
+          // (The DTO reports NULL as 'primary', so filtering by it must
+          // match the same rows or the thread vanishes from its own tab.)
+          if (inmail.category === undefined || inmail.category === null || inmail.category === 'primary') {
             query = query.where(eb => eb.or([eb('m.inmail_category', 'is', null), eb('m.inmail_category', '=', 'primary')]))
           } else {
             query = query.where('m.inmail_category', '=', inmail.category)
@@ -971,6 +1013,55 @@ export class MessagingService {
     return rows.map(r => r.last_read_at?.getTime() ?? 0)
   }
 
+  /**
+   * Mail-sidecar summaries for a set of messages: the mail-side sender
+   * (the display name lives only in the sidecar) and whether the excerpt
+   * was truncated. One indexed lookup; no full bodies are fetched here.
+   */
+  protected async mailSummaries(messageIds: string[]): Promise<Map<string, MailMessageSummary>> {
+    const map = new Map<string, MailMessageSummary>()
+    if (messageIds.length === 0) return map
+    const rows = await this.db
+      .selectFrom('greenfield_mail_messages as mm')
+      .innerJoin('greenfield_conversation_messages as cm', 'cm.message_id', 'mm.message_id')
+      .select([
+        'mm.message_id',
+        'mm.from_address',
+        'mm.from_display_name',
+        sql<boolean>`(mm.text_body_full is not null and char_length(mm.text_body_full) > char_length(cm.body))`.as('has_full_body'),
+      ])
+      .where('mm.message_id', 'in', messageIds)
+      .execute()
+    for (const row of rows) {
+      map.set(row.message_id, {fromAddress: row.from_address, fromDisplayName: row.from_display_name, hasFullBody: row.has_full_body})
+    }
+    return map
+  }
+
+  /** Full plain-text bodies for a set of messages (only used for `?fullBody=true` reads). */
+  protected async mailFullBodies(messageIds: string[]): Promise<Map<string, string | null>> {
+    const map = new Map<string, string | null>()
+    if (messageIds.length === 0) return map
+    const rows = await this.db
+      .selectFrom('greenfield_mail_messages')
+      .select(['message_id', 'text_body_full'])
+      .where('message_id', 'in', messageIds)
+      .execute()
+    for (const row of rows) map.set(row.message_id, row.text_body_full)
+    return map
+  }
+
+  /** The thread/message-level external sender, from a message row + its sidecar summary. */
+  protected externalSenderFor(
+    senderActorId: string | null,
+    senderMailAddress: string | null | undefined,
+    mail: Map<string, MailMessageSummary>,
+    messageId: string | undefined,
+  ): ExternalSenderDto | null {
+    if (senderActorId !== null || !senderMailAddress) return null
+    return {address: senderMailAddress, displayName: messageId ? (mail.get(messageId)?.fromDisplayName ?? null) : null}
+  }
+
   protected messageDto(
     row: MessageRow,
     viewer: string,
@@ -978,19 +1069,29 @@ export class MessagingService {
     othersReadAt: number[] = [],
     extras?: MessageExtras,
     storyContext?: StoryMessageContext,
+    mail?: Map<string, MailMessageSummary>,
+    fullBodies?: Map<string, string | null>,
   ): MessageDto {
     const isOwn = row.sender_actor_id === viewer
     const read = isOwn && othersReadAt.length > 0 && othersReadAt.every(t => t >= row.created_at.getTime())
     const deleted = Boolean(row.deleted_at)
+    // A NULL sender is an inbound external message: it has no actor and no
+    // profile. The sender slot carries the mail address for display, with
+    // `id: null` (there is no actor to point at); the structured sender
+    // lives in `externalSender` (DESIGN.md §4.1). The sidecar summary is
+    // only consulted for inbound messages — outbound send-as messages have
+    // a profile sender and their full text is the excerpt.
+    const mailSummary = row.sender_actor_id === null ? mail?.get(row.message_id) : undefined
+    const externalSender = this.externalSenderFor(row.sender_actor_id, row.sender_mail_address, mail ?? new Map(), row.message_id)
     return {
       id: row.message_id,
       conversationId: row.conversation_id,
-      // A NULL sender is an inbound external message: it has no profile, so
-      // the sender slot carries the mail address until PR 5 adds the
-      // externalSender DTO field (DESIGN.md §4.1).
       sender: row.sender_actor_id
         ? (people.get(row.sender_actor_id) ?? {id: row.sender_actor_id, handle: '', displayName: 'Member', avatarUrl: null})
-        : {id: '', handle: '', displayName: row.sender_mail_address ?? 'External sender', avatarUrl: null},
+        : {id: null, handle: '', displayName: externalSender?.displayName ?? row.sender_mail_address ?? 'External sender', avatarUrl: null},
+      externalSender,
+      hasFullBody: deleted ? false : (mailSummary?.hasFullBody ?? false),
+      ...(fullBodies?.has(row.message_id) ? {fullBody: fullBodies.get(row.message_id) ?? null} : {}),
       body: deleted ? '' : row.body,
       subject: row.subject,
       sentAt: row.created_at.toISOString(),
@@ -1196,16 +1297,24 @@ export class MessagingService {
     const parentIds = [...new Set(rows.map(row => row.reply_to_message_id).filter((id): id is string => Boolean(id)))]
     if (parentIds.length > 0) {
       const parents = await this.db
-        .selectFrom('greenfield_conversation_messages')
-        .select(['message_id', 'sender_actor_id', 'sender_mail_address', 'body', 'deleted_at'])
-        .where('message_id', 'in', parentIds)
+        .selectFrom('greenfield_conversation_messages as cm')
+        .leftJoin('greenfield_mail_messages as mm', 'mm.message_id', 'cm.message_id')
+        .select(['cm.message_id', 'cm.sender_actor_id', 'cm.sender_mail_address', 'cm.body', 'cm.deleted_at', 'mm.from_display_name'])
+        .where('cm.message_id', 'in', parentIds)
         .execute()
       const people = await this.participants(parents.map(p => p.sender_actor_id).filter((id): id is string => id !== null))
       for (const p of parents) {
+        // An external parent has no profile: prefer the sidecar display name,
+        // fall back to the address — never 'Member' for a known sender.
+        const parentExternal: ExternalSenderDto | null =
+          p.sender_actor_id === null && p.sender_mail_address
+            ? {address: p.sender_mail_address, displayName: p.from_display_name ?? null}
+            : null
         replies.set(p.message_id, {
           id: p.message_id,
           senderId: p.sender_actor_id,
-          senderName: p.sender_actor_id ? (people.get(p.sender_actor_id)?.displayName ?? 'Member') : (p.sender_mail_address ?? 'Member'),
+          senderName: p.sender_actor_id ? (people.get(p.sender_actor_id)?.displayName ?? 'Member') : (parentExternal?.displayName ?? p.sender_mail_address ?? 'Member'),
+          externalSender: parentExternal,
           body: p.deleted_at ? '' : p.body.slice(0, 200),
           deleted: Boolean(p.deleted_at),
         })
@@ -2028,18 +2137,25 @@ export class MessagingService {
       this.unreadCounts(page, viewer),
     ])
     const people = await this.participants([...others.values()].flat())
-    const items = page.map(row => ({
-      id: row.conversation_id,
-      subject: row.subject ?? '(No subject)',
-      participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
-      preview: (latest.get(row.conversation_id)?.body ?? '').slice(0, 280),
-      unread: (unread.get(row.conversation_id) ?? 0) > 0,
-      folder: row.inmail_folder,
-      category: row.inmail_folder === 'inbox' ? (row.inmail_category ?? 'primary') : row.inmail_category,
-      important: row.inmail_important,
-      trashedAt: row.inmail_trashed_at ? row.inmail_trashed_at.toISOString() : null,
-      updatedAt: row.last_message_at.toISOString(),
-    }))
+    const mail = await this.mailSummaries([...latest.values()].map(m => m.message_id))
+    const items = page.map(row => {
+      const last = latest.get(row.conversation_id)
+      return {
+        id: row.conversation_id,
+        subject: row.subject ?? '(No subject)',
+        participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
+        preview: (last?.body ?? '').slice(0, 280),
+        unread: (unread.get(row.conversation_id) ?? 0) > 0,
+        externalSender: this.externalSenderFor(last?.sender_actor_id ?? null, last?.sender_mail_address, mail, last?.message_id),
+        ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
+        hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
+        folder: row.inmail_folder,
+        category: row.inmail_folder === 'inbox' ? (row.inmail_category ?? 'primary') : row.inmail_category,
+        important: row.inmail_important,
+        trashedAt: row.inmail_trashed_at ? row.inmail_trashed_at.toISOString() : null,
+        updatedAt: row.last_message_at.toISOString(),
+      }
+    })
     return {items, nextCursor, hasMore}
   }
 
@@ -2048,12 +2164,17 @@ export class MessagingService {
     const others = await this.otherMembers([threadId], viewer)
     const latest = await this.latestMessages([threadId])
     const people = await this.participants(others.get(threadId) ?? [])
+    const last = latest.get(threadId)
+    const mail = await this.mailSummaries(last ? [last.message_id] : [])
     return {
       id: threadId,
       subject: member.subject ?? '(No subject)',
       participants: (others.get(threadId) ?? []).map(id => people.get(id)!),
-      preview: (latest.get(threadId)?.body ?? '').slice(0, 280),
+      preview: (last?.body ?? '').slice(0, 280),
       unread,
+      externalSender: this.externalSenderFor(last?.sender_actor_id ?? null, last?.sender_mail_address, mail, last?.message_id),
+      ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
+      hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
       folder: member.inmail_folder,
       category: member.inmail_folder === 'inbox' ? (member.inmail_category ?? 'primary') : member.inmail_category,
       important: member.inmail_important,
@@ -2197,7 +2318,7 @@ export class MessagingService {
     return this.threadDto(viewer, threadId, false)
   }
 
-  async getInMail(viewer: string, threadId: string): Promise<{thread: InMailThreadDto; messages: MessageDto[]}> {
+  async getInMail(viewer: string, threadId: string, options: {fullBody?: boolean} = {}): Promise<{thread: InMailThreadDto; messages: MessageDto[]}> {
     await this.membership(threadId, viewer, 'inmail')
     const rows = await this.db
       .selectFrom('greenfield_conversation_messages')
@@ -2215,9 +2336,18 @@ export class MessagingService {
       .where('conversation_id', '=', threadId)
       .where('actor_id', '=', viewer)
       .execute()
+    // The excerpt + attachment list (DESIGN.md §4.4): messageExtras carries
+    // the attachment bindings, mailSummaries the external sender and the
+    // truncation flag. Full bodies are fetched only when explicitly asked
+    // for — the default read stays bounded.
+    const [extras, mail] = await Promise.all([
+      this.messageExtras(rows, viewer),
+      this.mailSummaries(rows.map(r => r.message_id)),
+    ])
+    const fullBodies = options.fullBody ? await this.mailFullBodies(rows.map(r => r.message_id)) : undefined
     return {
       thread: await this.threadDto(viewer, threadId, false),
-      messages: rows.map(row => this.messageDto(row, viewer, people)),
+      messages: rows.map(row => this.messageDto(row, viewer, people, [], extras, undefined, mail, fullBodies)),
     }
   }
 

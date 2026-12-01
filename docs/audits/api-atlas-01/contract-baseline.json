@@ -23132,7 +23132,9 @@
         "params": [
           "{id: string}"
         ],
-        "query": [],
+        "query": [
+          "{fullBody?: string}"
+        ],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
@@ -23151,7 +23153,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b957ba67bc46df1c9feefdfb2fd259041d754eb922cdbaebc772457a0adc5eff"
+      "sourceContractSha256": "88d5e08cab67e9646029465d3a1b1520d777963cf1a88e1cc553968ee2669ae5"
     },
     {
       "id": "POST /v1/in-mail/:id/important",
