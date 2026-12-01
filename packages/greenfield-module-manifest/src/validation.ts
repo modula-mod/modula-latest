@@ -148,7 +148,7 @@ export function validateGreenfieldModuleManifest(
   validateCompatibility(manifest.compatibility, add)
   validatePermissions(manifest.permissions, {firstParty, community: manifest.trust?.requestedLevel !== 'firstParty'}, add)
   validateDependencies(manifest.dependencies, manifest.moduleId, add)
-  validateContributions(manifest.contributions, manifest.moduleId, add)
+  validateContributions(manifest.contributions, manifest.moduleId, manifest.standardVersion, add)
   validateLifecycle(manifest.lifecycle, add)
   for (const issue of validateGreenfieldModuleBackend(manifest.backend, {moduleId: manifest.moduleId, publisherId: manifest.publisher?.publisherId})) {
     add(issue.path, issue.code, issue.message)
@@ -257,6 +257,7 @@ function validateDependencies(
 function validateContributions(
   contributions: GreenfieldModuleContributions | undefined,
   moduleId: string,
+  standardVersion: unknown,
   add: (path: string, code: string, message: string) => void,
 ) {
   if (!contributions || typeof contributions !== 'object' || Array.isArray(contributions)) {
@@ -315,6 +316,207 @@ function validateContributions(
     }
     if (typeof action.mutating !== 'boolean') add(`${path}.mutating`, 'INVALID_BOOLEAN', 'mutating must be boolean')
   }
+  validateFeeds(contributions.feeds, standardVersion, add)
+}
+
+const FEED_KINDS = new Set(['algorithmic', 'curated', 'topic', 'following', 'video'])
+const FEED_MODES = new Set(['declarative', 'builtIn'])
+const FEED_RANKINGS = new Set(['chrono', 'ranking-v1', 'ranking-v2'])
+const FEED_SOURCE_TYPES = new Set(['posts', 'modules', 'reels', 'moliboos', 'games'])
+const FEED_ID_PATTERN = /^[a-z][a-z0-9-]*$/
+const FEED_FIELDS = [
+  'id',
+  'title',
+  'description',
+  'platforms',
+  'enabledByDefault',
+  'feedId',
+  'kind',
+  'mode',
+  'sources',
+  'filters',
+  'ranking',
+  'icon',
+  'featured',
+]
+
+function rejectUnknownFeedFields(
+  value: Record<string, unknown>,
+  path: string,
+  allowed: string[],
+  add: (path: string, code: string, message: string) => void,
+): void {
+  const permitted = new Set(allowed)
+  for (const key of Object.keys(value)) {
+    if (!permitted.has(key)) add(`${path}.${key}`, 'UNKNOWN_FEED_FIELD', `Unknown feed field ${key}`)
+  }
+}
+
+function validateFeeds(
+  feeds: unknown,
+  standardVersion: unknown,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (feeds === undefined) return
+  if (!Array.isArray(feeds)) return
+  if (feeds.length === 0) return
+  if (standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add(
+      '$.contributions.feeds',
+      'FEEDS_REQUIRE_STANDARD_2_1',
+      `feeds require Standard ${MODULA_MODULE_STANDARD_VERSION}`,
+    )
+  }
+  feeds.forEach((feed, index) => validateFeed(feed, `$.contributions.feeds[${index}]`, add))
+  const seenFeedIds = new Set<string>()
+  for (const [index, feed] of feeds.entries()) {
+    const feedId = (feed as {feedId?: unknown} | null | undefined)?.feedId
+    if (typeof feedId !== 'string') continue
+    if (seenFeedIds.has(feedId)) {
+      add(`$.contributions.feeds[${index}].feedId`, 'DUPLICATE_FEED_ID', `Duplicate feed ID ${feedId}`)
+    }
+    seenFeedIds.add(feedId)
+  }
+}
+
+function validateFeed(feed: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!feed || typeof feed !== 'object' || Array.isArray(feed)) {
+    add(path, 'INVALID_FEED', 'Feed contributions must be objects')
+    return
+  }
+  rejectUnknownFeedFields(feed, path, FEED_FIELDS, add)
+  if (typeof feed.feedId !== 'string' || feed.feedId.length > 80 || !FEED_ID_PATTERN.test(feed.feedId)) {
+    add(`${path}.feedId`, 'INVALID_FEED_ID', 'feedId must be a lowercase slug (a-z, 0-9, hyphens)')
+  }
+  if (!FEED_KINDS.has(feed.kind)) {
+    add(`${path}.kind`, 'INVALID_FEED_KIND', 'Feed kind must be algorithmic, curated, topic, following or video')
+  }
+  if (!FEED_MODES.has(feed.mode)) {
+    add(`${path}.mode`, 'INVALID_FEED_MODE', 'Feed mode must be declarative or builtIn')
+  }
+  validateFeedSources(feed.sources, `${path}.sources`, add)
+  validateFeedFilter(feed.filters, `${path}.filters`, add)
+  validateFeedRanking(feed.ranking, feed.mode, `${path}.ranking`, add)
+  if (feed.icon !== undefined) checkBoundedString(feed.icon, `${path}.icon`, 1, 200, add)
+  if (feed.featured !== undefined && typeof feed.featured !== 'boolean') {
+    add(`${path}.featured`, 'INVALID_BOOLEAN', 'featured must be boolean')
+  }
+}
+
+function validateFeedSources(sources: unknown, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!Array.isArray(sources) || sources.length < 1 || sources.length > 20) {
+    add(path, 'INVALID_FEED_SOURCES', 'Feed sources must be a non-empty bounded array')
+    return
+  }
+  sources.forEach((source, index) => validateFeedSource(source, `${path}[${index}]`, add))
+}
+
+function validateFeedSource(source: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    add(path, 'INVALID_FEED_SOURCE', 'Feed sources must be objects')
+    return
+  }
+  if (!FEED_SOURCE_TYPES.has(source.type)) {
+    add(`${path}.type`, 'INVALID_FEED_SOURCE_TYPE', 'Feed source type must be posts, modules, reels, moliboos or games')
+    return
+  }
+  if (source.type === 'posts') {
+    const selectors = ['authors', 'topic', 'feedTag'].filter(key => source[key] !== undefined)
+    if (selectors.length !== 1) {
+      add(path, 'INVALID_FEED_SOURCE', 'A posts source must declare exactly one of authors, topic or feedTag')
+      return
+    }
+    rejectUnknownFeedFields(source, path, ['type', 'authors', 'topic', 'feedTag'], add)
+    if (source.authors !== undefined) {
+      if (source.authors === 'following' || source.authors === 'everyone') {
+        // accepted author scopes
+      } else if (Array.isArray(source.authors)) {
+        validateStringArray(source.authors, `${path}.authors`, 100, add)
+      } else {
+        add(`${path}.authors`, 'INVALID_FEED_SOURCE', 'authors must be following, everyone or an array of actor ids')
+      }
+    }
+    if (source.topic !== undefined) checkBoundedString(source.topic, `${path}.topic`, 1, 120, add)
+    if (source.feedTag !== undefined) checkBoundedString(source.feedTag, `${path}.feedTag`, 1, 120, add)
+    return
+  }
+  if (source.type === 'modules') {
+    rejectUnknownFeedFields(source, path, ['type', 'kind'], add)
+    if (source.kind !== undefined && !['new', 'updated', 'featured'].includes(source.kind)) {
+      add(`${path}.kind`, 'INVALID_FEED_SOURCE', 'modules source kind must be new, updated or featured')
+    }
+    return
+  }
+  if (source.type === 'moliboos') {
+    rejectUnknownFeedFields(source, path, ['type', 'kind'], add)
+    if (source.kind !== undefined && !['moments', 'new'].includes(source.kind)) {
+      add(`${path}.kind`, 'INVALID_FEED_SOURCE', 'moliboos source kind must be moments or new')
+    }
+    return
+  }
+  rejectUnknownFeedFields(source, path, ['type'], add)
+}
+
+function validateFeedFilter(filters: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters)) {
+    add(path, 'INVALID_FEED_FILTER', 'Feed filters must be an object')
+    return
+  }
+  rejectUnknownFeedFields(
+    filters,
+    path,
+    ['excludeBlockedMuted', 'mediaOnly', 'minLikeCount', 'languages', 'excludeAuthors', 'maxAgeHours'],
+    add,
+  )
+  if (filters.excludeBlockedMuted !== true) {
+    add(`${path}.excludeBlockedMuted`, 'INVALID_FEED_FILTER', 'excludeBlockedMuted is always on and must be true')
+  }
+  if (filters.mediaOnly !== undefined && typeof filters.mediaOnly !== 'boolean') {
+    add(`${path}.mediaOnly`, 'INVALID_BOOLEAN', 'mediaOnly must be boolean')
+  }
+  if (
+    filters.minLikeCount !== undefined &&
+    (!Number.isInteger(filters.minLikeCount) || filters.minLikeCount < 0 || filters.minLikeCount > 1_000_000)
+  ) {
+    add(`${path}.minLikeCount`, 'INVALID_FEED_FILTER', 'minLikeCount must be an integer between 0 and 1000000')
+  }
+  if (filters.languages !== undefined) validateStringArray(filters.languages, `${path}.languages`, 50, add)
+  if (filters.excludeAuthors !== undefined) validateStringArray(filters.excludeAuthors, `${path}.excludeAuthors`, 100, add)
+  if (
+    filters.maxAgeHours !== undefined &&
+    (typeof filters.maxAgeHours !== 'number' ||
+      !Number.isFinite(filters.maxAgeHours) ||
+      filters.maxAgeHours <= 0 ||
+      filters.maxAgeHours > 8760)
+  ) {
+    add(`${path}.maxAgeHours`, 'INVALID_FEED_FILTER', 'maxAgeHours must be a number between 0 and 8760')
+  }
+}
+
+function validateFeedRanking(
+  ranking: unknown,
+  mode: unknown,
+  path: string,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (typeof ranking === 'string') {
+    if (!FEED_RANKINGS.has(ranking)) {
+      add(path, 'INVALID_FEED_RANKING', 'Feed ranking must be chrono, ranking-v1 or ranking-v2')
+    }
+    return
+  }
+  if (ranking && typeof ranking === 'object' && !Array.isArray(ranking)) {
+    rejectUnknownFeedFields(ranking as Record<string, unknown>, path, ['functionId'], add)
+    const functionId = (ranking as any).functionId
+    if (typeof functionId !== 'string' || !FEED_ID_PATTERN.test(functionId)) {
+      add(`${path}.functionId`, 'INVALID_FEED_RANKING', 'Ranking functionId must be a local lowercase identifier')
+    }
+    if (mode !== 'builtIn') {
+      add(path, 'INVALID_FEED_RANKING', 'Function ranking requires builtIn mode; declarative feeds use chrono, ranking-v1 or ranking-v2')
+    }
+    return
+  }
+  add(path, 'INVALID_FEED_RANKING', 'Feed ranking must be chrono, ranking-v1, ranking-v2 or a function reference')
 }
 
 function validateInlineJsonSchema(value: any, path: string, add: (path: string, code: string, message: string) => void, depth = 0): void {

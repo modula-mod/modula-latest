@@ -61,8 +61,21 @@ export class DiscoveryRepository {
     }
   }
 
-  async listReels(viewerActorId: string | null = null, suppliedExcluded?: string[]): Promise<ReelItemDto[]> {
+  /**
+   * Latest public video posts (Reels). Without opts this is the historical
+   * /v1/reels shape (up to 30, no paging). With {limit, cursor} it pages
+   * chronologically on createdAt|id - the same scheme listHome uses - for
+   * the video built-in feed (FeedService). The cursor is applied to the
+   * candidate rows before hydration, so a page boundary never skips a reel.
+   */
+  async listReels(
+    viewerActorId: string | null = null,
+    suppliedExcluded?: string[],
+    opts?: {limit?: number; cursor?: string | null},
+  ): Promise<ReelItemDto[]> {
     const excluded = suppliedExcluded ?? await this.excludedActorIds(viewerActorId)
+    const limit = opts?.limit ?? 30
+    const cursor = opts?.cursor ?? null
     let query = this.db
       .selectFrom('posts as p')
       .select(['p.id', 'p.author_actor_id', 'p.created_at'])
@@ -74,7 +87,17 @@ export class DiscoveryRepository {
         .where('c.content_type', '=', 'video').where('a.status', '=', 'ready')))
       .orderBy('p.created_at', 'desc')
       .orderBy('p.id', 'desc')
-      .limit(30)
+      .limit(opts ? limit + 1 : limit)
+    if (cursor) {
+      const [createdAt, id] = cursor.split('|')
+      if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      query = query.where(({eb, or, and}) =>
+        or([
+          eb('p.created_at', '<', new Date(createdAt)),
+          and([eb('p.created_at', '=', new Date(createdAt)), eb('p.id', '<', id)]),
+        ]),
+      )
+    }
     if (excluded.length) query = query.where('p.author_actor_id', 'not in', excluded)
     const rows = await query.execute()
     await publicIdentitiesForActors(this.db, rows.map(row => row.author_actor_id))
@@ -95,7 +118,9 @@ export class DiscoveryRepository {
         post,
       })
     }
-    return out
+    // With opts the caller pages with limit+1 (like listHome); without
+    // opts this stays the historical up-to-30 shape.
+    return out.slice(0, opts ? limit + 1 : limit)
   }
 
   /**
