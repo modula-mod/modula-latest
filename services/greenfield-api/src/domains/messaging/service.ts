@@ -213,6 +213,8 @@ export const SUBJECT_MAX = 180
 /** Send-as caps, v1 (DESIGN.md §8 Q3, implemented as proposed). */
 export const INMAIL_SEND_MAX_RECIPIENTS = 10
 export const INMAIL_SEND_DAILY_LIMIT = 100
+/** Quoted history in a reply is capped (S2, D8): a very long prior message must not bloat the send. */
+export const INMAIL_QUOTE_MAX_CHARS = 10_000
 /** Group size cap, including the owner. */
 export const GROUP_MAX_MEMBERS = 32
 export const GROUP_TITLE_MAX = 80
@@ -2529,6 +2531,49 @@ export class MessagingService {
   }
 
   /**
+   * Quote history for an external reply (S2, D8): the latest prior
+   * message in the thread, Gmail/Apple style — "On <date>, <name>
+   * <address> wrote:" plus "> "-prefixed lines. Built at queue time,
+   * when the thread messages are at hand; the worker renders it as the
+   * styled quote (S1) and the text twin carries it verbatim. The quoted
+   * text is capped (INMAIL_QUOTE_MAX_CHARS) so a very long prior
+   * message cannot bloat the send. A thread with no prior message
+   * (defensive — an external thread always has one) quotes nothing, and
+   * a prior message with no quotable text quotes nothing.
+   */
+  private async buildInMailReplyQuote(
+    viewer: string,
+    mailbox: SendAsMailbox,
+    prior: {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null} | undefined,
+  ): Promise<string | null> {
+    if (!prior) return null
+    const sidecar = await this.db
+      .selectFrom('greenfield_mail_messages')
+      .select(['from_address', 'from_display_name', 'text_body_full'])
+      .where('message_id', '=', prior.message_id)
+      .executeTakeFirst()
+    const fullText = (sidecar?.text_body_full ?? prior.body ?? '').slice(0, INMAIL_QUOTE_MAX_CHARS)
+    if (!fullText.trim()) return null
+    let sender: string
+    if (prior.sender_actor_id === null) {
+      // Inbound external: the address + display name live in the sidecar.
+      const address = sidecar?.from_address ?? prior.sender_mail_address ?? ''
+      const name = sidecar?.from_display_name
+      sender = name ? `${name} <${address}>` : address
+    } else if (prior.sender_actor_id === viewer) {
+      sender = `${await this.displayNameForSendAs(viewer, mailbox)} <${mailbox.address}>`
+    } else {
+      // Defensive — an external thread has one member (the owner), so a
+      // prior message from another actor cannot normally happen. No
+      // address is known for them; the display name is enough.
+      sender = (await this.participants([prior.sender_actor_id])).get(prior.sender_actor_id)?.displayName ?? 'Someone'
+    }
+    const header = `On ${formatInMailQuoteDate(prior.created_at)}, ${sender} wrote:`
+    const lines = fullText.split('\n').map(line => (line.length > 0 ? `> ${line}` : '>'))
+    return [header, ...lines].join('\n')
+  }
+
+  /**
    * External reply: same send-as machinery as compose, in the same thread.
    * Recipients default to reply-all-minus-owner from the thread's latest
    * sidecar (DESIGN.md §4.3); the caller may supply an edited `to`/`cc`
@@ -2573,13 +2618,20 @@ export class MessagingService {
     const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
     const threading = buildReplyThreading(sidecar)
     const displayName = await this.displayNameForSendAs(viewer, mailbox)
-    const latestMessage = await this.db
+    const priorMessage = await this.db
       .selectFrom('greenfield_conversation_messages')
-      .select('message_id')
+      .select(['message_id', 'body', 'created_at', 'sender_actor_id', 'sender_mail_address'])
       .where('conversation_id', '=', threadId)
       .orderBy('created_at', 'desc')
       .orderBy('message_id', 'desc')
       .executeTakeFirst()
+    // Quote history (S2, D8): the reply carries the latest prior
+    // message in the queued send body (and the sidecar full text, which
+    // is what was sent). The message row keeps the new text only — it is
+    // the in-app excerpt, and the native thread renders quotes from
+    // inbound mail, not from the owner's own rows.
+    const quotedHistory = await this.buildInMailReplyQuote(viewer, mailbox, priorMessage)
+    const sendBody = quotedHistory ? `${body}\n\n${quotedHistory}` : body
     const messageId = randomUUID()
     const now = new Date()
     await this.db.transaction().execute(async trx => {
@@ -2595,7 +2647,7 @@ export class MessagingService {
           send_status: 'queued',
           send_error: null,
           created_at: now,
-          reply_to_message_id: latestMessage?.message_id ?? null,
+          reply_to_message_id: priorMessage?.message_id ?? null,
         })
         .execute()
       await trx
@@ -2613,7 +2665,7 @@ export class MessagingService {
           to_addresses: recipients.to,
           cc_addresses: recipients.cc,
           subject_raw: subject,
-          text_body_full: body,
+          text_body_full: sendBody,
           html_body_sanitized: null,
           has_attachments: false,
           imap_uidvalidity: null,
@@ -2629,7 +2681,7 @@ export class MessagingService {
         inmailMessageId: messageId,
         to: recipients.to[0]!,
         subject: subject ?? '',
-        textBody: body,
+        textBody: sendBody,
       })
       await trx
         .updateTable('greenfield_conversations')
@@ -2744,6 +2796,15 @@ function parseClientMessageId(raw: unknown): string | null {
   if (raw === undefined || raw === null || raw === '') return null
   if (typeof raw !== 'string' || !/^[A-Za-z0-9._:-]{8,64}$/.test(raw)) fail('VALIDATION_FAILED', 'clientMessageId must be 8-64 URL-safe characters')
   return raw as string
+}
+
+const INMAIL_QUOTE_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const INMAIL_QUOTE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Gmail-style quote date, in UTC: "Tue, 1 Dec 2026 at 14:56". */
+function formatInMailQuoteDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${INMAIL_QUOTE_WEEKDAYS[date.getUTCDay()]}, ${date.getUTCDate()} ${INMAIL_QUOTE_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()} at ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`
 }
 
 function snippetFor(body: string, q: string): string {

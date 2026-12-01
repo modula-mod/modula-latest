@@ -12,6 +12,7 @@ import {
   sendTransactionalMail,
   type SendAsTransportFactory,
 } from './transport.js'
+import {renderInMailSend, splitInMailQuote} from '../newsroom/inmail-send.js'
 
 type MailDeliverPayload = {
   mailJobId?: unknown
@@ -263,6 +264,25 @@ async function handleSendAsMail(
       .where('message_id', '=', job.inmail_message_id!)
       .execute()
 
+    // Outbound template (S1/S2): render the HTML shell around the queued
+    // text at send time — the render is deterministic from text_body +
+    // sender, like the worker-generated Message-ID already is. A render
+    // failure must never block a send: fall back to text-only.
+    let html: string | undefined
+    try {
+      const {text, quotedHistory} = splitInMailQuote(job.text_body)
+      html = renderInMailSend({
+        senderName: sidecar.from_display_name ?? identity.address.split('@')[0] ?? identity.address,
+        senderAddress: identity.address,
+        subject: job.subject.trim() ? job.subject : '(No subject)',
+        text,
+        quotedHistory,
+        webUrl: process.env.MODULA_PUBLIC_WEB_URL ?? 'https://modula.digital',
+      }).htmlBody
+    } catch {
+      html = undefined
+    }
+
     try {
       const result = await sendSendAsMail(
         config,
@@ -273,6 +293,7 @@ async function handleSendAsMail(
           cc: sidecar.cc_addresses,
           subject: job.subject,
           text: job.text_body,
+          html,
           messageId,
           inReplyTo: sidecar.in_reply_to,
           references: sidecar.references_header,

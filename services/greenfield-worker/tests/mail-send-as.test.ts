@@ -243,6 +243,10 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     references?: string | null
     to?: string[]
     cc?: string[]
+    /** Queued send body (job text_body + sidecar full text). Defaults to 'Hi there'. */
+    textBody?: string
+    /** Job subject. Defaults to 'Hello'. */
+    subject?: string
   } = {}): Promise<SendSeed> {
     const conversationId = randomUUID()
     const messageId = randomUUID()
@@ -287,8 +291,8 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
         from_display_name: overrides.fromDisplayName ?? 'Test User',
         to_addresses: to,
         cc_addresses: cc,
-        subject_raw: 'Hello',
-        text_body_full: 'Hi there',
+        subject_raw: overrides.subject ?? 'Hello',
+        text_body_full: overrides.textBody ?? 'Hi there',
         html_body_sanitized: null,
         has_attachments: false,
         imap_uidvalidity: null,
@@ -309,8 +313,8 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
         recipient_safe: 'fr***@example.com',
         locale: 'en',
         variables: sql`${JSON.stringify({})}::jsonb`,
-        subject: 'Hello',
-        text_body: 'Hi there',
+        subject: overrides.subject ?? 'Hello',
+        text_body: overrides.textBody ?? 'Hi there',
         html_body: '',
         status: 'queued',
         attempt_count: 0,
@@ -441,6 +445,64 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     const message = await messageRow(seed.messageId)
     expect(message.send_status).toBe('sent')
     expect(message.send_error).toBeNull()
+  })
+
+  /**
+   * Nodemailer sends the HTML alternative quoted-printable, so long lines
+   * (the wordmark URL) arrive soft-broken with '=' at the line end.
+   * Decode before asserting on the sent HTML.
+   */
+  function decodeQuotedPrintable(data: string): string {
+    return data
+      .replace(/=\r\n/g, '')
+      .replace(/=([0-9A-Fa-f]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+  }
+
+  it('send-as mail carries the HTML alternative: wordmark, quote, quiet footer, text twin first', async () => {
+    stub.reset()
+    const textBody =
+      'Hi there\n\nOn Tue, 1 Dec 2026 at 14:56, Friend <friend@example.com> wrote:\n> Hello back\n> \n> See you soon'
+    const seed = await seedSend({textBody})
+    await deliver(seed.mailJobId)
+    const data = stub.data!
+    expect(data).toContain('Content-Type: multipart/alternative')
+    // Text first, then HTML — the plain-text twin is the deliverability anchor.
+    expect(data.indexOf('Content-Type: text/plain')).toBeLessThan(data.indexOf('Content-Type: text/html'))
+    // SMTP DATA is CRLF; normalise before comparing with the queued body.
+    const decoded = decodeQuotedPrintable(data).replace(/\r\n/g, '\n')
+    expect(decoded).toContain(textBody)
+    expect(decoded).toContain('https://modula.digital/pwa/modula-wordmark-bw.png')
+    expect(decoded).toContain('Test User')
+    expect(decoded).toContain('class="gmail_quote"')
+    expect(decoded).toContain('On Tue, 1 Dec 2026 at 14:56, Friend &lt;friend@example.com&gt; wrote:')
+    expect(decoded).toContain('Sent from Modula In-Mail')
+    expect(decoded).not.toContain('#369CAA')
+    const job = await jobRow(seed.mailJobId)
+    expect(job.status).toBe('sent')
+  })
+
+  it('a render failure falls back to text-only and the send still succeeds', async () => {
+    stub.reset()
+    // An empty queued body cannot render (the render refuses empty text).
+    const seed = await seedSend({textBody: ''})
+    await deliver(seed.mailJobId)
+    expect(stub.data).not.toContain('Content-Type: text/html')
+    expect(stub.data).not.toContain('multipart/alternative')
+    const job = await jobRow(seed.mailJobId)
+    expect(job.status).toBe('sent')
+    const message = await messageRow(seed.messageId)
+    expect(message.send_status).toBe('sent')
+  })
+
+  it('an empty subject still renders HTML, titled (No subject)', async () => {
+    stub.reset()
+    const seed = await seedSend({subject: ''})
+    await deliver(seed.mailJobId)
+    const decoded = decodeQuotedPrintable(stub.data!).replace(/\r\n/g, '\n')
+    expect(decoded).toContain('Content-Type: text/html')
+    expect(decoded).toContain('<title>(No subject)</title>')
+    const job = await jobRow(seed.mailJobId)
+    expect(job.status).toBe('sent')
   })
 
   it('a reply carries In-Reply-To/References and keeps the thread root', async () => {

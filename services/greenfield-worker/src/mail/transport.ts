@@ -143,6 +143,12 @@ export type MailSendAsInput = {
   cc: string[]
   subject: string
   text: string
+  /**
+   * Rendered HTML alternative (S1/S2): the B&W letterhead shell around
+   * the same words. Absent when the render failed — the send is
+   * text-only then, never blocked.
+   */
+  html?: string
   /** Worker-generated `<uuid@modula.digital>`; stored before sending. */
   messageId: string
   inReplyTo?: string | null
@@ -171,8 +177,9 @@ export function sanitizeDisplayName(name: string): string {
 /**
  * Send-as SMTP send (DESIGN.md §3): authenticated as the user's own
  * mailbox on the submission port, forced From/Reply-To, worker-generated
- * Message-ID, plain text only (no HTML alternative in v1). The worker
- * NEVER falls back to the system SMTP account for a send-as message.
+ * Message-ID, multipart/alternative (text first) when the HTML render
+ * is present, text-only otherwise. The worker NEVER falls back to the
+ * system SMTP account for a send-as message.
  */
 export async function sendSendAsMail(
   config: WorkerConfig,
@@ -204,6 +211,7 @@ export async function sendSendAsMail(
       references: input.references ?? undefined,
       subject: input.subject,
       text: input.text,
+      ...(input.html ? {html: input.html} : {}),
     })
     return {providerMessageId: String(result.messageId ?? input.messageId)}
   } catch (error) {
