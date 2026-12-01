@@ -230,6 +230,24 @@ ${input.rows.map(row => `<tr><td class="modula-ink" style="padding:14px 0;font-s
 }
 
 /**
+ * One Newsroom section (NEWSROOM-DESIGN.md §2: the morning paper is
+ * sections with headlines, not a count list): a 20px centred sub-headline
+ * with its ruled rows beneath. The heading uses the shell's .modula-ink
+ * class, so the dark media-query block recolours it with no new CSS and
+ * the <style> block stays identical to the worker mirror. Same markup as
+ * the worker-side renderNewsroom mirror. Sections are paper-only in v1:
+ * the compose API's block schema does not accept them (the editor offers
+ * the six design blocks); only the digest paper builds them.
+ */
+export function MailSection(input: {heading: string; rows: string[]}): string {
+  if (!input.rows.length) return ''
+  return `<h2 class="modula-ink" style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:700;color:#1D1D1F;text-align:center;">${escapeHtml(input.heading)}</h2>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-rule" style="width:100%;margin:0 0 28px;border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA;">
+${input.rows.map(row => `<tr><td class="modula-ink" style="padding:14px 0;font-size:15px;line-height:1.4;color:#1D1D1F;">${escapeHtml(row)}</td></tr>`).join('')}
+</table>`
+}
+
+/**
  * The Newsroom opt-out line (digest paper, or the announcement opt-out
  * from D8 once it exists): a sentence plus a link to where it is turned
  * off. Same markup as the worker-side renderNewsroom mirror.

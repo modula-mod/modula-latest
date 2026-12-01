@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import Fastify, {type FastifyInstance} from 'fastify'
+import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -81,6 +82,27 @@ describeIfDb('settings backend v2 (database)', () => {
     await expect(service.updatePreferences(accountId, {preferences: {'feed.defaultMode': 'following'}, accountId: fanAccountId})).rejects.toMatchObject({code: 'VALIDATION_FAILED', field: 'accountId'})
   })
 
+  it('holds the digest during quiet hours and claims nothing', async () => {
+    const monday = new Date('2099-01-05T08:30:00Z') // Monday, 08:30 London
+    await sql`INSERT INTO notification_preferences (id, actor_id, quiet_hours)
+      VALUES (${`np-quiet-${suffix}`}, ${actorId}, ${JSON.stringify({enabled: true, start: '08:00', end: '09:00', timezone: 'Europe/London'})}::jsonb)
+      ON CONFLICT (actor_id) DO UPDATE SET quiet_hours = EXCLUDED.quiet_hours`.execute(db)
+    try {
+      const digestDb = workerDb ?? db
+      const held = await runDigestPass(digestDb as any, {now: monday})
+      expect(held.held).toBeGreaterThanOrEqual(1)
+      // Held, not skipped: no delivery row is claimed while quiet hours hold,
+      // so a later pass — once quiet hours end — can still send the period.
+      const rows = await db.selectFrom('greenfield_digest_deliveries').selectAll().where('account_id', '=', accountId).execute()
+      expect(rows).toEqual([])
+      // A second pass while quiet hours still hold claims nothing either.
+      await runDigestPass(digestDb as any, {now: monday})
+      expect(await db.selectFrom('greenfield_digest_deliveries').selectAll().where('account_id', '=', accountId).execute()).toEqual([])
+    } finally {
+      await sql`UPDATE notification_preferences SET quiet_hours = '{}'::jsonb WHERE actor_id = ${actorId}`.execute(db)
+    }
+  })
+
   it('queues one digest per period and records it', async () => {
     const monday = new Date('2099-01-05T08:30:00Z') // Monday, 08:30 London
     await db.updateTable('follows').set({created_at: new Date('2099-01-04T12:00:00Z')}).where('id', '=', `follow-${suffix}`).execute()
@@ -95,6 +117,15 @@ describeIfDb('settings backend v2 (database)', () => {
     expect(['digest-weekly', 'digest-morning']).toContain(mail.template_id)
     expect(mail.text_body).toContain('1 new follower')
     expect(mail.recipient_safe).toBe('se***@example.test')
+    // The pass queues the morning paper, not the plain digest: sections with
+    // headlines in the HTML, and the paper title leading the text twin.
+    const mails = await db.selectFrom('greenfield_mail_jobs').selectAll().where('mail_job_id', 'in', rows.map(row => row.mail_job_id!)).execute()
+    expect(mails).toHaveLength(2)
+    for (const queued of mails) {
+      expect(queued.html_body).toContain('</h2>')
+      expect(queued.html_body).toContain('New followers')
+      expect(queued.text_body).toMatch(/Your (morning on|week on) Modula/)
+    }
     expect((await service.preferences(accountId)).digests.recent.length).toBe(2)
   })
 

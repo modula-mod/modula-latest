@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {defaultAppPreferences, isValidTimeZone, resolveAppPreferences, validateAppPreferencePatch} from '../src/settings-v2/preferences.js'
 import {maskEmail} from '../src/settings-v2/service.js'
-import {duePeriod, inQuietHours, isoWeekKey, isQuiet, localClock, renderDigest} from '../../greenfield-worker/src/digests/digests.js'
+import {duePeriod, inQuietHours, isoWeekKey, isQuiet, localClock} from '../../greenfield-worker/src/digests/digests.js'
+import {renderDigestPaper} from '../../greenfield-worker/src/newsroom/paper.js'
 
 describe('app preferences', () => {
   it('has defaults for every synced key', () => {
@@ -65,7 +66,7 @@ describe('digest schedule', () => {
 
   it('skips quiet periods and renders escaped mail', () => {
     expect(isQuiet({likes: 0, reactions: 0, comments: 0, newFollowers: 0, mentions: 0, unreadNotifications: 0})).toBe(true)
-    const mail = renderDigest('weekly', {displayName: '<Andy>', summary: {likes: 2, reactions: 1, comments: 1, newFollowers: 1, mentions: 0, unreadNotifications: 4}, webUrl: 'https://modula.digital', periodLabel: '2026-W41'})
+    const mail = renderDigestPaper('weekly', {displayName: '<Andy>', summary: {likes: 2, reactions: 1, comments: 1, newFollowers: 1, mentions: 0, unreadNotifications: 4}, webUrl: 'https://modula.digital', periodLabel: '2026-W41'})
     expect(mail.subject).toContain('2026-W41')
     expect(mail.textBody).toContain('1 new follower')
     expect(mail.textBody).toContain('3 likes and reactions on your posts')

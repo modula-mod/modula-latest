@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsroom — Modula</title>
+  <link rel="stylesheet" href="/site.css?v=20261129-6">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b10">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M8 13h4"/><path d="M8 16h6"/></svg></span>
+        <div>
+          <h1>Newsroom</h1>
+          <p class="sub">Write Modula's mail — announcements and the morning paper. Every mail uses the Modula design: wordmark, headline, story, list, one button, footer. No themes, no colours, no free HTML.</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/">Notifications</a>
+        <a href="/send.html">Send <span class="tag">Admin</span></a>
+        <a href="/triggers.html">Automations <span class="tag">Admin</span></a>
+        <a href="/newsroom.html" aria-current="page">Newsroom <span class="tag">Admin</span></a>
+        <a href="/status.html">Status</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <p class="notice" id="notice" hidden></p>
+
+      <section class="card" id="signin-card">
+        <h2>Sign in</h2>
+        <form id="signin-form">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <label class="checkbox"><input type="checkbox" id="remember-me"> Stay signed in on this browser <span class="hint">— keeps you signed in for 30 days. Only use this on your own device.</span></label>
+          <p class="error" id="signin-error" role="alert" hidden></p>
+          <button type="submit" id="signin-submit">Sign in</button>
+        </form>
+        <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk. Sign in with your normal Modula account — the same email and password as the Modula app.</p>
+      </section>
+
+      <section class="card" id="admin-only-card" hidden>
+        <h2>Admin only</h2>
+        <p>This page is for Modula admins. The account you signed in with is not an admin, so you cannot compose mail.</p>
+        <p><button id="signout-btn" type="button" class="secondary">Sign out</button></p>
+      </section>
+
+      <section class="card" id="drafts-card" hidden>
+        <div class="row space">
+          <h2 style="margin:0">Editions</h2>
+          <span class="row">
+            <button id="new-edition-btn" type="button" class="secondary">New edition</button>
+            <button id="signout-btn-main" type="button" class="secondary">Sign out</button>
+          </span>
+        </div>
+        <div id="editions-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p class="muted" id="drafts-status" role="status"></p>
+      </section>
+
+      <section class="card" id="compose-card" hidden>
+        <h2>Compose</h2>
+        <form id="edition-form">
+          <label for="kind">Kind</label>
+          <select id="kind">
+            <option value="announcement" selected>Announcement — news from Modula</option>
+            <option value="morning-paper">Morning paper — the daily digest as news</option>
+            <option value="week-in-review">Week in review — the weekly digest as news</option>
+          </select>
+          <label for="audience">Audience</label>
+          <select id="audience">
+            <option value="everyone" selected>Everyone — all users with a verified email</option>
+            <option value="test-group">Test group — Andrei only</option>
+            <option value="digest-readers">Digest readers — members with the digest on</option>
+          </select>
+          <p class="muted">The morning and weekly papers always go to digest readers. Announcements go to everyone, or to the test group first.</p>
+          <label for="headline">Headline <span class="count" id="headline-count">0 / 90</span></label>
+          <input id="headline" type="text" maxlength="90" required>
+          <label for="subject">Email subject <span class="count" id="subject-count">0 / 180</span></label>
+          <input id="subject" type="text" maxlength="180" required>
+          <label for="standfirst">Standfirst — one line on why they get this <span class="count" id="standfirst-count">0 / 280</span></label>
+          <textarea id="standfirst" maxlength="280" placeholder="Optional"></textarea>
+          <label>Story — one or more paragraphs, plain text only</label>
+          <div id="story-list"></div>
+          <p><button id="add-story-btn" type="button" class="secondary">Add paragraph</button></p>
+          <label>Summary list — optional, up to 8 rows in total</label>
+          <div id="summary-list"></div>
+          <p><button id="add-summary-btn" type="button" class="secondary">Add row</button></p>
+          <label for="button-label">Button label — optional, one button per mail <span class="count" id="button-label-count">0 / 40</span></label>
+          <input id="button-label" type="text" maxlength="40" placeholder="e.g. Open Modula">
+          <label for="button-url">Button link</label>
+          <input id="button-url" type="url" maxlength="2000" placeholder="https://modula.digital">
+          <p class="muted">Wordmark and footer are fixed — every mail carries the grey Modula wordmark and the tagline footer. The morning and weekly papers add the digest opt-out line. There is nothing here to style: the design is the masthead.</p>
+          <p><button id="save-draft-btn" type="submit">Save draft</button></p>
+          <p id="editor-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card" id="preview-card" hidden>
+        <h2>Preview</h2>
+        <p class="muted">Rendered from the real render path — light and dark, side by side, plus the plain-text twin.</p>
+        <p><button id="preview-btn" type="button" class="secondary">Preview</button></p>
+        <h3>Light</h3>
+        <iframe id="preview-light" class="preview-frame" title="Light preview" sandbox="allow-same-origin"></iframe>
+        <h3>Dark</h3>
+        <iframe id="preview-dark" class="preview-frame dark" title="Dark preview" sandbox="allow-same-origin"></iframe>
+        <h3>Plain text</h3>
+        <pre id="preview-text" class="muted" style="white-space:pre-wrap"></pre>
+        <p class="muted" id="preview-status" role="status"></p>
+      </section>
+
+      <section class="card" id="actions-card" hidden>
+        <h2>Send</h2>
+        <p class="muted">A test send must succeed before anything can be scheduled or sent — the server enforces it, and the buttons below stay disabled until then. Sending cannot be undone; a correction is a new edition.</p>
+        <p class="row">
+          <button id="test-send-btn" type="button" class="secondary">Test send</button>
+          <button id="send-btn" type="button" disabled>Send now</button>
+          <button id="cancel-btn" type="button" class="danger">Cancel edition</button>
+        </p>
+        <label for="schedule-at">Schedule for</label>
+        <input id="schedule-at" type="datetime-local">
+        <p><button id="schedule-btn" type="button" class="secondary" disabled>Schedule</button></p>
+        <p id="actions-status" role="status"></p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/">Notifications home</a> · <a href="/status.html">Service status</a></p>
+    </footer>
+  </div>
+  <script src="/common.js?v=20261129-6" defer></script>
+  <script src="/newsroom.js?v=20261129-6" defer></script>
+</body>
+</html>

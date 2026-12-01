@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest'
 import {
   NEWSROOM_BUTTON_LABEL_MAX,
   NEWSROOM_HEADLINE_MAX,
+  NEWSROOM_SECTION_HEADING_MAX,
+  NEWSROOM_SECTION_ROWS_MAX,
   NEWSROOM_STANDFIRST_MAX,
   NEWSROOM_SUBJECT_MAX,
   NEWSROOM_SUMMARY_ROWS_MAX,
@@ -21,6 +23,8 @@ import {inQuietHours} from '../src/domains/newsroom/service.js'
 import {
   NEWSROOM_BUTTON_LABEL_MAX as WORKER_BUTTON_LABEL_MAX,
   NEWSROOM_HEADLINE_MAX as WORKER_HEADLINE_MAX,
+  NEWSROOM_SECTION_HEADING_MAX as WORKER_SECTION_HEADING_MAX,
+  NEWSROOM_SECTION_ROWS_MAX as WORKER_SECTION_ROWS_MAX,
   NEWSROOM_STANDFIRST_MAX as WORKER_STANDFIRST_MAX,
   NEWSROOM_SUBJECT_MAX as WORKER_SUBJECT_MAX,
   NEWSROOM_SUMMARY_ROWS_MAX as WORKER_SUMMARY_ROWS_MAX,
@@ -38,6 +42,14 @@ const BLOCKS: NewsroomBlock[] = [
   {type: 'story', text: 'First paragraph of the story.'},
   {type: 'story', text: 'Second paragraph of the story.'},
   {type: 'summary', rows: ['5 people liked your posts', '2 new followers']},
+  {type: 'button', label: 'Open Modula', url: 'https://modula.digital/'},
+]
+
+const SECTION_BLOCKS: NewsroomBlock[] = [
+  {type: 'headline', text: 'Your morning on Modula'},
+  {type: 'story', text: 'Hi Andrei,'},
+  {type: 'section', heading: 'New followers', rows: ['2 new followers']},
+  {type: 'section', heading: 'Likes and reactions', rows: ['5 likes and reactions on your posts']},
   {type: 'button', label: 'Open Modula', url: 'https://modula.digital/'},
 ]
 
@@ -100,6 +112,30 @@ describe('Newsroom API render', () => {
     expect(rendered.htmlBody).toContain('Settings → Notifications → Digests')
   })
 
+  it('renders sections as sub-headlines with ruled rows', () => {
+    const rendered = renderNewsroomEdition(SECTION_BLOCKS, CONTEXT)
+    expect(rendered.textBody).toBe(
+      [
+        'Your morning on Modula',
+        '',
+        'Hi Andrei,',
+        '',
+        'New followers',
+        '• 2 new followers',
+        '',
+        'Likes and reactions',
+        '• 5 likes and reactions on your posts',
+        '',
+        'Open Modula: https://modula.digital/',
+      ].join('\n'),
+    )
+    expect(rendered.htmlBody).toContain('>New followers</h2>')
+    expect(rendered.htmlBody).toContain('>Likes and reactions</h2>')
+    expect(rendered.htmlBody).toContain('font-size:20px')
+    expect(rendered.htmlBody).toContain('2 new followers')
+    expect(checkNewsroomDesignConformance(rendered.htmlBody)).toEqual([])
+  })
+
   it('refuses block violations instead of rendering them', () => {
     const cases: Array<[string, NewsroomBlock[]]> = [
       ['no headline', [{type: 'story', text: 'Only a story.'}]],
@@ -114,6 +150,11 @@ describe('Newsroom API render', () => {
       ['two buttons', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'One', url: 'https://modula.digital/'}, {type: 'button', label: 'Two', url: 'https://modula.digital/'}]],
       ['button label too long', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'x'.repeat(41), url: 'https://modula.digital/'}]],
       ['button URL not http(s)', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'Open', url: 'modula://open'}]],
+      ['empty section heading', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: '  ', rows: ['row']}]],
+      ['section heading too long', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'x'.repeat(91), rows: ['row']}]],
+      ['section with no rows', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'Heading', rows: []}]],
+      ['section with 9 rows', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'Heading', rows: Array.from({length: 9}, (_, i) => `Row ${i}`)}]],
+      ['sections plus summary over 8 rows in total', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'summary', rows: ['a', 'b', 'c', 'd', 'e']}, {type: 'section', heading: 'Heading', rows: ['f', 'g', 'h', 'i']}]],
     ]
     for (const [label, blocks] of cases) {
       expect(() => parseNewsroomBlocks(blocks), label).toThrow()
@@ -160,7 +201,20 @@ describe('Newsroom API/worker render parity', () => {
     expect(NEWSROOM_STANDFIRST_MAX).toBe(WORKER_STANDFIRST_MAX)
     expect(NEWSROOM_SUBJECT_MAX).toBe(WORKER_SUBJECT_MAX)
     expect(NEWSROOM_SUMMARY_ROWS_MAX).toBe(WORKER_SUMMARY_ROWS_MAX)
+    expect(NEWSROOM_SECTION_HEADING_MAX).toBe(WORKER_SECTION_HEADING_MAX)
+    expect(NEWSROOM_SECTION_ROWS_MAX).toBe(WORKER_SECTION_ROWS_MAX)
     expect(NEWSROOM_BUTTON_LABEL_MAX).toBe(WORKER_BUTTON_LABEL_MAX)
+  })
+
+  it('renders sections the same as the worker mirror', () => {
+    const api = renderNewsroomEdition(SECTION_BLOCKS, CONTEXT)
+    const worker = renderWorkerNewsroom(SECTION_BLOCKS, CONTEXT)
+    expect(api.subject).toBe(worker.subject)
+    expect(api.textBody).toBe(worker.textBody)
+    expect(styleBlock(api.htmlBody)).toBe(styleBlock(worker.htmlBody))
+    expect(visibleText(api.htmlBody)).toBe(visibleText(worker.htmlBody))
+    expect(checkNewsroomDesignConformance(api.htmlBody)).toEqual([])
+    expect(checkWorkerConformance(worker.htmlBody)).toEqual([])
   })
 
   it('renders the same subject, plain-text twin, style block and visible text as the worker mirror', () => {

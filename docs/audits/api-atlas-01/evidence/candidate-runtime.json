@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T17:04:24.807Z",
+  "capturedAt": "2026-12-01T17:26:24.419Z",
   "source": {
-    "branch": "serverfix/newsroom-compose-api",
-    "headAtCapture": "a74414820c0011eb40bfcc17f10e4978291a266d",
+    "branch": "serverfix/newsroom-morning-paper",
+    "headAtCapture": "9ccd4a0e789f721a799cd00512428b4805c28e7d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "16eb2c8cf2335877184b717b7c1dc252ec4fb80f8b9fa868df23acc37e0004d2"
+    "apiSourceSha256": "8777b5bc531d3ee8dde9ae5039e8a4de028dcddffeb4cd94215e683e16f9e5b1"
   },
   "runtimeRoutes": [
     {
