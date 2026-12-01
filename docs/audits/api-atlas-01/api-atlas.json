@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/newsroom-data-model",
-      "sourceSha256": "9f376750c9c7ee747e4882e6bcce1844330c555760be6fb153d90c805553ee3a",
-      "capturedAt": "2026-12-01T10:37:22.716Z",
+      "branch": "serverfix/feeds-pin-on-conflict",
+      "sourceSha256": "7c5fa221098c936cd0273277edfd84d3a6243ea540c694defb9e6e041101d1cf",
+      "capturedAt": "2026-12-01T12:23:01.451Z",
       "routeCount": 1130
     },
     "status": "PASS"
