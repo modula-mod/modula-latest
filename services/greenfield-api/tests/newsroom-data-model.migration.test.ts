@@ -1,0 +1,349 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import {randomUUID} from 'node:crypto'
+import pg from 'pg'
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {listMigrationFiles, migrateDown, migrateStatus, migrateUp} from '../src/database/migrate.js'
+
+const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const adminDatabaseUrl = process.env.MODULA_TEST_ADMIN_DATABASE_URL
+const describeIfDb = databaseUrl && adminDatabaseUrl ? describe : describe.skip
+
+// The 27 template ids admitted by migration 125, in the live CHECK order.
+// Migration 126 adds 'newsroom-send' as the 28th; this list is the exact
+// set the down migration restores.
+const TEMPLATE_IDS_125 = [
+  'verification',
+  'verification-code',
+  'verify-email',
+  'welcome',
+  'password-reset',
+  'password-changed',
+  'passwordless-login',
+  'new-sign-in',
+  'email-changed',
+  'contact-email-changed',
+  'passkey-added',
+  'passkey-removed',
+  'authenticator-enabled',
+  'authenticator-disabled',
+  'recovery-used',
+  'recovery-code-used',
+  'sessions-revoked',
+  'mail-forwarding-changed',
+  'forwarding-changed',
+  'modula-mail-activated',
+  'invite',
+  'account-deletion',
+  'account-deletion-requested',
+  'support-case',
+  'digest-weekly',
+  'digest-morning',
+  'inmail-send',
+] as const
+
+// Migration 126 (Newsroom phase 1, NEWSROOM-DESIGN.md §10): widens the
+// greenfield_mail_jobs.template_id CHECK with 'newsroom-send' and creates
+// greenfield_newsroom_editions + greenfield_newsroom_sends. This test proves
+// the up migration applies, the widened CHECK admits 'newsroom-send' and
+// every one of the 27 old ids, both tables carry the design's constraints,
+// the fan-out claim cascades, and the down migration is fail-closed while a
+// 'newsroom-send' job exists and restores the exact 125 CHECK once it is gone.
+describeIfDb.sequential('Newsroom data model migration 126', () => {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+  const database = `modula_newsroom_data_model_${suffix}`
+  const authorAccountId = `newsroom-126-author-${suffix}`
+  const recipientAccountId = `newsroom-126-recipient-${suffix}`
+  const editionId = `newsroom-126-edition-${suffix}`
+  let adminPool: pg.Pool
+  let url: string
+  let migrationsThrough125: string
+
+  async function insertMailJob(client: pg.Client, mailJobId: string, templateId: string): Promise<void> {
+    await client.query(
+      `INSERT INTO greenfield_mail_jobs
+         (mail_job_id, template_id, recipient_address, recipient_hash, recipient_domain, recipient_safe,
+          subject, text_body, html_body, status)
+       VALUES ($1, $2, 'someone@gmail.com', 'deadbeef', 'gmail.com', 's***@gmail.com',
+               'hi', 'hello', '<p>hello</p>', 'queued')`,
+      [mailJobId, templateId],
+    )
+  }
+
+  async function insertEdition(
+    client: pg.Client,
+    id: string,
+    extra: {kind?: string; status?: string; audience?: string; headline?: string; subject?: string; standfirst?: string | null; authorAccountId?: string} = {},
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO greenfield_newsroom_editions
+         (edition_id, kind, status, author_account_id, headline, subject, standfirst, blocks, audience)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)`,
+      [
+        id,
+        extra.kind ?? 'announcement',
+        extra.status ?? 'draft',
+        extra.authorAccountId ?? authorAccountId,
+        extra.headline ?? 'Hello from Modula',
+        extra.subject ?? 'Hello from Modula',
+        extra.standfirst ?? null,
+        '{"blocks":[]}',
+        extra.audience ?? 'test-group',
+      ],
+    )
+  }
+
+  beforeAll(async () => {
+    adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
+    await adminPool.query(`CREATE DATABASE "${database}" OWNER modula_migrator`)
+    const target = new URL(databaseUrl!)
+    target.pathname = `/${database}`
+    url = target.toString()
+    migrationsThrough125 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-125-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 125) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough125, migration.name))
+    }
+  }, 120_000)
+
+  afterAll(async () => {
+    if (adminPool) {
+      await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
+      await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
+      await adminPool.end()
+    }
+    if (migrationsThrough125) await fs.rm(migrationsThrough125, {recursive: true, force: true})
+  }, 120_000)
+
+  it('applies cleanly over the 125 schema and reports tip 126', async () => {
+    expect((await migrateUp(url, migrationsThrough125)).at(-1)).toBe('125_mail_welcome_template')
+    const before = new pg.Client({connectionString: url})
+    await before.connect()
+    const now = new Date()
+    for (const [accountId, handle] of [
+      [authorAccountId, `newsroom-126-author-${suffix}`],
+      [recipientAccountId, `newsroom-126-recipient-${suffix}`],
+    ] as const) {
+      await before.query(
+        `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at) VALUES ($1, $2, 'active', $3, $3)`,
+        [accountId, handle, now],
+      )
+    }
+    await before.end()
+
+    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model'])
+    const after = new pg.Client({connectionString: url})
+    await after.connect()
+    const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('126')
+    const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('126_newsroom_data_model')
+    const status = await migrateStatus(url)
+    expect(status.pending).toEqual([])
+    expect(status.unknown).toEqual([])
+    await after.end()
+  }, 180_000)
+
+  it('CHECK admits newsroom-send and all 27 old ids; tables carry the design constraints', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+
+    // Every id in the widened CHECK inserts; an unknown id still does not.
+    for (const templateId of [...TEMPLATE_IDS_125, 'newsroom-send']) {
+      await insertMailJob(client, `newsroom-126-job-${templateId}-${suffix}`, templateId)
+    }
+    await expect(
+      insertMailJob(client, `newsroom-126-job-bogus-${suffix}`, 'bogus-template'),
+    ).rejects.toThrow(/greenfield_mail_jobs_template_id_check/i)
+    const jobs = await client.query(
+      `SELECT template_id FROM greenfield_mail_jobs WHERE mail_job_id LIKE $1 ORDER BY template_id`,
+      [`newsroom-126-job-%-${suffix}`],
+    )
+    expect(jobs.rows.map(row => row.template_id).sort()).toEqual([...TEMPLATE_IDS_125, 'newsroom-send'].sort())
+
+    // A valid edition inserts with the design's shape.
+    await insertEdition(client, editionId)
+    const edition = await client.query(
+      `SELECT edition_id, kind, status, author_account_id, module_id, headline, subject, standfirst, blocks, audience, scheduled_for, test_sent_at, sent_at
+       FROM greenfield_newsroom_editions WHERE edition_id = $1`,
+      [editionId],
+    )
+    expect(edition.rows).toHaveLength(1)
+    expect(edition.rows[0]).toMatchObject({
+      kind: 'announcement',
+      status: 'draft',
+      author_account_id: authorAccountId,
+      module_id: null,
+      headline: 'Hello from Modula',
+      subject: 'Hello from Modula',
+      standfirst: null,
+      audience: 'test-group',
+      scheduled_for: null,
+      test_sent_at: null,
+      sent_at: null,
+    })
+    expect(edition.rows[0]?.blocks).toEqual({blocks: []})
+
+    // The edition CHECKs reject out-of-range values and lengths.
+    await expect(
+      insertEdition(client, `newsroom-126-bad-kind-${suffix}`, {kind: 'newsletter'}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_kind_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-bad-status-${suffix}`, {status: 'published'}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_status_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-bad-audience-${suffix}`, {audience: 'segment'}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_audience_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-long-headline-${suffix}`, {headline: 'x'.repeat(91)}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_headline_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-long-subject-${suffix}`, {subject: 'x'.repeat(181)}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_subject_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-long-standfirst-${suffix}`, {standfirst: 'x'.repeat(281)}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_standfirst_check/i)
+    await expect(
+      insertEdition(client, `newsroom-126-bad-author-${suffix}`, {authorAccountId: `newsroom-126-no-such-account-${suffix}`}),
+    ).rejects.toThrow(/greenfield_newsroom_editions_author_account_id_fkey/i)
+
+    // A valid send claim inserts with status defaulting to 'claimed'.
+    await client.query(
+      `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id, mail_job_id)
+       VALUES ($1, $2, $3)`,
+      [editionId, recipientAccountId, `newsroom-126-job-newsroom-send-${suffix}`],
+    )
+    const send = await client.query(
+      `SELECT edition_id, recipient_account_id, mail_job_id, inmail_conversation_id, status
+       FROM greenfield_newsroom_sends WHERE edition_id = $1 AND recipient_account_id = $2`,
+      [editionId, recipientAccountId],
+    )
+    expect(send.rows).toHaveLength(1)
+    expect(send.rows[0]).toMatchObject({
+      mail_job_id: `newsroom-126-job-newsroom-send-${suffix}`,
+      inmail_conversation_id: null,
+      status: 'claimed',
+    })
+
+    // The (edition, recipient) primary key rejects a second claim.
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id) VALUES ($1, $2)`,
+        [editionId, recipientAccountId],
+      ),
+    ).rejects.toThrow(/duplicate key/i)
+    // The send CHECKs and foreign keys reject bad references and states.
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id) VALUES ($1, $2)`,
+        [`newsroom-126-no-such-edition-${suffix}`, recipientAccountId],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_sends_edition_id_fkey/i)
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id) VALUES ($1, $2)`,
+        [editionId, `newsroom-126-no-such-recipient-${suffix}`],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_sends_recipient_account_id_fkey/i)
+    const otherAccountId = `newsroom-126-other-${suffix}`
+    await client.query(
+      `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at) VALUES ($1, $2, 'active', NOW(), NOW())`,
+      [otherAccountId, `newsroom-126-other-${suffix}`],
+    )
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id, mail_job_id) VALUES ($1, $2, $3)`,
+        [editionId, otherAccountId, `newsroom-126-no-such-job-${suffix}`],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_sends_mail_job_id_fkey/i)
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id, inmail_conversation_id) VALUES ($1, $2, $3)`,
+        [editionId, otherAccountId, `newsroom-126-no-such-conversation-${suffix}`],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_sends_inmail_conversation_id_fkey/i)
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id, status) VALUES ($1, $2, 'delivered')`,
+        [editionId, otherAccountId],
+      ),
+    ).rejects.toThrow(/greenfield_newsroom_sends_status_check/i)
+
+    // ON DELETE CASCADE: deleting the edition removes its claims, and
+    // deleting a recipient account removes that recipient's claims.
+    const cascadeEditionId = `newsroom-126-cascade-edition-${suffix}`
+    await insertEdition(client, cascadeEditionId)
+    await client.query(
+      `INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id) VALUES ($1, $2)`,
+      [cascadeEditionId, recipientAccountId],
+    )
+    await client.query(`INSERT INTO greenfield_newsroom_sends (edition_id, recipient_account_id) VALUES ($1, $2)`, [
+      editionId,
+      otherAccountId,
+    ])
+    await client.query(`DELETE FROM greenfield_newsroom_editions WHERE edition_id = $1`, [cascadeEditionId])
+    const afterEditionDelete = await client.query(
+      `SELECT count(*)::int AS count FROM greenfield_newsroom_sends WHERE edition_id = $1`,
+      [cascadeEditionId],
+    )
+    expect(afterEditionDelete.rows[0]?.count).toBe(0)
+    await client.query(`DELETE FROM greenfield_accounts WHERE account_id = $1`, [otherAccountId])
+    const afterAccountDelete = await client.query(
+      `SELECT count(*)::int AS count FROM greenfield_newsroom_sends WHERE recipient_account_id = $1`,
+      [otherAccountId],
+    )
+    expect(afterAccountDelete.rows[0]?.count).toBe(0)
+    // The surviving claim is untouched by both cascades.
+    const surviving = await client.query(
+      `SELECT count(*)::int AS count FROM greenfield_newsroom_sends WHERE edition_id = $1 AND recipient_account_id = $2`,
+      [editionId, recipientAccountId],
+    )
+    expect(surviving.rows[0]?.count).toBe(1)
+    await client.end()
+  })
+
+  it('down is fail-closed while a newsroom-send job exists, then restores the 125 CHECK', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+
+    // The narrowed CHECK cannot be re-added while a 'newsroom-send' job
+    // exists: the downgrade fails instead of orphaning queued Newsroom mail.
+    await expect(migrateDown(url)).rejects.toThrow(/greenfield_mail_jobs_template_id_check/i)
+    const refusedTip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(refusedTip.rows[0]?.id).toBe('126_newsroom_data_model')
+
+    // With the claims and the 'newsroom-send' jobs gone, the down migration
+    // drops both tables and restores the exact 125 CHECK.
+    await client.query(`DELETE FROM greenfield_newsroom_sends`)
+    await client.query(`DELETE FROM greenfield_mail_jobs WHERE template_id = 'newsroom-send'`)
+    expect(await migrateDown(url)).toBe('126_newsroom_data_model')
+    const editionsTable = await client.query(`SELECT to_regclass('public.greenfield_newsroom_editions') AS name`)
+    const sendsTable = await client.query(`SELECT to_regclass('public.greenfield_newsroom_sends') AS name`)
+    expect(editionsTable.rows[0]?.name).toBeNull()
+    expect(sendsTable.rows[0]?.name).toBeNull()
+    const version = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('125')
+    const tip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('125_mail_welcome_template')
+    const status = await migrateStatus(url)
+    expect(status.pending).toEqual(['126_newsroom_data_model'])
+    expect(status.unknown).toEqual([])
+
+    // The restored CHECK rejects 'newsroom-send' and still admits the old ids.
+    await expect(
+      insertMailJob(client, `newsroom-126-down-bogus-${suffix}`, 'newsroom-send'),
+    ).rejects.toThrow(/greenfield_mail_jobs_template_id_check/i)
+    await insertMailJob(client, `newsroom-126-down-verify-${suffix}`, 'verification')
+    await insertMailJob(client, `newsroom-126-down-welcome-${suffix}`, 'welcome')
+    await insertMailJob(client, `newsroom-126-down-inmail-${suffix}`, 'inmail-send')
+
+    // The cycle is repeatable: re-applying 126 brings the tip back.
+    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model'])
+    const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(finalVersion.rows[0]?.value).toBe('126')
+    const finalTip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(finalTip.rows[0]?.id).toBe('126_newsroom_data_model')
+    await client.end()
+  }, 120_000)
+})
