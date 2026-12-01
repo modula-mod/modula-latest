@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "serverfix/feeds-routes",
       "sourceSha256": "f891422de68142e1580aa9d235cbd709cb4fec6949e1db3f02e08c56925299cb",
-      "capturedAt": "2026-12-01T08:29:55.313Z",
+      "capturedAt": "2026-12-01T08:35:21.910Z",
       "routeCount": 1130
     },
     "status": "PASS"
@@ -90143,6 +90143,7 @@
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts",
+          "services/greenfield-api/tests/notifications-double-signin.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
@@ -90327,6 +90328,7 @@
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
           "services/greenfield-api/tests/nodus-kaizen.test.ts",
+          "services/greenfield-api/tests/notifications-double-signin.test.ts",
           "services/greenfield-api/tests/phase6.security.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
