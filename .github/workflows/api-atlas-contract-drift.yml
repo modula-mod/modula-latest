@@ -491,6 +491,7 @@ jobs:
           tests/phase7e.search-projector.test.ts
           tests/mail-handler-template.test.ts
           tests/mail-inbound-poller.test.ts
+          tests/mail-deliver-claim-miss.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-worker-vitest.json
@@ -501,6 +502,7 @@ jobs:
           tests/phase7e.search-projector.test.ts
           tests/mail-handler-template.test.ts
           tests/mail-inbound-poller.test.ts
+          tests/mail-deliver-claim-miss.test.ts
 
       # GF-TEST-DB-01: accounts (including mail identity), social, messaging and media suites.
       - name: GF-TEST-DB-01 accounts, social and messaging database integration
