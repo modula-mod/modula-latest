@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T08:16:06.853Z",
+  "capturedAt": "2026-12-01T08:35:21.500Z",
   "source": {
     "branch": "serverfix/premium-email-templates",
-    "headAtCapture": "e48ceaeecc05d5368b304d3b3b5adb5d2cea2932",
+    "headAtCapture": "ed17ff0b3f441f908a9a2d039e14e40f12147646",
     "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "984008b1dfcbcb4f3e2c78f47518a0705c69b43fcd12298356cef14686f3121c"
   },
