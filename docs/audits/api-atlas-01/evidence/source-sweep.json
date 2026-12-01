@@ -766,21 +766,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 176,
+      "line": 193,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 194,
+      "line": 211,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 196,
+      "line": 213,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -849,11 +849,46 @@
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
+      "file": "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
+      "line": 31,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "//     placeholder. If any consumer ever switches to the hash column, the"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
+      "line": 121,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Minimal pool surface the store needs — the seam the tests fake. */"
+    },
+    {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 564,
+      "line": 89,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Test-only seam: inject a fake provider adapter instead of the one"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/provisioner.ts",
+      "line": 588,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/sha512-crypt.ts",
+      "line": 91,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`SHA512-CRYPT salt must be 1–${SHA512_CRYPT_SALT_LENGTH} characters`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/sha512-crypt.ts",
+      "line": 95,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('SHA512-CRYPT salt must use only [a-zA-Z0-9./]')"
     },
     {
       "file": "services/greenfield-worker/src/media/cleanup.ts",
@@ -3190,21 +3225,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 176,
+      "line": 193,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 194,
+      "line": 211,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 196,
+      "line": 213,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3273,11 +3308,46 @@
       "excerpt": "throw new Error('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')"
     },
     {
+      "file": "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
+      "line": 31,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "//     placeholder. If any consumer ever switches to the hash column, the"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
+      "line": 121,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Minimal pool surface the store needs — the seam the tests fake. */"
+    },
+    {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 564,
+      "line": 89,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Test-only seam: inject a fake provider adapter instead of the one"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/provisioner.ts",
+      "line": 588,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/sha512-crypt.ts",
+      "line": 91,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`SHA512-CRYPT salt must be 1–${SHA512_CRYPT_SALT_LENGTH} characters`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/mail/sha512-crypt.ts",
+      "line": 95,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('SHA512-CRYPT salt must use only [a-zA-Z0-9./]')"
     },
     {
       "file": "services/greenfield-worker/src/media/cleanup.ts",
