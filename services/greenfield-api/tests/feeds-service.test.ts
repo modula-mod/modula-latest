@@ -140,11 +140,14 @@ describeIfDb('Feeds Phase 1 service', () => {
     return post.id
   }
 
-  it('applies migration 123 (tip 123), creates greenfield_feed_pins and admits feed contributions', async () => {
+  it('applies migration 124 (tip 124), keeps greenfield_feed_pins and admits feed contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('123')
+    expect(version.value).toBe('124')
     const table = await db.selectFrom('greenfield_feed_pins').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
+    // PR 3 migration 124: the feed likes table exists alongside the pins table.
+    const likes = await db.selectFrom('greenfield_feed_likes').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
+    expect(Number(likes.count)).toBeGreaterThanOrEqual(0)
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
     expect(check.rows[0]?.definition).toContain("'feed'")
   })

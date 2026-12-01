@@ -138,9 +138,9 @@ describeIfDb('saved items', () => {
     return recordId
   }
 
-  it('applies migrations through 123 and reports schema_version 123', async () => {
+  it('applies migrations through 124 and reports schema_version 124', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('123')
+    expect(version.value).toBe('124')
   })
 
   it('saves a post and reports it as saved', async () => {
