@@ -389,12 +389,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 124
+      - name: Primary CI database remains at schema 125
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 124_greenfield_feed_likes
+          scripts/verify-migration-tip.ts 125_mail_welcome_template
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -489,6 +489,7 @@ jobs:
           tests/outbox-atomicity.test.ts
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts
+          tests/mail-handler-template.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-worker-vitest.json
@@ -497,6 +498,7 @@ jobs:
           tests/outbox-atomicity.test.ts
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts
+          tests/mail-handler-template.test.ts
 
       # GF-TEST-DB-01: accounts (including mail identity), social, messaging and media suites.
       - name: GF-TEST-DB-01 accounts, social and messaging database integration
@@ -773,4 +775,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 124_greenfield_feed_likes
+          scripts/verify-migration-tip.ts 125_mail_welcome_template

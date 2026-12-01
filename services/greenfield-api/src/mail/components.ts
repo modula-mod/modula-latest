@@ -1,11 +1,14 @@
+import { DEFAULT_MAIL_WORDMARK_URL } from './contract.js'
+
 type MailLayoutInput = {
   title: string
   preheader: string
   children: string
+  receiptNote?: string
 }
 
 type MailHeaderInput = {
-  eyebrow: string
+  wordmarkUrl?: string
 }
 
 type MailHeadingInput = {
@@ -23,6 +26,10 @@ type MailCodeInput = {
   label: string
 }
 
+type MailStepsInput = {
+  steps: Array<{title: string; body: string}>
+}
+
 type MailInfoBoxInput = {
   items: Array<{label: string; value: string}>
 }
@@ -36,42 +43,63 @@ type MailFooterInput = {
   securityEmail: string
   privacyUrl: string
   accountUrl: string
+  wordmarkUrl?: string
 }
+
+const TAGLINE = 'Your profile-first modular digital ecosystem.'
 
 export function MailLayout(input: MailLayoutInput): string {
   const title = escapeHtml(input.title)
   const preheader = escapeHtml(input.preheader)
+  const receiptNote = input.receiptNote
+    ? `<p class="modula-muted" style="margin:16px 0 0;font-size:11px;line-height:1.5;color:#6E6E73;">${escapeHtml(input.receiptNote)}</p>`
+    : ''
   return `<!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="supported-color-schemes" content="light dark">
+    <meta name="x-apple-disable-message-reformatting">
     <title>${title}</title>
     <style>
+      :root { color-scheme: light dark; supported-color-schemes: light dark; }
       @media (prefers-color-scheme: dark) {
-        body { background:#111111 !important; color:#f5f5f5 !important; }
-        .modula-shell { background:#111111 !important; }
-        .modula-panel { background:#181818 !important; border-color:#333333 !important; }
-        .modula-muted { color:#b8b8b8 !important; }
-        .modula-link { color:#f5f5f5 !important; }
-        .modula-button { background:#f5f5f5 !important; color:#111111 !important; }
+        body { background:#0B1416 !important; color:#F5F5F7 !important; }
+        .modula-shell { background:#0B1416 !important; }
+        .modula-panel { background:#0B1416 !important; }
+        .modula-ink { color:#F5F5F7 !important; }
+        .modula-body { color:#D2D2D7 !important; }
+        .modula-muted { color:#86868B !important; }
+        .modula-code { color:#F5F5F7 !important; }
+        .modula-code-label { color:#86868B !important; }
+        .modula-button { background:#F5F5F7 !important; color:#1D1D1F !important; }
+        .modula-button-td { background:#F5F5F7 !important; }
+        .modula-link { color:#F5F5F7 !important; }
+        .modula-rule { border-color:#2C2C2E !important; }
+        .modula-step-num { color:#F5F5F7 !important; }
+      }
+      @media only screen and (max-width: 620px) {
+        .modula-content { padding:32px 24px 32px !important; }
+        .modula-headline { font-size:26px !important; }
+        .modula-code-text { font-size:52px !important; letter-spacing:8px !important; }
       }
     </style>
   </head>
-  <body style="margin:0;padding:0;background:#f4f2ef;color:#171717;font-family:Arial,Helvetica,sans-serif;line-height:1.5;">
+  <body style="margin:0;padding:0;background:#ffffff;color:#1D1D1F;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.5;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${preheader}&#8204;&#160;&#8204;&#160;&#8204;&#160;&#8204;&#160;&#8204;&#160;</div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-shell" style="width:100%;background:#f4f2ef;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-shell" style="width:100%;background:#ffffff;">
       <tr>
-        <td align="center" style="padding:28px 16px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-panel" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #dedad2;border-radius:10px;">
+        <td align="center" style="padding:48px 16px 40px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-panel" style="max-width:600px;width:100%;background:#ffffff;">
             <tr>
-              <td style="padding:28px 24px 24px;">
+              <td class="modula-content" style="padding:40px 40px 40px;">
                 ${input.children}
               </td>
             </tr>
           </table>
+          ${receiptNote}
         </td>
       </tr>
     </table>
@@ -80,43 +108,79 @@ export function MailLayout(input: MailLayoutInput): string {
 }
 
 export function MailHeader(input: MailHeaderInput): string {
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 24px;">
-  <tr>
-    <td style="font-size:18px;line-height:1;font-weight:700;letter-spacing:0;color:#171717;">Modula</td>
-    <td align="right" class="modula-muted" style="font-size:12px;line-height:1.4;color:#6d6a64;">${escapeHtml(input.eyebrow)}</td>
-  </tr>
+  // Black and white only. The wordmark alone carries the brand — no icon,
+  // no accent colour. The image is the traced wordmark in near-black ink
+  // with a thin white outline stroke: on a white canvas the stroke is
+  // invisible, so it reads as a pure black wordmark; on a dark canvas the
+  // image is never recolored (Gmail on iOS ignores prefers-color-scheme
+  // and inverts inline colours but never inverts images), so the white
+  // outline defines the letterforms at ~18.9:1. That is why the wordmark
+  // is a single image in both modes, with no media-query swap.
+  // The wordmark URL falls back to the shipped default: a partial config
+  // (or a caller that passes none) must never crash all mail rendering.
+  const wordmarkUrl = escapeAttribute(input.wordmarkUrl ?? DEFAULT_MAIL_WORDMARK_URL)
+  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 64px;">
+  <tr><td align="center"><img src="${wordmarkUrl}" width="201" height="56" alt="modula" style="display:block;width:201px;height:56px;border:0;"></td></tr>
 </table>`
 }
 
 export function MailHeading(input: MailHeadingInput): string {
-  return `<h1 style="margin:0 0 14px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:0;color:#171717;">${escapeHtml(input.headline)}</h1>
-<p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#2b2a27;">${escapeHtml(input.body)}</p>`
+  return `<h1 class="modula-headline modula-ink" style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1D1D1F;text-align:center;">${escapeHtml(input.headline)}</h1>
+<p class="modula-body" style="margin:0 0 48px;font-size:17px;line-height:1.55;color:#333333;text-align:center;">${escapeHtml(input.body)}</p>`
 }
 
 export function MailButton(input: MailButtonInput): string {
   const href = escapeAttribute(input.href)
-  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 20px;">
+  // A near-black pill in light mode, a near-white pill in dark mode. The
+  // two are symmetric under Gmail's dark-mode colour inversion (dark pill
+  // becomes a light pill, white text becomes dark text), so the button
+  // stays a clean pill with legible text whichever way the client renders
+  // dark mode — unlike the old deep-teal button, which inverted to a
+  // washed-out blue-grey.
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px;">
   <tr>
-    <td>
-      <a class="modula-button" href="${href}" style="display:inline-block;background:#171717;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;line-height:1.2;border-radius:8px;padding:13px 18px;">${escapeHtml(input.label)}</a>
+    <td class="modula-button-td" bgcolor="#1D1D1F" style="background-color:#1D1D1F;border-radius:999px;">
+      <a class="modula-button" href="${href}" style="display:block;background:#1D1D1F;color:#ffffff;text-decoration:none;font-size:17px;font-weight:600;line-height:1.2;border-radius:999px;padding:16px 28px;text-align:center;">${escapeHtml(input.label)}</a>
     </td>
   </tr>
 </table>`
 }
 
 export function MailCode(input: MailCodeInput): string {
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px;">
+  // No box: the code stands on the bare canvas, framed by two hairlines.
+  // Monospace is tabular by construction; the explicit tabular-nums states
+  // the intent for any fallback stack.
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 28px;">
   <tr>
-    <td class="modula-panel" style="background:#f7f5f1;border:1px solid #dedad2;border-radius:8px;padding:18px 16px;text-align:center;">
-      <div class="modula-muted" style="font-size:12px;line-height:1.4;color:#6d6a64;text-transform:uppercase;margin:0 0 8px;">${escapeHtml(input.label)}</div>
-      <div style="font-family:Arial,Helvetica,sans-serif;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:4px;color:#171717;">${escapeHtml(input.code)}</div>
+    <td class="modula-rule" align="center" style="border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA;padding:32px 0;text-align:center;">
+      <div class="modula-code-label" style="font-size:11px;line-height:1.4;letter-spacing:0.14em;text-transform:uppercase;color:#6E6E73;margin:0 0 16px;">${escapeHtml(input.label)}</div>
+      <div class="modula-code-text modula-code" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:72px;line-height:1.1;font-weight:700;letter-spacing:12px;color:#1D1D1F;font-variant-numeric:tabular-nums;">${escapeHtml(input.code)}</div>
     </td>
   </tr>
 </table>`
 }
 
-export function MailFallbackLink(input: MailButtonInput): string {
-  return `<p class="modula-muted" style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#6d6a64;">If the button does not work, <a class="modula-link" href="${escapeAttribute(input.href)}" style="color:#171717;text-decoration:underline;">open the secure Modula link in your browser</a>.</p>`
+export function MailSteps(input: MailStepsInput): string {
+  if (!input.steps.length) return ''
+  const rows = input.steps
+    .map(
+      (step, index) => `<tr>
+  <td valign="top" class="modula-step-num" style="width:28px;font-size:16px;font-weight:700;color:#1D1D1F;padding:0 0 ${index === input.steps.length - 1 ? 0 : 24}px;">${index + 1}</td>
+  <td valign="top" style="padding:0 0 ${index === input.steps.length - 1 ? 0 : 24}px;">
+    <div class="modula-ink" style="font-size:15px;font-weight:700;color:#1D1D1F;">${escapeHtml(step.title)}</div>
+    <div class="modula-body" style="font-size:14px;line-height:1.5;color:#333333;">${escapeHtml(step.body)}</div>
+  </td>
+</tr>`,
+    )
+    .join('')
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 28px;">
+${rows}
+</table>`
+}
+
+export function MailFallbackLink(input: MailButtonInput & {linkLabel?: string}): string {
+  const label = input.linkLabel ?? 'open the secure Modula link in your browser'
+  return `<p class="modula-muted" style="margin:0 0 28px;font-size:13px;line-height:1.5;color:#6E6E73;text-align:center;">If the button does not work, <a class="modula-link" href="${escapeAttribute(input.href)}" style="color:#1D1D1F;text-decoration:underline;">${escapeHtml(label)}</a>.</p>`
 }
 
 export function MailInfoBox(input: MailInfoBoxInput): string {
@@ -124,34 +188,35 @@ export function MailInfoBox(input: MailInfoBoxInput): string {
   const rows = input.items
     .map(
       item => `<tr>
-  <td class="modula-muted" style="padding:8px 0;font-size:12px;line-height:1.4;color:#6d6a64;text-transform:uppercase;">${escapeHtml(item.label)}</td>
-  <td align="right" style="padding:8px 0;font-size:14px;line-height:1.4;color:#2b2a27;">${escapeHtml(item.value)}</td>
+  <td class="modula-muted" style="padding:14px 0;font-size:12px;line-height:1.4;letter-spacing:0.08em;text-transform:uppercase;color:#6E6E73;">${escapeHtml(item.label)}</td>
+  <td align="right" class="modula-ink" style="padding:14px 0;font-size:15px;line-height:1.4;color:#1D1D1F;">${escapeHtml(item.value)}</td>
 </tr>`,
     )
     .join('')
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px;border-top:1px solid #e6e1d8;border-bottom:1px solid #e6e1d8;">
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-rule" style="width:100%;margin:0 0 20px;border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA;">
 ${rows}
 </table>`
 }
 
 export function MailSecurityNotice(input: MailSecurityNoticeInput): string {
-  return `<p class="modula-muted" style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#6d6a64;">${escapeHtml(input.text)}</p>`
+  return `<p class="modula-muted" style="margin:0 0 40px;font-size:13px;line-height:1.55;color:#6E6E73;text-align:center;">${escapeHtml(input.text)}</p>`
 }
 
 export function MailFooter(input: MailFooterInput): string {
   const support = escapeHtml(input.supportEmail)
   const security = escapeHtml(input.securityEmail)
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-top:1px solid #e6e1d8;padding-top:18px;">
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-rule" style="width:100%;border-top:1px solid #E5E5EA;padding-top:24px;">
   <tr>
-    <td class="modula-muted" style="font-size:12px;line-height:1.6;color:#77736c;">
-      Modula<br>
-      Support: <a class="modula-link" href="mailto:${support}" style="color:#171717;text-decoration:underline;">${support}</a><br>
-      Security: <a class="modula-link" href="mailto:${security}" style="color:#171717;text-decoration:underline;">${security}</a><br>
-      <a class="modula-link" href="${escapeAttribute(input.privacyUrl)}" style="color:#171717;text-decoration:underline;">Privacy</a> &middot;
-      <a class="modula-link" href="${escapeAttribute(input.accountUrl)}" style="color:#171717;text-decoration:underline;">Account</a>
+    <td align="center">
+      <p class="modula-muted" style="margin:0 0 10px;font-size:12px;line-height:1.5;color:#6E6E73;">${escapeHtml(TAGLINE)}</p>
+      <p class="modula-muted" style="margin:0;font-size:12px;line-height:1.6;color:#6E6E73;"><a class="modula-link" href="mailto:${support}" style="color:#1D1D1F;text-decoration:underline;">${support}</a> &nbsp;·&nbsp; <a class="modula-link" href="mailto:${security}" style="color:#1D1D1F;text-decoration:underline;">${security}</a> &nbsp;·&nbsp; <a class="modula-link" href="${escapeAttribute(input.privacyUrl)}" style="color:#1D1D1F;text-decoration:underline;">Privacy</a> &nbsp;·&nbsp; <a class="modula-link" href="${escapeAttribute(input.accountUrl)}" style="color:#1D1D1F;text-decoration:underline;">Account</a></p>
     </td>
   </tr>
 </table>`
+}
+
+export function mailTagline(): string {
+  return TAGLINE
 }
 
 export function escapeHtml(value: string): string {
