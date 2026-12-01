@@ -284,7 +284,7 @@ describeIfDb('Feeds Phase 1 service', () => {
 
   it('mediaOnly pages do not end early when text posts are filtered out (following)', async () => {
     const alpha = await createVerifiedUser(`fdmo${suffix}`.slice(0, 20), 'Feeds MediaOnly Alpha')
-    const beta = await createVerifiedUser(`fdmb${suffix}`.slice(0, 20), 'Feeds MediaOnly Beta')
+    const beta = await createVerifiedUser(`fdmc${suffix}`.slice(0, 20), 'Feeds MediaOnly Beta')
     const follow = await authed(beta, 'POST', `/v1/profiles/${alpha.profileId}/follow`)
     expect(follow.statusCode).toBe(200)
     // Newest first in the feed: text, media, text, media, text. A mediaOnly
