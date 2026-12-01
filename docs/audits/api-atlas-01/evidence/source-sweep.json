@@ -1003,6 +1003,153 @@
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
     },
     {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 97,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(blocks)) throw new Error('Newsroom blocks must be an array')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 99,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length === 0) throw new Error('Newsroom headline is required (exactly one)')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 100,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length > 1) throw new Error('Newsroom headline must appear exactly once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 102,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!headline) throw new Error('Newsroom headline must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 104,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom headline must be at most ${NEWSROOM_HEADLINE_MAX} characters (got ${headline.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (standfirsts.length > 1) throw new Error('Newsroom standfirst must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 111,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!standfirst) throw new Error('Newsroom standfirst must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 113,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom standfirst must be at most ${NEWSROOM_STANDFIRST_MAX} characters (got ${standfirst.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 119,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (story.length === 0) throw new Error('Newsroom story needs at least one paragraph')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 121,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!paragraph) throw new Error('Newsroom story paragraphs must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 124,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 130,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 132,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 136,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 141,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!label) throw new Error('Newsroom button label must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom button label must be at most ${NEWSROOM_BUTTON_LABEL_MAX} characters (got ${label.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 145,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 197,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 210,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('Newsroom subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 212,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom subject must be at most ${NEWSROOM_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 214,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(context.webUrl)) throw new Error('Newsroom webUrl must be an http(s) URL')"
+    },
+    {
       "file": "services/greenfield-worker/src/search/module-record-projector.ts",
       "line": 99,
       "marker": "throw new Error",
@@ -3460,6 +3607,153 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 97,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(blocks)) throw new Error('Newsroom blocks must be an array')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 99,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length === 0) throw new Error('Newsroom headline is required (exactly one)')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 100,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (headlines.length > 1) throw new Error('Newsroom headline must appear exactly once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 102,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!headline) throw new Error('Newsroom headline must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 104,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom headline must be at most ${NEWSROOM_HEADLINE_MAX} characters (got ${headline.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 107,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (standfirsts.length > 1) throw new Error('Newsroom standfirst must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 111,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!standfirst) throw new Error('Newsroom standfirst must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 113,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom standfirst must be at most ${NEWSROOM_STANDFIRST_MAX} characters (got ${standfirst.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 119,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (story.length === 0) throw new Error('Newsroom story needs at least one paragraph')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 121,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!paragraph) throw new Error('Newsroom story paragraphs must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 124,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 130,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 132,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 136,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 141,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!label) throw new Error('Newsroom button label must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom button label must be at most ${NEWSROOM_BUTTON_LABEL_MAX} characters (got ${label.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 145,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 197,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 210,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('Newsroom subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 212,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Newsroom subject must be at most ${NEWSROOM_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/render.ts",
+      "line": 214,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(context.webUrl)) throw new Error('Newsroom webUrl must be an http(s) URL')"
     },
     {
       "file": "services/greenfield-worker/src/search/module-record-projector.ts",

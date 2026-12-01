@@ -112,6 +112,18 @@ jobs:
         run: CI=true pnpm api:test
       - name: Worker tests
         run: CI=true pnpm worker:test
+      # Newsroom render conformance (PR 2): the suite is pure render, no DB,
+      # and already runs inside `pnpm worker:test` above. This step re-runs
+      # it explicitly with a JSON report and the zero-skip guard, so a
+      # describe.skip in CI (the #281 lesson) fails the job instead of
+      # passing silently.
+      - name: Newsroom render conformance suite ran
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-worker exec vitest run
+          tests/newsroom-render.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-render-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-render-vitest.json tests/newsroom-render.test.ts
       - name: Module SDK contract tests
         run: CI=true pnpm --filter @modula/greenfield-module-sdk test
       - name: Product UI contract tests
