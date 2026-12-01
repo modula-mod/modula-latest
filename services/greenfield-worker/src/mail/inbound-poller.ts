@@ -234,9 +234,19 @@ export async function handleMailInboundPoll(
       uidvalidity = inbox.uidvalidity
       const uidvalidityReset = storedUidvalidity !== null && storedUidvalidity !== uidvalidity
       const firstPoll = storedLastUid === null || uidvalidityReset
+      // On a caught-up mailbox the fetch window (storedLastUid+1):* is an
+      // invalid IMAP sequence set (e.g. 2:1 when the highest UID is 1 and
+      // uidNext is 2) and the server answers BAD, so every empty poll fails
+      // and backs off. Skip the fetch; importFetched with zero messages
+      // still records a successful poll. uidNext null (unknown) falls
+      // through to the fetch as before.
+      const caughtUp =
+        storedLastUid !== null && inbox.uidNext !== null && storedLastUid + 1 >= inbox.uidNext
       fetched = firstPoll
         ? await client.fetchRecent(FIRST_POLL_MAX_MESSAGES)
-        : await client.fetchAfter(storedLastUid, MAX_MESSAGES_PER_POLL)
+        : caughtUp
+          ? []
+          : await client.fetchAfter(storedLastUid, MAX_MESSAGES_PER_POLL)
       return await importFetched(db, {
         identity,
         ownerActorId: ownerActor.id,

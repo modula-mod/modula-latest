@@ -31,6 +31,7 @@ class FakeImap implements InboundImapClient {
   authFails = false
   connectCalls = 0
   logoutCalls = 0
+  fetchAfterCalls = 0
   seenPassword: string | null = null
   messages: ImapFetchMessage[] = []
 
@@ -45,6 +46,7 @@ class FakeImap implements InboundImapClient {
   }
 
   async fetchAfter(uid: number, limit: number): Promise<ImapFetchMessage[]> {
+    this.fetchAfterCalls += 1
     return this.messages.filter(item => item.uid > uid).slice(0, limit)
   }
 
@@ -335,6 +337,46 @@ describeLive('inbound IMAP poller (live Postgres, fake IMAP)', () => {
     const second = await poll(mailIdentityId)
     expect(second).toMatchObject({imported: 0, deduped: 0, skipped: 0})
     expect(await sidecarCount(mailIdentityId)).toBe(1)
+  })
+
+  it('skips fetchAfter on a caught-up mailbox (no invalid 2:1 IMAP range)', async () => {
+    const fourthIdentityId = `inmail-poll4-${suffix}`
+    await seedIdentity(fourthIdentityId, `poll4${suffix}@modula.digital`, true, accountId3)
+    fake.messages = [{uid: 1, source: rawMail({messageId: '<caught-up@x>', subject: 'One', body: 'first'})}]
+    const first = await poll(fourthIdentityId)
+    expect(first).toMatchObject({imported: 1, deduped: 0, skipped: 0, uidvalidityReset: false, lastUid: 1})
+    // Caught up: stored last_uid 1, uidNext 2 — the (1+1):* window would be
+    // the invalid sequence set 2:1, so the poller must not call fetchAfter.
+    fake.fetchAfterCalls = 0
+    const second = await poll(fourthIdentityId)
+    expect(second).toMatchObject({imported: 0, deduped: 0, skipped: 0, lastUid: 1})
+    expect(fake.fetchAfterCalls).toBe(0)
+    expect(await sidecarCount(fourthIdentityId)).toBe(1)
+    const state = await syncState(fourthIdentityId)
+    expect(Number(state?.uidvalidity)).toBe(UIDVALIDITY)
+    expect(Number(state?.last_uid)).toBe(1)
+    expect(state).toMatchObject({consecutive_failures: 0, last_error_code: null})
+  })
+
+  it('fetches again when new mail arrives after a caught-up poll', async () => {
+    const fourthIdentityId = `inmail-poll4-${suffix}`
+    // uidNext advances past storedLastUid + 1: the fetch window is valid again.
+    fake.messages = [
+      {uid: 1, source: rawMail({messageId: '<caught-up@x>', subject: 'One', body: 'first'})},
+      {uid: 2, source: rawMail({messageId: '<caught-up-2@x>', subject: 'Two', body: 'second'})},
+    ]
+    fake.fetchAfterCalls = 0
+    const third = await poll(fourthIdentityId)
+    expect(third).toMatchObject({imported: 1, deduped: 0, skipped: 0, lastUid: 2})
+    expect(fake.fetchAfterCalls).toBe(1)
+    expect(await sidecarCount(fourthIdentityId)).toBe(2)
+    const state = await syncState(fourthIdentityId)
+    expect(Number(state?.last_uid)).toBe(2)
+    expect(state).toMatchObject({consecutive_failures: 0, last_error_code: null})
+    await db.deleteFrom('greenfield_mail_messages').where('mail_identity_id', '=', fourthIdentityId).execute()
+    await db.deleteFrom('greenfield_mail_sync_state').where('mail_identity_id', '=', fourthIdentityId).execute()
+    await db.deleteFrom('greenfield_mailbox_credentials').where('mail_identity_id', '=', fourthIdentityId).execute()
+    await db.deleteFrom('greenfield_mail_identities').where('mail_identity_id', '=', fourthIdentityId).execute()
   })
 
   it('threads a reply by References and falls back by subject + correspondent', async () => {
