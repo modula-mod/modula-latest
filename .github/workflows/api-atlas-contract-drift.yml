@@ -804,8 +804,8 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-compose-api-vitest.json
           tests/newsroom-compose-api.test.ts
           && node -e "const report=require('/tmp/newsroom-compose-api-vitest.json');
-          if(report.numTotalTests!==16||report.numPassedTests!==16||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected newsroom compose result 16 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==19||report.numPassedTests!==19||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected newsroom compose result 19 passed, 0 skipped, 0 failed');process.exit(1)}"
       # In-Mail Phase 4 PR 5: same reason as the send-as suite above — the
       # read-surface suite is DB-gated and would silently skip in the blanket
       # api:test step, so it is named here against the migration-validation
