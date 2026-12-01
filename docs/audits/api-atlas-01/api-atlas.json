@@ -98512,6 +98512,7 @@
         "services/greenfield-worker/src/jobs/claim.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "sourceWrites": [
@@ -98529,6 +98530,7 @@
         "services/greenfield-worker/src/jobs/claim.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
@@ -98536,6 +98538,7 @@
         "services/greenfield-worker/src/jobs/claim.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "jobWrites": [
@@ -98544,6 +98547,7 @@
         "services/greenfield-worker/src/jobs/claim.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
@@ -115994,6 +115998,7 @@
         "services/greenfield-api/src/mail/identity-service.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "sourceWrites": [
@@ -116003,6 +116008,7 @@
       "jobReads": [
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "jobWrites": [
@@ -116127,10 +116133,12 @@
       "sourceReads": [],
       "sourceWrites": [
         "services/greenfield-api/src/mail/identity-service.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "jobReads": [],
       "jobWrites": [
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "routeReads": [],
@@ -116764,6 +116772,7 @@
         "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "sourceWrites": [
@@ -116772,6 +116781,7 @@
       "jobReads": [
         "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
+        "services/greenfield-worker/src/mail/mailbox-auth-sync.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "jobWrites": [
