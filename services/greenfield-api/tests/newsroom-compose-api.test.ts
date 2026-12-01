@@ -437,10 +437,14 @@ describeIfDb('Newsroom compose API + fan-out', () => {
       .executeTakeFirstOrThrow()
     const total = Number(active.count)
     expect(total).toBeGreaterThan(2)
+    // The shared CI DB holds hundreds of accounts left by earlier suites,
+    // so the pass cap must scale with the audience: limit-2 passes need
+    // ceil(total / 2) passes to finish.
+    const maxPasses = Math.ceil(total / 2) + 5
     let claimed = 0
     let passes = 0
     let remaining = total
-    while (remaining > 0 && passes < 50) {
+    while (remaining > 0 && passes < maxPasses) {
       const result = await service.runFanOutPass(editionId, {limit: 2})
       passes += 1
       expect(result.claimed).toBeLessThanOrEqual(2)
