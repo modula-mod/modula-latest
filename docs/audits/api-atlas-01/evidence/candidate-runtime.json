@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T08:20:10.592Z",
+  "capturedAt": "2026-12-01T08:33:47.361Z",
   "source": {
     "branch": "serverfix/feeds-service",
-    "headAtCapture": "098c8292f72d0cccdbd3b06b5b78951c1f92a74e",
+    "headAtCapture": "1c16bc78711ae9072f87cbbf70ef1d361c0b17e0",
     "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "6e333d5c89ce3812e6c6c177ddabcbef30b25c5294d9b96c05bcf1e4a1ef42b6"
   },
