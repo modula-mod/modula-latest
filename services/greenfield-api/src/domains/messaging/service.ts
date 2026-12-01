@@ -240,9 +240,13 @@ type SendAsInput = {
 
 /** True when the caller passed anything that only makes sense for external mail. */
 function hasExternalRecipientInput(input: SendAsInput): boolean {
+  // A handle may carry a leading '@' (resolveHandle strips it); only an
+  // '@' after that prefix marks an email address. Handles never contain
+  // '@' elsewhere (charset [a-z0-9.-]), so '@alice' stays internal.
+  const to = typeof input.to === 'string' ? input.to.replace(/^@/, '') : null
   return (
     Array.isArray(input.to) ||
-    (typeof input.to === 'string' && input.to.includes('@')) ||
+    (to !== null && to.includes('@')) ||
     input.cc !== undefined ||
     input.bcc !== undefined
   )
@@ -2290,7 +2294,7 @@ export class MessagingService {
       await failMailboxUnavailable(this.db, mailbox?.accountId === accountId ? mailbox : null)
     }
     if (!mailbox) fail('MAILBOX_CREDENTIAL_UNAVAILABLE', "Your mailbox isn't connected yet — try again shortly")
-    const supplied = input.to !== undefined || input.cc !== undefined
+    const supplied = input.to !== undefined || input.cc !== undefined || input.bcc !== undefined
     const recipients: ExternalRecipients = supplied
       ? parseExternalRecipients(input)
       : {to: defaultReplyRecipients(sidecar, mailbox.address), cc: []}

@@ -462,4 +462,39 @@ describeIfDb('In-Mail send-as (API)', () => {
     expect(reply.statusCode).toBe(201)
     expect(await sendJobsFor(alpha.accountId)).toBe(before)
   })
+
+  it('a @-prefixed handle composes internally with no mail job (B1)', async () => {
+    const {alpha, beta} = await users()
+    const before = await sendJobsFor(alpha.accountId)
+    const composed = await authed(alpha, 'POST', '/v1/in-mail', {to: `@${beta.handle}`, subject: 'At-handle', body: 'Hello inside'})
+    expect(composed.statusCode).toBe(201)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before)
+  })
+
+  it('a bcc-only reply on an external thread is rejected with 400 (B2)', async () => {
+    const {alpha} = await users()
+    const composed = await authed(alpha, 'POST', '/v1/in-mail', {to: 'friend@example.com', subject: 'BCC reply', body: 'First'})
+    expect(composed.statusCode).toBe(201)
+    const thread = composed.json().data.thread as {id: string}
+    const reply = await authed(alpha, 'POST', `/v1/in-mail/${thread.id}/replies`, {bcc: ['hidden@example.com'], body: 'Sneaky'})
+    expect(reply.statusCode).toBe(400)
+    expect(reply.json().error.message).toMatch(/BCC is not supported/)
+  })
+
+  it('empty to with only cc is rejected: at least one recipient is required', async () => {
+    const {alpha} = await users()
+    const res = await authed(alpha, 'POST', '/v1/in-mail', {to: [], cc: ['friend@example.com'], subject: 'No to', body: 'x'})
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error.message).toMatch(/At least one recipient address is required/)
+  })
+
+  it('a reply on an internal thread with external recipients is rejected', async () => {
+    const {alpha, beta} = await users()
+    const composed = await authed(alpha, 'POST', '/v1/in-mail', {to: beta.handle, subject: 'Internal', body: 'Hello inside'})
+    expect(composed.statusCode).toBe(201)
+    const thread = composed.json().data.thread as {id: string}
+    const reply = await authed(alpha, 'POST', `/v1/in-mail/${thread.id}/replies`, {to: 'friend@example.com', body: 'Outside?'})
+    expect(reply.statusCode).toBe(400)
+    expect(reply.json().error.message).toMatch(/External recipients need an external thread/)
+  })
 })
