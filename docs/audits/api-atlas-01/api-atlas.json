@@ -7462,10 +7462,14 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
-        "tests": []
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -7563,10 +7567,14 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
-        "tests": []
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -7663,10 +7671,14 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
-        "tests": []
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -7763,9 +7775,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
         "tests": [
-          "scripts/verify-greenfield-backend-v1-developer.mjs"
+          "scripts/verify-greenfield-backend-v1-developer.mjs",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -7868,9 +7883,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
         "tests": [
-          "scripts/verify-greenfield-backend-v1-developer.mjs"
+          "scripts/verify-greenfield-backend-v1-developer.mjs",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -7972,10 +7990,14 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
-        "tests": []
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -8073,9 +8095,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/forge-codegen-publish.test.ts"
+          "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -8186,9 +8211,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/forge-codegen-publish.test.ts"
+          "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -8299,9 +8327,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/forge-codegen-publish.test.ts"
+          "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -92823,6 +92854,7 @@
           "services/greenfield-api/src/app/credential-routes.ts",
           "services/greenfield-api/src/security/session.ts",
           "services/notifications-web/app.js",
+          "services/notifications-web/builder.js",
           "services/notifications-web/common.js",
           "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",
@@ -93011,6 +93043,7 @@
           "services/greenfield-api/src/app/credential-routes.ts",
           "services/greenfield-api/src/security/session.ts",
           "services/notifications-web/app.js",
+          "services/notifications-web/builder.js",
           "services/notifications-web/common.js",
           "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",
@@ -94297,6 +94330,7 @@
         "server": [
           "services/greenfield-api/src/app/credential-routes.ts",
           "services/notifications-web/app.js",
+          "services/notifications-web/builder.js",
           "services/notifications-web/common.js",
           "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",

@@ -29,6 +29,17 @@ only. Full audit + design: `~/workspace/notifications-redesign/REPORT.md`.
   says so honestly, like the triggers page. Smoke test:
   `tests/newsroom-composer.test.mjs` (`node --test` under `tsx`, so the
   preview payload comes from the real API render).
+- `builder.html` / `builder.js` — Builder dashboard (admin only):
+  enrolments (approve/suspend), Forge review queue (approve/reject with
+  reason), publishers & namespaces (verify), organisations, products,
+  and install codes. Calls the step-3 admin list endpoints
+  (`/v1/admin/developer/*`, `/v1/admin/forge/reviews`) plus the existing
+  action endpoints; until the step-3 update is deployed each section says
+  so honestly instead of inventing rows. The codes section is stubbed
+  pending step 6 — the codes endpoint does not exist yet, so it renders
+  the pending state and never a plaintext code. Smoke test:
+  `tests/builder-dashboard.test.mjs` (`node --test` under `tsx`, with the
+  API stubbed and every call recorded).
 - `triggers.html` / `triggers.js` — admin automations (rules): list,
   on/off, config summary, recent firings. Needs the triggers API
   (separate PR); until it is deployed the page says so honestly.
@@ -62,8 +73,9 @@ G1–G12) — each is a named follow-up PR.
    `v-add-web-domain andrei notifications.modula.digital`
    `v-add-letsencrypt-domain andrei notifications.modula.digital`
 3. Bump the asset version: every asset URL carries `?v=YYYYMMDD-N`
-   (`site.css`, `common.js`, `app.js`, `send.js`, `triggers.js`, and
-   the service-worker registration inside `common.js`). Bump the number
+   (`site.css`, `common.js`, `app.js`, `send.js`, `triggers.js`,
+   `newsroom.js`, `builder.js`, and the service-worker registration
+   inside `common.js`). Bump the number
    on every release — Cloudflare caches the old scripts otherwise (it
    served the pre-redesign `app.js`/`sw.js` for hours after the last
    update; the HTML itself is not cached, so a new `?v=` takes effect

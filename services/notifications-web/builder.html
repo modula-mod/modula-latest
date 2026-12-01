@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Builder — Modula</title>
+  <link rel="stylesheet" href="/site.css?v=20261201-1">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b10">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M8 13h4"/><path d="M8 16h6"/></svg></span>
+        <div>
+          <h1>Builder</h1>
+          <p class="sub">Run the Builder Programme: enrolments, Forge reviews, publishers, products, install codes. Every list comes from the admin API; every action calls a real endpoint.</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="/">Notifications</a>
+        <a href="/send.html">Send <span class="tag">Admin</span></a>
+        <a href="/triggers.html">Automations <span class="tag">Admin</span></a>
+        <a href="/newsroom.html">Newsroom <span class="tag">Admin</span></a>
+        <a href="/builder.html" aria-current="page">Builder <span class="tag">Admin</span></a>
+        <a href="/status.html">Status</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <p class="notice" id="notice" hidden></p>
+
+      <section class="card" id="signin-card">
+        <h2>Sign in</h2>
+        <form id="signin-form">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <label class="checkbox"><input type="checkbox" id="remember-me"> Stay signed in on this browser <span class="hint">— keeps you signed in for 30 days. Only use this on your own device.</span></label>
+          <p class="error" id="signin-error" role="alert" hidden></p>
+          <button type="submit" id="signin-submit">Sign in</button>
+        </form>
+        <p class="muted">Your session token is kept in this tab only (session storage) and is never stored on disk. Sign in with your normal Modula account — the same email and password as the Modula app.</p>
+      </section>
+
+      <section class="card" id="admin-only-card" hidden>
+        <h2>Admin only</h2>
+        <p>This page is for Modula admins. The account you signed in with is not an admin, so you cannot run the Builder Programme.</p>
+        <p><button id="signout-btn" type="button" class="secondary">Sign out</button></p>
+      </section>
+
+      <section class="card" id="enrolments-card" hidden>
+        <div class="row space">
+          <h2 style="margin:0">Enrolments</h2>
+          <span class="row">
+            <label for="enrolments-state-filter" class="muted">State</label>
+            <select id="enrolments-state-filter" style="width:auto;margin:0">
+              <option value="" selected>All states</option>
+              <option value="PENDING">Pending</option>
+              <option value="ACTIVE">Active</option>
+              <option value="PAST_DUE">Past due</option>
+              <option value="SUSPENDED">Suspended</option>
+              <option value="TERMINATED">Terminated</option>
+              <option value="NOT_ENROLLED">Not enrolled</option>
+            </select>
+            <button id="signout-btn-main" type="button" class="secondary">Sign out</button>
+          </span>
+        </div>
+        <p class="muted">Programme enrolments, newest first. Approve moves a pending enrolment to active; suspend pauses it. Both call <span class="small">PATCH /v1/admin/developer/programme/:accountId</span>.</p>
+        <div id="enrolments-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p><button id="enrolments-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+        <p class="muted" id="enrolments-status" role="status"></p>
+      </section>
+
+      <section class="card" id="reviews-card" hidden>
+        <h2>Review queue</h2>
+        <p class="muted">Forge drafts awaiting review, oldest first. Approving or rejecting calls the review endpoints — a rejection needs a reason, and both ask you to click twice so a stray tap cannot decide a review.</p>
+        <div id="reviews-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p class="muted" id="reviews-status" role="status"></p>
+      </section>
+
+      <section class="card" id="publishers-card" hidden>
+        <h2>Publishers &amp; namespaces</h2>
+        <p class="muted">Every publisher, with its namespaces and owners. Verifying a namespace calls <span class="small">POST /v1/admin/developer/namespaces/:namespace/verify</span>.</p>
+        <div id="publishers-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p><button id="publishers-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+        <p class="muted" id="publishers-status" role="status"></p>
+      </section>
+
+      <section class="card" id="organisations-card" hidden>
+        <h2>Organisations</h2>
+        <p class="muted">Developer organisations with member counts and roles. Read-only here — members and roles are managed by the organisations themselves.</p>
+        <div id="organisations-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p><button id="organisations-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+        <p class="muted" id="organisations-status" role="status"></p>
+      </section>
+
+      <section class="card" id="products-card" hidden>
+        <h2>Products</h2>
+        <p class="muted">Developer products, newest first. Read-only here — there is no admin write endpoint for products in v1.</p>
+        <div class="row">
+          <span class="row">
+            <label for="products-visibility-filter" class="muted">Visibility</label>
+            <select id="products-visibility-filter" style="width:auto;margin:0">
+              <option value="" selected>All visibilities</option>
+              <option value="PRIVATE">Private</option>
+              <option value="INTERNAL">Internal</option>
+              <option value="UNLISTED">Unlisted</option>
+              <option value="BETA">Beta</option>
+              <option value="PUBLIC">Public</option>
+            </select>
+          </span>
+          <span class="row">
+            <label for="products-state-filter" class="muted">State</label>
+            <select id="products-state-filter" style="width:auto;margin:0">
+              <option value="" selected>All states</option>
+              <option value="DRAFT">Draft</option>
+              <option value="ACTIVE">Active</option>
+              <option value="SUSPENDED">Suspended</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+          </span>
+        </div>
+        <div id="products-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p><button id="products-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+        <p class="muted" id="products-status" role="status"></p>
+      </section>
+
+      <section class="card" id="codes-card" hidden>
+        <h2>Codes &amp; invitations</h2>
+        <p class="muted">Install codes are the step-6 half of the Builder Programme: a code is one grant for a product (optionally one release), shown once at issue and stored only as a hash. Invitations arrive with step 7.</p>
+        <p class="muted" id="codes-pending" hidden></p>
+        <div id="codes-list" style="margin-top:0.5rem"><p class="muted">Loading…</p></div>
+        <p><button id="codes-more-btn" type="button" class="secondary" hidden>Load more</button></p>
+        <p class="muted" id="codes-status" role="status"></p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="muted"><a href="https://modula.digital">modula.digital</a> · <a href="/">Notifications home</a> · <a href="/status.html">Service status</a></p>
+    </footer>
+  </div>
+  <script src="/common.js?v=20261201-1" defer></script>
+  <script src="/builder.js?v=20261201-1" defer></script>
+</body>
+</html>

@@ -160,6 +160,13 @@ jobs:
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx --test
           ../../services/notifications-web/tests/newsroom-composer.test.mjs
+      # Builder Programme step 4: the Builder dashboard is the same kind
+      # of static page, so its node:test smoke suite runs here too, under
+      # tsx, with the API stubbed and every call recorded.
+      - name: Builder dashboard smoke test ran
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec tsx --test
+          ../../services/notifications-web/tests/builder-dashboard.test.mjs
       - name: Module SDK contract tests
         run: CI=true pnpm --filter @modula/greenfield-module-sdk test
       - name: Product UI contract tests

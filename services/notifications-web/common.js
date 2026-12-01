@@ -108,7 +108,7 @@ var ModulaCentre = (function () {
    * so the versioned script replaces the old worker on the next visit.
    * (The ?v= query busts the Cloudflare edge cache — see REPORT.md A1.) */
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js?v=20261129-3').catch(function () {})
+    navigator.serviceWorker.register('/sw.js?v=20261201-1').catch(function () {})
   }
 
   /* Live status strip for the homepage. Reads /v1/status when it answers
