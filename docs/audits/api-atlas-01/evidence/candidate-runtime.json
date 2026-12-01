@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T08:33:47.361Z",
+  "capturedAt": "2026-12-01T08:35:21.910Z",
   "source": {
-    "branch": "serverfix/feeds-service",
-    "headAtCapture": "1c16bc78711ae9072f87cbbf70ef1d361c0b17e0",
+    "branch": "serverfix/feeds-routes",
+    "headAtCapture": "5a935cf239b463eeed5357ea762fdfc8aafaeff8",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "6e333d5c89ce3812e6c6c177ddabcbef30b25c5294d9b96c05bcf1e4a1ef42b6"
+    "apiSourceSha256": "f891422de68142e1580aa9d235cbd709cb4fec6949e1db3f02e08c56925299cb"
   },
   "runtimeRoutes": [
     {
@@ -6514,6 +6514,78 @@
       "method": "HEAD",
       "url": "/v1/feed/home",
       "path": "/v1/feed/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/feeds",
+      "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds",
+      "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/feeds/:feedId/items",
+      "path": "/v1/feeds/:feedId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds/:feedId/items",
+      "path": "/v1/feeds/:feedId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds/:feedId/pin",
+      "path": "/v1/feeds/:feedId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId/pin",
+      "path": "/v1/feeds/:feedId/pin",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds/:feedId/like",
+      "path": "/v1/feeds/:feedId/like",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId/like",
+      "path": "/v1/feeds/:feedId/like",
       "prefix": "",
       "schema": null,
       "config": null,

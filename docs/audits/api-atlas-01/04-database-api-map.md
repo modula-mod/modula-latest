@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 123 ordered up migrations, latest `123_greenfield_feed_pins.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 124 ordered up migrations, latest `124_greenfield_feed_likes.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 442
-- Tables with API/worker source references: 419
+- Production tables: 443
+- Tables with API/worker source references: 420
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 41
 - Read-only candidates: 35
@@ -2683,6 +2683,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/auth/apple/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_feed_likes`
+
+- Purpose: application state for greenfield feed likes
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `124_greenfield_feed_likes.sql`
+- Routes reading: `GET /v1/feeds`, `DELETE /v1/feeds/:feedId/like`, `POST /v1/feeds/:feedId/like`
+- Routes writing: `DELETE /v1/feeds/:feedId/like`, `POST /v1/feeds/:feedId/like`
+- API/worker source reads: `services/greenfield-api/src/domains/feeds/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/feeds/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_feed_pins`
 
 - Purpose: application state for greenfield feed pins
@@ -2694,8 +2711,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `123_greenfield_feed_pins.sql`
-- Routes reading: none observed
-- Routes writing: none observed
+- Routes reading: `GET /v1/feeds`, `POST /v1/feeds/:feedId/pin`
+- Routes writing: `DELETE /v1/feeds/:feedId/pin`, `POST /v1/feeds/:feedId/pin`
 - API/worker source reads: `services/greenfield-api/src/domains/feeds/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/feeds/service.ts`
 - Disposition: active read/write or ledger/schema table
