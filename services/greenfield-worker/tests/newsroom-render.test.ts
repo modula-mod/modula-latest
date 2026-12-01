@@ -1,10 +1,11 @@
 import {describe, expect, it} from 'vitest'
-import {renderDigest} from '../src/digests/digests.js'
 import {
   assertNewsroomDesignConformance,
   checkNewsroomDesignConformance,
   NEWSROOM_BUTTON_LABEL_MAX,
   NEWSROOM_HEADLINE_MAX,
+  NEWSROOM_SECTION_HEADING_MAX,
+  NEWSROOM_SECTION_ROWS_MAX,
   NEWSROOM_STANDFIRST_MAX,
   NEWSROOM_SUBJECT_MAX,
   NEWSROOM_SUMMARY_ROWS_MAX,
@@ -14,6 +15,7 @@ import {
   type NewsroomBlock,
   type NewsroomRenderContext,
 } from '../src/newsroom/render.js'
+import {renderDigestPaper} from '../src/newsroom/paper.js'
 
 const context: NewsroomRenderContext = {
   subject: 'News from Modula',
@@ -144,18 +146,19 @@ describe('renderNewsroom (black-and-white shell)', () => {
     expect(rendered.htmlBody).not.toContain('staging.modula.digital//pwa')
   })
 
-  it('shares the digest render byte-for-byte in the style block', () => {
+  it('shares the digest paper style block', () => {
     const newsroom = renderNewsroom(minimalBlocks, {subject: 'Preview', webUrl: 'https://modula.digital'})
-    const digest = renderDigest('morning', {
+    const paper = renderDigestPaper('morning', {
       displayName: 'Andrei',
       summary: {likes: 1, reactions: 0, comments: 0, newFollowers: 0, mentions: 0, unreadNotifications: 0},
       webUrl: 'https://modula.digital',
       periodLabel: '2026-12-01',
     })
-    // The mirror rule: the dark media-query block (and the rest of the
-    // <style>) is identical to the digest re-skin's. If the shared shell
-    // changes, both change together.
-    expect(styleBlock(newsroom.htmlBody)).toBe(styleBlock(digest.htmlBody))
+    // The mirror rule: the paper is a renderNewsroom render, so its dark
+    // media-query block (and the rest of the <style>) is identical to any
+    // other Newsroom render's. If the shared shell changes, both change
+    // together — there is no separate digest mirror any more.
+    expect(styleBlock(newsroom.htmlBody)).toBe(styleBlock(paper.htmlBody))
   })
 
   it('escapes block text in HTML and keeps it raw in the text twin', () => {
@@ -201,6 +204,90 @@ describe('renderNewsroom (black-and-white shell)', () => {
   })
 })
 
+describe('renderNewsroom sections (the morning paper)', () => {
+  const sectionBlocks: NewsroomBlock[] = [
+    {type: 'headline', text: 'Your morning on Modula'},
+    {type: 'story', text: 'Hi Andrei,'},
+    {type: 'section', heading: 'New followers', rows: ['2 new followers']},
+    {type: 'section', heading: 'Likes and reactions', rows: ['5 likes and reactions on your posts']},
+    {type: 'button', label: 'Open Modula', url: 'https://modula.digital'},
+  ]
+
+  it('renders sections as 20px sub-headlines with ruled rows, in order', () => {
+    const rendered = renderNewsroom(sectionBlocks, {subject: 'Your morning summary from Modula', webUrl: 'https://modula.digital'})
+    const {htmlBody} = rendered
+    expect(htmlBody).toContain('>New followers</h2>')
+    expect(htmlBody).toContain('>Likes and reactions</h2>')
+    expect(htmlBody.indexOf('>New followers</h2>')).toBeLessThan(htmlBody.indexOf('>Likes and reactions</h2>'))
+    expect(htmlBody).toContain('font-size:20px')
+    expect(htmlBody).toContain('2 new followers')
+    expect(htmlBody).toContain('5 likes and reactions on your posts')
+    // Ruled rows beneath each heading, same hairlines as the summary list.
+    expect(htmlBody).toContain('border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA')
+    expect(checkNewsroomDesignConformance(htmlBody, 'https://modula.digital/pwa/modula-wordmark-bw.png')).toEqual([])
+  })
+
+  it('renders the plain-text twin with each heading above its rows', () => {
+    const rendered = renderNewsroom(sectionBlocks, {subject: 'Your morning summary from Modula', webUrl: 'https://modula.digital'})
+    expect(rendered.textBody).toBe(
+      [
+        'Your morning on Modula',
+        '',
+        'Hi Andrei,',
+        '',
+        'New followers',
+        '• 2 new followers',
+        '',
+        'Likes and reactions',
+        '• 5 likes and reactions on your posts',
+        '',
+        'Open Modula: https://modula.digital',
+      ].join('\n'),
+    )
+  })
+
+  it('renders sections before the summary list, in canonical order', () => {
+    const blocks: NewsroomBlock[] = [
+      {type: 'summary', rows: ['Recap row']},
+      {type: 'section', heading: 'Section first', rows: ['Section row']},
+      {type: 'story', text: 'Story.'},
+      {type: 'headline', text: 'Headline'},
+    ]
+    const rendered = renderNewsroom(blocks, {subject: 'Order', webUrl: 'https://modula.digital'})
+    const html = rendered.htmlBody
+    expect(html.indexOf('Story.')).toBeLessThan(html.indexOf('Section first'))
+    expect(html.indexOf('Section row')).toBeLessThan(html.indexOf('Recap row'))
+    expect(rendered.textBody).toBe(['Headline', '', 'Story.', '', 'Section first', '• Section row', '', '• Recap row'].join('\n'))
+  })
+
+  it('omits blank section rows', () => {
+    const rendered = renderNewsroom(
+      [
+        {type: 'headline', text: 'Headline'},
+        {type: 'story', text: 'Story.'},
+        {type: 'section', heading: 'Heading', rows: ['  ', '1 new follower', '']},
+      ],
+      {subject: 'Rows', webUrl: 'https://modula.digital'},
+    )
+    expect(rendered.htmlBody).toContain('1 new follower')
+    expect(rendered.textBody).toContain('• 1 new follower')
+  })
+
+  it('escapes section headings and rows in HTML', () => {
+    const rendered = renderNewsroom(
+      [
+        {type: 'headline', text: 'Headline'},
+        {type: 'story', text: 'Story.'},
+        {type: 'section', heading: 'A <b>heading</b>', rows: ['Row with <script>alert(1)</script>']},
+      ],
+      {subject: 'Escaped', webUrl: 'https://modula.digital'},
+    )
+    expect(rendered.htmlBody).toContain('A &lt;b&gt;heading&lt;/b&gt;')
+    expect(rendered.htmlBody).not.toContain('<script>')
+    expect(rendered.textBody).toContain('A <b>heading</b>')
+  })
+})
+
 describe('parseNewsroomBlocks validation', () => {
   it.each([
     ['missing headline', [{type: 'story', text: 'Story.'}] as NewsroomBlock[], /headline is required/],
@@ -217,6 +304,12 @@ describe('parseNewsroomBlocks validation', () => {
     ['two buttons', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'One', url: 'https://modula.digital'}, {type: 'button', label: 'Two', url: 'https://modula.digital'}] as NewsroomBlock[], /at most once/],
     ['button label over 40 chars', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'x'.repeat(NEWSROOM_BUTTON_LABEL_MAX + 1), url: 'https://modula.digital'}] as NewsroomBlock[], /at most 40/],
     ['button with a non-http URL', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'button', label: 'Open', url: 'javascript:alert(1)'}] as NewsroomBlock[], /http\(s\) URL/],
+    ['empty section heading', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: '  ', rows: ['row']}] as NewsroomBlock[], /must not be empty/],
+    ['section heading over 90 chars', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'x'.repeat(NEWSROOM_SECTION_HEADING_MAX + 1), rows: ['row']}] as NewsroomBlock[], /at most 90/],
+    ['section with no rows', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'Heading', rows: []}] as NewsroomBlock[], /at least one row/],
+    ['section with only blank rows', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'Heading', rows: ['  ', '']}] as NewsroomBlock[], /at least one row/],
+    ['section with 9 rows', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'section', heading: 'Heading', rows: Array.from({length: NEWSROOM_SECTION_ROWS_MAX + 1}, (_, i) => `row ${i}`)}] as NewsroomBlock[], /at most 8 rows/],
+    ['sections plus summary over 8 rows in total', [{type: 'headline', text: 'H'}, {type: 'story', text: 'Story.'}, {type: 'summary', rows: ['a', 'b', 'c', 'd', 'e']}, {type: 'section', heading: 'Heading', rows: ['f', 'g', 'h', 'i']}] as NewsroomBlock[], /at most 8 in total/],
   ])('refuses %s', (_name, blocks, message) => {
     expect(() => parseNewsroomBlocks(blocks)).toThrow(message)
     expect(() => renderNewsroom(blocks, {subject: 'Subject', webUrl: 'https://modula.digital'})).toThrow(message)
@@ -237,6 +330,18 @@ describe('parseNewsroomBlocks validation', () => {
     ])
     expect(parsed.headline).toHaveLength(NEWSROOM_HEADLINE_MAX)
     expect(parsed.summaryRows).toHaveLength(NEWSROOM_SUMMARY_ROWS_MAX)
+  })
+
+  it('accepts the section limits exactly: 90-char heading, 8 rows in total across sections', () => {
+    const parsed = parseNewsroomBlocks([
+      {type: 'headline', text: 'H'},
+      {type: 'story', text: 'Story.'},
+      {type: 'section', heading: 'x'.repeat(NEWSROOM_SECTION_HEADING_MAX), rows: Array.from({length: 5}, (_, i) => `row ${i}`)},
+      {type: 'section', heading: 'Second', rows: Array.from({length: NEWSROOM_SECTION_ROWS_MAX - 5}, (_, i) => `row ${i}`)},
+    ])
+    expect(parsed.sections).toHaveLength(2)
+    expect(parsed.sections[0]!.heading).toHaveLength(NEWSROOM_SECTION_HEADING_MAX)
+    expect(parsed.sections[0]!.rows).toHaveLength(5)
   })
 })
 

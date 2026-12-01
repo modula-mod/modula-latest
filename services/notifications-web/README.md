@@ -19,6 +19,16 @@ only. Full audit + design: `~/workspace/notifications-redesign/REPORT.md`.
   review-before-sending step, templates saved in this browser only,
   delivery polling, recent sends. "Everyone" means phone-app users with
   push on — browser-only subscribers are not included yet (server gap).
+- `newsroom.html` / `newsroom.js` — Newsroom composer (admin only):
+  editions list, block editor for the six design blocks (headline,
+  standfirst, story paragraphs, summary list, one button — wordmark and
+  footer are fixed), light + dark preview from the real render path,
+  test-send, schedule, send (disabled until a test send succeeded for
+  that edition, as the server enforces). Talks to the compose API
+  (`/v1/admin/newsroom/editions`); until that API is deployed the page
+  says so honestly, like the triggers page. Smoke test:
+  `tests/newsroom-composer.test.mjs` (`node --test` under `tsx`, so the
+  preview payload comes from the real API render).
 - `triggers.html` / `triggers.js` — admin automations (rules): list,
   on/off, config summary, recent firings. Needs the triggers API
   (separate PR); until it is deployed the page says so honestly.

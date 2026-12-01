@@ -235,3 +235,11 @@ footer.foot a { color: var(--muted); }
 a { color: var(--accent); }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { position: static; }
+
+/* ---- newsroom composer ---- */
+.block-row { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.25rem 0 0.75rem; }
+.block-row > textarea, .block-row > input { flex: 1; margin: 0; }
+.block-row > button { flex: none; }
+.preview-frame { width: 100%; height: 480px; border: 1px solid var(--border); border-radius: 10px; background: #ffffff; }
+.preview-frame.dark { background: #0b1416; }
+#preview-text { font-size: 0.85rem; }

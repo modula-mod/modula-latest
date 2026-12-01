@@ -20,6 +20,7 @@ export type NewsroomBlock =
   | {type: 'standfirst'; text: string}
   | {type: 'story'; text: string}
   | {type: 'summary'; rows: string[]}
+  | {type: 'section'; heading: string; rows: string[]}
   | {type: 'button'; label: string; url: string}
 
 export type NewsroomOptOut = {
@@ -47,6 +48,8 @@ export const NEWSROOM_HEADLINE_MAX = 90
 export const NEWSROOM_STANDFIRST_MAX = 280
 export const NEWSROOM_SUBJECT_MAX = 180
 export const NEWSROOM_SUMMARY_ROWS_MAX = 8
+export const NEWSROOM_SECTION_HEADING_MAX = 90
+export const NEWSROOM_SECTION_ROWS_MAX = 8
 export const NEWSROOM_BUTTON_LABEL_MAX = 40
 
 export const NEWSROOM_TAGLINE = 'Your profile-first modular digital ecosystem.'
@@ -86,6 +89,7 @@ type ParsedBlocks = {
   standfirst: string | null
   story: string[]
   summaryRows: string[]
+  sections: Array<{heading: string; rows: string[]}>
   button: {label: string; url: string} | null
 }
 
@@ -124,13 +128,35 @@ export function parseNewsroomBlocks(blocks: NewsroomBlock[]): ParsedBlocks {
   if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')
   let summaryRows: string[] = []
   if (summaries.length === 1) {
-    // Zero-count lines are omitted, as renderDigest already does: blank rows
+    // Zero-count lines are omitted, as the digest paper does: blank rows
     // never reach the render.
     summaryRows = summaries[0]!.rows.map(row => row.trim()).filter(row => row.length > 0)
     if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')
     if (summaryRows.length > NEWSROOM_SUMMARY_ROWS_MAX) {
       throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)
     }
+  }
+  // Sections (the morning paper, NEWSROOM-DESIGN.md §2): a sub-headline
+  // with its ruled rows beneath. Any number of sections, but the total row
+  // budget is shared with the summary list — a mail stays short.
+  const sections = blocks
+    .filter(block => block.type === 'section')
+    .map(block => {
+      const heading = block.heading.trim()
+      if (!heading) throw new Error('Newsroom section heading must not be empty')
+      if (heading.length > NEWSROOM_SECTION_HEADING_MAX) {
+        throw new Error(`Newsroom section heading must be at most ${NEWSROOM_SECTION_HEADING_MAX} characters (got ${heading.length})`)
+      }
+      const rows = block.rows.map(row => row.trim()).filter(row => row.length > 0)
+      if (rows.length === 0) throw new Error('Newsroom section must have at least one row')
+      if (rows.length > NEWSROOM_SECTION_ROWS_MAX) {
+        throw new Error(`Newsroom section must have at most ${NEWSROOM_SECTION_ROWS_MAX} rows (got ${rows.length})`)
+      }
+      return {heading, rows}
+    })
+  const totalRows = summaryRows.length + sections.reduce((count, section) => count + section.rows.length, 0)
+  if (totalRows > NEWSROOM_SUMMARY_ROWS_MAX) {
+    throw new Error(`Newsroom summary rows must be at most ${NEWSROOM_SUMMARY_ROWS_MAX} in total (got ${totalRows})`)
   }
   const buttons = blocks.filter(block => block.type === 'button')
   if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')
@@ -145,7 +171,7 @@ export function parseNewsroomBlocks(blocks: NewsroomBlock[]): ParsedBlocks {
     if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')
     button = {label, url}
   }
-  return {headline, standfirst, story, summaryRows, button}
+  return {headline, standfirst, story, summaryRows, sections, button}
 }
 
 function optOutText(optOut: NewsroomOptOut): string {
@@ -201,9 +227,9 @@ export function assertNewsroomDesignConformance(htmlBody: string, wordmarkUrl?: 
 /**
  * Render an edition's blocks to the mail the worker stores and sends:
  * `{subject, textBody, htmlBody}`. The plain-text twin is generated from the
- * same blocks (headline, standfirst, story, `•` list rows, button URL,
- * opt-out line), byte-for-byte the digest's current plain-text shape:
- * sections separated by one blank line.
+ * same blocks (headline, standfirst, story, section headings + `•` list
+ * rows, button URL, opt-out line), byte-for-byte the digest's current
+ * plain-text shape: sections separated by one blank line.
  */
 export function renderNewsroom(blocks: NewsroomBlock[], context: NewsroomRenderContext): NewsroomRender {
   const subject = context.subject.trim()
@@ -223,9 +249,12 @@ export function renderNewsroom(blocks: NewsroomBlock[], context: NewsroomRenderC
 
   // Plain-text twin: the digest's shape — headline, standfirst, story, `•`
   // list rows, button URL, opt-out line, one blank line between sections.
+  // Section headings sit on their own line above their rows, in the same
+  // order as the HTML.
   const textLines: string[] = [parsed.headline]
   if (parsed.standfirst) textLines.push('', parsed.standfirst)
   for (const paragraph of parsed.story) textLines.push('', paragraph)
+  for (const section of parsed.sections) textLines.push('', section.heading, ...section.rows.map(row => `• ${row}`))
   if (parsed.summaryRows.length > 0) textLines.push('', ...parsed.summaryRows.map(row => `• ${row}`))
   if (parsed.button) textLines.push('', `${parsed.button.label}: ${parsed.button.url}`)
   if (context.optOut) textLines.push('', optOutText(context.optOut))
@@ -255,6 +284,18 @@ export function renderNewsroom(blocks: NewsroomBlock[], context: NewsroomRenderC
                   ${parsed.summaryRows.map(row => `<tr><td class="modula-ink" style="padding:14px 0;font-size:15px;line-height:1.4;color:#1D1D1F;">${escapeHtml(row)}</td></tr>`).join('')}
                 </table>`
       : ''
+  // Sections: a 20px centred sub-headline with its ruled rows beneath —
+  // the mirror of MailSection in the API's components.ts. The heading uses
+  // the shell's .modula-ink class, so the dark media-query block recolours
+  // it with no new CSS.
+  const sectionsHtml = parsed.sections
+    .map(
+      section => `<h2 class="modula-ink" style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:700;color:#1D1D1F;text-align:center;">${escapeHtml(section.heading)}</h2>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="modula-rule" style="width:100%;margin:0 0 28px;border-top:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA;">
+                  ${section.rows.map(row => `<tr><td class="modula-ink" style="padding:14px 0;font-size:15px;line-height:1.4;color:#1D1D1F;">${escapeHtml(row)}</td></tr>`).join('')}
+                </table>`,
+    )
+    .join('\n                ')
   const buttonHtml = parsed.button
     ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px;">
                   <tr>
@@ -314,6 +355,7 @@ export function renderNewsroom(blocks: NewsroomBlock[], context: NewsroomRenderC
                 </table>
                 <h1 class="modula-headline modula-ink" style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1D1D1F;text-align:center;">${escapeHtml(parsed.headline)}</h1>
                 ${bodyHtml}
+                ${sectionsHtml}
                 ${summaryHtml}
                 ${buttonHtml}
                 ${optOutHtml}

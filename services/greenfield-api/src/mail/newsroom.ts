@@ -26,6 +26,7 @@ import {
   MailHeadline,
   MailLayout,
   MailOptOutLine,
+  MailSection,
   MailSummaryList,
 } from './components.js'
 
@@ -34,6 +35,7 @@ export type NewsroomBlock =
   | {type: 'standfirst'; text: string}
   | {type: 'story'; text: string}
   | {type: 'summary'; rows: string[]}
+  | {type: 'section'; heading: string; rows: string[]}
   | {type: 'button'; label: string; url: string}
 
 export type NewsroomOptOut = {
@@ -61,6 +63,8 @@ export const NEWSROOM_HEADLINE_MAX = 90
 export const NEWSROOM_STANDFIRST_MAX = 280
 export const NEWSROOM_SUBJECT_MAX = 180
 export const NEWSROOM_SUMMARY_ROWS_MAX = 8
+export const NEWSROOM_SECTION_HEADING_MAX = 90
+export const NEWSROOM_SECTION_ROWS_MAX = 8
 export const NEWSROOM_BUTTON_LABEL_MAX = 40
 
 export const NEWSROOM_TAGLINE = 'Your profile-first modular digital ecosystem.'
@@ -92,6 +96,7 @@ type ParsedBlocks = {
   standfirst: string | null
   story: string[]
   summaryRows: string[]
+  sections: Array<{heading: string; rows: string[]}>
   button: {label: string; url: string} | null
 }
 
@@ -131,13 +136,35 @@ export function parseNewsroomBlocks(blocks: NewsroomBlock[]): ParsedBlocks {
   if (summaries.length > 1) throw new Error('Newsroom summary list must appear at most once')
   let summaryRows: string[] = []
   if (summaries.length === 1) {
-    // Zero-count lines are omitted, as renderDigest already does: blank rows
+    // Zero-count lines are omitted, as the digest paper does: blank rows
     // never reach the render.
     summaryRows = summaries[0]!.rows.map(row => row.trim()).filter(row => row.length > 0)
     if (summaryRows.length === 0) throw new Error('Newsroom summary list must have at least one row')
     if (summaryRows.length > NEWSROOM_SUMMARY_ROWS_MAX) {
       throw new Error(`Newsroom summary list must have at most ${NEWSROOM_SUMMARY_ROWS_MAX} rows (got ${summaryRows.length})`)
     }
+  }
+  // Sections (the morning paper, NEWSROOM-DESIGN.md §2): a sub-headline
+  // with its ruled rows beneath. Any number of sections, but the total row
+  // budget is shared with the summary list — a mail stays short.
+  const sections = blocks
+    .filter(block => block.type === 'section')
+    .map(block => {
+      const heading = block.heading.trim()
+      if (!heading) throw new Error('Newsroom section heading must not be empty')
+      if (heading.length > NEWSROOM_SECTION_HEADING_MAX) {
+        throw new Error(`Newsroom section heading must be at most ${NEWSROOM_SECTION_HEADING_MAX} characters (got ${heading.length})`)
+      }
+      const rows = block.rows.map(row => row.trim()).filter(row => row.length > 0)
+      if (rows.length === 0) throw new Error('Newsroom section must have at least one row')
+      if (rows.length > NEWSROOM_SECTION_ROWS_MAX) {
+        throw new Error(`Newsroom section must have at most ${NEWSROOM_SECTION_ROWS_MAX} rows (got ${rows.length})`)
+      }
+      return {heading, rows}
+    })
+  const totalRows = summaryRows.length + sections.reduce((count, section) => count + section.rows.length, 0)
+  if (totalRows > NEWSROOM_SUMMARY_ROWS_MAX) {
+    throw new Error(`Newsroom summary rows must be at most ${NEWSROOM_SUMMARY_ROWS_MAX} in total (got ${totalRows})`)
   }
   const buttons = blocks.filter(block => block.type === 'button')
   if (buttons.length > 1) throw new Error('Newsroom button must appear at most once')
@@ -152,7 +179,7 @@ export function parseNewsroomBlocks(blocks: NewsroomBlock[]): ParsedBlocks {
     if (!isHttpUrl(url)) throw new Error('Newsroom button URL must be an http(s) URL')
     button = {label, url}
   }
-  return {headline, standfirst, story, summaryRows, button}
+  return {headline, standfirst, story, summaryRows, sections, button}
 }
 
 function optOutText(optOut: NewsroomOptOut): string {
@@ -206,10 +233,10 @@ export function assertNewsroomDesignConformance(htmlBody: string, wordmarkUrl?: 
 /**
  * Render an edition's blocks to the mail the fan-out stores and queues:
  * `{subject, textBody, htmlBody}`. The plain-text twin is generated from the
- * same blocks (headline, standfirst, story, `•` list rows, button URL,
- * opt-out line), byte-for-byte the digest's current plain-text shape:
- * sections separated by one blank line — and byte-for-byte the worker
- * mirror's twin, pinned by the parity test.
+ * same blocks (headline, standfirst, story, section headings + `•` list
+ * rows, button URL, opt-out line), byte-for-byte the digest's current
+ * plain-text shape: sections separated by one blank line — and byte-for-byte
+ * the worker mirror's twin, pinned by the parity test.
  */
 export function renderNewsroomEdition(blocks: NewsroomBlock[], context: NewsroomRenderContext): NewsroomRender {
   const subject = context.subject.trim()
@@ -229,9 +256,12 @@ export function renderNewsroomEdition(blocks: NewsroomBlock[], context: Newsroom
 
   // Plain-text twin: the digest's shape — headline, standfirst, story, `•`
   // list rows, button URL, opt-out line, one blank line between sections.
+  // Section headings sit on their own line above their rows, in the same
+  // order as the HTML.
   const textLines: string[] = [parsed.headline]
   if (parsed.standfirst) textLines.push('', parsed.standfirst)
   for (const paragraph of parsed.story) textLines.push('', paragraph)
+  for (const section of parsed.sections) textLines.push('', section.heading, ...section.rows.map(row => `• ${row}`))
   if (parsed.summaryRows.length > 0) textLines.push('', ...parsed.summaryRows.map(row => `• ${row}`))
   if (parsed.button) textLines.push('', `${parsed.button.label}: ${parsed.button.url}`)
   if (context.optOut) textLines.push('', optOutText(context.optOut))
@@ -251,6 +281,7 @@ export function renderNewsroomEdition(blocks: NewsroomBlock[], context: Newsroom
   const bodyHtml = bodyParagraphs
     .map((paragraph, index) => MailBodyParagraph({text: paragraph, last: index === bodyParagraphs.length - 1}))
     .join('\n                ')
+  const sectionsHtml = parsed.sections.map(section => MailSection(section)).join('\n                ')
   const summaryHtml = MailSummaryList({rows: parsed.summaryRows})
   const buttonHtml = parsed.button
     ? `${MailButton({label: parsed.button.label, href: parsed.button.url})}
@@ -260,6 +291,7 @@ export function renderNewsroomEdition(blocks: NewsroomBlock[], context: Newsroom
   const children = `${MailHeader({wordmarkUrl})}
                 ${MailHeadline({headline: parsed.headline})}
                 ${bodyHtml}
+                ${sectionsHtml}
                 ${summaryHtml}
                 ${buttonHtml}
                 ${optOutHtml}

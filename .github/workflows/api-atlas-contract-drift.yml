@@ -140,6 +140,26 @@ jobs:
           && node -e "const report=require('/tmp/newsroom-personalised-sender-vitest.json');
           if(report.numTotalTests!==7||report.numPassedTests!==7||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected newsroom personalised-sender result 7 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # Newsroom phase 1 PR 4: the morning paper suite is pure render, no DB,
+      # and already runs inside `pnpm worker:test` above. This step re-runs
+      # it explicitly with a JSON report and the zero-skip guard, so a
+      # describe.skip in CI fails the job instead of passing silently.
+      - name: Newsroom morning paper suite ran
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-worker exec vitest run
+          tests/newsroom-paper.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-paper-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-paper-vitest.json tests/newsroom-paper.test.ts
+      # Newsroom phase 1 PR 4: the web composer (services/notifications-web)
+      # is static files with no test runner of its own. This step runs its
+      # node:test smoke suite under tsx, so the preview payload comes from
+      # the real API render path — a skipped or failing composer test fails
+      # the job instead of passing silently.
+      - name: Newsroom composer smoke test ran
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec tsx --test
+          ../../services/notifications-web/tests/newsroom-composer.test.mjs
       - name: Module SDK contract tests
         run: CI=true pnpm --filter @modula/greenfield-module-sdk test
       - name: Product UI contract tests
