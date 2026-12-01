@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T12:16:36.242Z",
+  "capturedAt": "2026-12-01T12:31:57.913Z",
   "source": {
-    "branch": "serverfix/feeds-mediaonly-filter",
-    "headAtCapture": "49a67290caf1510d31e74f16aad4acd4a0b6bb95",
+    "branch": "serverfix/feeds-pin-on-conflict",
+    "headAtCapture": "89e5e4e5c482ae70415f41624396a1ee7a51bea9",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "528b551ee6c342e1564a9b33cb1b050012d23061edb95830a7a6fdd0a237b7f8"
+    "apiSourceSha256": "4ca4a050bfda578e99dde7e002e7487f6c07a24e94e5712c2128b59227e93a82"
   },
   "runtimeRoutes": [
     {
