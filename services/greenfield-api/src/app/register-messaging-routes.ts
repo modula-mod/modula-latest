@@ -701,8 +701,10 @@ export async function registerMessagingRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id} = request.params as {id: string}
+    const q = request.query as {fullBody?: string}
+    const fullBody = q.fullBody === 'true' || q.fullBody === '1'
     try {
-      return reply.send(successEnvelope(await messaging.getInMail(auth.actorId, id), request.id))
+      return reply.send(successEnvelope(await messaging.getInMail(auth.actorId, id, {fullBody}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load In-Mail')
     }
