@@ -10,6 +10,7 @@ import {
   MailboxCredentialUnavailableError,
   reencryptMailboxSecret,
 } from './credential-crypto.js'
+import {enqueueMailboxAuthSync} from './mailbox-auth-sync.js'
 import {HestiaApiMailProviderAdapter} from './hestia-api.js'
 
 const execFileAsync = promisify(execFile)
@@ -84,8 +85,14 @@ export class ModulaMailProvisioner {
   constructor(
     private readonly db: ModulaWorkerDb,
     private readonly config: WorkerConfig,
+    /**
+     * Test-only seam: inject a fake provider adapter instead of the one
+     * `config.mailProvisionerMode` selects. Production construction never
+     * passes this — the adapter always comes from the config.
+     */
+    overrides?: {adapter?: MailProviderAdapter},
   ) {
-    this.adapter = createAdapter(config)
+    this.adapter = overrides?.adapter ?? createAdapter(config)
   }
 
   async health(): Promise<{status: 'healthy' | 'disabled'; provider: string}> {
@@ -119,7 +126,7 @@ export class ModulaMailProvisioner {
     if (identity.state === 'active' && identity.provider_reference) {
       await this.completeRequest(requestId, identity.mail_identity_id, identity.account_id, 'mail_identity.provision_idempotent', {
         providerReference: identity.provider_reference,
-      })
+      }, {enqueueMysqlAuthSync: true})
       return
     }
 
@@ -176,6 +183,11 @@ export class ModulaMailProvisioner {
         metadata: {provider: this.adapter.providerId, providerReference: result.providerReference},
         createdAt: now,
       })
+      // The mailbox cannot SMTP/IMAP-authenticate until its
+      // `modula_mailboxes` row exists (mailbox-auth-sync.ts). Enqueue the
+      // sync in the same transaction as the credential, so the job is
+      // durable exactly when the provision is.
+      await enqueueMailboxAuthSync(trx, this.config, identity.mail_identity_id)
     })
   }
 
@@ -286,6 +298,11 @@ export class ModulaMailProvisioner {
         metadata: {provider: this.adapter.providerId, encryptionKeyVersion: String(encrypted.keyVersion)},
         createdAt: now,
       })
+      // The new password is live at the provider but Exim/Dovecot read
+      // the MySQL row: sync it, in the same transaction as the new
+      // credential, or the mailbox keeps authenticating with the old
+      // password until the next rotation.
+      await enqueueMailboxAuthSync(trx, this.config, mailIdentityId)
     })
   }
 
@@ -415,6 +432,7 @@ export class ModulaMailProvisioner {
     accountId: string,
     eventType: string,
     metadata: Record<string, unknown>,
+    options?: {enqueueMysqlAuthSync?: boolean},
   ): Promise<void> {
     const now = new Date()
     await this.db.transaction().execute(async trx => {
@@ -431,6 +449,12 @@ export class ModulaMailProvisioner {
         metadata,
         createdAt: now,
       })
+      // Idempotent re-provision of an already-active identity still
+      // enqueues the auth sync: it heals a row whose earlier sync job
+      // dead-lettered, and the enqueue guard keeps it to one pending job.
+      if (options?.enqueueMysqlAuthSync) {
+        await enqueueMailboxAuthSync(trx, this.config, mailIdentityId)
+      }
     })
   }
 
