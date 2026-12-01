@@ -48,6 +48,17 @@ const envSchema = z.object({
   MODULA_MAIL_HESTIA_API_SECRET: z.string().min(1).optional(),
   MODULA_MAIL_HESTIA_API_CA_PATH: z.string().min(1).optional(),
   MODULA_MAIL_PROVISIONER_COMMAND_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  // MySQL auth-row sync (mailbox-auth-sync.ts): the worker upserts the
+  // `modula_mailboxes` row Exim/Dovecot authenticate against. Host
+  // defaults to the Docker bridge gateway — the address MariaDB must
+  // listen on for the worker to reach it (bind-address prerequisite, see
+  // the PR body). User/password have no default: without both, the sync
+  // job fails closed with MAIL_MYSQL_AUTH_SYNC_NOT_CONFIGURED.
+  MODULA_MAIL_MYSQL_HOST: z.string().min(1).default('172.21.0.1'),
+  MODULA_MAIL_MYSQL_PORT: z.coerce.number().int().positive().default(3306),
+  MODULA_MAIL_MYSQL_USER: z.string().min(1).optional(),
+  MODULA_MAIL_MYSQL_PASSWORD: z.string().min(1).optional(),
+  MODULA_MAIL_MYSQL_DATABASE: z.string().min(1).default('andrei_modula_core'),
   MODULA_MAIL_DEFAULT_QUOTA_BYTES: z.coerce.number().int().positive().default(1_073_741_824),
   MODULA_MAIL_REQUIRED: z
     .string()
@@ -140,6 +151,12 @@ export type WorkerConfig = {
   mailHestiaApiSecret?: string
   mailHestiaApiCaPath?: string
   mailProvisionerCommandTimeoutMs: number
+  /** MariaDB the worker syncs `modula_mailboxes` auth rows into. */
+  mailMysqlHost: string
+  mailMysqlPort: number
+  mailMysqlUser?: string
+  mailMysqlPassword?: string
+  mailMysqlDatabase: string
   mailDefaultQuotaBytes: number
   mailRequired: boolean
   mailFrom: string
@@ -233,6 +250,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
       refuse('MODULA_MAIL_HESTIA_API_SECRET is required when MODULA_MAIL_PROVISIONER_MODE=hestia-api')
     }
   }
+  if (Boolean(raw.MODULA_MAIL_MYSQL_USER) !== Boolean(raw.MODULA_MAIL_MYSQL_PASSWORD)) {
+    refuse('MODULA_MAIL_MYSQL_USER and MODULA_MAIL_MYSQL_PASSWORD must be set together (or neither, to leave the MySQL auth sync unconfigured)')
+  }
   const isEphemeralEligible = environment === 'development' || raw.NODE_ENV === 'test'
   const encryptionKeysByVersion = new Map<number, Buffer>()
   let isEphemeral = false
@@ -314,6 +334,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mailHestiaApiSecret: raw.MODULA_MAIL_HESTIA_API_SECRET,
     mailHestiaApiCaPath: raw.MODULA_MAIL_HESTIA_API_CA_PATH,
     mailProvisionerCommandTimeoutMs: raw.MODULA_MAIL_PROVISIONER_COMMAND_TIMEOUT_MS,
+    mailMysqlHost: raw.MODULA_MAIL_MYSQL_HOST,
+    mailMysqlPort: raw.MODULA_MAIL_MYSQL_PORT,
+    mailMysqlUser: raw.MODULA_MAIL_MYSQL_USER,
+    mailMysqlPassword: raw.MODULA_MAIL_MYSQL_PASSWORD,
+    mailMysqlDatabase: raw.MODULA_MAIL_MYSQL_DATABASE,
     mailDefaultQuotaBytes: raw.MODULA_MAIL_DEFAULT_QUOTA_BYTES,
     mailRequired,
     mailFrom: raw.MODULA_MAIL_FROM ?? 'Modula <no-reply@modula.digital>',
