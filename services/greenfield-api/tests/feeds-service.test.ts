@@ -19,6 +19,7 @@ import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {FeedService} from '../src/domains/feeds/service.js'
 import type {FeedPage} from '../src/domains/feeds/service.js'
+import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../src/domains/posts/ranked-cursor.js'
 import {AttachmentService} from '../src/domains/attachments/service.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
@@ -496,6 +497,97 @@ describeIfDb('Feeds Phase 1 service', () => {
     await expect(
       feed.resolveFeed('for-you', {viewerActorId: user.actorId, limit: 10, cursor: 'bogus'}),
     ).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+  })
+
+  it('keeps for-you pagination stable across inserts and deletes (frozen ranked cursor)', async () => {
+    const alpha = await createVerifiedUser(`fsta${suffix}`.slice(0, 20), 'Feeds Stable Alpha')
+    const beta = await createVerifiedUser(`fstb${suffix}`.slice(0, 20), 'Feeds Stable Beta')
+    // Six posts with well-separated ranking-v1 scores (like counts 60..10:
+    // ~20 score units apart, while recency differs by seconds), so the
+    // rank order is deterministic and no other test's posts interleave —
+    // the highest-scoring foreign for-you post in this suite has 2 likes.
+    const mine: string[] = []
+    for (const likeCount of [60, 50, 40, 30, 20, 10]) {
+      const id = await createPost(alpha, `Feeds stable ${likeCount} ${suffix}`, 'forYou')
+      await db.updateTable('posts').set({like_count: likeCount}).where('id', '=', id).execute()
+      mine.push(id)
+    }
+    const page1 = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 2})
+    expect(page1.items.map(item => item.id)).toEqual([mine[0], mine[1]])
+    expect(page1.hasMore).toBe(true)
+    // The page-1 cursor is a v2 frozen-reference cursor carrying the
+    // boundary post's score at the session's frozen instant.
+    const decoded = decodeRankedCursor(page1.nextCursor)
+    expect(decoded?.kind).toBe('ranked')
+    if (decoded?.kind === 'ranked') {
+      expect(decoded.score).toBe(page1.items[1]?.rankScore)
+      expect(decoded.ref.getTime()).toBeLessThanOrEqual(Date.now())
+    }
+    // Between pages: a new post that would rank FIRST under live scoring,
+    // and a soft-delete of a not-yet-seen post. Neither may disturb the
+    // frozen session: the intruder stays out (it was not in the snapshot)
+    // and the deleted post simply drops out — nothing else moves, repeats
+    // or vanishes. (Under the old Date.now()/SQL now() cursor the boundary
+    // post duplicated on every page turn, which the old `seen`-dedupe in
+    // the for-you test above silently hid.)
+    const intruder = await createPost(alpha, `Feeds stable intruder ${suffix}`, 'forYou')
+    await db.updateTable('posts').set({like_count: 100}).where('id', '=', intruder).execute()
+    await db.updateTable('posts').set({deleted_at: new Date()}).where('id', '=', mine[5]).execute()
+    const seen: string[] = [mine[0]!, mine[1]!]
+    let cursor: string | null = page1.nextCursor
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 2, cursor})
+      for (const item of page.items) {
+        expect(item.id).not.toBe(intruder)
+        if (mine.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(seen).toEqual([mine[0], mine[1], mine[2], mine[3], mine[4]])
+  })
+
+  it('pages for-you from a frozen-reference cursor and still accepts legacy cursors', async () => {
+    const alpha = await createVerifiedUser(`fstf${suffix}`.slice(0, 20), 'Feeds Frozen Alpha')
+    const beta = await createVerifiedUser(`fstg${suffix}`.slice(0, 20), 'Feeds Frozen Beta')
+    const ids: string[] = []
+    for (const likeCount of [30, 20, 10]) {
+      const id = await createPost(alpha, `Feeds frozen ${likeCount} ${suffix}`, 'forYou')
+      await db.updateTable('posts').set({like_count: likeCount}).where('id', '=', id).execute()
+      ids.push(id)
+    }
+    // The boundary post's DTO, from a wide page (these three outrank every
+    // other for-you post in the suite: 10 likes is already ~68 vs ~52).
+    const probe = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 50})
+    const first = probe.items.find(item => item.id === ids[0])
+    expect(first).toBeDefined()
+    const dto = first!.payload as SocialPostDto
+    // Forge a v2 cursor for that boundary with a reference time 10 minutes
+    // in the past: the SQL must score against the stored ref, not now().
+    // (A cursor the old code could not even parse: it would throw.)
+    const ref = new Date(Date.now() - 10 * 60_000)
+    const forged = encodeRankedCursor({score: rankingV1Score(dto, ref), createdAt: first!.rankedAt, id: first!.id, ref})
+    const fromForged: string[] = []
+    let cursor: string | null = forged
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 1, cursor})
+      for (const item of page.items) {
+        if (ids.includes(item.id)) fromForged.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(fromForged).toEqual(ids.slice(1))
+    // A legacy pipe cursor for the same boundary still pages (no throw,
+    // remaining items returned). Its boundary post may reappear: a legacy
+    // cursor carries no frozen ref, so its score is already stale by the
+    // time SQL runs — the old format's known quirk, kept for compat only.
+    const legacy = `${rankingV1Score(dto)}|${first!.rankedAt}|${first!.id}`
+    const legacyPage = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 50, cursor: legacy})
+    expect(legacyPage.items.map(item => item.id)).toContain(ids[1])
+    expect(legacyPage.items.map(item => item.id)).toContain(ids[2])
   })
 })
 

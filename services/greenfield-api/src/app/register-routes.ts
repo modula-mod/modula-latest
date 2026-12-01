@@ -40,6 +40,7 @@ import {NotificationRepository} from '../domains/notifications/repository.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
+import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -1621,18 +1622,18 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
       const excluded = Array.from(new Set([...blocked, ...muted]))
-      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId)
+      // Ranked cursors carry a frozen reference time (v2): page 2+ reuse
+      // the ref stored in the cursor; page 1 captures it now so the SQL
+      // ranking and the JS cursor score below share the exact same instant
+      // (see domains/posts/ranked-cursor.ts — the old Date.now()/SQL now()
+      // drift could make a post near the boundary vanish between pages).
+      const decodedRanked = homeMode === 'forYou' ? decodeRankedCursor(cursor) : null
+      const ref = decodedRanked?.kind === 'ranked' ? decodedRanked.ref : new Date()
+      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId, {rankedReferenceTime: ref})
       const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
         if (homeMode === 'forYou') {
-          const ageHours = (Date.now() - new Date(item.createdAt).getTime()) / 3_600_000
-          const score =
-            item.likeCount * 2 +
-            item.replyCount * 3 +
-            item.repostCount * 4 +
-            (item.reactionCount ?? 0) * 2 +
-            Math.max(0, 48 - ageHours)
-          return `${score}|${item.createdAt}|${item.id}`
+          return encodeRankedCursor({score: rankingV1Score(item, ref), createdAt: item.createdAt, id: item.id, ref})
         }
         return `${item.createdAt}|${item.id}`
       })

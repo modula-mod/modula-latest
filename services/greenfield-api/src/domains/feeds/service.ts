@@ -6,6 +6,7 @@ import {toCursorPage} from '../../transport/pagination.js'
 import {DiscoveryRepository} from '../discovery/repository.js'
 import {ModerationRepository} from '../moderation/repository.js'
 import {PostRepository} from '../posts/repository.js'
+import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
 import {BUILT_IN_FEEDS, getBuiltInFeed} from './built-ins.js'
 
 export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media'
@@ -116,10 +117,11 @@ function decodeDiscoverCursor(raw: string | null): number {
  * Rank is `chrono` or `ranking-v1` (the existing deterministic score);
  * ranking-v2 is phase 2 and is NOT implemented here.
  *
- * Cursor: `score|createdAt|id` for ranked feeds, `createdAt|id` for
- * chronological post feeds — the same scheme listHome uses. The discover
- * feed is a curated section list, not a timestamp-ordered post list, so it
- * pages with an opaque positional cursor instead (see resolveDiscover).
+ * Cursor: v2 frozen-reference cursor for ranked feeds (see
+ * ranked-cursor.ts), `createdAt|id` for chronological post feeds — the
+ * same scheme listHome uses. The discover feed is a curated section list,
+ * not a timestamp-ordered post list, so it pages with an opaque positional
+ * cursor instead (see resolveDiscover).
  */
 export class FeedService {
   private readonly posts: PostRepository
@@ -181,6 +183,12 @@ export class FeedService {
   ): Promise<FeedPage> {
     const excluded = await this.excludedActorIds(options.viewerActorId)
     const ranked = mode === 'forYou'
+    // Frozen reference time for the whole pagination session: the ref
+    // stored in a v2 cursor on later pages; captured now for page 1 so
+    // the SQL ranking and the JS cursor score below share the exact same
+    // instant (see ranked-cursor.ts). Chronological modes ignore it.
+    const decoded = ranked ? decodeRankedCursor(options.cursor ?? null) : null
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : new Date()
     // Filters run AFTER the collect step, so a single limit+1 fetch can
     // return a short page — or a false end-of-feed — when the filter drops
     // items (e.g. a mediaOnly feed whose newest posts are text-only: the
@@ -191,23 +199,27 @@ export class FeedService {
     // upstream is exhausted. The fix is general — mediaOnly,
     // minLikeCount, maxAgeHours and excludeAuthors alike — because they
     // all truncate the same way; fixing only mediaOnly would leave the
-    // identical latent bug in the other filters.
+    // identical latent bug in the other filters. The scan threads the
+    // frozen ref through every upstream page, so no scan step scores
+    // against the wall clock.
     const filtered = hasPostFilters(definition.filters)
-      ? await this.collectFilteredPosts(definition.filters, mode, options, excluded, ranked)
+      ? await this.collectFilteredPosts(definition.filters, mode, options, excluded, ranked, ref)
       : this.applyPostFilters(
-          await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId),
+          await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref}),
           definition.filters,
           options.viewerActorId,
         )
     const items: FeedItem[] = filtered.map(post => ({
       kind: 'post' as const,
       id: post.id,
-      rankScore: ranked ? rankingV1Score(post) : null,
+      rankScore: ranked ? rankingV1Score(post, ref) : null,
       rankedAt: post.createdAt,
       payload: post,
     }))
     const page = toCursorPage(items, options.limit, item =>
-      item.rankScore !== null ? `${item.rankScore}|${item.rankedAt}|${item.id}` : `${item.rankedAt}|${item.id}`,
+      item.rankScore !== null
+        ? encodeRankedCursor({score: item.rankScore, createdAt: item.rankedAt, id: item.id, ref})
+        : `${item.rankedAt}|${item.id}`,
     )
     return { ...page, feedId: definition.feedId, ranking: definition.ranking }
   }
@@ -229,16 +241,21 @@ export class FeedService {
     options: {viewerActorId: string | null; limit: number; cursor: string | null},
     excluded: string[],
     ranked: boolean,
+    ref: Date,
   ): Promise<SocialPostDto[]> {
     const collected: SocialPostDto[] = []
     const seenUpstream = new Set<string>()
     // At least 10 rows per upstream round trip; never more than the page cap.
     const fetchLimit = Math.min(MAX_PAGE_LIMIT, Math.max(options.limit, 10))
+    // Scan cursors are v2 cursors carrying the frozen ref, so every
+    // upstream page scores against the same instant as page 1.
     const cursorFor = (post: SocialPostDto): string =>
-      ranked ? `${rankingV1Score(post)}|${post.createdAt}|${post.id}` : `${post.createdAt}|${post.id}`
+      ranked
+        ? encodeRankedCursor({score: rankingV1Score(post, ref), createdAt: post.createdAt, id: post.id, ref})
+        : `${post.createdAt}|${post.id}`
     let cursor = options.cursor
     for (let pageNo = 0; pageNo < MAX_FILTER_SCAN_PAGES && collected.length <= options.limit; pageNo += 1) {
-      const batch = await this.posts.listHome(mode, fetchLimit, cursor, excluded, options.viewerActorId)
+      const batch = await this.posts.listHome(mode, fetchLimit, cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref})
       if (batch.length === 0) break
       const upstreamHasMore = batch.length > fetchLimit
       const fresh = batch.filter(post => !seenUpstream.has(post.id))
@@ -532,17 +549,6 @@ function hasPostFilters(filters: FeedFilter): boolean {
   )
 }
 
-/**
- * ranking-v1, exactly as the home feed route computes it from the DTO:
- * engagement + recency, deterministic, not personalised.
- */
-export function rankingV1Score(post: SocialPostDto): number {
-  const ageHours = (Date.now() - new Date(post.createdAt).getTime()) / 3_600_000
-  return (
-    post.likeCount * 2 +
-    post.replyCount * 3 +
-    post.repostCount * 4 +
-    (post.reactionCount ?? 0) * 2 +
-    Math.max(0, 48 - ageHours)
-  )
-}
+// ranking-v1 lives in ../posts/ranked-cursor.ts (shared with the home route);
+// re-exported here so existing import sites keep working.
+export {rankingV1Score}
