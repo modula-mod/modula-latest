@@ -13,9 +13,21 @@
 // (the worker does not depend on it). Immediate sends run the passes
 // inline in the send request; scheduled sends and held/crashed editions
 // are picked up by the due-sweep timer (runDueSendsOnce).
+//
+// Phase 2 (NEWSROOM-DESIGN.md §7 phase 2): module authors compose release
+// notes for their own module only (createReleaseNote + requireOwnedModule —
+// the publisher console's ownership check, ReleaseJobService
+// .requireOwnedModule, re-applied here), to that module's installers only
+// (the audience is derived from greenfield_extension_installations, never
+// typed in). A release note starts pending admin review and cannot be
+// scheduled or sent until an admin approves it (reviewEdition mirrors the
+// Moliboo marketplace creator-submit + admin-review flow: approve/reject +
+// note, reviewed_by/at recorded; editing a rejected draft resubmits it).
 import {sql, type Selectable} from 'kysely'
+import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {DeveloperService} from '../../developers/service.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 import {insertNewsroomMailJob} from '../../mail/service.js'
 import {
@@ -29,12 +41,21 @@ import {
   type NewsroomRender,
   type NewsroomRenderContext,
 } from '../../mail/newsroom.js'
+import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
 import {INMAIL_BODY_MAX, MessagingService} from '../messaging/service.js'
 import type {InMailCategory} from '../messaging/inmail-folders.js'
 
 export type NewsroomEditionKind = 'morning-paper' | 'week-in-review' | 'announcement' | 'module-release-note'
 export type NewsroomAudience = 'digest-readers' | 'everyone' | 'test-group' | 'module-installers'
 export type NewsroomEditionStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled'
+
+/** Admin review (phase 2): a release note starts 'pending'; admin editions are approved at creation. */
+export type NewsroomReviewStatus = 'pending' | 'approved' | 'rejected'
+
+export type NewsroomReviewInput = {
+  decision: unknown
+  note?: unknown
+}
 
 export const NEWSROOM_EDITION_KINDS: readonly NewsroomEditionKind[] = ['morning-paper', 'week-in-review', 'announcement', 'module-release-note']
 export const NEWSROOM_AUDIENCES: readonly NewsroomAudience[] = ['digest-readers', 'everyone', 'test-group', 'module-installers']
@@ -84,6 +105,8 @@ export type NewsroomEditionDto = {
   scheduledFor: string | null
   testSentAt: string | null
   sentAt: string | null
+  /** Admin review (phase 2): release notes start pending; admin editions are approved at creation. */
+  review: {status: NewsroomReviewStatus; note: string | null; reviewedBy: string | null; reviewedAt: string | null}
   createdAt: string
   updatedAt: string
   sends: {total: number; queued: number; failed: number; claimed: number}
@@ -172,6 +195,10 @@ function conflict(message: string): Error {
   return Object.assign(new Error(message), {code: 'CONFLICT'})
 }
 
+function forbidden(message: string): Error {
+  return Object.assign(new Error(message), {code: 'FORBIDDEN'})
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -222,6 +249,8 @@ export class NewsroomService {
       publicWebUrl: string
       supportEmail?: string
       securityEmail?: string
+      /** Publisher console access check (phase 2 release notes). Required when authors compose; the admin routes pass it. */
+      developers?: DeveloperService
     },
   ) {}
 
@@ -251,11 +280,151 @@ export class NewsroomService {
         scheduled_for: null,
         test_sent_at: null,
         sent_at: null,
+        // Admin-composed editions are approved at creation: the admin is
+        // the reviewer, so no review step applies to them.
+        review_status: 'approved',
+        review_note: null,
+        reviewed_by_account_id: authorAccountId,
+        reviewed_at: now,
         created_at: now,
         updated_at: now,
       })
       .execute()
     return this.getEdition(editionId)
+  }
+
+  /**
+   * Phase 2 — a module author composes a release note for a module they
+   * publish (NEWSROOM-DESIGN.md §7 phase 2). The kind and audience are
+   * forced, never author input: kind is always 'module-release-note',
+   * audience is always 'module-installers', and the From is the env value
+   * (never author input). The author proves ownership through the same
+   * check the publisher console enforces (requireOwnedModule); the
+   * audience is derived from the install table at fan-out time, never
+   * typed in. The note starts pending admin review — it cannot be
+   * scheduled or sent until an admin approves it. A release note carries
+   * no opt-out line: uninstalling the module stops it, and that is the
+   * opt-out (the announcements pref covers announcements, not installs).
+   */
+  async createReleaseNote(authorAccountId: string, moduleIdRaw: unknown, input: NewsroomComposeInput): Promise<NewsroomEditionDto> {
+    const owned = await this.requireOwnedModule(authorAccountId, moduleIdRaw)
+    const parsed = this.parseReleaseNoteInput(input)
+    this.renderForEdition('module-release-note', parsed.subject, parsed.blocks)
+    const now = new Date()
+    const editionId = `newsroom-${uuidv7()}`
+    await this.db
+      .insertInto('greenfield_newsroom_editions')
+      .values({
+        edition_id: editionId,
+        kind: 'module-release-note',
+        status: 'draft',
+        author_account_id: authorAccountId,
+        module_id: owned.moduleId,
+        headline: parsed.headline,
+        subject: parsed.subject,
+        standfirst: parsed.standfirst,
+        blocks: jsonb(parsed.blocks),
+        audience: 'module-installers',
+        scheduled_for: null,
+        test_sent_at: null,
+        sent_at: null,
+        review_status: 'pending',
+        review_note: null,
+        reviewed_by_account_id: null,
+        reviewed_at: null,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute()
+    return this.getEdition(editionId)
+  }
+
+  /**
+   * The publisher console's ownership check (ReleaseJobService
+   * .requireOwnedModule, re-applied here — same resolution, same
+   * refusals): the module's publisher ids come from its releases (the
+   * canonical id or a registered alias) and its developer product; no
+   * publisher means the module does not exist (NOT_FOUND); disagreeing
+   * publishers mean it is never self-servable (FORBIDDEN); otherwise the
+   * caller's publisher access is checked the same way the console checks
+   * it (DeveloperService.requirePublisherAccess: direct owner, or an
+   * ACTIVE org membership with a release role).
+   */
+  async requireOwnedModule(accountId: string, rawModuleId: unknown): Promise<{moduleId: string; publisherId: string}> {
+    const developers = this.options.developers
+    if (!developers) throw new Error('Newsroom release notes need the publisher service configured')
+    const moduleId = resolveCanonicalModuleId(String(rawModuleId ?? '').trim().toLowerCase())
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(moduleId) || moduleId.length > 160) throw notFound('Module not found')
+    const family = [...moduleIdFamily(moduleId)]
+    const [releases, product] = await Promise.all([
+      this.db.selectFrom('greenfield_module_releases').select(['publisher_id']).where('module_id', 'in', family).execute(),
+      this.db.selectFrom('greenfield_developer_products').select(['publisher_id']).where('product_id', '=', moduleId).executeTakeFirst(),
+    ])
+    const publisherIds = new Set(releases.map(row => row.publisher_id))
+    if (product) publisherIds.add(product.publisher_id)
+    if (publisherIds.size === 0) throw notFound('Module not found')
+    if (publisherIds.size > 1) throw forbidden('Module publisher ownership is ambiguous; contact registry operations')
+    const publisherId = [...publisherIds][0]!
+    await developers.requirePublisherAccess(accountId, publisherId)
+    return {moduleId, publisherId}
+  }
+
+  /**
+   * Phase 2 admin review (the Moliboo marketplace creator-submit +
+   * admin-review flow, reused: approve/reject + note, reviewed_by/at
+   * recorded; a rejection needs a reason). Only a pending release note
+   * can be reviewed; admin-composed editions are approved at creation
+   * and never enter review.
+   */
+  async reviewEdition(adminAccountId: string, editionId: string, input: NewsroomReviewInput): Promise<NewsroomEditionDto> {
+    const edition = await this.requireEdition(editionId)
+    if (edition.kind !== 'module-release-note') throw validation('Only module release notes go through admin review')
+    if (edition.review_status !== 'pending') throw conflict(`Only a pending release note can be reviewed (review is ${edition.review_status})`)
+    if (!isRecord(input)) throw validation('Review input is required')
+    const decision = input.decision
+    if (decision !== 'approve' && decision !== 'reject') throw validation(`decision must be 'approve' or 'reject'`)
+    let note: string | null = null
+    if (input.note !== undefined && input.note !== null) {
+      if (typeof input.note !== 'string') throw validation('note must be a string')
+      note = input.note.trim() || null
+    }
+    if (note && note.length > 1000) throw validation('note must be at most 1000 characters')
+    if (decision === 'reject' && !note) throw validation('A rejection reason is required')
+    const now = new Date()
+    await this.db
+      .updateTable('greenfield_newsroom_editions')
+      .set({
+        review_status: decision === 'approve' ? 'approved' : 'rejected',
+        review_note: note,
+        reviewed_by_account_id: adminAccountId,
+        reviewed_at: now,
+        updated_at: now,
+      })
+      .where('edition_id', '=', editionId)
+      .where('review_status', '=', 'pending')
+      .execute()
+    return this.getEdition(editionId)
+  }
+
+  /** A release note as its author sees it; anyone else gets NOT_FOUND — no existence leak. */
+  async getReleaseNote(authorAccountId: string, editionId: string): Promise<NewsroomEditionDto> {
+    const edition = await this.requireEdition(editionId)
+    if (edition.kind !== 'module-release-note' || edition.author_account_id !== authorAccountId) throw notFound('Edition not found')
+    return this.toDto(edition, await this.sendCounts(editionId))
+  }
+
+  async listReleaseNotes(authorAccountId: string, limit = 50): Promise<NewsroomEditionDto[]> {
+    const rows = await this.db
+      .selectFrom('greenfield_newsroom_editions')
+      .selectAll()
+      .where('kind', '=', 'module-release-note')
+      .where('author_account_id', '=', authorAccountId)
+      .orderBy('created_at', 'desc')
+      .orderBy('edition_id', 'desc')
+      .limit(Math.max(1, Math.min(limit, 100)))
+      .execute()
+    const counts = await this.sendCountsFor(rows.map(row => row.edition_id))
+    return rows.map(row => this.toDto(row, counts.get(row.edition_id) ?? {total: 0, queued: 0, failed: 0, claimed: 0}))
   }
 
   async updateEdition(authorAccountId: string, editionId: string, input: Partial<NewsroomComposeInput>): Promise<NewsroomEditionDto> {
@@ -270,7 +439,10 @@ export class NewsroomService {
       blocks: input.blocks ?? (edition.blocks as NewsroomBlock[]),
       audience: input.audience ?? edition.audience,
     }
-    const parsed = this.parseComposeInput(merged)
+    // A release note keeps its forced kind/audience (they are never input);
+    // anything else goes through the admin compose validation.
+    const isReleaseNote = edition.kind === 'module-release-note'
+    const parsed = isReleaseNote ? this.parseReleaseNoteInput(merged) : this.parseComposeInput(merged)
     this.renderForEdition(parsed.kind, parsed.subject, parsed.blocks)
     await this.db
       .updateTable('greenfield_newsroom_editions')
@@ -285,6 +457,16 @@ export class NewsroomService {
       })
       .where('edition_id', '=', editionId)
       .execute()
+    if (isReleaseNote && edition.review_status === 'rejected') {
+      // Editing a rejected release note resubmits it for review (the
+      // marketplace flow: a rejected submission returns to the queue when
+      // the creator revises it); a pending note stays pending.
+      await this.db
+        .updateTable('greenfield_newsroom_editions')
+        .set({review_status: 'pending', review_note: null, reviewed_by_account_id: null, reviewed_at: null, updated_at: new Date()})
+        .where('edition_id', '=', editionId)
+        .execute()
+    }
     return this.getEdition(editionId)
   }
 
@@ -364,6 +546,13 @@ export class NewsroomService {
     if (!edition.test_sent_at) {
       throw validation('Scheduling requires a successful test-send for this edition first')
     }
+    if (edition.review_status !== 'approved') {
+      throw validation(
+        edition.review_status === 'pending'
+          ? 'Scheduling requires admin review first — this edition is still pending review'
+          : 'Scheduling requires admin review first — this edition was rejected; edit it to resubmit',
+      )
+    }
     if (typeof scheduledFor !== 'string' || !scheduledFor.trim()) throw validation('scheduledFor is required')
     const when = new Date(scheduledFor)
     if (Number.isNaN(when.getTime())) throw validation('scheduledFor must be an ISO timestamp')
@@ -405,6 +594,13 @@ export class NewsroomService {
     if (edition.author_account_id !== authorAccountId) throw validation('Only the edition author can send it')
     if (!edition.test_sent_at) {
       throw validation('Send requires a successful test-send for this edition first')
+    }
+    if (edition.review_status !== 'approved') {
+      throw validation(
+        edition.review_status === 'pending'
+          ? 'Send requires admin review first — this edition is still pending review'
+          : 'Send requires admin review first — this edition was rejected; edit it to resubmit',
+      )
     }
     const now = new Date()
     await this.db
@@ -463,7 +659,9 @@ export class NewsroomService {
     const rendered = this.renderForEdition(edition.kind, edition.subject, edition.blocks as NewsroomBlock[])
     const sendAt = edition.scheduled_for && edition.scheduled_for.getTime() <= now.getTime() ? edition.scheduled_for : now
     const platformActorId = await this.resolvePlatformActorId()
-    const category: InMailCategory = edition.kind === 'announcement' ? 'updates' : 'primary'
+    // Release notes are update news about an installed module, so they land
+    // in updates like announcements; the paper stays in primary.
+    const category: InMailCategory = edition.kind === 'announcement' || edition.kind === 'module-release-note' ? 'updates' : 'primary'
     const result: NewsroomFanOutPassResult = {...empty}
     let budget = limit
 
@@ -609,10 +807,32 @@ export class NewsroomService {
       scheduledFor: row.scheduled_for ? row.scheduled_for.toISOString() : null,
       testSentAt: row.test_sent_at ? row.test_sent_at.toISOString() : null,
       sentAt: row.sent_at ? row.sent_at.toISOString() : null,
+      review: {
+        status: row.review_status,
+        note: row.review_note,
+        reviewedBy: row.reviewed_by_account_id,
+        reviewedAt: row.reviewed_at ? row.reviewed_at.toISOString() : null,
+      },
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
       sends,
     }
+  }
+
+  /**
+   * Validates a release note's blocks. The kind and audience are forced,
+   * never input: a release note is always kind 'module-release-note' to
+   * audience 'module-installers' (the module itself is set by
+   * createReleaseNote, never by the caller).
+   */
+  private parseReleaseNoteInput(input: NewsroomComposeInput): {kind: 'module-release-note'; headline: string; subject: string; standfirst: string | null; blocks: NewsroomBlock[]; audience: 'module-installers'} {
+    const headline = asNonEmptyString(input.headline, 'headline')
+    if (headline.length > NEWSROOM_HEADLINE_MAX) throw validation(`headline must be at most ${NEWSROOM_HEADLINE_MAX} characters`)
+    const subject = asNonEmptyString(input.subject, 'subject')
+    if (subject.length > NEWSROOM_SUBJECT_MAX) throw validation(`subject must be at most ${NEWSROOM_SUBJECT_MAX} characters`)
+    const standfirst = input.standfirst === undefined || input.standfirst === null ? null : asNonEmptyString(input.standfirst, 'standfirst')
+    if (!Array.isArray(input.blocks)) throw validation('blocks must be an array')
+    return {kind: 'module-release-note', headline, subject, standfirst, blocks: input.blocks as NewsroomBlock[], audience: 'module-installers'}
   }
 
   /** Validates kind/audience pairing (§6: exactly three audiences in v1) and the §3 block rules. */
@@ -620,11 +840,11 @@ export class NewsroomService {
     const kindRaw = asNonEmptyString(input.kind, 'kind')
     if (!(NEWSROOM_EDITION_KINDS as readonly string[]).includes(kindRaw)) throw validation(`kind must be one of ${NEWSROOM_EDITION_KINDS.join(', ')}`)
     const kind = kindRaw as NewsroomEditionKind
-    if (kind === 'module-release-note') throw validation('Module release notes are phase 2 — not in v1')
+    if (kind === 'module-release-note') throw validation('Module release notes are composed by the module author, not via the admin console')
     const audienceRaw = asNonEmptyString(input.audience, 'audience')
     if (!(NEWSROOM_AUDIENCES as readonly string[]).includes(audienceRaw)) throw validation(`audience must be one of ${NEWSROOM_AUDIENCES.join(', ')}`)
     const audience = audienceRaw as NewsroomAudience
-    if (audience === 'module-installers') throw validation('The module-installers audience is phase 2 — not in v1')
+    if (audience === 'module-installers') throw validation('The module-installers audience is for release notes, composed by the module author')
     if ((kind === 'morning-paper' || kind === 'week-in-review') && audience !== 'digest-readers') {
       throw validation(`The ${kind} paper is for digest-readers, not ${audience}`)
     }
@@ -726,17 +946,41 @@ export class NewsroomService {
   }
 
   /**
+   * The audience predicate, shared by the claim fetch and the remaining
+   * count so the two can never disagree about who is in the audience.
+   * module-installers is derived from the install table: accounts with a
+   * live installation (any status except the three not-installed ones) of
+   * any release of the module (canonical id or a registered alias) — the
+   * same join the module update feed uses
+   * (greenfield_extension_installations × greenfield_module_releases on
+   * extension_version_id). Uninstalling (status 'removed' / 'uninstalled' /
+   * 'notInstalled') removes the account from the audience.
+   */
+  private audiencePredicate(edition: EditionRow) {
+    if (edition.audience === 'test-group') return sql`a.account_id = ${edition.author_account_id}`
+    if (edition.audience === 'digest-readers') {
+      return sql`((p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true')`
+    }
+    if (edition.audience === 'module-installers') {
+      const family = [...moduleIdFamily(resolveCanonicalModuleId(edition.module_id ?? ''))]
+      return sql`EXISTS (
+        SELECT 1 FROM greenfield_extension_installations i
+        JOIN greenfield_module_releases r ON r.extension_version_id = i.extension_version_id
+        WHERE i.account_id = a.account_id
+          AND r.module_id IN (${sql.join(family.map(id => sql`${id}`))})
+          AND i.status NOT IN (${sql.join(NOT_INSTALLED_STATUSES.map(status => sql`${status}`))})
+      )`
+    }
+    return sql`TRUE`
+  }
+
+  /**
    * Audience members with no sends row yet; at most `limit`.
    * `excludeAccountIds` skips already-seen held recipients, so a pass can
    * fetch past them instead of stalling on the same held head rows.
    */
   private async unclaimedRecipients(edition: EditionRow, limit: number, excludeAccountIds: ReadonlySet<string> = new Set()): Promise<FanOutRecipient[]> {
-    const predicate =
-      edition.audience === 'test-group'
-        ? sql`a.account_id = ${edition.author_account_id}`
-        : edition.audience === 'digest-readers'
-          ? sql`((p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true')`
-          : sql`TRUE`
+    const predicate = this.audiencePredicate(edition)
     const excluded = [...excludeAccountIds]
     const rows = await sql<FanOutRecipient>`
       WITH audience AS (
@@ -760,12 +1004,7 @@ export class NewsroomService {
 
   /** Audience members still without a sends row (held ones included). */
   private async countUnclaimed(edition: EditionRow): Promise<number> {
-    const predicate =
-      edition.audience === 'test-group'
-        ? sql`a.account_id = ${edition.author_account_id}`
-        : edition.audience === 'digest-readers'
-          ? sql`((p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true')`
-          : sql`TRUE`
+    const predicate = this.audiencePredicate(edition)
     const rows = await sql<{count: string}>`
       WITH audience AS (
         SELECT a.account_id

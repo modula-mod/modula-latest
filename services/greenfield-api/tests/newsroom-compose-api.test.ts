@@ -5,6 +5,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {normalizeEmail} from '../src/mail/service.js'
+import {DeveloperService} from '../src/developers/service.js'
 import {MessagingService} from '../src/domains/messaging/service.js'
 import {NewsroomService, inQuietHours} from '../src/domains/newsroom/service.js'
 
@@ -82,7 +83,7 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     await db.deleteFrom('greenfield_auth_rate_limits').where('purpose', '=', 'email_verification').execute()
     await app.ready()
     messaging = new MessagingService(db, {publicApiUrl: 'http://127.0.0.1:4034'})
-    service = new NewsroomService(db, messaging, {publicWebUrl: 'https://modula.digital'})
+    service = new NewsroomService(db, messaging, {publicWebUrl: 'https://modula.digital', developers: new DeveloperService(db, loadConfig())})
     admin = await createVerifiedUser(adminHandle, 'Newsroom Admin')
     platformActorId = await seedPlatformActor()
   })
@@ -764,4 +765,192 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(row.mail_job_id).toBeNull()
     expect(row.inmail_conversation_id).toBeNull()
   })
+
+  // ---- phase 2: module release notes -------------------------------------
+
+  const RELEASE_NOTE_BLOCKS = [
+    {type: 'headline', text: 'Vault Notes 2.1.0 is out'},
+    {type: 'story', text: 'Faster sync and a fresh look for your notes.'},
+    {type: 'button', label: 'Open Modula', url: 'https://modula.digital/'},
+  ]
+
+  function releaseNotePayload(moduleId: string) {
+    return {moduleId, headline: 'Vault Notes 2.1.0 is out', subject: 'Vault Notes 2.1.0', blocks: RELEASE_NOTE_BLOCKS}
+  }
+
+  let seedCounter = 0
+
+  /**
+   * A module the author publishes, with one live installer, one
+   * never-installed account, and one removed (uninstalled) account. The
+   * ownership shape mirrors the publisher console's own tables: a release
+   * row (canonical module id, publisher id) + a publisher-owner row for
+   * the author; installs are greenfield_extension_installations rows
+   * joined to the release by extension_version_id.
+   */
+  async function seedModule(author: User): Promise<{moduleId: string; installer: User; nonInstaller: User; removed: User}> {
+    seedCounter += 1
+    const tag = `${runSuffix}-${seedCounter}`
+    const now = new Date()
+    const moduleId = `digital.modula.newsroom-test-${tag}`.toLowerCase()
+    const publisherId = `newsroom-pub-${tag}`
+    const versionId = `newsroom-mv-${tag}`
+    const extensionId = `newsroom-extid-${tag}`
+    const extensionVersionId = `newsroom-ext-${tag}`
+    await db.insertInto('greenfield_publishers').values({publisher_id: publisherId, display_name: 'Newsroom Test Publisher', status: 'verified', trust_level: 'verifiedPublisher'}).execute()
+    await db.insertInto('greenfield_extensions').values({extension_id: extensionId, slug: moduleId, publisher_account_id: null, status: 'published'}).execute()
+    await db.insertInto('greenfield_extension_versions').values({extension_version_id: extensionVersionId, extension_id: extensionId, version: '1.0.0', manifest: jsonb({moduleId, version: '1.0.0'}), status: 'published'}).execute()
+    await db.insertInto('greenfield_module_versions').values({module_version_id: versionId, extension_version_id: extensionVersionId, module_id: moduleId, version: '1.0.0', publisher_id: publisherId, manifest: jsonb({}), status: 'published'}).execute()
+    await db.insertInto('greenfield_module_releases').values({release_id: `newsroom-rel-${tag}`, module_version_id: versionId, extension_id: extensionId, extension_version_id: extensionVersionId, module_id: moduleId, version: '1.0.0', publisher_id: publisherId, release_state: 'published', source_repository: 'modula-mod/test', source_commit: 'a'.repeat(40), manifest_path: 'modula.json', manifest_sha256: 'b'.repeat(64), compatibility: jsonb({}), license_status: 'declared', trust_level: 'untrustedManifest', product_kind: 'module', extension_product: jsonb({}), created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_publisher_owners').values({publisher_owner_id: `newsroom-po-${tag}`, publisher_id: publisherId, owner_type: 'ACCOUNT', account_id: author.accountId, organisation_id: null, created_at: now}).execute()
+    const installer = await createVerifiedUser(`newsroominst${tag}`.slice(0, 30), 'Module Installer')
+    const nonInstaller = await createVerifiedUser(`newsroomnon${tag}`.slice(0, 30), 'Never Installed')
+    const removed = await createVerifiedUser(`newsroomrem${tag}`.slice(0, 30), 'Removed Installer')
+    await db.insertInto('greenfield_extension_installations').values({installation_id: `newsroom-inst-${tag}`, extension_version_id: extensionVersionId, account_id: installer.accountId, status: 'installed', config: jsonb({}), locked_version: null, created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_extension_installations').values({installation_id: `newsroom-rem-${tag}`, extension_version_id: extensionVersionId, account_id: removed.accountId, status: 'removed', config: jsonb({}), locked_version: null, created_at: now, updated_at: now}).execute()
+    return {moduleId, installer, nonInstaller, removed}
+  }
+
+  it('author composes a release note for their own module; it starts pending review', async () => {
+    const author = await createVerifiedUser(`newsroomauthor${runSuffix}`.slice(0, 30), 'Module Author')
+    const {moduleId} = await seedModule(author)
+    const created = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    expect(created.statusCode).toBe(201)
+    const data = created.json().data
+    expect(data.kind).toBe('module-release-note')
+    expect(data.audience).toBe('module-installers')
+    expect(data.moduleId).toBe(moduleId)
+    expect(data.authorAccountId).toBe(author.accountId)
+    expect(data.review.status).toBe('pending')
+    expect(data.review.reviewedBy).toBeNull()
+    // The admin console lists it as pending; the author lists only their own.
+    const listed = await authed(admin, 'GET', '/v1/admin/newsroom/editions')
+    expect(listed.statusCode).toBe(200)
+    const items = listed.json().data as unknown[]
+    expect(items.some((row: any) => row.editionId === data.editionId && row.review.status === 'pending')).toBe(true)
+    const mine = await authed(author, 'GET', '/v1/newsroom/release-notes')
+    expect(mine.statusCode).toBe(200)
+    expect((mine.json().data as unknown[]).some((row: any) => row.editionId === data.editionId)).toBe(true)
+  })
+
+  it('author cannot compose for a module they do not publish, or one that does not exist', async () => {
+    const author = await createVerifiedUser(`newsroomauthor2${runSuffix}`.slice(0, 30), 'Module Author Two')
+    const {moduleId} = await seedModule(author)
+    const stranger = await createVerifiedUser(`newsroomstrang${runSuffix}`.slice(0, 30), 'Stranger')
+    // Another module's users: the stranger publishes nothing.
+    const notYours = await authed(stranger, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    expect(notYours.statusCode).toBe(403)
+    expect(notYours.json().error.code).toBe('FORBIDDEN')
+    // A module that does not exist at all.
+    const missing = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload('digital.modula.no-such-module'))
+    expect(missing.statusCode).toBe(404)
+    expect(missing.json().error.code).toBe('NOT_FOUND')
+  })
+
+  it('admin console refuses release notes; forced kind and audience on the author route are ignored', async () => {
+    const author = await createVerifiedUser(`newsroomauthor3${runSuffix}`.slice(0, 30), 'Module Author Three')
+    const {moduleId} = await seedModule(author)
+    const viaAdmin = await authed(admin, 'POST', '/v1/admin/newsroom/editions', {kind: 'module-release-note', headline: 'x', subject: 'y', blocks: RELEASE_NOTE_BLOCKS, audience: 'module-installers'})
+    expect(viaAdmin.statusCode).toBe(400)
+    // kind/audience are not author input: Fastify strips unknown body
+    // props and the service forces them, so a forced announcement to
+    // everyone still lands as a release note to installers.
+    const forced = await authed(author, 'POST', '/v1/newsroom/release-notes', {...releaseNotePayload(moduleId), kind: 'announcement', audience: 'everyone'})
+    expect(forced.statusCode).toBe(201)
+    expect(forced.json().data.kind).toBe('module-release-note')
+    expect(forced.json().data.audience).toBe('module-installers')
+  })
+
+  it('send and schedule are refused while a release note is pending review', async () => {
+    const author = await createVerifiedUser(`newsroomauthor4${runSuffix}`.slice(0, 30), 'Module Author Four')
+    const {moduleId} = await seedModule(author)
+    const created = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    const editionId = created.json().data.editionId as string
+    // The test-send gate still works while pending (it only mails Andrei).
+    const testSent = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/test-send`)
+    expect(testSent.statusCode).toBe(200)
+    const send = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/send`)
+    expect(send.statusCode).toBe(400)
+    const schedule = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/schedule`, {scheduledFor: new Date(Date.now() + 60 * 60_000).toISOString()})
+    expect(schedule.statusCode).toBe(400)
+    const row = await editionRow(editionId)
+    expect(row.status).toBe('draft')
+    expect(await sendsRows(editionId)).toHaveLength(0)
+  })
+
+  it('admin review gates the send: reject needs a reason, an edit resubmits, approval delivers to installers only', async () => {
+    const author = await createVerifiedUser(`newsroomauthor5${runSuffix}`.slice(0, 30), 'Module Author Five')
+    const {moduleId, installer, nonInstaller, removed} = await seedModule(author)
+    const created = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    expect(created.statusCode).toBe(201)
+    const editionId = created.json().data.editionId as string
+    // Admin-composed editions are approved at creation, and only release
+    // notes enter review: reviewing an announcement is refused.
+    const announcementId = await createDraftAsAdmin(announcementPayload('test-group'))
+    const announcement = await authed(admin, 'GET', `/v1/admin/newsroom/editions/${announcementId}`)
+    expect(announcement.json().data.review.status).toBe('approved')
+    const wrongKind = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${announcementId}/review`, {decision: 'approve'})
+    expect(wrongKind.statusCode).toBe(400)
+    // A rejection without a reason is refused (marketplace rule).
+    const noReason = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/review`, {decision: 'reject'})
+    expect(noReason.statusCode).toBe(400)
+    const rejected = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/review`, {decision: 'reject', note: 'Needs a changelog link.'})
+    expect(rejected.statusCode).toBe(200)
+    expect(rejected.json().data.review).toMatchObject({status: 'rejected', note: 'Needs a changelog link.', reviewedBy: admin.accountId})
+    // Rejected notes cannot send, even after a test-send.
+    const testSent = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/test-send`)
+    expect(testSent.statusCode).toBe(200)
+    const sendRejected = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/send`)
+    expect(sendRejected.statusCode).toBe(400)
+    // Editing the rejected draft resubmits it for review.
+    const edited = await authed(author, 'PATCH', `/v1/newsroom/release-notes/${editionId}`, {headline: 'Vault Notes 2.1.0 is out — with changelog'})
+    expect(edited.statusCode).toBe(200)
+    expect(edited.json().data.review.status).toBe('pending')
+    // Approval records the reviewer; a second review is refused.
+    const approved = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/review`, {decision: 'approve', note: 'Looks good.'})
+    expect(approved.statusCode).toBe(200)
+    expect(approved.json().data.review).toMatchObject({status: 'approved', note: 'Looks good.'})
+    const reReview = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/review`, {decision: 'approve'})
+    expect(reReview.statusCode).toBe(409)
+    // Approved: the send fans out to installers only.
+    const sent = await authed(author, 'POST', `/v1/newsroom/release-notes/${editionId}/send`)
+    expect(sent.statusCode).toBe(200)
+    expect(sent.json().data.status).toBe('sent')
+    const sends = await sendsRows(editionId)
+    expect(sends).toHaveLength(1)
+    const installerSend = sends[0]!
+    expect(installerSend.recipient_account_id).toBe(installer.accountId)
+    expect(installerSend.status).toBe('queued')
+    expect(installerSend.mail_job_id).toMatch(/^mail-/)
+    expect(installerSend.inmail_conversation_id).toBeTruthy()
+    // Neither the never-installed account nor the removed installer got a leg.
+    expect(sends.find(row => row.recipient_account_id === nonInstaller.accountId)).toBeUndefined()
+    expect(sends.find(row => row.recipient_account_id === removed.accountId)).toBeUndefined()
+    const jobs = await mailJobsFor(editionId)
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]!.recipient_account_id).toBe(installer.accountId)
+    // The thread lands in updates, like an announcement.
+    const thread = await authed(installer, 'GET', `/v1/in-mail/${installerSend.inmail_conversation_id}?fullBody=true`)
+    expect(thread.statusCode).toBe(200)
+    expect(thread.json().data.thread.category).toBe('updates')
+    expect(thread.json().data.thread.broadcast).toBe(true)
+    expect(thread.json().data.messages[0].body).toContain('Vault Notes 2.1.0 is out')
+  })
+
+  it('another author cannot read or edit a release note they did not write', async () => {
+    const author = await createVerifiedUser(`newsroomauthor6${runSuffix}`.slice(0, 30), 'Module Author Six')
+    const {moduleId} = await seedModule(author)
+    const created = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    const editionId = created.json().data.editionId as string
+    const stranger = await createVerifiedUser(`newsroomstrang6${runSuffix}`.slice(0, 30), 'Stranger Six')
+    const read = await authed(stranger, 'GET', `/v1/newsroom/release-notes/${editionId}`)
+    expect(read.statusCode).toBe(404)
+    const edit = await authed(stranger, 'PATCH', `/v1/newsroom/release-notes/${editionId}`, {headline: 'Hijacked'})
+    expect(edit.statusCode).toBe(400)
+    const preview = await authed(stranger, 'GET', `/v1/newsroom/release-notes/${editionId}/preview`)
+    expect(preview.statusCode).toBe(404)
+    const own = await authed(author, 'GET', `/v1/newsroom/release-notes/${editionId}`)
+    expect(own.statusCode).toBe(200)
+  })
 })
+

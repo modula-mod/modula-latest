@@ -1320,6 +1320,7 @@
     "evidence": [
       "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
       "services/greenfield-api/src/domains/newsroom/service.ts#parseComposeInput",
+      "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
       "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
       "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
       "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
@@ -1364,6 +1365,26 @@
       "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition"
     ]
   },
+  "POST /v1/admin/newsroom/editions/:editionId/review": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#reviewEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
   "POST /v1/admin/newsroom/editions/:editionId/schedule": {
     "reads": [
       "greenfield_newsroom_editions",
@@ -1390,6 +1411,8 @@
       "greenfield_account_app_preferences",
       "greenfield_accounts",
       "greenfield_auth_identities",
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends",
       "notification_preferences",
@@ -1397,12 +1420,14 @@
     ],
     "writes": [
       "greenfield_newsroom_editions",
-      "greenfield_newsroom_sends"
+      "greenfield_newsroom_sends",
+      "news"
     ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#audiencePredicate",
       "services/greenfield-api/src/domains/newsroom/service.ts#claimRecipient",
       "services/greenfield-api/src/domains/newsroom/service.ts#countUnclaimed",
       "services/greenfield-api/src/domains/newsroom/service.ts#deliverToRecipient",
@@ -10775,6 +10800,208 @@
       "services/greenfield-api/src/domains/moliboos/service.ts#packRows",
       "services/greenfield-api/src/domains/moliboos/service.ts#securityState",
       "services/greenfield-api/src/domains/moliboos/service.ts#trustedRows"
+    ]
+  },
+  "GET /v1/newsroom/release-notes": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#listReleaseNotes",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "POST /v1/newsroom/release-notes": {
+    "reads": [
+      "greenfield_developer_products",
+      "greenfield_module_releases",
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#createReleaseNote",
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireOwnedModule",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "GET /v1/newsroom/release-notes/:editionId": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#getReleaseNote",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "PATCH /v1/newsroom/release-notes/:editionId": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions",
+      "release"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#parseComposeInput",
+      "services/greenfield-api/src/domains/newsroom/service.ts#parseReleaseNoteInput",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto",
+      "services/greenfield-api/src/domains/newsroom/service.ts#updateEdition"
+    ]
+  },
+  "POST /v1/newsroom/release-notes/:editionId/cancel": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#cancelEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "GET /v1/newsroom/release-notes/:editionId/preview": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#getReleaseNote",
+      "services/greenfield-api/src/domains/newsroom/service.ts#previewEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "POST /v1/newsroom/release-notes/:editionId/schedule": {
+    "reads": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#scheduleEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto"
+    ]
+  },
+  "POST /v1/newsroom/release-notes/:editionId/send": {
+    "reads": [
+      "actors",
+      "greenfield_account_app_preferences",
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends",
+      "notification_preferences",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions",
+      "greenfield_newsroom_sends",
+      "news"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#audiencePredicate",
+      "services/greenfield-api/src/domains/newsroom/service.ts#claimRecipient",
+      "services/greenfield-api/src/domains/newsroom/service.ts#countUnclaimed",
+      "services/greenfield-api/src/domains/newsroom/service.ts#deliverToRecipient",
+      "services/greenfield-api/src/domains/newsroom/service.ts#getEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#markSent",
+      "services/greenfield-api/src/domains/newsroom/service.ts#partialSends",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#resolvePlatformActorId",
+      "services/greenfield-api/src/domains/newsroom/service.ts#runFanOutPass",
+      "services/greenfield-api/src/domains/newsroom/service.ts#runFanOutPassInner",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCounts",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendCountsFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#sendEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#toDto",
+      "services/greenfield-api/src/domains/newsroom/service.ts#unclaimedRecipients"
+    ]
+  },
+  "POST /v1/newsroom/release-notes/:editionId/test-send": {
+    "reads": [
+      "greenfield_newsroom_editions"
+    ],
+    "writes": [
+      "greenfield_newsroom_editions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderContextFor",
+      "services/greenfield-api/src/domains/newsroom/service.ts#renderForEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#requireEdition",
+      "services/greenfield-api/src/domains/newsroom/service.ts#testSendEdition"
     ]
   },
   "GET /v1/notifications": {

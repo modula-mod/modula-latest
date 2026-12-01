@@ -1113,6 +1113,10 @@ export interface Database {
     scheduled_for: Date | null
     test_sent_at: Date | null
     sent_at: Date | null
+    review_status: 'pending' | 'approved' | 'rejected'
+    review_note: string | null
+    reviewed_by_account_id: string | null
+    reviewed_at: Date | null
     created_at: Generated<Date>
     updated_at: Generated<Date>
   }

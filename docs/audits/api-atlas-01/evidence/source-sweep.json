@@ -359,6 +359,13 @@
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
     },
     {
+      "file": "services/greenfield-api/src/domains/newsroom/service.ts",
+      "line": 355,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
       "line": 312,
       "marker": "throw new Error",
@@ -3201,6 +3208,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/newsroom/service.ts",
+      "line": 355,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
