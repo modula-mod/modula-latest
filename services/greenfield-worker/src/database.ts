@@ -243,6 +243,102 @@ export interface Database {
     rotated_at: Date | null
     revoked_at: Date | null
   }
+
+  greenfield_mail_messages: {
+    message_id: string
+    mail_identity_id: string
+    direction: 'inbound' | 'outbound'
+    rfc822_message_id: string | null
+    in_reply_to: string | null
+    references_header: string | null
+    thread_root_message_id: string | null
+    from_address: string
+    from_display_name: string | null
+    to_addresses: Generated<string[]>
+    cc_addresses: Generated<string[]>
+    subject_raw: string | null
+    text_body_full: string | null
+    html_body_sanitized: string | null
+    has_attachments: Generated<boolean>
+    imap_uidvalidity: number | null
+    imap_uid: number | null
+    imap_folder: Generated<string>
+    received_at: Date | null
+    created_at: Generated<Date>
+  }
+  greenfield_mail_sync_state: {
+    mail_identity_id: string
+    uidvalidity: number | null
+    last_uid: number | null
+    last_polled_at: Date | null
+    last_success_at: Date | null
+    consecutive_failures: Generated<number>
+    last_error_code: string | null
+    last_error_message: string | null
+    updated_at: Generated<Date>
+  }
+  greenfield_conversations: {
+    conversation_id: string
+    kind: 'direct' | 'inmail' | 'group'
+    subject: string | null
+    title: string | null
+    description: string | null
+    direct_key: string | null
+    created_by_actor_id: string
+    created_at: Date
+    updated_at: Date
+    last_message_at: Date
+    disappearing_ttl_seconds: Generated<number | null>
+    theme: Generated<string | null>
+  }
+  greenfield_conversation_members: {
+    conversation_id: string
+    actor_id: string
+    state: 'active' | 'pending' | 'declined' | 'left' | 'removed'
+    last_read_at: Date | null
+    joined_at: Date
+    updated_at: Date
+    muted_until: Date | null
+    archived_at: Date | null
+    typing_at: Date | null
+    role: Generated<'owner' | 'admin' | 'member'>
+    added_by_actor_id: Generated<string | null>
+    marked_unread_at: Generated<Date | null>
+    pinned_at: Generated<Date | null>
+    notify_level: Generated<'all' | 'mentions' | 'none'>
+    inmail_folder: Generated<string>
+    inmail_category: Generated<'primary' | 'social' | 'promotions' | 'updates' | 'forums' | null>
+    inmail_important: Generated<boolean>
+    inmail_trashed_at: Generated<Date | null>
+  }
+  greenfield_conversation_messages: {
+    message_id: string
+    conversation_id: string
+    sender_actor_id: string | null
+    sender_mail_address: Generated<string | null>
+    send_status: Generated<'queued' | 'sending' | 'sent' | 'failed' | null>
+    send_error: Generated<string | null>
+    subject: string | null
+    body: string
+    created_at: Date
+    reply_to_message_id: string | null
+    edited_at: Date | null
+    deleted_at: Date | null
+    message_kind: Generated<'text' | 'voice' | 'media'>
+    client_message_id: Generated<string | null>
+    forwarded_from_message_id: Generated<string | null>
+    forwarded_from_actor_id: Generated<string | null>
+    forwarded_from_sent_at: Generated<Date | null>
+    expires_at: Generated<Date | null>
+  }
+  greenfield_message_attachments: {
+    message_id: string
+    attachment_id: string
+    position: number
+    duration_ms: number | null
+    waveform: unknown | null
+    created_at: Date
+  }
   greenfield_mail_identity_events: {
     event_id: string
     mail_identity_id: string | null
