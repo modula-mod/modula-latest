@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-01T17:04:24.807Z for branch `serverfix/newsroom-compose-api`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-01T17:26:24.419Z for branch `serverfix/newsroom-morning-paper`; this does not claim deployment.
 
 - Runtime method routes: 1142
 - Application routes: 800
@@ -4494,7 +4494,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4543,7 +4543,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4592,7 +4592,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4641,7 +4641,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4690,7 +4690,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4739,7 +4739,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4788,7 +4788,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4837,7 +4837,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -4886,7 +4886,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/notifications-web/tests/newsroom-composer.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

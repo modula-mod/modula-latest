@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/newsroom-compose-api",
-      "sourceSha256": "16eb2c8cf2335877184b717b7c1dc252ec4fb80f8b9fa868df23acc37e0004d2",
-      "capturedAt": "2026-12-01T17:04:24.807Z",
+      "branch": "serverfix/newsroom-morning-paper",
+      "sourceSha256": "8777b5bc531d3ee8dde9ae5039e8a4de028dcddffeb4cd94215e683e16f9e5b1",
+      "capturedAt": "2026-12-01T17:26:24.419Z",
       "routeCount": 1142
     },
     "status": "PASS"
@@ -10258,9 +10258,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10371,9 +10374,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10476,9 +10482,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10590,9 +10599,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10700,9 +10712,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10803,9 +10818,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -10913,9 +10931,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -11041,9 +11062,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -11148,9 +11172,12 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/notifications-web/newsroom.js"
+        ],
         "tests": [
-          "services/greenfield-api/tests/newsroom-compose-api.test.ts"
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
+          "services/notifications-web/tests/newsroom-composer.test.mjs"
         ]
       },
       "automatedTest": true,
@@ -91209,6 +91236,7 @@
           "services/greenfield-api/src/security/session.ts",
           "services/notifications-web/app.js",
           "services/notifications-web/common.js",
+          "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",
           "services/notifications-web/triggers.js"
         ],
@@ -91396,6 +91424,7 @@
           "services/greenfield-api/src/security/session.ts",
           "services/notifications-web/app.js",
           "services/notifications-web/common.js",
+          "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",
           "services/notifications-web/triggers.js"
         ],
@@ -92681,6 +92710,7 @@
           "services/greenfield-api/src/app/credential-routes.ts",
           "services/notifications-web/app.js",
           "services/notifications-web/common.js",
+          "services/notifications-web/newsroom.js",
           "services/notifications-web/send.js",
           "services/notifications-web/triggers.js"
         ],
