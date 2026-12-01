@@ -806,14 +806,18 @@ jobs:
           MODULA_REVOCATION_AUTHORITY_DATABASE_URL: postgresql://r3a3_revocation_authority:modula_ci_revocation@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/feeds-routes.test.ts
           tests/feeds-service.test.ts
           tests/feeds-uninstall-pins.test.ts
+          tests/module-update-feed.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/feeds-service-vitest.json
+          tests/feeds-routes.test.ts
           tests/feeds-service.test.ts
           tests/feeds-uninstall-pins.test.ts
+          tests/module-update-feed.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
