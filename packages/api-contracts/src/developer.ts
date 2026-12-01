@@ -83,6 +83,16 @@ export type AdminPublisherDto = {
   updatedAt: string
 }
 
+/** Builder Programme step 2: one owner link on a publisher (admin-linked, never self-created). */
+export type DeveloperPublisherOwnerDto = {
+  publisherOwnerId: string
+  publisherId: string
+  ownerType: 'ACCOUNT' | 'ORGANISATION'
+  accountId: string | null
+  organisationId: string | null
+  createdAt: string
+}
+
 export type DeveloperBoardDto = {
   profile: DeveloperProfileDto | null
   organisations: DeveloperOrganisationDto[]

@@ -9,6 +9,7 @@ import type {
   DeveloperProductKind,
   DeveloperProductVisibility,
   DeveloperProgrammeState,
+  DeveloperPublisherOwnerDto,
 } from '@modula/api-contracts'
 import {createPublicKey} from 'node:crypto'
 import type {AppConfig} from '../config/index.js'
@@ -126,6 +127,45 @@ export class DeveloperService {
     const row = await this.db.updateTable('greenfield_publisher_namespaces').set({verification_method: 'operatorReview', verified_at: new Date(), revoked_at: null}).where('namespace', '=', namespace.toLowerCase()).returningAll().executeTakeFirst()
     if (!row) notFound('Namespace claim not found')
     return row
+  }
+
+  /**
+   * Builder Programme step 2: link an owner to an existing publisher.
+   * Admin-only. The `modula` publisher is first-party (migration 009) and
+   * `createPublisher` refuses it as reserved, so this endpoint is the only
+   * way its owner row comes to exist. Idempotent: re-linking the same owner
+   * returns the existing row instead of a duplicate.
+   */
+  async linkPublisherOwner(operatorAccountId: string, rawPublisherId: string, input: {accountId?: unknown; organisationId?: unknown}): Promise<DeveloperPublisherOwnerDto> {
+    await this.requireAdmin(operatorAccountId)
+    const publisherId = rawPublisherId.toLowerCase()
+    const publisher = await this.db.selectFrom('greenfield_publishers').select('publisher_id').where('publisher_id', '=', publisherId).executeTakeFirst()
+    if (!publisher) notFound('Publisher not found')
+    const accountId = optionalText(input.accountId, 120) || null
+    const organisationId = optionalText(input.organisationId, 100) || null
+    if ((accountId === null) === (organisationId === null)) invalid('Exactly one of accountId or organisationId is required')
+    if (accountId) {
+      const account = await this.db.selectFrom('greenfield_accounts').select('account_id').where('account_id', '=', accountId).executeTakeFirst()
+      if (!account) notFound('Owner account not found')
+    } else {
+      const organisation = await this.db.selectFrom('greenfield_developer_organisations').select('organisation_id').where('organisation_id', '=', organisationId!).executeTakeFirst()
+      if (!organisation) notFound('Owner organisation not found')
+    }
+    const ownerType = accountId ? 'ACCOUNT' as const : 'ORGANISATION' as const
+    const now = new Date()
+    const row = await this.db.transaction().execute(async trx => {
+      const inserted = await trx.insertInto('greenfield_publisher_owners').values({publisher_owner_id: uuidv7(), publisher_id: publisherId, owner_type: ownerType, account_id: accountId, organisation_id: organisationId, created_at: now})
+        .onConflict(oc => oc.columns(['publisher_id', 'account_id', 'organisation_id']).doNothing()).returningAll().executeTakeFirst()
+      if (inserted) {
+        await new AuditRepository(trx).append('developer.publisher.owner.linked', {publisherId, ownerType, accountId, organisationId}, {type: 'publisher', id: publisherId, actorId: operatorAccountId})
+        return inserted
+      }
+      const owners = await trx.selectFrom('greenfield_publisher_owners').selectAll().where('publisher_id', '=', publisherId).execute()
+      const existing = owners.find(owner => owner.account_id === accountId && owner.organisation_id === organisationId)
+      if (!existing) throw Object.assign(new Error('Publisher owner link failed'), {code: 'SERVER_ERROR'})
+      return existing
+    })
+    return mapPublisherOwner(row)
   }
 
   async acceptAgreement(accountId: string, agreementId: string, version: string, documentHash: string) {
@@ -423,6 +463,9 @@ function mapProgrammeEnrolment(row: any): AdminProgrammeEnrolmentDto {
 }
 function mapAdminOrganisation(row: any, counts?: {memberCount: number; invitedMemberCount: number; roles: Set<DeveloperOrganisationRole>}): AdminOrganisationDto {
   return {organisationId: row.organisation_id, slug: row.slug, displayName: row.display_name, status: row.status, createdByAccountId: row.created_by_account_id, memberCount: counts?.memberCount ?? 0, invitedMemberCount: counts?.invitedMemberCount ?? 0, roles: [...(counts?.roles ?? [])].sort(), createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function mapPublisherOwner(row: any): DeveloperPublisherOwnerDto {
+  return {publisherOwnerId: row.publisher_owner_id, publisherId: row.publisher_id, ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id, createdAt: row.created_at.toISOString()}
 }
 function mapAdminPublisher(row: any, namespaces: {namespace: string; verified: boolean}[], owners: {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]): AdminPublisherDto {
   return {publisherId: row.publisher_id, displayName: row.display_name, website: row.website, status: row.status, trustLevel: row.trust_level, verifiedAt: row.verified_at ? row.verified_at.toISOString() : null, suspendedAt: row.suspended_at ? row.suspended_at.toISOString() : null, revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null, namespaces, owners, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}

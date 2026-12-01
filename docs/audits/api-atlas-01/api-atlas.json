@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/inmail-ui-polish-s0",
-      "sourceSha256": "67cc6fae39bfef514e5886ff1bc5d99c4ef7b029d2c6b985334812d0de29d50f",
-      "capturedAt": "2026-12-01T23:14:43.005Z",
-      "routeCount": 1163
+      "branch": "serverfix/builder-enrol-step2",
+      "sourceSha256": "3f506bc14505804d63c6e46bfd9b700a0743b656802c23429a814183f7bacc68",
+      "capturedAt": "2026-12-02T00:01:51.982Z",
+      "routeCount": 1164
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1163,
-    "applicationRuntimeRoutes": 814,
-    "mappedApplicationRoutes": 814,
+    "runtimeMethodRoutes": 1164,
+    "applicationRuntimeRoutes": 815,
+    "mappedApplicationRoutes": 815,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 814,
+    "sourceRoutes": 815,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 349,
     "frameworkRoutes": [
@@ -1771,7 +1771,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1163 = 814 application + 349 framework-derived"
+    "equation": "1164 = 815 application + 349 framework-derived"
   },
   "routes": [
     {
@@ -7279,7 +7279,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 53
+        "line": 54
       },
       "handler": "inline",
       "controllerServices": [
@@ -7382,7 +7382,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 52
+        "line": 53
       },
       "handler": "inline",
       "controllerServices": [
@@ -7594,7 +7594,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 51
+        "line": 52
       },
       "handler": "inline",
       "controllerServices": [
@@ -8008,6 +8008,116 @@
       "contract": null
     },
     {
+      "id": "POST /v1/admin/developer/publishers/:publisherId/owners",
+      "domain": "Admin",
+      "method": "POST",
+      "effectiveRoute": "/v1/admin/developer/publishers/:publisherId/owners",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/admin/developer/publishers/:publisherId/owners",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 51
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.linkPublisherOwner"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "ADMIN",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": true,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "admin capability is the resource boundary; per-user ownership is not applicable",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_accounts",
+          "greenfield_developer_organisations",
+          "greenfield_publisher_owners",
+          "greenfield_publishers"
+        ],
+        "writes": [
+          "greenfield_publisher_owners"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#linkPublisherOwner",
+          "services/greenfield-api/src/developers/service.ts#requireAdmin"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/admin/forge/reviews",
       "domain": "Admin",
       "method": "GET",
@@ -8355,7 +8465,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 55
+        "line": 56
       },
       "handler": "inline",
       "controllerServices": [
@@ -37516,7 +37626,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 54
+        "line": 55
       },
       "handler": "inline",
       "controllerServices": [
@@ -38248,7 +38358,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 56
+        "line": 57
       },
       "handler": "inline",
       "controllerServices": [
@@ -38349,7 +38459,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 57
+        "line": 58
       },
       "handler": "inline",
       "controllerServices": [
@@ -38459,7 +38569,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 58
+        "line": 59
       },
       "handler": "inline",
       "controllerServices": [
@@ -38566,7 +38676,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 60
+        "line": 61
       },
       "handler": "inline",
       "controllerServices": [
@@ -38674,7 +38784,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 61
+        "line": 62
       },
       "handler": "inline",
       "controllerServices": [
@@ -38784,7 +38894,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 63
+        "line": 64
       },
       "handler": "inline",
       "controllerServices": [
@@ -38894,7 +39004,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 64
+        "line": 65
       },
       "handler": "inline",
       "controllerServices": [
@@ -39005,7 +39115,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 59
+        "line": 60
       },
       "handler": "inline",
       "controllerServices": [
@@ -39111,7 +39221,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 62
+        "line": 63
       },
       "handler": "inline",
       "controllerServices": [
@@ -52591,7 +52701,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 80
+        "line": 81
       },
       "handler": "inline",
       "controllerServices": [
@@ -52697,7 +52807,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 79
+        "line": 80
       },
       "handler": "inline",
       "controllerServices": [
@@ -102891,6 +103001,7 @@
         "GET /v1/admin/developer/programme",
         "PATCH /v1/admin/developer/programme/:accountId",
         "GET /v1/admin/developer/publishers",
+        "POST /v1/admin/developer/publishers/:publisherId/owners",
         "POST /v1/admin/gubic/games/:gameId/review",
         "GET /v1/admin/gubic/submissions",
         "POST /v1/admin/gubic/submissions/:submissionId/decision",
@@ -110577,6 +110688,7 @@
       "routeReads": [
         "POST /v1/admin/commerce/entitlements",
         "GET /v1/admin/developer/organisations",
+        "POST /v1/admin/developer/publishers/:publisherId/owners",
         "GET /v1/developer/board"
       ],
       "routeWrites": [
@@ -131162,6 +131274,7 @@
       "jobWrites": [],
       "routeReads": [
         "GET /v1/admin/developer/publishers",
+        "POST /v1/admin/developer/publishers/:publisherId/owners",
         "PUT /v1/developer/gubic/games/:gameId",
         "GET /v1/developer/gubic/submissions",
         "POST /v1/developer/gubic/submissions",
@@ -131171,6 +131284,7 @@
         "GET /v1/publisher/modules"
       ],
       "routeWrites": [
+        "POST /v1/admin/developer/publishers/:publisherId/owners",
         "POST /v1/developer/publishers"
       ],
       "orphanCandidate": false,
@@ -131779,6 +131893,7 @@
       "jobWrites": [],
       "routeReads": [
         "GET /v1/admin/developer/publishers",
+        "POST /v1/admin/developer/publishers/:publisherId/owners",
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
         "POST /v1/admin/qa/moliboos/packs/:packId/withdraw",
         "POST /v1/admin/registry/publishers/:publisherId/revoke",
