@@ -89,7 +89,7 @@ export class MessagingFeaturesService extends MessagingService {
     const {member, row} = await this.liveMessage(viewer, conversationId, messageId)
     if (member.state !== 'active') fail('NOT_FOUND', 'Message not found')
     if ((row as any).expires_at && (row as any).expires_at <= new Date()) fail('NOT_FOUND', 'Message not found')
-    if (member.kind === 'group' && row.sender_actor_id !== viewer && (await this.blockedSet(viewer)).has(row.sender_actor_id)) {
+    if (member.kind === 'group' && row.sender_actor_id !== null && row.sender_actor_id !== viewer && (await this.blockedSet(viewer)).has(row.sender_actor_id)) {
       fail('NOT_FOUND', 'Message not found')
     }
     return {member, row}
@@ -104,13 +104,13 @@ export class MessagingFeaturesService extends MessagingService {
     return member
   }
 
-  private async previews(viewer: string, rows: {message_id: string; conversation_id: string; body: string; message_kind: string; created_at: Date; sender_actor_id: string}[]) {
-    const people = await this.participants([...new Set(rows.map(r => r.sender_actor_id))])
+  private async previews(viewer: string, rows: {message_id: string; conversation_id: string; body: string; message_kind: string; created_at: Date; sender_actor_id: string | null}[]) {
+    const people = await this.participants([...new Set(rows.map(r => r.sender_actor_id).filter((id): id is string => id !== null))])
     const map = new Map<string, MessagePreviewLiteDto>()
     for (const r of rows) {
       map.set(r.message_id, {
         id: r.message_id, conversationId: r.conversation_id, body: r.body, kind: r.message_kind, sentAt: r.created_at.toISOString(),
-        sender: people.get(r.sender_actor_id) ?? {id: r.sender_actor_id, handle: '', displayName: 'Member', avatarUrl: null} as ParticipantDto,
+        sender: (r.sender_actor_id ? people.get(r.sender_actor_id) : undefined) ?? {id: r.sender_actor_id ?? '', handle: '', displayName: 'Member', avatarUrl: null} as ParticipantDto,
       })
     }
     void viewer
@@ -149,7 +149,7 @@ export class MessagingFeaturesService extends MessagingService {
       .where('p.conversation_id', '=', conversationId)
       .where('m.deleted_at', 'is', null)
       .where(eb => live(eb, 'm.expires_at'))
-    if (hidden.length) query = query.where('m.sender_actor_id', 'not in', hidden)
+    if (hidden.length) query = query.where(eb => eb.or([eb('m.sender_actor_id', 'is', null), eb('m.sender_actor_id', 'not in', hidden)]))
     const rows = await query.orderBy('p.pinned_at', 'desc').execute()
     const [previews, people] = await Promise.all([this.previews(viewer, rows), this.participants(rows.map(r => r.pinned_by_actor_id))])
     return {items: rows.map(r => ({messageId: r.message_id, pinnedAt: r.pinned_at.toISOString(), pinnedBy: people.get(r.pinned_by_actor_id) ?? null, message: previews.get(r.message_id)!}))}
@@ -182,7 +182,7 @@ export class MessagingFeaturesService extends MessagingService {
       .where('cm.state', '=', 'active')
       .where('m.deleted_at', 'is', null)
       .where(eb => live(eb, 'm.expires_at'))
-    if (blocked.length) query = query.where('m.sender_actor_id', 'not in', blocked)
+    if (blocked.length) query = query.where(eb => eb.or([eb('m.sender_actor_id', 'is', null), eb('m.sender_actor_id', 'not in', blocked)]))
     if (cursor) {
       query = query.where(eb => eb.or([eb('s.saved_at', '<', cursor.at), eb.and([eb('s.saved_at', '=', cursor.at), eb('s.message_id', '<', cursor.id)])]))
     }
@@ -585,8 +585,8 @@ export class MessagingFeaturesService extends MessagingService {
     return ids
   }
 
-  /** The original sender must not be in a block relationship with the forwarder. */
-  async assertForwardAllowed(viewer: string, originalActorId: string) {
-    if (originalActorId !== viewer && await this.isBlockedEitherWay(viewer, originalActorId)) fail('FORBIDDEN', 'This message cannot be forwarded', 'blocked')
+  /** The original sender must not be in a block relationship with the forwarder. A null original (an external mail message) has no actor to block-check. */
+  async assertForwardAllowed(viewer: string, originalActorId: string | null) {
+    if (originalActorId !== null && originalActorId !== viewer && await this.isBlockedEitherWay(viewer, originalActorId)) fail('FORBIDDEN', 'This message cannot be forwarded', 'blocked')
   }
 }

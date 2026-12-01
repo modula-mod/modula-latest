@@ -7,7 +7,7 @@ import type {Database} from '../../database/types.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
 export type ParticipantDto = {id: string; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
-export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string; kind?: MessageKind}
+export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string | null; kind?: MessageKind}
 export type ConversationDto = {
   id: string
   /** `group` conversations carry `group`; pending invites and DM requests are `request`. */
@@ -90,7 +90,7 @@ export type InMailThreadDto = {
   updatedAt: string
 }
 export type ReactionDto = {emoji: string; count: number; mine: boolean}
-export type ReplyPreviewDto = {id: string; senderId: string; senderName: string; body: string; deleted: boolean}
+export type ReplyPreviewDto = {id: string; senderId: string | null; senderName: string; body: string; deleted: boolean}
 export type MessageKind = 'text' | 'voice' | 'media'
 export type MessageAttachmentDto = {
   id: string
@@ -121,7 +121,9 @@ type MessageExtras = {
 type MessageRow = {
   message_id: string
   conversation_id: string
-  sender_actor_id: string
+  sender_actor_id: string | null
+  /** External sender address; set exactly when sender_actor_id is null (migration 122). */
+  sender_mail_address?: string | null
   subject: string | null
   body: string
   created_at: Date
@@ -312,7 +314,7 @@ export class MessagingService {
   }
 
   private async latestMessages(conversationIds: string[], hiddenSenders: string[] = []) {
-    const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string; deleted_at: Date | null; message_kind: MessageKind}>()
+    const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
     if (conversationIds.length === 0) return map
     let query = this.db
       .selectFrom('greenfield_conversation_messages')
@@ -320,7 +322,9 @@ export class MessagingService {
       .distinctOn('conversation_id')
       .where('conversation_id', 'in', conversationIds)
       .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
-    if (hiddenSenders.length > 0) query = query.where('sender_actor_id', 'not in', hiddenSenders)
+    // A NULL sender is not a blocked actor: `NOT IN` alone would drop
+    // external (mail) messages from previews whenever anyone is blocked.
+    if (hiddenSenders.length > 0) query = query.where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', 'not in', hiddenSenders)]))
     const rows = await query
       .orderBy('conversation_id')
       .orderBy('created_at', 'desc')
@@ -365,9 +369,13 @@ export class MessagingService {
         .selectFrom('greenfield_conversation_messages')
         .select(eb => eb.fn.countAll<number>().as('count'))
         .where('conversation_id', '=', row.conversation_id)
-        .where('sender_actor_id', '!=', viewer)
+        // A NULL sender is an inbound external message, not the viewer's own:
+        // `<> viewer` alone is NULL (not true) for it, so it would never
+        // count as unread. Outbound send-as rows keep sender_actor_id = the
+        // owner, so they are still excluded here.
+        .where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', '!=', viewer)]))
         .where(eb => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
-      if (row.kind === 'group' && hidden.length > 0) query = query.where('sender_actor_id', 'not in', hidden)
+      if (row.kind === 'group' && hidden.length > 0) query = query.where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', 'not in', hidden)]))
       if (row.last_read_at) query = query.where('created_at', '>', row.last_read_at)
       const result = await query.executeTakeFirst()
       map.set(row.conversation_id, Number(result?.count ?? 0))
@@ -387,7 +395,7 @@ export class MessagingService {
       attachments?: Array<{attachmentId: string; durationMs: number | null; waveform: number[] | null}>
       mentions?: string[]
       senderAccountId?: string
-      forwardedFrom?: {messageId: string; actorId: string; sentAt: Date} | null
+      forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null
       ttlSeconds?: number | null
     } = {},
   ) {
@@ -505,7 +513,9 @@ export class MessagingService {
       }
       if (inmail.important === true) query = query.where('m.inmail_important', '=', true)
       if (inmail.unread === true) {
-        query = query.where(sql<boolean>`exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and msg.sender_actor_id <> ${viewer} and (m.last_read_at is null or msg.created_at > m.last_read_at))`)
+        // As in unreadCounts: a NULL sender is an inbound external message
+        // and must count as unread; `<>` alone would never match it.
+        query = query.where(sql<boolean>`exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (m.last_read_at is null or msg.created_at > m.last_read_at))`)
       }
     }
     if (cursor) {
@@ -725,7 +735,8 @@ export class MessagingService {
       // Blocks are respected inside groups: content from an actor the viewer
       // blocked (or who blocked the viewer) is not delivered to the viewer.
       const hidden = [...await this.blockedSet(viewer)]
-      if (hidden.length > 0) query = query.where('sender_actor_id', 'not in', hidden)
+      // As in latestMessages: a NULL sender is not a blocked actor.
+      if (hidden.length > 0) query = query.where(eb => eb.or([eb('sender_actor_id', 'is', null), eb('sender_actor_id', 'not in', hidden)]))
     }
     if (cursor) {
       query = query.where(eb =>
@@ -742,7 +753,7 @@ export class MessagingService {
     const others = await this.otherMembers([conversationId], viewer)
     const othersReadAt = await this.visibleReadTimes(viewer, conversationId)
     const [people, contexts, extras] = await Promise.all([
-      this.participants([viewer, ...(others.get(conversationId) ?? []), ...page.map(r => r.sender_actor_id), ...page.flatMap(r => r.forwarded_from_actor_id ? [r.forwarded_from_actor_id] : [])]),
+      this.participants([viewer, ...(others.get(conversationId) ?? []), ...page.map(r => r.sender_actor_id).filter((id): id is string => id !== null), ...page.flatMap(r => r.forwarded_from_actor_id ? [r.forwarded_from_actor_id] : [])]),
       this.storyContexts(page.map(row => row.message_id)),
       this.messageExtras(page, viewer),
     ])
@@ -787,7 +798,12 @@ export class MessagingService {
     return {
       id: row.message_id,
       conversationId: row.conversation_id,
-      sender: people.get(row.sender_actor_id) ?? {id: row.sender_actor_id, handle: '', displayName: 'Member', avatarUrl: null},
+      // A NULL sender is an inbound external message: it has no profile, so
+      // the sender slot carries the mail address until PR 5 adds the
+      // externalSender DTO field (DESIGN.md §4.1).
+      sender: row.sender_actor_id
+        ? (people.get(row.sender_actor_id) ?? {id: row.sender_actor_id, handle: '', displayName: 'Member', avatarUrl: null})
+        : {id: '', handle: '', displayName: row.sender_mail_address ?? 'External sender', avatarUrl: null},
       body: deleted ? '' : row.body,
       subject: row.subject,
       sentAt: row.created_at.toISOString(),
@@ -832,7 +848,7 @@ export class MessagingService {
     viewer: string,
     conversationId: string,
     input: {text?: unknown; replyToMessageId?: unknown; clientMessageId?: unknown; kind?: unknown; attachments?: unknown},
-    context: {accountId?: string; mediaEnabled?: boolean; forwardedFrom?: {messageId: string; actorId: string; sentAt: Date} | null; disappearingEnabled?: boolean} = {},
+    context: {accountId?: string; mediaEnabled?: boolean; forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null; disappearingEnabled?: boolean} = {},
   ): Promise<{message: MessageDto; created: boolean; conversationKind: 'direct' | 'group'; mentionedActorIds: string[]}> {
     const member = await this.membership(conversationId, viewer, 'chat')
     if (member.state !== 'active') fail('FORBIDDEN', 'Accept this request before replying')
@@ -896,7 +912,7 @@ export class MessagingService {
       forwarded_from_actor_id: context.forwardedFrom?.actorId ?? null, forwarded_from_sent_at: context.forwardedFrom?.sentAt ?? null,
       expires_at: context.disappearingEnabled !== false && member.disappearing_ttl_seconds ? new Date(inserted.now.getTime() + member.disappearing_ttl_seconds * 1000) : null,
     }
-    if (context.forwardedFrom) {
+    if (context.forwardedFrom?.actorId) {
       const original = (await this.participants([context.forwardedFrom.actorId])).get(context.forwardedFrom.actorId)
       if (original) people.set(context.forwardedFrom.actorId, original)
     }
@@ -993,15 +1009,15 @@ export class MessagingService {
     if (parentIds.length > 0) {
       const parents = await this.db
         .selectFrom('greenfield_conversation_messages')
-        .select(['message_id', 'sender_actor_id', 'body', 'deleted_at'])
+        .select(['message_id', 'sender_actor_id', 'sender_mail_address', 'body', 'deleted_at'])
         .where('message_id', 'in', parentIds)
         .execute()
-      const people = await this.participants(parents.map(p => p.sender_actor_id))
+      const people = await this.participants(parents.map(p => p.sender_actor_id).filter((id): id is string => id !== null))
       for (const p of parents) {
         replies.set(p.message_id, {
           id: p.message_id,
           senderId: p.sender_actor_id,
-          senderName: people.get(p.sender_actor_id)?.displayName ?? 'Member',
+          senderName: p.sender_actor_id ? (people.get(p.sender_actor_id)?.displayName ?? 'Member') : (p.sender_mail_address ?? 'Member'),
           body: p.deleted_at ? '' : p.body.slice(0, 200),
           deleted: Boolean(p.deleted_at),
         })
@@ -1549,7 +1565,9 @@ export class MessagingService {
       ]))
     if (conversationId) search = search.where('msg.conversation_id', '=', conversationId)
     if (hidden.length > 0) {
-      search = search.where(eb => eb.or([eb('c.kind', '=', 'direct'), eb('msg.sender_actor_id', 'not in', hidden)]))
+      // As in latestMessages: a NULL sender is not a blocked actor. (Search
+      // only covers direct/group today, so no NULL sender can match yet.)
+      search = search.where(eb => eb.or([eb('c.kind', '=', 'direct'), eb('msg.sender_actor_id', 'is', null), eb('msg.sender_actor_id', 'not in', hidden)]))
     }
     if (cursor) {
       search = search.where(eb => eb.or([
@@ -1560,7 +1578,7 @@ export class MessagingService {
     const rows = await search.orderBy('msg.created_at', 'desc').orderBy('msg.message_id', 'desc').limit(limit + 1).execute()
     const hasMore = rows.length > limit
     const page = rows.slice(0, limit)
-    const people = await this.participants(page.map(r => r.sender_actor_id))
+    const people = await this.participants(page.map(r => r.sender_actor_id).filter((id): id is string => id !== null))
     const last = page.at(-1)
     return {
       items: page.map(r => ({
@@ -1568,7 +1586,7 @@ export class MessagingService {
         conversationId: r.conversation_id,
         conversationKind: r.kind as 'direct' | 'group',
         groupTitle: r.kind === 'group' ? r.title : null,
-        sender: people.get(r.sender_actor_id)!,
+        sender: (r.sender_actor_id ? people.get(r.sender_actor_id) : undefined) ?? {id: r.sender_actor_id ?? '', handle: '', displayName: 'Member', avatarUrl: null},
         isOwn: r.sender_actor_id === viewer,
         snippet: snippetFor(r.body, q),
         kind: r.message_kind,
@@ -1685,7 +1703,8 @@ export class MessagingService {
     if (!binding || binding.deleted_at || binding.state !== 'active') return false
     if (binding.expires_at && binding.expires_at <= new Date()) return false
     if (binding.sender_actor_id === actorId) return true
-    if (binding.kind === 'group' && (await this.blockedSet(actorId)).has(binding.sender_actor_id)) return false
+    // A NULL sender is an external message, never a blocked actor.
+    if (binding.kind === 'group' && binding.sender_actor_id !== null && (await this.blockedSet(actorId)).has(binding.sender_actor_id)) return false
     return true
   }
 
@@ -1893,7 +1912,7 @@ export class MessagingService {
       .orderBy('message_id', 'asc')
       .limit(200)
       .execute()
-    const people = await this.participants(rows.map(r => r.sender_actor_id))
+    const people = await this.participants(rows.map(r => r.sender_actor_id).filter((id): id is string => id !== null))
     const now = new Date()
     await this.db
       .updateTable('greenfield_conversation_members')

@@ -1,14 +1,14 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 121 ordered up migrations, latest `121_module_review_moderation.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 122 ordered up migrations, latest `122_inmail_data_model.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 439
+- Production tables: 441
 - Tables with API/worker source references: 416
-- Orphan candidates requiring manual confirmation: 23
+- Orphan candidates requiring manual confirmation: 25
 - Write-only candidates: 41
 - Read-only candidates: 35
 
@@ -3124,6 +3124,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source reads: `services/greenfield-api/src/domains/system/status.ts`, `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/mail/handler.ts`
 - API/worker source writes: `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/mail/handler.ts`
 - Disposition: active read/write or ledger/schema table
+
+### `greenfield_mail_messages`
+
+- Purpose: mail identity/delivery state
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `122_inmail_data_model.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: none observed
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+
+### `greenfield_mail_sync_state`
+
+- Purpose: mail identity/delivery state
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `122_inmail_data_model.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: none observed
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
 
 ### `greenfield_mailbox_credentials`
 
@@ -7487,6 +7521,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - `greenfield_connector_providers`
 - `greenfield_event_schema_registry`
 - `greenfield_extension_entity_metadata`
+- `greenfield_mail_messages`
+- `greenfield_mail_sync_state`
 - `greenfield_module_quarantine_events`
 - `greenfield_module_sync_sources`
 - `greenfield_notification_batches`
