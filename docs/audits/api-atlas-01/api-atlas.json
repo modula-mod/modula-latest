@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "serverfix/feeds-service",
       "sourceSha256": "d269620e8303342b65115f27c155098ba08b0cb321f29ec23f085a7cac9ff39d",
-      "capturedAt": "2026-12-01T00:37:11.923Z",
+      "capturedAt": "2026-12-01T01:06:39.177Z",
       "routeCount": 1122
     },
     "status": "PASS"

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-01T00:37:11.923Z for branch `serverfix/feeds-service`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-01T01:06:39.177Z for branch `serverfix/feeds-service`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785
