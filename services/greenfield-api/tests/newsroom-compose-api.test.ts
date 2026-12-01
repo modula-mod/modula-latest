@@ -456,8 +456,19 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(passes).toBeGreaterThan(1)
     const sends = await sendsRows(editionId)
     expect(sends).toHaveLength(total)
-    // The seeded platform actor has no verified email: thread only, no mail job.
-    expect(sends.filter(row => row.mail_job_id === null)).toHaveLength(1)
+    // Accounts without a verified email get thread-only delivery — in the
+    // shared CI DB that is most accounts (earlier suites seed accounts
+    // directly), not just the platform actor. Count them the same way the
+    // fan-out resolves the email leg.
+    const withEmail = await db
+      .selectFrom('greenfield_accounts as ga')
+      .select(sql<number>`count(*)`.as('count'))
+      .where('ga.status', '=', 'active')
+      .where(sql`EXISTS (SELECT 1 FROM greenfield_auth_identities i WHERE i.account_id = ga.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL)`)
+      .executeTakeFirstOrThrow()
+    const withEmailCount = Number(withEmail.count)
+    expect(sends.filter(row => row.mail_job_id !== null)).toHaveLength(withEmailCount)
+    expect(sends.filter(row => row.mail_job_id === null)).toHaveLength(total - withEmailCount)
     expect(sends.filter(row => row.inmail_conversation_id !== null)).toHaveLength(total)
     await service.runDueSendsOnce()
     const row = await editionRow(editionId)
