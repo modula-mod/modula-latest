@@ -4,17 +4,22 @@ import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
+import type {SocialPostDto} from '@modula/api-contracts'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
   createDefaultModuleSectionVersions,
   manifestChecksum,
   validateGreenfieldModuleManifest,
+  type FeedFilter,
+  type GreenfieldModuleFeedContribution,
   type GreenfieldModuleManifest,
 } from '@modula/greenfield-module-manifest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {FeedService} from '../src/domains/feeds/service.js'
+import type {FeedPage} from '../src/domains/feeds/service.js'
+import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../src/domains/posts/ranked-cursor.js'
 import {AttachmentService} from '../src/domains/attachments/service.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
@@ -35,6 +40,19 @@ describeIfDb('Feeds Phase 1 service', () => {
   let postWrites: PostWriteService
   let root: string
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8)
+
+  // Test seam for the filter path: no phase-1 built-in sets mediaOnly (or
+  // any other post filter), so resolveFeed cannot reach applyPostFilters
+  // with those filters set. The private methods are exercised through this
+  // typed cast with a phase-4-shaped definition instead.
+  type FeedServiceTestInternals = {
+    applyPostFilters(posts: SocialPostDto[], filters: FeedFilter, viewerActorId: string | null): SocialPostDto[]
+    resolvePostFeed(
+      definition: GreenfieldModuleFeedContribution,
+      mode: 'following' | 'modules' | 'forYou',
+      options: {viewerActorId: string | null; limit: number; cursor: string | null},
+    ): Promise<FeedPage>
+  }
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'modula-feeds-'))
@@ -140,9 +158,9 @@ describeIfDb('Feeds Phase 1 service', () => {
     return post.id
   }
 
-  it('applies migration 124 (tip 125), keeps greenfield_feed_pins and admits feed contributions', async () => {
+  it('applies migration 124 (tip 126), keeps greenfield_feed_pins and admits feed contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('125')
+    expect(version.value).toBe('126')
     const table = await db.selectFrom('greenfield_feed_pins').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
     // PR 3 migration 124: the feed likes table exists alongside the pins table.
@@ -249,6 +267,106 @@ describeIfDb('Feeds Phase 1 service', () => {
     expect(page.items.find(item => item.id === postId)).toMatchObject({kind: 'post', rankScore: null})
   })
 
+  it('mediaOnly drops text-only posts and keeps media and rich-attachment posts', () => {
+    const internals = feed as unknown as FeedServiceTestInternals
+    const dto = (id: string, extra: Record<string, unknown> = {}): SocialPostDto =>
+      ({id, ...extra} as unknown as SocialPostDto)
+    const textOnly = dto('text-only')
+    const legacyImage = dto('legacy-image', {media: [{id: 'm1', kind: 'image'}]})
+    const richVideo = dto('rich-video', {content: [{id: 'c1', type: 'video', order: 0}]})
+    const emptyMedia = dto('empty-media', {media: [], content: []})
+    const kept = internals.applyPostFilters(
+      [textOnly, legacyImage, richVideo, emptyMedia],
+      {excludeBlockedMuted: true, mediaOnly: true},
+      null,
+    )
+    expect(kept.map(post => post.id)).toEqual(['legacy-image', 'rich-video'])
+  })
+
+  it('mediaOnly pages do not end early when text posts are filtered out (following)', async () => {
+    const alpha = await createVerifiedUser(`fdmo${suffix}`.slice(0, 20), 'Feeds MediaOnly Alpha')
+    const beta = await createVerifiedUser(`fdmc${suffix}`.slice(0, 20), 'Feeds MediaOnly Beta')
+    const follow = await authed(beta, 'POST', `/v1/profiles/${alpha.profileId}/follow`)
+    expect(follow.statusCode).toBe(200)
+    // Newest first in the feed: text, media, text, media, text. A mediaOnly
+    // page of 1 must still report more media beyond the first media post.
+    await createPost(alpha, `Feeds mediaOnly text oldest ${suffix}`, 'following')
+    const mediaOld = await createVideoPost(alpha, `Feeds mediaOnly video oldest ${suffix}`)
+    await createPost(alpha, `Feeds mediaOnly text middle ${suffix}`, 'following')
+    const mediaNew = await createVideoPost(alpha, `Feeds mediaOnly video newest ${suffix}`)
+    await createPost(alpha, `Feeds mediaOnly text newest ${suffix}`, 'following')
+    const definition: GreenfieldModuleFeedContribution = {
+      ...feed.getFeedDefinition('following')!,
+      filters: {excludeBlockedMuted: true, mediaOnly: true},
+    }
+    const internals = feed as unknown as FeedServiceTestInternals
+    const first = await internals.resolvePostFeed(definition, 'following', {viewerActorId: beta.actorId, limit: 1, cursor: null})
+    expect(first.items.map(item => item.id)).toEqual([mediaNew])
+    expect(first.hasMore).toBe(true)
+    expect(first.nextCursor).not.toBeNull()
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await internals.resolvePostFeed(definition, 'following', {viewerActorId: beta.actorId, limit: 1, cursor})
+      for (const item of page.items) {
+        expect(item.kind).toBe('post')
+        if (!seen.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(seen.sort()).toEqual([mediaOld, mediaNew].sort())
+  })
+
+  it('mediaOnly pages do not end early when text posts are filtered out (for-you)', async () => {
+    const alpha = await createVerifiedUser(`fdmf${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Alpha')
+    const beta = await createVerifiedUser(`fdmg${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Beta')
+    const gamma = await createVerifiedUser(`fdmh${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Gamma')
+    // Newest first in the feed: text, media, text, media, text, media,
+    // text, media. Four media posts, so a limit-2 page still discriminates:
+    // the old single-fetch page 1 sees only [text, media4, text] and ends.
+    const textIds: string[] = []
+    const mediaIds: string[] = []
+    for (let n = 1; n <= 4; n += 1) {
+      textIds.push(await createPost(alpha, `Feeds mediaOnly for-you text ${n} ${suffix}`, 'forYou'))
+      mediaIds.push(await createVideoPost(alpha, `Feeds mediaOnly for-you video ${n} ${suffix}`))
+    }
+    // Likes lift the TEXT posts above the media posts in ranking-v1 order,
+    // so the fetch window is full of filtered-out items — the truncation
+    // scenario for a ranked feed. (Liking the media instead would rank
+    // them on top and the old code would pass by luck.) The likes also put
+    // the ranked cursor boundary far from the score-drift zone (PR #279
+    // finding 1). The drift itself is a separate follow-up: a page can
+    // re-serve its boundary row, so this walk dedupes and asserts a subset
+    // — the for-you feed is global, so earlier runs' posts also rank here.
+    for (const textId of textIds) {
+      for (const liker of [beta, gamma]) {
+        const liked = await authed(liker, 'POST', `/v1/posts/${textId}/like`)
+        expect(liked.statusCode).toBe(200)
+      }
+    }
+    const definition: GreenfieldModuleFeedContribution = {
+      ...feed.getFeedDefinition('for-you')!,
+      filters: {excludeBlockedMuted: true, mediaOnly: true},
+    }
+    const internals = feed as unknown as FeedServiceTestInternals
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await internals.resolvePostFeed(definition, 'forYou', {viewerActorId: beta.actorId, limit: 2, cursor})
+      for (const item of page.items) {
+        expect(item.kind).toBe('post')
+        if (!seen.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    for (const mediaId of mediaIds) expect(seen).toContain(mediaId)
+    for (const textId of textIds) expect(seen).not.toContain(textId)
+  })
+
   it('enforces blocks and mutes in post feeds', async () => {
     const alpha = await createVerifiedUser(`fdba${suffix}`.slice(0, 20), 'Feeds Block Alpha')
     const beta = await createVerifiedUser(`fdbb${suffix}`.slice(0, 20), 'Feeds Block Beta')
@@ -353,9 +471,24 @@ describeIfDb('Feeds Phase 1 service', () => {
     await db.insertInto('greenfield_feed_pins').values({
       account_id: user.accountId, feed_id: 'game-dev', module_id: 'test.modula.fake', position: 99, pinned_at: new Date(),
     }).execute()
-    expect(await feed.removePinsForModule('test.modula.fake')).toBe(1)
+    expect(await feed.removePinsForModule(user.accountId, 'test.modula.fake')).toBe(1)
     expect((await feed.listPins(user.accountId)).map(pin => pin.feedId)).toEqual(['for-you', 'discover'])
-    expect(await feed.removePinsForModule('modula')).toBe(0)
+    expect(await feed.removePinsForModule(user.accountId, 'modula')).toBe(0)
+  })
+
+  it('concurrent double-pin is a no-op: one row, same pin (ON CONFLICT)', async () => {
+    const user = await createVerifiedUser(`fdpc${suffix}`.slice(0, 20), 'Feeds Concurrent Pin User')
+    // Both calls race past the pre-check, so the second insert must hit the
+    // ON CONFLICT path: without it the loser would 500 on the PK.
+    const [first, second] = await Promise.all([
+      feed.pinFeed(user.accountId, 'for-you'),
+      feed.pinFeed(user.accountId, 'for-you'),
+    ])
+    expect(first).toEqual(second)
+    expect(first.position).toBe(0)
+    const pins = await feed.listPins(user.accountId)
+    expect(pins).toHaveLength(1)
+    expect(pins[0]).toEqual(first)
   })
 
   it('rejects an unknown feed and an invalid cursor', async () => {
@@ -364,6 +497,97 @@ describeIfDb('Feeds Phase 1 service', () => {
     await expect(
       feed.resolveFeed('for-you', {viewerActorId: user.actorId, limit: 10, cursor: 'bogus'}),
     ).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+  })
+
+  it('keeps for-you pagination stable across inserts and deletes (frozen ranked cursor)', async () => {
+    const alpha = await createVerifiedUser(`fsta${suffix}`.slice(0, 20), 'Feeds Stable Alpha')
+    const beta = await createVerifiedUser(`fstb${suffix}`.slice(0, 20), 'Feeds Stable Beta')
+    // Six posts with well-separated ranking-v1 scores (like counts 60..10:
+    // ~20 score units apart, while recency differs by seconds), so the
+    // rank order is deterministic and no other test's posts interleave —
+    // the highest-scoring foreign for-you post in this suite has 2 likes.
+    const mine: string[] = []
+    for (const likeCount of [60, 50, 40, 30, 20, 10]) {
+      const id = await createPost(alpha, `Feeds stable ${likeCount} ${suffix}`, 'forYou')
+      await db.updateTable('posts').set({like_count: likeCount}).where('id', '=', id).execute()
+      mine.push(id)
+    }
+    const page1 = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 2})
+    expect(page1.items.map(item => item.id)).toEqual([mine[0], mine[1]])
+    expect(page1.hasMore).toBe(true)
+    // The page-1 cursor is a v2 frozen-reference cursor carrying the
+    // boundary post's score at the session's frozen instant.
+    const decoded = decodeRankedCursor(page1.nextCursor)
+    expect(decoded?.kind).toBe('ranked')
+    if (decoded?.kind === 'ranked') {
+      expect(decoded.score).toBe(page1.items[1]?.rankScore)
+      expect(decoded.ref.getTime()).toBeLessThanOrEqual(Date.now())
+    }
+    // Between pages: a new post that would rank FIRST under live scoring,
+    // and a soft-delete of a not-yet-seen post. Neither may disturb the
+    // frozen session: the intruder stays out (it was not in the snapshot)
+    // and the deleted post simply drops out — nothing else moves, repeats
+    // or vanishes. (Under the old Date.now()/SQL now() cursor the boundary
+    // post duplicated on every page turn, which the old `seen`-dedupe in
+    // the for-you test above silently hid.)
+    const intruder = await createPost(alpha, `Feeds stable intruder ${suffix}`, 'forYou')
+    await db.updateTable('posts').set({like_count: 100}).where('id', '=', intruder).execute()
+    await db.updateTable('posts').set({deleted_at: new Date()}).where('id', '=', mine[5]).execute()
+    const seen: string[] = [mine[0]!, mine[1]!]
+    let cursor: string | null = page1.nextCursor
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 2, cursor})
+      for (const item of page.items) {
+        expect(item.id).not.toBe(intruder)
+        if (mine.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(seen).toEqual([mine[0], mine[1], mine[2], mine[3], mine[4]])
+  })
+
+  it('pages for-you from a frozen-reference cursor and still accepts legacy cursors', async () => {
+    const alpha = await createVerifiedUser(`fstf${suffix}`.slice(0, 20), 'Feeds Frozen Alpha')
+    const beta = await createVerifiedUser(`fstg${suffix}`.slice(0, 20), 'Feeds Frozen Beta')
+    const ids: string[] = []
+    for (const likeCount of [30, 20, 10]) {
+      const id = await createPost(alpha, `Feeds frozen ${likeCount} ${suffix}`, 'forYou')
+      await db.updateTable('posts').set({like_count: likeCount}).where('id', '=', id).execute()
+      ids.push(id)
+    }
+    // The boundary post's DTO, from a wide page (these three outrank every
+    // other for-you post in the suite: 10 likes is already ~68 vs ~52).
+    const probe = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 50})
+    const first = probe.items.find(item => item.id === ids[0])
+    expect(first).toBeDefined()
+    const dto = first!.payload as SocialPostDto
+    // Forge a v2 cursor for that boundary with a reference time 10 minutes
+    // in the past: the SQL must score against the stored ref, not now().
+    // (A cursor the old code could not even parse: it would throw.)
+    const ref = new Date(Date.now() - 10 * 60_000)
+    const forged = encodeRankedCursor({score: rankingV1Score(dto, ref), createdAt: first!.rankedAt, id: first!.id, ref})
+    const fromForged: string[] = []
+    let cursor: string | null = forged
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 1, cursor})
+      for (const item of page.items) {
+        if (ids.includes(item.id)) fromForged.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(fromForged).toEqual(ids.slice(1))
+    // A legacy pipe cursor for the same boundary still pages (no throw,
+    // remaining items returned). Its boundary post may reappear: a legacy
+    // cursor carries no frozen ref, so its score is already stale by the
+    // time SQL runs — the old format's known quirk, kept for compat only.
+    const legacy = `${rankingV1Score(dto)}|${first!.rankedAt}|${first!.id}`
+    const legacyPage = await feed.resolveFeed('for-you', {viewerActorId: beta.actorId, limit: 50, cursor: legacy})
+    expect(legacyPage.items.map(item => item.id)).toContain(ids[1])
+    expect(legacyPage.items.map(item => item.id)).toContain(ids[2])
   })
 })
 

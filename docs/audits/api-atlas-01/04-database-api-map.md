@@ -1,14 +1,14 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 125 ordered up migrations, latest `125_mail_welcome_template.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 126 ordered up migrations, latest `126_newsroom_data_model.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 443
+- Production tables: 445
 - Tables with API/worker source references: 420
-- Orphan candidates requiring manual confirmation: 23
+- Orphan candidates requiring manual confirmation: 25
 - Write-only candidates: 41
 - Read-only candidates: 35
 
@@ -4689,6 +4689,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/product-standard/ingest-service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_newsroom_editions`
+
+- Purpose: application state for greenfield newsroom editions
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `126_newsroom_data_model.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: none observed
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+
+### `greenfield_newsroom_sends`
+
+- Purpose: application state for greenfield newsroom sends
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `126_newsroom_data_model.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: none observed
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+
 ### `greenfield_nodus_backup_consents`
 
 - Purpose: application state for greenfield nodus backup consents
@@ -7557,6 +7591,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - `greenfield_extension_entity_metadata`
 - `greenfield_module_quarantine_events`
 - `greenfield_module_sync_sources`
+- `greenfield_newsroom_editions`
+- `greenfield_newsroom_sends`
 - `greenfield_notification_batches`
 - `greenfield_publication_failure_events`
 - `greenfield_publisher_identity_lifecycle_transitions`

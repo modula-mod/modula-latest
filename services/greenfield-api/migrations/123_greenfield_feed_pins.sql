@@ -4,8 +4,9 @@
 -- A feed is a module: a pinned feed is always installed, an installed feed
 -- need not be pinned. Built-ins are pinnable too (their order is
 -- user-chosen; module_id is NULL for built-ins, which have no module).
--- Unpin removes the row; uninstall removes pins for that module (the
--- uninstall path deletes by module_id).
+-- Unpin removes the row; uninstall removes that account's pins for the
+-- module (the uninstall service deletes by account_id + module_id when the
+-- uninstall transition is enqueued — GreenfieldModuleUninstallService).
 --
 -- The contribution_type CHECK is widened following the migration-070
 -- pattern (drop + re-add): PR #273 registered 'feed' in the release

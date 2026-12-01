@@ -146,9 +146,9 @@ describeIfDb('Feeds Phase 1 routes', () => {
     return seen
   }
 
-  it('applies migration 124 (tip 125) and creates greenfield_feed_likes', async () => {
+  it('applies migration 124 (tip 126) and creates greenfield_feed_likes', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('125')
+    expect(version.value).toBe('126')
     const table = await db.selectFrom('greenfield_feed_likes').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
@@ -278,16 +278,23 @@ describeIfDb('Feeds Phase 1 routes', () => {
     const modulesB = await createPost(alpha, `Feeds routes modules B ${suffix}`, 'modules')
     // One like each (+2 ranking-v1 score) separates these posts from the
     // zero-engagement following-feed posts that share the for-you candidate
-    // set: ranked cursors recompute the decaying score in JS while SQL
-    // recomputes it with now(), so a page boundary between two posts
-    // created milliseconds apart can skip the second post (pre-existing
-    // /v1/feed/home cursor drift — see the PR report; the gap here is 2.0).
+    // set. Ranked cursors are v2 frozen-reference cursors now, so a page
+    // boundary between two posts created milliseconds apart can no longer
+    // skip (or duplicate) a post; the gap here is belt-and-braces.
     for (const postId of [forYouA, forYouB]) {
       const liked = await authed(beta, 'POST', `/v1/posts/${postId}/like`)
       expect(liked.statusCode).toBe(200)
     }
     const forYouSeen = await collectItemIds(beta, '/v1/feeds/for-you/items', 2)
     expect([forYouA, forYouB].every(id => forYouSeen.includes(id))).toBe(true)
+    // The for-you nextCursor is a v2 frozen-reference cursor.
+    const firstPage = await authed(beta, 'GET', '/v1/feeds/for-you/items?limit=1')
+    expect(firstPage.statusCode).toBe(200)
+    expect(firstPage.json().data.nextCursor).not.toBeNull()
+    const v2 = JSON.parse(Buffer.from(firstPage.json().data.nextCursor as string, 'base64url').toString('utf8')) as {v?: number; ref?: string; score?: number}
+    expect(v2.v).toBe(2)
+    expect(typeof v2.ref).toBe('string')
+    expect(typeof v2.score).toBe('number')
     const modulesSeen = await collectItemIds(beta, '/v1/feeds/modules/items', 1)
     expect([modulesA, modulesB].every(id => modulesSeen.includes(id))).toBe(true)
     // For-you and modules are publicly readable: anonymous callers see them too.
@@ -373,5 +380,12 @@ describeIfDb('Feeds Phase 1 routes', () => {
       expect(typeof home.json().data.rankingVersion).toBe('string')
       expect(home.json().data.items[0]).not.toHaveProperty('payload')
     }
+    // /v1/feed/home?mode=forYou mints the same v2 frozen-reference cursor.
+    const homeFirst = await authed(beta, 'GET', '/v1/feed/home?mode=forYou&limit=1')
+    expect(homeFirst.statusCode).toBe(200)
+    expect(homeFirst.json().data.nextCursor).not.toBeNull()
+    const homeV2 = JSON.parse(Buffer.from(homeFirst.json().data.nextCursor as string, 'base64url').toString('utf8')) as {v?: number; ref?: string}
+    expect(homeV2.v).toBe(2)
+    expect(typeof homeV2.ref).toBe('string')
   })
 })

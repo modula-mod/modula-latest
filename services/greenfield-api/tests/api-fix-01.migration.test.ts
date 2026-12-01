@@ -21,7 +21,7 @@ function expectMediaTypes(definition: string | undefined, expected: readonly str
   for (const mediaType of expected) expect(definition).toContain(mediaType)
 }
 
-describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and closeout migrations through 125', () => {
+describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and closeout migrations through 126', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
   const predecessorDatabase = `modula_api_fix_01_pre_${suffix}`
   const freshDatabase = `modula_api_fix_01_fresh_${suffix}`
@@ -152,6 +152,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '123_greenfield_feed_pins',
       '124_greenfield_feed_likes',
       '125_mail_welcome_template',
+      '126_newsroom_data_model',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -159,7 +160,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('125')
+    expect(version.rows[0]?.value).toBe('126')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -168,7 +169,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('125_mail_welcome_template')
+    expect(applied.at(-1)).toBe('126_newsroom_data_model')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -202,6 +203,10 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
+    // 126 is reversible, so the first migrateDown rolls it back; 125 is
+    // forward-only, so the next migrateDown refuses and the chain stays at
+    // 125; the 098 CONCURRENTLY index stays valid.
+    expect(await migrateDown(freshUrl)).toBe('126_newsroom_data_model')
     await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
     // 099/100, 109, 111, 116, 117-122 and 125 are forward-only, so migrateDown at tip 125 refuses
     // and the chain stays at 125; the 098 CONCURRENTLY index stays valid.
@@ -214,8 +219,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await hardened.end()
 
     // 125 is forward-only, so migrateDown at tip 125 refuses (asserted above)
-    // and the chain stays at 125; migrateUp has nothing to re-apply.
-    expect(await migrateUp(freshUrl)).toEqual([])
+    // and the chain stays at 125; migrateUp re-applies 126.
+    expect(await migrateUp(freshUrl)).toEqual(['126_newsroom_data_model'])
     const reappliedFresh = new pg.Client({connectionString: freshUrl})
     await reappliedFresh.connect()
     const restoredExpiryIndex = await reappliedFresh.query(`
@@ -224,7 +229,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     `)
     const restoredVersion = await reappliedFresh.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(restoredExpiryIndex.rows[0]?.indisvalid).toBe(true)
-    expect(restoredVersion.rows[0]?.value).toBe('125')
+    expect(restoredVersion.rows[0]?.value).toBe('126')
     await reappliedFresh.end()
 
 
@@ -512,6 +517,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '123_greenfield_feed_pins',
       '124_greenfield_feed_likes',
       '125_mail_welcome_template',
+      '126_newsroom_data_model',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -526,7 +532,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('125')
+    expect(version.rows[0]?.value).toBe('126')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

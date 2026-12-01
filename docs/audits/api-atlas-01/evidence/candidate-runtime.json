@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T08:53:14.962Z",
+  "capturedAt": "2026-12-01T13:22:15.363Z",
   "source": {
-    "branch": "serverfix/premium-email-templates",
-    "headAtCapture": "be35b337a400b826755ae8033e2dccc1de8e6fdf",
+    "branch": "serverfix/feeds-ranked-cursor",
+    "headAtCapture": "849817b2fb6e267cf6dea73b4c17171126c07cce",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8ab4e8559fe5f41bb19b981a14a746cee8dbf312f233ca9a72234caa4d8a7c6f"
+    "apiSourceSha256": "07dfb73cc6d49c1662765fb545945f7ff49efd6a7340c941350facd52b2b2bf1"
   },
   "runtimeRoutes": [
     {

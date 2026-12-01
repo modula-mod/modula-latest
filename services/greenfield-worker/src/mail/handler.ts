@@ -67,7 +67,19 @@ export async function handleMailDeliver(
       .where('mail_job_id', '=', mailJobId)
       .executeTakeFirst()
     if (!existing) throw new PermanentJobError('VALIDATION_FAILED', 'mail job not found')
-    return
+    // A claim miss on a live job means another delivery attempt is already
+    // in flight (the row is `sending`, or a concurrent claim won the race).
+    // The dispatch must retry, not succeed silently: a silent return
+    // strands the mail job — on 2026-12-01 a second dispatch for
+    // mail-01a231e9 resolved while the first attempt was still hanging on a
+    // blocked SMTP connect, and nothing ever delivered the job. Already
+    // delivered / terminal jobs are a genuine no-op: the mail is sent or
+    // will never send, so a duplicate dispatch succeeds.
+    if (existing.status === 'sent' || existing.status === 'dead-letter') return
+    throw new TransientJobError(
+      'MAIL_DELIVERY_ALREADY_IN_PROGRESS',
+      `mail job ${mailJobId} is already being delivered (status ${existing.status})`,
+    )
   }
 
   // Send-as branch (DESIGN.md §3): the job names a sender mailbox instead

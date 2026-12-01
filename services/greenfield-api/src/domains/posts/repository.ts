@@ -3,6 +3,7 @@ import {toDto as attachmentDto} from '../attachments/service.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {sql} from 'kysely'
+import {decodeRankedCursor} from './ranked-cursor.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
@@ -68,17 +69,22 @@ export class PostRepository {
    * - following: posts authored by accounts the viewer follows (requires viewerActorId; empty otherwise)
    * - forYou: public posts scored deterministically (no ML):
    *     score = like*2 + reply*3 + repost*4 + reaction*2 + max(0, 48 - ageHours)
-   *   Cursor encodes score|createdAt|id when ranking; createdAt|id for chronological modes.
+   *   Ranked cursors are v2 frozen-reference cursors (see ranked-cursor.ts);
+   *   legacy `score|createdAt|id` cursors still decode. Chronological modes
+   *   page on createdAt|id.
    * - modules: posts with feed=modules (module updates / announcements), reverse chronological
    * Visibility/blocks/mutes are enforced by the route (audience=public + excludedActorIds).
+   * `options.rankedReferenceTime` is the frozen instant the caller captured
+   * when the ranked pagination session started (page 1); a v2 cursor's
+   * stored ref overrides it on later pages.
    */
-  async listHome(mode: string, limit: number, cursor: string | null, excludedActorIds: string[] = [], viewerActorId: string | null = null): Promise<SocialPostDto[]> {
+  async listHome(mode: string, limit: number, cursor: string | null, excludedActorIds: string[] = [], viewerActorId: string | null = null, options: {rankedReferenceTime?: Date} = {}): Promise<SocialPostDto[]> {
     if (mode === 'following' && !viewerActorId) {
       return []
     }
 
     if (mode === 'forYou') {
-      return this.listHomeForYou(limit, cursor, excludedActorIds, viewerActorId)
+      return this.listHomeForYou(limit, cursor, excludedActorIds, viewerActorId, options.rankedReferenceTime)
     }
 
     let query = this.db
@@ -122,21 +128,31 @@ export class PostRepository {
     cursor: string | null,
     excludedActorIds: string[],
     viewerActorId: string | null,
+    rankedReferenceTime?: Date,
   ): Promise<SocialPostDto[]> {
     // ranking-v1: deterministic engagement + recency; not ML / not personalized.
-    const scoreExpr = sql<number>`(
+    // Scores are computed against a FROZEN reference time — the ref stored
+    // in a v2 cursor, or the reference time the caller captured when the
+    // pagination session started (page 1). The old `now()` here drifted
+    // against the JS cursor score between pages and could make a post near
+    // the boundary vanish; see ranked-cursor.ts.
+    const decoded = decodeRankedCursor(cursor)
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (rankedReferenceTime ?? new Date())
+    // A fresh fragment per use site: the same SQL text and the same bound
+    // ref, with no shared parameter node across select/orderBy/where.
+    const scoreSql = (referenceTime: Date) => sql<number>`(
       (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
-      + greatest(0, 48 - (extract(epoch from (now() - created_at)) / 3600.0))
+      + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
     )`
 
     let query = this.db
       .selectFrom('posts')
       .selectAll()
-      .select(scoreExpr.as('ranking_score'))
+      .select(scoreSql(ref).as('ranking_score'))
       .where('deleted_at', 'is', null)
       .where('audience', '=', 'public')
       .where('feed', 'in', ['forYou', 'following'])
-      .orderBy(scoreExpr, 'desc')
+      .orderBy(scoreSql(ref), 'desc')
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
       .limit(limit + 1)
@@ -144,30 +160,38 @@ export class PostRepository {
     if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
 
     if (cursor) {
-      const parts = cursor.split('|')
-      if (parts.length === 3) {
-        const [scoreRaw, createdAt, id] = parts
-        const score = Number(scoreRaw)
-        if (!Number.isFinite(score) || !createdAt || !id) {
-          throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
-        }
+      if (decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        // Scores compare with a small tolerance: the JS cursor score
+        // uses the DTO's millisecond createdAt while SQL scores use
+        // the microsecond created_at, so the two can differ by up to
+        // ~3e-7 (1 ms of recency decay) plus float rounding. Without the
+        // band the boundary post's SQL score can land a hair below its
+        // cursor score and reappear on the next page (or loop there at
+        // limit=1). Within the band the (createdAt, id) tiebreak decides,
+        // exactly as for a true score tie, so the boundary post itself
+        // (same createdAt and id) is always excluded. A post below the
+        // boundary could in principle be mis-tiebroken if its engagement
+        // and age cancelled to within ~4 ms of age — an integer engagement
+        // step (>= 2) cancelled by an age difference to 3.6 ms — which no
+        // real pagination approaches; exact equality instead duplicated
+        // the boundary on every page turn.
+        const SCORE_EPSILON = 1e-6
         query = query.where(({eb, or, and}) =>
           or([
-            eb(scoreExpr, '<', score),
+            eb(scoreSql(ref), '<', score - SCORE_EPSILON),
             and([
-              eb(scoreExpr, '=', score),
-              eb('created_at', '<', new Date(createdAt)),
-            ]),
-            and([
-              eb(scoreExpr, '=', score),
-              eb('created_at', '=', new Date(createdAt)),
-              eb('id', '<', id),
+              eb(scoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(scoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
             ]),
           ]),
         )
-      } else {
-        const [createdAt, id] = parts
-        if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+      } else if (decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
         query = query.where(({eb, or, and}) =>
           or([
             eb('created_at', '<', new Date(createdAt)),
