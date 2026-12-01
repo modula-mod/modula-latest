@@ -296,6 +296,26 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     return rows.rows.filter(row => inQuietHours(row.quiet_hours, now)).length
   }
 
+  /**
+   * A time after `from` at which no active account is in quiet hours:
+   * the release point for held recipients. Steps forward in whole hours
+   * using the same predicate the fan-out uses, so it can never disagree
+   * with the service about who is held. A fixed offset (+3h) fails when
+   * the run lands inside a long overnight window another suite left in
+   * the shared DB: phase7e leaves 22:00-07:00 Europe/London, so a run
+   * at 22:14 has now + 3h still inside the window, the held recipient
+   * is never released, and the edition never completes (CI 46756340196:
+   * batch + opt-out tests, 27/29). Quiet-hours windows are under 24h,
+   * so a release time exists within a day; fail loudly if none is found.
+   */
+  async function releaseTime(from: Date): Promise<Date> {
+    for (let hours = 1; hours <= 25; hours += 1) {
+      const candidate = new Date(from.getTime() + hours * 60 * 60_000)
+      if ((await heldRecipientCount(candidate)) === 0) return candidate
+    }
+    throw new Error('no quiet-hours release time within 25h')
+  }
+
   it('refuses unauthenticated and non-admin compose', async () => {
     const anon = await app.inject({method: 'POST', url: '/v1/admin/newsroom/editions', payload: announcementPayload('test-group')})
     expect(anon.statusCode).toBe(401)
@@ -468,8 +488,9 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     // Leftover quiet-hours digest readers from earlier runs against the
     // shared DB stay held until their windows end; release them before
     // asserting completion, so the test is re-runnable. On a fresh DB
-    // the send already completed and these are no-ops.
-    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    // the send already completed and these are no-ops. The release time
+    // is computed, not a fixed offset (see releaseTime).
+    const later = await releaseTime(new Date())
     await service.runFanOutPass(editionId, {now: later})
     await service.runDueSendsOnce({now: later})
     const row = await editionRow(editionId)
@@ -554,8 +575,10 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     // Only held recipients remain: quiet hours hold, they never stall
     // the pass, and the loop plateaus exactly on them.
     expect(remaining).toBe(await heldRecipientCount(now))
-    // Release the held recipients and finish.
-    const later = new Date(now.getTime() + 3 * 60 * 60_000)
+    // Release the held recipients and finish. Computed, not a fixed
+    // offset: +3h still lands inside a long overnight window left by
+    // another suite (see releaseTime).
+    const later = await releaseTime(now)
     let guard = 0
     while (remaining > 0 && guard < maxPasses) {
       const result = await service.runFanOutPass(editionId, {limit: 2, now: later})
@@ -977,8 +1000,9 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     await testSendAsAdmin(editionId)
     await sendAsAdmin(editionId)
     // Release held recipients (quiet hours left by other suites) so the
-    // edition completes; the three subjects have no quiet hours.
-    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    // edition completes; the three subjects have no quiet hours. The
+    // release time is computed, not a fixed offset (see releaseTime).
+    const later = await releaseTime(new Date())
     await service.runFanOutPass(editionId, {now: later})
     await service.runDueSendsOnce({now: later})
     expect((await editionRow(editionId)).status).toBe('sent')
@@ -1040,7 +1064,9 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(preview.json().data.htmlBody).toContain('Settings → Notifications → Announcements')
     await testSendAsAdmin(editionId)
     await sendAsAdmin(editionId)
-    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    // Release held recipients first, so the send genuinely completes
+    // before asserting on its queued mail (see releaseTime).
+    const later = await releaseTime(new Date())
     await service.runFanOutPass(editionId, {now: later})
     await service.runDueSendsOnce({now: later})
     const jobs = await mailJobsFor(editionId)
