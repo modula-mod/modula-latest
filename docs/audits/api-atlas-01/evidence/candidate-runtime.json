@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T10:37:22.716Z",
+  "capturedAt": "2026-12-01T11:12:32.647Z",
   "source": {
-    "branch": "serverfix/newsroom-data-model",
-    "headAtCapture": "d45c5dd59a20d00d05f9e2bb9cb8dbd098599b6a",
+    "branch": "serverfix/feeds-uninstall-pins",
+    "headAtCapture": "c34393acfa88a7c37b967e2f468cec5e49786f3b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9f376750c9c7ee747e4882e6bcce1844330c555760be6fb153d90c805553ee3a"
+    "apiSourceSha256": "3a45bb85c3c2397e855fc118492d4ece2d848831038d966050e0b3609b89b4e9"
   },
   "runtimeRoutes": [
     {

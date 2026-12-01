@@ -3,7 +3,7 @@
 -- Reversible by design (see the up migration): pins are user preference
 -- state, re-creatable by re-pinning, so dropping the table on downgrade
 -- loses nothing that cannot be restored by the account. Any 'feed'
--- contributions stored while 122 was applied are deleted first (following
+-- contributions stored while 123 was applied are deleted first (following
 -- the 070 down pattern) so the narrowed CHECK can be re-added.
 
 DROP TABLE IF EXISTS greenfield_feed_pins;

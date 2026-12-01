@@ -421,10 +421,17 @@ export class FeedService {
     return new Set(rows.map(row => row.feed_id))
   }
 
-  /** Uninstall removes pins for that module (design §2.3). */
-  async removePinsForModule(moduleId: string): Promise<number> {
+  /**
+   * Uninstall removes that account's pins for the module (design §2.3).
+   * Called by GreenfieldModuleUninstallService when the uninstall transition
+   * is enqueued. Account-scoped on purpose: uninstall is per-account, so
+   * one account uninstalling a module must never drop another account's
+   * pins for it. Built-in pins (module_id NULL) are never touched.
+   */
+  async removePinsForModule(accountId: string, moduleId: string): Promise<number> {
     const deleted = await this.db
       .deleteFrom('greenfield_feed_pins')
+      .where('account_id', '=', accountId)
       .where('module_id', '=', moduleId)
       .executeTakeFirst()
     return Number(deleted.numDeletedRows ?? 0n)
