@@ -368,6 +368,15 @@ function validateFeeds(
     )
   }
   feeds.forEach((feed, index) => validateFeed(feed, `$.contributions.feeds[${index}]`, add))
+  const seenFeedIds = new Set<string>()
+  for (const [index, feed] of feeds.entries()) {
+    const feedId = (feed as {feedId?: unknown} | null | undefined)?.feedId
+    if (typeof feedId !== 'string') continue
+    if (seenFeedIds.has(feedId)) {
+      add(`$.contributions.feeds[${index}].feedId`, 'DUPLICATE_FEED_ID', `Duplicate feed ID ${feedId}`)
+    }
+    seenFeedIds.add(feedId)
+  }
 }
 
 function validateFeed(feed: any, path: string, add: (path: string, code: string, message: string) => void): void {

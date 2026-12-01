@@ -449,7 +449,141 @@ async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMe
   }
 }
 
-function normalizeEmail(value: string): string | null {
+export type InMailSendJobInput = {
+  senderAccountId: string
+  senderMailIdentityId: string
+  inmailConversationId: string
+  inmailMessageId: string
+  /** First `to` address; the full recipient lists live on the mail sidecar. */
+  to: string
+  subject: string
+  textBody: string
+  correlationId?: string
+}
+
+/**
+ * Send-as mail job (DESIGN.md §3): the API inserts the greenfield_mail_jobs
+ * row (template 'inmail-send', sender columns set) and the background_jobs
+ * (`mail.deliver`) row in the caller's transaction — the same pattern as
+ * insertMailJob for transactional mail, so the message row and its send job
+ * commit atomically. No template is rendered: subject/body are the user's
+ * own words. `html_body` stays empty — v1 is plain text only.
+ */
+export async function insertInMailSendJob(
+  db: Transaction<Database>,
+  input: InMailSendJobInput,
+): Promise<QueuedMailJob> {
+  const to = normalizeEmail(input.to)
+  if (!to) throw mailValidationError('Valid mail recipient required')
+  const now = new Date()
+  const mailJobId = `mail-${uuidv7()}`
+  const recipientDomain = to.split('@')[1] ?? 'unknown'
+  const recipientSafe = maskRecipient(to)
+
+  await db
+    .insertInto('greenfield_mail_jobs')
+    .values({
+      mail_job_id: mailJobId,
+      template_id: 'inmail-send',
+      recipient_account_id: null,
+      recipient_address: to,
+      recipient_hash: hashRecipient(to),
+      recipient_domain: recipientDomain,
+      recipient_safe: recipientSafe,
+      locale: 'en',
+      variables: jsonb({}),
+      subject: input.subject,
+      text_body: input.textBody,
+      html_body: '',
+      status: 'queued',
+      attempt_count: 0,
+      maximum_attempts: 4,
+      provider_message_id: null,
+      failure_category: null,
+      failure_message: null,
+      correlation_id: input.correlationId ?? null,
+      sender_account_id: input.senderAccountId,
+      sender_mail_identity_id: input.senderMailIdentityId,
+      inmail_conversation_id: input.inmailConversationId,
+      inmail_message_id: input.inmailMessageId,
+      available_at: now,
+      queued_at: now,
+      sending_at: null,
+      sent_at: null,
+      failed_at: null,
+      dead_lettered_at: null,
+      created_at: now,
+      updated_at: now,
+    })
+    .execute()
+
+  await db
+    .insertInto('background_jobs')
+    .values({
+      id: `job-${mailJobId}`,
+      job_type: 'mail.deliver',
+      payload: jsonb({mailJobId, templateId: 'inmail-send', correlationId: input.correlationId ?? null}),
+      status: 'QUEUED',
+      action: 'mail.deliver',
+      trace_id: input.correlationId ?? mailJobId,
+      priority: 20,
+      available_at: now,
+      lease_owner: null,
+      lease_expires_at: null,
+      attempt_count: 0,
+      maximum_attempts: 4,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+      completed_at: null,
+    })
+    .execute()
+
+  return {
+    mailJobId,
+    templateId: 'inmail-send',
+    recipientSafe,
+    recipientDomain,
+    status: 'queued',
+  }
+}
+
+/**
+ * Repair trigger for a missing/revoked/undecryptable mailbox credential
+ * (DESIGN.md §3): enqueues `mail.identity.rotate-credential` (payload
+ * carries the identity id only — never an address or secret). Best-effort
+ * from the 409 path: a failed enqueue must not mask the 409, so callers
+ * swallow errors from this helper.
+ */
+export async function enqueueRotateCredentialJob(
+  db: ModulaDb | Transaction<Database>,
+  mailIdentityId: string,
+): Promise<void> {
+  const now = new Date()
+  await db
+    .insertInto('background_jobs')
+    .values({
+      id: `job-mail-rotate-${uuidv7()}`,
+      job_type: 'mail.identity.rotate-credential',
+      payload: jsonb({mailIdentityId}),
+      status: 'QUEUED',
+      action: 'mail.identity.rotate-credential',
+      trace_id: mailIdentityId,
+      priority: 5,
+      available_at: now,
+      lease_owner: null,
+      lease_expires_at: null,
+      attempt_count: 0,
+      maximum_attempts: 3,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+      completed_at: null,
+    })
+    .execute()
+}
+
+export function normalizeEmail(value: string): string | null {
   const email = value.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null
   if (email.length > 320) return null

@@ -17,7 +17,7 @@ Routes with request schemas: 196
 Routes with response schemas: 0
 Routes with automated tests: 703
 Routes live-probed: 26 unique routes
-Routes with known callers: 301
+Routes with known callers: 307
 Database tables: 442
 Workers: 1 GreenField worker
 Queues: PostgreSQL outbox plus background job tables

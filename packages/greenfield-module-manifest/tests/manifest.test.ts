@@ -611,6 +611,34 @@ describe('Greenfield Module Manifest feeds contribution group (Standard 2.1)', (
     }
   })
 
+  it('rejects duplicate feedIds within one module', () => {
+    const second = validFeed({id: 'digital.modula.vault-notes.feed.game-dev-2', title: 'Game Dev 2'})
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {feeds: [validFeed(), second]},
+      }),
+    )
+    expect(codes(result)).toContain('DUPLICATE_FEED_ID')
+  })
+
+  it('accepts distinct feedIds within one module', () => {
+    const second = validFeed({
+      id: 'digital.modula.vault-notes.feed.percy-jackson',
+      title: 'Percy Jackson',
+      feedId: 'percy-jackson',
+    })
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {feeds: [validFeed(), second]},
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
   it('requires excludeBlockedMuted to stay on', () => {
     expect(codes(validateGreenfieldModuleManifest(validFeedManifest({filters: {}})))).toContain('INVALID_FEED_FILTER')
     expect(codes(validateGreenfieldModuleManifest(validFeedManifest({filters: {excludeBlockedMuted: false}})))).toContain(
