@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "serverfix/feeds-routes",
-      "sourceSha256": "612c75aedeb93c31d3d0b1437b24ecb92412db144cef92971c729912a77641ad",
-      "capturedAt": "2026-12-01T01:39:09.896Z",
+      "sourceSha256": "f891422de68142e1580aa9d235cbd709cb4fec6949e1db3f02e08c56925299cb",
+      "capturedAt": "2026-12-01T08:29:55.313Z",
       "routeCount": 1130
     },
     "status": "PASS"
@@ -2848,6 +2848,8 @@
           "services/greenfield-api/tests/gubic.play.integration.test.ts",
           "services/greenfield-api/tests/helpers/registry-fixtures.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -3332,6 +3334,8 @@
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -3496,6 +3500,8 @@
           "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/phase6s.social.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -5786,6 +5792,8 @@
           "services/greenfield-api/tests/gubic.play.integration.test.ts",
           "services/greenfield-api/tests/helpers/registry-fixtures.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -6205,6 +6213,8 @@
           "services/greenfield-api/tests/gubic.play.integration.test.ts",
           "services/greenfield-api/tests/helpers/registry-fixtures.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -19086,6 +19096,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -19207,6 +19218,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -19324,6 +19336,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -19432,6 +19445,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -19540,6 +19554,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
@@ -47095,9 +47110,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47185,10 +47204,12 @@
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "is"
+        ],
         "writes": [],
         "evidence": [],
-        "confidence": "unresolved"
+        "confidence": "direct-handler-only"
       },
       "storage": [],
       "eventsProduced": [],
@@ -47198,9 +47219,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47224,7 +47249,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 698
+        "line": 700
       },
       "handler": "inline",
       "controllerServices": [
@@ -47260,7 +47285,9 @@
         "params": [
           "{id: string}"
         ],
-        "query": [],
+        "query": [
+          "{fullBody?: string}"
+        ],
         "body": [],
         "explicitFastifySchema": true,
         "manualValidationObserved": false,
@@ -47301,9 +47328,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47327,7 +47358,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 737
+        "line": 741
       },
       "handler": "inline",
       "controllerServices": [
@@ -47412,9 +47443,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47438,7 +47473,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 724
+        "line": 728
       },
       "handler": "inline",
       "controllerServices": [
@@ -47525,9 +47560,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47551,7 +47590,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 709
+        "line": 713
       },
       "handler": "inline",
       "controllerServices": [
@@ -47630,9 +47669,13 @@
       ],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/messaging/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
@@ -47656,7 +47699,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 750
+        "line": 754
       },
       "handler": "inline",
       "controllerServices": [
@@ -47741,7 +47784,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-folders.integration.test.ts"
+          "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -47764,7 +47808,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 760
+        "line": 764
       },
       "handler": "inline",
       "controllerServices": [
@@ -47853,7 +47897,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-folders.integration.test.ts"
+          "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -47876,7 +47921,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 785
+        "line": 789
       },
       "handler": "inline",
       "controllerServices": [
@@ -47965,7 +48010,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-folders.integration.test.ts"
+          "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -47988,7 +48034,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 772
+        "line": 776
       },
       "handler": "inline",
       "controllerServices": [
@@ -48087,7 +48133,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-folders.integration.test.ts"
+          "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -90078,6 +90125,8 @@
           "services/greenfield-api/tests/gubic.play.integration.test.ts",
           "services/greenfield-api/tests/helpers/registry-fixtures.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -90260,6 +90309,8 @@
           "services/greenfield-api/tests/gubic.play.integration.test.ts",
           "services/greenfield-api/tests/helpers/registry-fixtures.ts",
           "services/greenfield-api/tests/inmail-folders.integration.test.ts",
+          "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
+          "services/greenfield-api/tests/inmail-send-as.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
@@ -98457,6 +98508,7 @@
         "services/greenfield-api/src/domains/system/status.ts",
         "services/greenfield-api/src/publisher/release-job-runner.ts",
         "services/greenfield-worker/src/jobs/claim.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
@@ -98473,12 +98525,14 @@
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/events/runner.ts",
         "services/greenfield-worker/src/jobs/claim.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "jobReads": [
         "services/greenfield-worker/src/jobs/claim.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
@@ -98486,6 +98540,7 @@
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/events/runner.ts",
         "services/greenfield-worker/src/jobs/claim.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
@@ -105741,12 +105796,14 @@
       "sourceWrites": [
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobReads": [
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobWrites": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "routeReads": [
@@ -115931,7 +115988,9 @@
       ],
       "migrationIntroduced": "034_phase7i_f5b_mail_identity.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/mail/identity-service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
@@ -115940,6 +115999,7 @@
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
@@ -116502,6 +116562,7 @@
       ],
       "migrationIntroduced": "029_phase7h_mail.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/system/status.ts",
         "services/greenfield-api/src/mail/service.ts",
         "services/greenfield-worker/src/mail/handler.ts"
@@ -116540,15 +116601,21 @@
       "timestamps": [],
       "migrationIntroduced": "122_inmail_data_model.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobWrites": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "routeReads": [],
@@ -116692,6 +116759,8 @@
       ],
       "migrationIntroduced": "034_phase7i_f5b_mail_identity.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
@@ -116699,6 +116768,7 @@
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts",
         "services/greenfield-worker/src/mail/provisioner.ts"
       ],

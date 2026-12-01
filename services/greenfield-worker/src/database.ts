@@ -165,6 +165,10 @@ export interface Database {
     failure_category: MailFailureCategory | null
     failure_message: string | null
     correlation_id: string | null
+    sender_account_id: Generated<string | null>
+    sender_mail_identity_id: Generated<string | null>
+    inmail_conversation_id: Generated<string | null>
+    inmail_message_id: Generated<string | null>
     available_at: Date
     queued_at: Date
     sending_at: Date | null

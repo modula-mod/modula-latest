@@ -6646,11 +6646,13 @@
     ]
   },
   "POST /v1/in-mail": {
-    "reads": [],
+    "reads": [
+      "is"
+    ],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "unresolved",
+    "confidence": "direct-handler-only",
     "evidence": []
   },
   "GET /v1/in-mail/:id": {

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T01:39:09.896Z",
+  "capturedAt": "2026-12-01T08:29:55.313Z",
   "source": {
     "branch": "serverfix/feeds-routes",
-    "headAtCapture": "049dc41ca3ff050619972191b7c0b363e3d6f598",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "612c75aedeb93c31d3d0b1437b24ecb92412db144cef92971c729912a77641ad"
+    "headAtCapture": "af7cf23ba30f8d54dd3504150a2ce48a31515fba",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "f891422de68142e1580aa9d235cbd709cb4fec6949e1db3f02e08c56925299cb"
   },
   "runtimeRoutes": [
     {

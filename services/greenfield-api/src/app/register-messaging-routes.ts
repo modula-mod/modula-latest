@@ -27,7 +27,7 @@ const MESSAGING_FRAME_MAX_BYTES = 8192
 
 function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
-  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT') {
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'MAILBOX_CREDENTIAL_UNAVAILABLE') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
   return reply.code(statusForError('SERVER_ERROR')).send(failureEnvelope('SERVER_ERROR', fallback, requestId))
@@ -686,7 +686,9 @@ export async function registerMessagingRoutes(
   app.post('/v1/in-mail', write(), async (request, reply) => {
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
-    const body = (request.body ?? {}) as {to?: unknown; subject?: unknown; body?: unknown}
+    // Extra fields ride through to composeInMail: `cc`/`bcc` for external
+    // recipients, `from`/`sender` which send-as ignores (From is forced).
+    const body = (request.body ?? {}) as {to?: unknown; subject?: unknown; body?: unknown; cc?: unknown; bcc?: unknown; from?: unknown; sender?: unknown}
     try {
       const thread = await messaging.composeInMail(auth.actorId, body)
       return reply.code(201).send(successEnvelope({thread}, request.id))
@@ -699,8 +701,10 @@ export async function registerMessagingRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id} = request.params as {id: string}
+    const q = request.query as {fullBody?: string}
+    const fullBody = q.fullBody === 'true' || q.fullBody === '1'
     try {
-      return reply.send(successEnvelope(await messaging.getInMail(auth.actorId, id), request.id))
+      return reply.send(successEnvelope(await messaging.getInMail(auth.actorId, id, {fullBody}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load In-Mail')
     }
@@ -710,7 +714,7 @@ export async function registerMessagingRoutes(
     const auth = requireCapability(request, reply, 'post:engage')
     if (!auth) return
     const {id} = request.params as {id: string}
-    const body = (request.body ?? {}) as {body?: unknown}
+    const body = (request.body ?? {}) as {body?: unknown; to?: unknown; cc?: unknown; bcc?: unknown; from?: unknown; sender?: unknown}
     try {
       const message = await messaging.replyInMail(auth.actorId, id, body)
       return reply.code(201).send(successEnvelope({message}, request.id))
