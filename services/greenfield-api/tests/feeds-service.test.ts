@@ -353,9 +353,9 @@ describeIfDb('Feeds Phase 1 service', () => {
     await db.insertInto('greenfield_feed_pins').values({
       account_id: user.accountId, feed_id: 'game-dev', module_id: 'test.modula.fake', position: 99, pinned_at: new Date(),
     }).execute()
-    expect(await feed.removePinsForModule('test.modula.fake')).toBe(1)
+    expect(await feed.removePinsForModule(user.accountId, 'test.modula.fake')).toBe(1)
     expect((await feed.listPins(user.accountId)).map(pin => pin.feedId)).toEqual(['for-you', 'discover'])
-    expect(await feed.removePinsForModule('modula')).toBe(0)
+    expect(await feed.removePinsForModule(user.accountId, 'modula')).toBe(0)
   })
 
   it('rejects an unknown feed and an invalid cursor', async () => {

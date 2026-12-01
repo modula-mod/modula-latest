@@ -1,6 +1,7 @@
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {moduleError} from './module-errors.js'
+import {FeedService} from '../domains/feeds/service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
 import {GreenfieldModuleInstallationService} from './installation-service.js'
 import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
@@ -74,6 +75,12 @@ export class GreenfieldModuleUninstallService {
           'module.uninstall',
           `${input.idempotencyKey}:dependant:${dependantProductId}`,
           {dataRetentionChoice: choice, dependencyCascadeFrom: canonicalId},
+          // A cascade uninstall removes the dependant's pins too (same
+          // invariant as the target below); extension product ids match no
+          // pins, so this is a no-op for non-module dependants.
+          async trx => {
+            await new FeedService(trx as unknown as ModulaDb).removePinsForModule(accountId, resolveCanonicalModuleId(dependantProductId))
+          },
         )
       }
     }
@@ -85,6 +92,13 @@ export class GreenfieldModuleUninstallService {
       'module.uninstall',
       input.idempotencyKey,
       {dataRetentionChoice: choice, exportOffered: choice !== 'keepData'},
+      // Feed pins are removed atomically with the uninstall transition
+      // (design §2.3): the prepare hook runs inside enqueueTransition's
+      // transaction, so pins are removed exactly when the uninstall is
+      // enqueued — never orphaned on success, never lost on failure.
+      async trx => {
+        await new FeedService(trx as unknown as ModulaDb).removePinsForModule(accountId, canonicalId)
+      },
     )
   }
 }
