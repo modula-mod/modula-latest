@@ -283,6 +283,9 @@ export class FeedService {
    * (phase 4) store their module id. Re-pinning is idempotent — the
    * original position is kept. A pinned feed is always installed; install
    * itself stays the module install flow (PR 3 routes enforce it).
+   * The insert carries ON CONFLICT DO NOTHING (mirroring likeFeed): the
+   * pre-check above cannot see a pin inserted by a concurrent transaction,
+   * so without it a simultaneous double-pin would hit the PK and 500.
    */
   async pinFeed(accountId: string, feedId: string, moduleId: string | null = null): Promise<FeedPin> {
     const definition = getBuiltInFeed(feedId)
@@ -306,12 +309,24 @@ export class FeedService {
         .where('account_id', '=', accountId)
         .executeTakeFirst()
       const position = (max?.maxPosition ?? -1) + 1
+      // ON CONFLICT hardening (PR #279 review follow-up): the pre-check
+      // above cannot see a pin inserted by a concurrent transaction, so a
+      // simultaneous double-pin would hit the (account_id, feed_id) PK and
+      // 500. doNothing makes the loser a no-op; the re-select below returns
+      // the winning row, so both callers observe the same single pin.
       const inserted = await trx
         .insertInto('greenfield_feed_pins')
         .values({account_id: accountId, feed_id: feedId, module_id: moduleId, position, pinned_at: new Date()})
+        .onConflict(oc => oc.columns(['account_id', 'feed_id']).doNothing())
         .returningAll()
-        .executeTakeFirstOrThrow()
-      return {feedId: inserted.feed_id, moduleId: inserted.module_id, position: inserted.position, pinnedAt: inserted.pinned_at.toISOString()}
+        .executeTakeFirst()
+      const row = inserted ?? (await trx
+        .selectFrom('greenfield_feed_pins')
+        .selectAll()
+        .where('account_id', '=', accountId)
+        .where('feed_id', '=', feedId)
+        .executeTakeFirstOrThrow())
+      return {feedId: row.feed_id, moduleId: row.module_id, position: row.position, pinnedAt: row.pinned_at.toISOString()}
     })
   }
 

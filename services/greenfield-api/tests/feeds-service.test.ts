@@ -358,6 +358,21 @@ describeIfDb('Feeds Phase 1 service', () => {
     expect(await feed.removePinsForModule('modula')).toBe(0)
   })
 
+  it('concurrent double-pin is a no-op: one row, same pin (ON CONFLICT)', async () => {
+    const user = await createVerifiedUser(`fdpc${suffix}`.slice(0, 20), 'Feeds Concurrent Pin User')
+    // Both calls race past the pre-check, so the second insert must hit the
+    // ON CONFLICT path: without it the loser would 500 on the PK.
+    const [first, second] = await Promise.all([
+      feed.pinFeed(user.accountId, 'for-you'),
+      feed.pinFeed(user.accountId, 'for-you'),
+    ])
+    expect(first).toEqual(second)
+    expect(first.position).toBe(0)
+    const pins = await feed.listPins(user.accountId)
+    expect(pins).toHaveLength(1)
+    expect(pins[0]).toEqual(first)
+  })
+
   it('rejects an unknown feed and an invalid cursor', async () => {
     const user = await createVerifiedUser(`fdua${suffix}`.slice(0, 20), 'Feeds Unknown User')
     await expect(feed.resolveFeed('no-such-feed', {viewerActorId: user.actorId})).rejects.toMatchObject({code: 'NOT_FOUND'})
