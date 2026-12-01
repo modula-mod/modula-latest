@@ -23092,7 +23092,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "aa86f5501d6a266459647e432d33a3e54e4312dc08b45f023e85ecb4356700ae"
+      "sourceContractSha256": "78094badda15daef6f4f9b9713c8b4182ce07fee5220e33e84c411ebc32f0797"
     },
     {
       "id": "GET /v1/in-mail/:id",
@@ -23328,7 +23328,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "418cb548b04221fa1976d22bd4fe6e2e8d7851dbfaaeb1494854025044f80170"
+      "sourceContractSha256": "d345225099c5f38dfddded4a19455431508d2edfd5adba23eb8c6079a5a96795"
     },
     {
       "id": "GET /v1/in-mail/folders",
