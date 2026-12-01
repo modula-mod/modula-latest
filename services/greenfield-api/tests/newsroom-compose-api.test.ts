@@ -333,6 +333,24 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(missing.statusCode).toBe(404)
   })
 
+  it('refuses an edition whose plain text exceeds INMAIL_BODY_MAX at create time', async () => {
+    // Two paragraphs of 15,000 chars each: every block fits the route
+    // schema (maxLength 20000) while the plain-text twin totals 30,000+,
+    // over the 20,000 In-Mail limit — so the service gate, not the
+    // schema, refuses it.
+    const overLimit = await authed(admin, 'POST', '/v1/admin/newsroom/editions', {
+      ...announcementPayload('test-group'),
+      blocks: [
+        {type: 'headline', text: 'Modula ships the morning paper'},
+        {type: 'story', text: 'x'.repeat(15_000)},
+        {type: 'story', text: 'y'.repeat(15_000)},
+      ],
+    })
+    expect(overLimit.statusCode).toBe(400)
+    expect(overLimit.json().error.code).toBe('VALIDATION_FAILED')
+    expect(overLimit.json().error.message).toContain('over the 20000 In-Mail limit')
+  })
+
   it('previews light + dark from the real render', async () => {
     const editionId = await createDraftAsAdmin(announcementPayload('test-group'))
     const preview = await authed(admin, 'GET', `/v1/admin/newsroom/editions/${editionId}/preview`)
@@ -387,6 +405,15 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(sent.statusCode).toBe(400)
     expect(sent.json().error.code).toBe('VALIDATION_FAILED')
     expect(await editionRow(editionId)).toMatchObject({status: 'draft'})
+  })
+
+  it('refuses to schedule without a prior test-send', async () => {
+    const editionId = await createDraftAsAdmin(announcementPayload('test-group'))
+    const future = new Date(Date.now() + 60 * 60_000).toISOString()
+    const scheduled = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/schedule`, {scheduledFor: future})
+    expect(scheduled.statusCode).toBe(400)
+    expect(scheduled.json().error.code).toBe('VALIDATION_FAILED')
+    expect(await editionRow(editionId)).toMatchObject({status: 'draft', test_sent_at: null})
   })
 
   it('sends to the test group: one mail job + one In-Mail thread, announcement in updates', async () => {
@@ -659,6 +686,8 @@ describeIfDb('Newsroom compose API + fan-out', () => {
 
   it('schedules, cancels, and refuses to send a cancelled edition', async () => {
     const editionId = await createDraftAsAdmin(announcementPayload('test-group'))
+    // Scheduling now requires a prior test-send (§7/§13 gate).
+    await testSendAsAdmin(editionId)
     const past = await authed(admin, 'POST', `/v1/admin/newsroom/editions/${editionId}/schedule`, {scheduledFor: new Date(Date.now() - 1000).toISOString()})
     expect(past.statusCode).toBe(400)
     const future = new Date(Date.now() + 60 * 60_000).toISOString()
@@ -690,6 +719,27 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const row = await editionRow(editionId)
     expect(row.status).toBe('sent')
     expect(await sendsRows(editionId)).toHaveLength(1)
+  })
+
+  it('due sweep leaves an untested scheduled edition unsent', async () => {
+    const editionId = await createDraftAsAdmin(announcementPayload('test-group'))
+    // Bypass the schedule endpoint (it now refuses untested editions) so
+    // the sweep gate is tested on its own: an untested edition that is
+    // somehow scheduled must never be fanned out by the sweep.
+    const dueAt = new Date(Date.now() + 60 * 60_000)
+    await db
+      .updateTable('greenfield_newsroom_editions')
+      .set({status: 'scheduled', scheduled_for: dueAt})
+      .where('edition_id', '=', editionId)
+      .execute()
+    const hooks = (app as any).newsroomHooks as {runDueSendsOnce: (opts?: {now?: Date}) => Promise<{started: number; completed: number; editionIds: string[]}>}
+    const due = await hooks.runDueSendsOnce({now: new Date(dueAt.getTime() + 1000)})
+    expect(due.editionIds).not.toContain(editionId)
+    const row = await editionRow(editionId)
+    expect(row.status).toBe('scheduled')
+    expect(row.test_sent_at).toBeNull()
+    expect(await sendsRows(editionId)).toHaveLength(0)
+    expect(await mailJobsFor(editionId)).toHaveLength(0)
   })
 
   it('marks a blocked recipient failed without failing the pass', async () => {

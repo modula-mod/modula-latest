@@ -361,6 +361,9 @@ export class NewsroomService {
       throw conflict(`Only a draft or scheduled edition can be scheduled (status is ${edition.status})`)
     }
     if (edition.author_account_id !== authorAccountId) throw validation('Only the edition author can schedule it')
+    if (!edition.test_sent_at) {
+      throw validation('Scheduling requires a successful test-send for this edition first')
+    }
     if (typeof scheduledFor !== 'string' || !scheduledFor.trim()) throw validation('scheduledFor is required')
     const when = new Date(scheduledFor)
     if (Number.isNaN(when.getTime())) throw validation('scheduledFor must be an ISO timestamp')
@@ -513,7 +516,10 @@ export class NewsroomService {
    * The due sweep: starts due scheduled editions and resumes stuck
    * `sending` editions (crash mid-send, or held recipients whose quiet
    * hours ended). One pass per edition per tick; an edition is marked
-   * `sent` when no recipient is left unclaimed.
+   * `sent` when no recipient is left unclaimed. Only editions with a
+   * successful test-send (test_sent_at set) are started — an untested
+   * scheduled edition stays scheduled and is never fanned out (§7/§13:
+   * no sending without a test-send for that edition).
    */
   async runDueSendsOnce(options: {now?: Date} = {}): Promise<NewsroomDueSendsResult> {
     const now = options.now ?? new Date()
@@ -522,6 +528,7 @@ export class NewsroomService {
       .set({status: 'sending', updated_at: now})
       .where('status', '=', 'scheduled')
       .where('scheduled_for', '<=', now)
+      .where('test_sent_at', 'is not', null)
       .returning('edition_id')
       .execute()
     const stuck = await this.db
