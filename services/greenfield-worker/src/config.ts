@@ -40,6 +40,8 @@ const envSchema = z.object({
   MODULA_MAIL_TRANSPORT: z.enum(['disabled', 'log', 'smtp']).optional(),
   MODULA_MAIL_PROVISIONER_MODE: z.enum(['disabled', 'dry-run', 'hestia', 'hestia-api']).optional(),
   MODULA_MAIL_DOMAIN: z.string().min(1).default('modula.digital'),
+  MODULA_MAIL_IMAP_HOST: z.string().min(1).default('mail.modula.digital'),
+  MODULA_MAIL_IMAP_PORT: z.coerce.number().int().positive().default(993),
   MODULA_MAIL_HESTIA_USER: z.string().min(1).optional(),
   MODULA_MAIL_HESTIA_API_URL: z.string().min(1).default('https://host.docker.internal:8083/api/'),
   MODULA_MAIL_HESTIA_API_KEY: z.string().min(1).optional(),
@@ -130,6 +132,8 @@ export type WorkerConfig = {
   mailTransport: 'disabled' | 'log' | 'smtp'
   mailProvisionerMode: 'disabled' | 'dry-run' | 'hestia' | 'hestia-api'
   mailDomain: string
+  mailImapHost: string
+  mailImapPort: number
   mailHestiaUser?: string
   mailHestiaApiUrl: string
   mailHestiaApiKey?: string
@@ -302,6 +306,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mailTransport,
     mailProvisionerMode,
     mailDomain: raw.MODULA_MAIL_DOMAIN,
+    mailImapHost: raw.MODULA_MAIL_IMAP_HOST,
+    mailImapPort: raw.MODULA_MAIL_IMAP_PORT,
     mailHestiaUser: raw.MODULA_MAIL_HESTIA_USER,
     mailHestiaApiUrl: raw.MODULA_MAIL_HESTIA_API_URL,
     mailHestiaApiKey: raw.MODULA_MAIL_HESTIA_API_KEY,
