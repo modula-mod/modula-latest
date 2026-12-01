@@ -45,6 +45,33 @@ export type FeedPin = {
   pinnedAt: string
 }
 
+/**
+ * One row of GET /v1/feeds ("My Feeds", design §2). `author` is the
+ * first-party publisher for built-ins; community feed modules (phase 4)
+ * carry their module author. `installCount` is null for built-ins — they
+ * are not installed through the marketplace — and is filled for community
+ * feeds in phase 4. `installed` is always true for built-ins.
+ */
+export type MyFeedDto = {
+  id: string
+  title: string
+  description: string
+  icon: string | null
+  kind: GreenfieldModuleFeedContribution['kind']
+  author: string
+  likeCount: number
+  liked: boolean
+  installCount: number | null
+  pinned: boolean
+  installed: boolean
+}
+
+export type FeedLikeState = {
+  feedId: string
+  liked: boolean
+  likeCount: number
+}
+
 export type ResolveFeedOptions = {
   viewerActorId: string | null
   limit?: number
@@ -295,6 +322,103 @@ export class FeedService {
       .where('feed_id', '=', feedId)
       .executeTakeFirst()
     return (deleted.numDeletedRows ?? 0n) > 0n
+  }
+
+  // --- My Feeds + likes (design §2) ----------------------------------------
+
+  /**
+   * GET /v1/feeds: the five built-ins, pinned feeds first in pin order,
+   * then the remaining built-ins in canonical order. Anonymous callers
+   * (accountId/viewerActorId null) see the built-ins unpinned and unliked.
+   * Community feed modules join this list in phase 4; until then the list
+   * is exactly the built-ins.
+   */
+  async listMyFeeds(accountId: string | null, viewerActorId: string | null): Promise<MyFeedDto[]> {
+    const builtIns = this.listBuiltInFeeds()
+    const pins = accountId ? await this.listPins(accountId) : []
+    const positionByFeed = new Map(pins.map(pin => [pin.feedId, pin.position]))
+    const feedIds = builtIns.map(feed => feed.feedId)
+    const counts = await this.feedLikeCounts(feedIds)
+    const liked = viewerActorId ? await this.feedLikedSet(viewerActorId, feedIds) : new Set<string>()
+    const rows: MyFeedDto[] = builtIns.map(feed => ({
+      id: feed.feedId,
+      title: feed.title,
+      description: feed.description ?? '',
+      icon: feed.icon ?? null,
+      kind: feed.kind,
+      author: 'Modula',
+      likeCount: counts.get(feed.feedId) ?? 0,
+      liked: liked.has(feed.feedId),
+      installCount: null,
+      pinned: positionByFeed.has(feed.feedId),
+      installed: true,
+    }))
+    rows.sort((a, b) => {
+      const aPos = positionByFeed.get(a.id)
+      const bPos = positionByFeed.get(b.id)
+      if (aPos !== undefined && bPos !== undefined) return aPos - bPos
+      if (aPos !== undefined) return -1
+      if (bPos !== undefined) return 1
+      return 0
+    })
+    return rows
+  }
+
+  /**
+   * Feed likes (design §2, migration 124). The like store is the
+   * dedicated `greenfield_feed_likes` table — `greenfield_reactions`
+   * cannot hold a feed target (its `post_id` is `REFERENCES posts(id)`,
+   * see the migration comment). Like/unlike are idempotent; the count is
+   * a COUNT(*) over the table. Only built-ins can be liked in phase 1;
+   * community feeds resolve in phase 4.
+   */
+  async likeFeed(actorId: string, feedId: string): Promise<FeedLikeState> {
+    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    await this.db
+      .insertInto('greenfield_feed_likes')
+      .values({actor_id: actorId, feed_id: feedId, liked_at: new Date()})
+      .onConflict(oc => oc.columns(['actor_id', 'feed_id']).doNothing())
+      .execute()
+    return this.getFeedLikeState(feedId, actorId)
+  }
+
+  async unlikeFeed(actorId: string, feedId: string): Promise<FeedLikeState> {
+    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    await this.db
+      .deleteFrom('greenfield_feed_likes')
+      .where('actor_id', '=', actorId)
+      .where('feed_id', '=', feedId)
+      .execute()
+    return this.getFeedLikeState(feedId, actorId)
+  }
+
+  async getFeedLikeState(feedId: string, viewerActorId: string | null): Promise<FeedLikeState> {
+    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    const counts = await this.feedLikeCounts([feedId])
+    const liked = viewerActorId ? (await this.feedLikedSet(viewerActorId, [feedId])).has(feedId) : false
+    return {feedId, liked, likeCount: counts.get(feedId) ?? 0}
+  }
+
+  private async feedLikeCounts(feedIds: string[]): Promise<Map<string, number>> {
+    if (feedIds.length === 0) return new Map()
+    const rows = await this.db
+      .selectFrom('greenfield_feed_likes')
+      .select(['feed_id', eb => eb.fn.countAll<number>().as('count')])
+      .where('feed_id', 'in', feedIds)
+      .groupBy('feed_id')
+      .execute()
+    return new Map(rows.map(row => [row.feed_id, Number(row.count)]))
+  }
+
+  private async feedLikedSet(actorId: string, feedIds: string[]): Promise<Set<string>> {
+    if (feedIds.length === 0) return new Set()
+    const rows = await this.db
+      .selectFrom('greenfield_feed_likes')
+      .select('feed_id')
+      .where('actor_id', '=', actorId)
+      .where('feed_id', 'in', feedIds)
+      .execute()
+    return new Set(rows.map(row => row.feed_id))
   }
 
   /** Uninstall removes pins for that module (design §2.3). */
