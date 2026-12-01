@@ -6,7 +6,10 @@ import type {Database} from '../database/types.js'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import type {MailMessage, QueuedMailJob} from './contract.js'
-import {isMailTemplateId} from './contract.js'
+import {
+  DEFAULT_MAIL_WORDMARK_URL,
+  isMailTemplateId,
+} from './contract.js'
 import {mailValidationError} from './errors.js'
 import {renderMailTemplate} from './templates.js'
 
@@ -92,6 +95,29 @@ export class MailService {
         actionUrl: this.signInUrl(),
         code: input.code,
         expiresIn: expiresIn(input.expiresAt),
+      },
+    })
+  }
+
+  async queueWelcome(
+    db: Transaction<Database>,
+    input: {
+      accountId: string
+      email: string
+      displayName: string
+      handle?: string
+      correlationId?: string
+    },
+  ): Promise<QueuedMailJob> {
+    return this.queueInTransaction(db, {
+      templateId: 'welcome',
+      recipientAccountId: input.accountId,
+      to: input.email,
+      locale: 'en',
+      correlationId: input.correlationId,
+      variables: {
+        displayName: input.displayName,
+        handle: input.handle ?? '',
       },
     })
   }
@@ -381,6 +407,7 @@ async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMe
   const rendered = renderMailTemplate(message, {
     supportEmail: config.mailSupportEmail,
     publicWebUrl: config.publicWebUrl,
+    wordmarkUrl: config.mailWordmarkUrl ?? DEFAULT_MAIL_WORDMARK_URL,
   })
   const recipientDomain = to.split('@')[1] ?? 'unknown'
   const recipientSafe = maskRecipient(to)

@@ -110,7 +110,9 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('124_greenfield_feed_likes')
     const status = await migrateStatus(url)
-    expect(status.pending).toEqual([])
+    // 125 (PR #265, renumbered from 122) is still pending at this point: it
+    // lands after 122 and is applied at the end of this test.
+    expect(status.pending).toEqual(['125_mail_welcome_template'])
     expect(status.unknown).toEqual([])
     // The pre-existing row is untouched: actor still set, no address, no send status.
     const rows = await after.query(
@@ -137,6 +139,21 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(hardenedTip.rows[0]?.id).toBe('122_inmail_data_model')
     expect(hardenedVersion.rows[0]?.value).toBe('122')
     await hardened.end()
+
+    // 125 (PR #265, renumbered from 122) applies after 122: its widened
+    // CHECK is the same 27-id set 122 already admits ('welcome' plus the
+    // carried-forward 'inmail-send'), so nothing about 122 changes.
+    expect(await migrateUp(url)).toEqual(['125_mail_welcome_template'])
+    const finalStatus = await migrateStatus(url)
+    expect(finalStatus.pending).toEqual([])
+    expect(finalStatus.unknown).toEqual([])
+    const finalClient = new pg.Client({connectionString: url})
+    await finalClient.connect()
+    const finalTip = await finalClient.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(finalTip.rows[0]?.id).toBe('125_mail_welcome_template')
+    expect(finalVersion.rows[0]?.value).toBe('125')
+    await finalClient.end()
   }, 180_000)
 
   it('CHECK rejects both-null and both-set senders, admits exactly one', async () => {
