@@ -76,9 +76,30 @@ export function inQuietHours(quietHours: unknown, now: Date): boolean {
  * mail per period. The delivery row is claimed first (ON CONFLICT DO NOTHING) so
  * concurrent workers never send twice. Quiet periods are recorded, not mailed.
  */
+/**
+ * The latest platform news for the paper's "From Modula" section: the
+ * latest SENT announcement edition only — drafts, scheduled, sending and
+ * cancelled editions never count, and neither do other kinds (a sent
+ * release note is module news, not platform news). Deterministic: newest
+ * sent_at wins, edition_id breaks a tie; NULL sent_at sorts last so a
+ * malformed sent row can never shadow a dated one.
+ */
+export async function latestSentAnnouncementHeadline(db: Kysely<Database>): Promise<string | null> {
+  const row = await sql<{headline: string}>`
+    SELECT headline FROM greenfield_newsroom_editions
+    WHERE kind = 'announcement' AND status = 'sent'
+    ORDER BY sent_at DESC NULLS LAST, edition_id DESC
+    LIMIT 1`.execute(db)
+  const headline = row.rows[0]?.headline?.trim() ?? ''
+  return headline ? headline : null
+}
+
 export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; webUrl?: string; limit?: number} = {}) {
   const now = options.now ?? new Date()
   const webUrl = options.webUrl ?? process.env.MODULA_PUBLIC_WEB_URL ?? 'https://modula.digital'
+  // One lookup per pass, shared by every paper it queues.
+  const fromModulaHeadline = await latestSentAnnouncementHeadline(db)
+  const fromModula = fromModulaHeadline ? {headline: fromModulaHeadline} : null
   const candidates = await sql<Candidate>`
     SELECT p.account_id, p.preferences, a.primary_handle AS handle,
       (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = p.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
@@ -101,7 +122,7 @@ export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; 
       if (candidate.preferences[`digests.${kind}`] !== true) continue
       const period = duePeriod(kind, clock)
       if (!period) continue
-      const outcome = await deliver(db, candidate, kind, period, now, webUrl)
+      const outcome = await deliver(db, candidate, kind, period, now, webUrl, fromModula)
       if (outcome === 'queued') result.queued += 1
       else if (outcome === 'quiet') result.quiet += 1
       else if (outcome === 'no-email') result.noEmail += 1
@@ -110,7 +131,7 @@ export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; 
   return result
 }
 
-async function deliver(db: Kysely<Database>, candidate: Candidate, kind: DigestKind, period: string, now: Date, webUrl: string) {
+async function deliver(db: Kysely<Database>, candidate: Candidate, kind: DigestKind, period: string, now: Date, webUrl: string, fromModula: {headline: string} | null) {
   return db.transaction().execute(async trx => {
     const claim = async (outcome: 'queued' | 'quiet' | 'no-email', summary: DigestSummary | Record<string, never>, mailJobId: string | null) => sql<{account_id: string}>`
       INSERT INTO greenfield_digest_deliveries (account_id, digest_kind, period_key, outcome, mail_job_id, summary, created_at)
@@ -128,7 +149,7 @@ async function deliver(db: Kysely<Database>, candidate: Candidate, kind: DigestK
     }
     // D3: the paper REPLACES the digest — the pass renders the paper, never
     // the old count-list digest, and never both. Same template id, same claim.
-    const rendered = renderDigestPaper(kind, {displayName: candidate.display_name || candidate.handle, summary, webUrl, periodLabel: period})
+    const rendered = renderDigestPaper(kind, {displayName: candidate.display_name || candidate.handle, summary, webUrl, periodLabel: period, fromModula})
     const email = candidate.email.trim().toLowerCase()
     const [local = '', domain = 'unknown'] = email.split('@')
     const mailJobId = `mail-${randomUUID()}`

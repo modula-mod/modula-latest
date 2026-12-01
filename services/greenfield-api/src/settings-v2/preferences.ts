@@ -15,6 +15,10 @@ export const APP_PREFERENCE_RULES = {
   'digests.weekly': {kind: 'boolean', default: false},
   'digests.morning': {kind: 'boolean', default: false},
   'digests.timeZone': {kind: 'timeZone', default: 'UTC'},
+  // Newsroom phase 2 (D8): platform announcements are opt-OUT — on unless
+  // the member turns them off. Only an explicit false excludes a recipient
+  // from announcement fan-out; a missing key or prefs row still receives.
+  'announcements': {kind: 'boolean', default: true},
   'time.use24h': {kind: 'boolean', default: false},
   'time.relative': {kind: 'boolean', default: true},
   'units.distance': {kind: 'enum', values: ['metric', 'imperial'], default: 'metric'},

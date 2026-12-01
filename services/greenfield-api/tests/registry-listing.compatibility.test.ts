@@ -98,6 +98,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '125_mail_welcome_template',
       '126_newsroom_data_model',
       '127_newsroom_phase2_review',
+      '128_newsroom_runtime_role_grants',
     ])
 
     const created = await createServer(loadConfig())

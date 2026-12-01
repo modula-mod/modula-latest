@@ -437,12 +437,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 127
+      - name: Primary CI database remains at schema 128
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 127_newsroom_phase2_review
+          scripts/verify-migration-tip.ts 128_newsroom_runtime_role_grants
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -808,7 +808,7 @@ jobs:
       # Newsroom phase 1 PR 3: the compose API + fan-out suite is
       # DB-gated and would silently skip in the blanket pnpm api:test
       # step (repository-validation), where there is no Postgres service.
-      # Phase 2 added 6 release-note tests to the same suite (25 total).
+      # Phase 2 PR 2 added 4 announcements opt-out tests to the same suite (29 total).
       # Naming it here runs it against the migration-validation Postgres,
       # and the report check proves every test ran (none skipped).
       - name: Newsroom compose API + fan-out database integration
@@ -825,8 +825,27 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-compose-api-vitest.json
           tests/newsroom-compose-api.test.ts
           && node -e "const report=require('/tmp/newsroom-compose-api-vitest.json');
-          if(report.numTotalTests!==25||report.numPassedTests!==25||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected newsroom compose result 25 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==29||report.numPassedTests!==29||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected newsroom compose result 29 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # Newsroom phase 2 PR 2: the "From Modula" digest-pass suite is
+      # DB-gated and would silently skip in the blanket pnpm worker:test
+      # step (repository-validation), where there is no Postgres service.
+      # Naming it here runs it against the migration-validation Postgres,
+      # and the report check proves every test ran (none skipped).
+      - name: Newsroom From Modula digest pass database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-worker exec vitest run
+          tests/newsroom-from-modula.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-from-modula-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-from-modula-vitest.json
+          tests/newsroom-from-modula.test.ts
+
       # In-Mail Phase 4 PR 5: same reason as the send-as suite above — the
       # read-surface suite is DB-gated and would silently skip in the blanket
       # api:test step, so it is named here against the migration-validation
@@ -895,4 +914,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 127_newsroom_phase2_review
+          scripts/verify-migration-tip.ts 128_newsroom_runtime_role_grants
