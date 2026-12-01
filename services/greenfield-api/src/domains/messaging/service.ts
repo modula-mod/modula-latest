@@ -242,7 +242,7 @@ type SendAsInput = {
 function hasExternalRecipientInput(input: SendAsInput): boolean {
   // A handle may carry a leading '@' (resolveHandle strips it); only an
   // '@' after that prefix marks an email address. Handles never contain
-  // '@' elsewhere (charset [a-z0-9.-]), so '@alice' stays internal.
+  // '@' elsewhere (charset [a-z0-9._-]), so '@alice' stays internal.
   const to = typeof input.to === 'string' ? input.to.replace(/^@/, '') : null
   return (
     Array.isArray(input.to) ||
