@@ -102,17 +102,16 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('124_greenfield_feed_likes')
+    expect((await migrateUp(url)).at(-1)).toBe('126_newsroom_data_model')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('124')
+    expect(version.rows[0]?.value).toBe('126')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('124_greenfield_feed_likes')
+    expect(tip.rows[0]?.id).toBe('126_newsroom_data_model')
     const status = await migrateStatus(url)
-    // 125 (PR #265, renumbered from 122) is still pending at this point: it
-    // lands after 122 and is applied at the end of this test.
-    expect(status.pending).toEqual(['125_mail_welcome_template'])
+    // 125 and 126 apply with the rest of the chain now: nothing is pending.
+    expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
     // The pre-existing row is untouched: actor still set, no address, no send status.
     const rows = await after.query(
@@ -126,24 +125,22 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // Tip is 124 (reversible feed likes): the first migrateDown succeeds
-    // back to 123; 123 is reversible too, so the next one falls back to
-    // 122, and 122 is forward-only so the one after refuses.
-    expect(await migrateDown(url)).toBe('124_greenfield_feed_likes')
-    expect(await migrateDown(url)).toBe('123_greenfield_feed_pins')
-    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 122 is prohibited/i)
+    // Tip is 126 (reversible Newsroom data model): the first migrateDown
+    // rolls it back to 125; 125 is forward-only, so the next one refuses.
+    expect(await migrateDown(url)).toBe('126_newsroom_data_model')
+    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
     const hardened = new pg.Client({connectionString: url})
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(hardenedTip.rows[0]?.id).toBe('122_inmail_data_model')
-    expect(hardenedVersion.rows[0]?.value).toBe('122')
+    expect(hardenedTip.rows[0]?.id).toBe('125_mail_welcome_template')
+    expect(hardenedVersion.rows[0]?.value).toBe('125')
     await hardened.end()
 
-    // 125 (PR #265, renumbered from 122) applies after 122: its widened
-    // CHECK is the same 27-id set 122 already admits ('welcome' plus the
-    // carried-forward 'inmail-send'), so nothing about 122 changes.
-    expect(await migrateUp(url)).toEqual(['125_mail_welcome_template'])
+    // 126 re-applies after the rollback: the widened CHECK still admits
+    // 'welcome' and 'inmail-send' (125 stays applied throughout), and 126
+    // adds 'newsroom-send' on top.
+    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model'])
     const finalStatus = await migrateStatus(url)
     expect(finalStatus.pending).toEqual([])
     expect(finalStatus.unknown).toEqual([])
@@ -151,8 +148,8 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await finalClient.connect()
     const finalTip = await finalClient.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(finalTip.rows[0]?.id).toBe('125_mail_welcome_template')
-    expect(finalVersion.rows[0]?.value).toBe('125')
+    expect(finalTip.rows[0]?.id).toBe('126_newsroom_data_model')
+    expect(finalVersion.rows[0]?.value).toBe('126')
     await finalClient.end()
   }, 180_000)
 

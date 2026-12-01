@@ -389,12 +389,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 125
+      - name: Primary CI database remains at schema 126
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 125_mail_welcome_template
+          scripts/verify-migration-tip.ts 126_newsroom_data_model
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -770,9 +770,26 @@ jobs:
           --outputFile.json=/tmp/inmail-read-surface-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/inmail-read-surface-vitest.json
           tests/inmail-read-surface.integration.test.ts
+      # Newsroom PR 1: this suite is DB-gated and would silently skip in
+      # the blanket api:test step, so it is named here against the
+      # migration-validation Postgres, and the report check proves every
+      # test ran (none skipped).
+      - name: Newsroom data model migration 126 database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/newsroom-data-model.migration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/newsroom-data-model-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-data-model-vitest.json
+          tests/newsroom-data-model.migration.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 125_mail_welcome_template
+          scripts/verify-migration-tip.ts 126_newsroom_data_model
