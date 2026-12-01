@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T11:12:32.647Z",
+  "capturedAt": "2026-12-01T12:16:36.242Z",
   "source": {
-    "branch": "serverfix/feeds-uninstall-pins",
-    "headAtCapture": "c34393acfa88a7c37b967e2f468cec5e49786f3b",
+    "branch": "serverfix/feeds-mediaonly-filter",
+    "headAtCapture": "49a67290caf1510d31e74f16aad4acd4a0b6bb95",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3a45bb85c3c2397e855fc118492d4ece2d848831038d966050e0b3609b89b4e9"
+    "apiSourceSha256": "528b551ee6c342e1564a9b33cb1b050012d23061edb95830a7a6fdd0a237b7f8"
   },
   "runtimeRoutes": [
     {
