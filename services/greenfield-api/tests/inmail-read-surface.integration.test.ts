@@ -275,6 +275,69 @@ describeIfDb('In-Mail read surface (API)', () => {
     return {threadId, messageId}
   }
 
+  /**
+   * Seeds an own send-as follow-up on a seeded thread, as
+   * replyExternalInMail writes it: an own-actor message row (later than
+   * the inbound one) plus the outbound sidecar, and the conversation's
+   * last_message_at moved forward.
+   */
+  async function seedOwnSend(
+    user: User,
+    mailIdentityId: string,
+    threadId: string,
+    opts: {to: string; subject: string; body: string},
+  ): Promise<{messageId: string}> {
+    const messageId = randomUUID()
+    const at = new Date(Date.now() + 5000)
+    await db
+      .insertInto('greenfield_conversation_messages')
+      .values({
+        message_id: messageId,
+        conversation_id: threadId,
+        sender_actor_id: user.actorId,
+        sender_mail_address: null,
+        send_status: 'queued',
+        send_error: null,
+        subject: opts.subject,
+        body: opts.body,
+        created_at: at,
+        reply_to_message_id: null,
+        message_kind: 'text',
+        client_message_id: null,
+      })
+      .execute()
+    await db
+      .insertInto('greenfield_mail_messages')
+      .values({
+        message_id: messageId,
+        mail_identity_id: mailIdentityId,
+        direction: 'outbound',
+        rfc822_message_id: null,
+        in_reply_to: null,
+        references_header: null,
+        thread_root_message_id: null,
+        from_address: `${user.handle}@modula.digital`,
+        from_display_name: 'InMail Read Alpha',
+        to_addresses: [opts.to],
+        cc_addresses: [],
+        subject_raw: opts.subject,
+        text_body_full: opts.body,
+        html_body_sanitized: null,
+        has_attachments: false,
+        imap_uidvalidity: null,
+        imap_uid: null,
+        imap_folder: 'INBOX',
+        received_at: null,
+      })
+      .execute()
+    await db
+      .updateTable('greenfield_conversations')
+      .set({last_message_at: at, updated_at: at})
+      .where('conversation_id', '=', threadId)
+      .execute()
+    return {messageId}
+  }
+
   let pool: Record<string, User> | null = null
   let identityId = ''
   async function users() {
@@ -491,6 +554,97 @@ describeIfDb('In-Mail read surface (API)', () => {
     expect(message.attachments[0]).toMatchObject({kind: 'image', mimeType: 'image/png', byteSize: 1234})
     expect(message.attachments[0].url).toContain('/v1/attachments/')
     expect(message.hasFullBody).toBe(false)
+  })
+
+  it('B1: last message own-send on an external thread keeps the external sender (Testing again)', async () => {
+    const {alpha} = await users()
+    // The live "Testing again" thread shape: inbound from
+    // msjoy.andre@gmail.com, then the owner's own sends on top.
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: null,
+      subject: 'Testing again',
+      fullBody: 'Hi',
+    })
+    const listedBefore = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedBefore.externalSender).toEqual({address: 'msjoy.andre@gmail.com', displayName: null})
+    expect(listedBefore.participants).toEqual([])
+    expect(listedBefore.hasAttachments).toBe(false)
+
+    await seedOwnSend(alpha, identityId, threadId, {
+      to: 'msjoy.andre@gmail.com',
+      subject: 'Re: Testing again',
+      body: 'Hi again',
+    })
+    // List: the external sender survives the own-send; the preview is the
+    // own-send body; the thread still has no participants.
+    const listed = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listed.externalSender).toEqual({address: 'msjoy.andre@gmail.com', displayName: null})
+    expect(listed.participants).toEqual([])
+    expect(listed.preview).toBe('Hi again')
+    expect(listed.sendStatus).toBe('queued')
+    expect(listed.hasAttachments).toBe(false)
+    // Thread DTO: same sender, no "Participants unavailable" fallback data.
+    const fetched = await authed(alpha, 'GET', `/v1/in-mail/${threadId}`)
+    expect(fetched.statusCode).toBe(200)
+    expect(fetched.json().data.thread.externalSender).toEqual({address: 'msjoy.andre@gmail.com', displayName: null})
+    expect(fetched.json().data.thread.participants).toEqual([])
+    expect(fetched.json().data.thread.hasAttachments).toBe(false)
+    // The message-level DTOs are unchanged: the inbound message still
+    // carries the sender, the own-send still carries the profile sender.
+    const messages = fetched.json().data.messages as Array<{externalSender: unknown; sender: {id: string | null}}>
+    expect(messages).toHaveLength(2)
+    expect(messages[0]?.externalSender).toEqual({address: 'msjoy.andre@gmail.com', displayName: null})
+    expect(messages[0]?.sender.id).toBeNull()
+    expect(messages[1]?.externalSender).toBeNull()
+    expect(messages[1]?.sender.id).toBe(alpha.actorId)
+  })
+
+  it('B1: hasAttachments is thread-level — an attachment on an older message still shows', async () => {
+    const {alpha} = await users()
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'alice@example.com',
+      displayName: 'Alice Example',
+      subject: 'With attachment',
+      fullBody: 'See attached.',
+      withAttachment: true,
+    })
+    await seedOwnSend(alpha, identityId, threadId, {
+      to: 'alice@example.com',
+      subject: 'Re: With attachment',
+      body: 'Got it, thanks',
+    })
+    const listed = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    // The latest message has no attachment; the thread still does.
+    expect(listed.externalSender).toEqual({address: 'alice@example.com', displayName: 'Alice Example'})
+    expect(listed.hasAttachments).toBe(true)
+    const fetched = await authed(alpha, 'GET', `/v1/in-mail/${threadId}`)
+    expect(fetched.json().data.thread.externalSender).toEqual({address: 'alice@example.com', displayName: 'Alice Example'})
+    expect(fetched.json().data.thread.hasAttachments).toBe(true)
+  })
+
+  it('B1: internal thread stays null with its participants and no attachments', async () => {
+    const {alpha, beta} = await users()
+    const sent = await authed(alpha, 'POST', '/v1/in-mail', {to: beta.handle, subject: 'Internal B1', body: 'Hi beta'})
+    expect(sent.statusCode).toBe(201)
+    const threadId = sent.json().data.thread.id as string
+    const listed = (await authed(alpha, 'GET', '/v1/in-mail?folder=sent')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listed.externalSender).toBeNull()
+    expect(listed.participants).toHaveLength(1)
+    expect(listed.participants[0].displayName).toBe('InMail Read Beta')
+    expect(listed.hasAttachments).toBe(false)
+    const fetched = await authed(alpha, 'GET', `/v1/in-mail/${threadId}`)
+    expect(fetched.json().data.thread.externalSender).toBeNull()
+    expect(fetched.json().data.thread.participants).toHaveLength(1)
+    expect(fetched.json().data.thread.hasAttachments).toBe(false)
   })
 
   it('previews() renders the external sender, not Member', async () => {
