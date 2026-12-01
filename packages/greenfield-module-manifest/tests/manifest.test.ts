@@ -4,10 +4,13 @@ import {
   GREENFIELD_MODULE_MANIFEST_VERSION,
   MODULE_STANDARD_20_SECTION_NAMES,
   MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0,
+  contributionCounts,
   createDefaultModuleSectionVersions,
+  flattenContributionIds,
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
 } from '../src/index.js'
+import type {GreenfieldModuleFeedContribution} from '../src/index.js'
 
 function validManifest(overrides: Record<string, unknown> = {}) {
   return {
@@ -487,5 +490,169 @@ describe('Greenfield Module Manifest v2 validation', () => {
       extensionProduct: unsafe,
     }))
     expect(rejected.issues.map(issue => issue.code)).toEqual(expect.arrayContaining(['WILDCARD_CONTRACT_DENIED', 'UNDECLARED_EXTENSION_FIELD']))
+  })
+})
+
+describe('Greenfield Module Manifest feeds contribution group (Standard 2.1)', () => {
+  function validFeed(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'digital.modula.vault-notes.feed.game-dev',
+      title: 'Game Dev',
+      feedId: 'game-dev',
+      kind: 'topic',
+      mode: 'declarative',
+      sources: [{type: 'posts', topic: 'Game Dev'}],
+      filters: {excludeBlockedMuted: true},
+      ranking: 'chrono',
+      ...overrides,
+    }
+  }
+
+  function validFeedManifest(feedOverrides: Record<string, unknown> = {}, manifestOverrides: Record<string, unknown> = {}) {
+    return validStandard20Manifest({
+      standardVersion: '2.1.0',
+      sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+      contributions: {feeds: [validFeed(feedOverrides)]},
+      ...manifestOverrides,
+    })
+  }
+
+  function codes(result: {issues: {code: string}[]}): string[] {
+    return result.issues.map(issue => issue.code)
+  }
+
+  it('accepts a valid declarative topic feed', () => {
+    const result = validateGreenfieldModuleManifest(validFeedManifest())
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts a valid built-in algorithmic feed with a ranking function', () => {
+    const result = validateGreenfieldModuleManifest(
+      validFeedManifest({
+        id: 'digital.modula.vault-notes.feed.for-you',
+        title: 'For You',
+        feedId: 'for-you',
+        kind: 'algorithmic',
+        mode: 'builtIn',
+        sources: [{type: 'posts', authors: 'everyone'}],
+        filters: {excludeBlockedMuted: true, minLikeCount: 1},
+        ranking: {functionId: 'rank-for-you'},
+        icon: 'sparkles',
+        featured: true,
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts every declared source shape', () => {
+    const result = validateGreenfieldModuleManifest(
+      validFeedManifest({
+        sources: [
+          {type: 'posts', authors: 'following'},
+          {type: 'posts', authors: ['digital.modula.andrei', 'digital.modula.muse']},
+          {type: 'posts', feedTag: 'modules'},
+          {type: 'modules', kind: 'featured'},
+          {type: 'reels'},
+          {type: 'moliboos', kind: 'moments'},
+          {type: 'games'},
+        ],
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('wires feeds through the shared contribution helpers', () => {
+    const feed = validFeed() as unknown as GreenfieldModuleFeedContribution
+    expect(flattenContributionIds({feeds: [feed]})).toEqual(['digital.modula.vault-notes.feed.game-dev'])
+    expect(contributionCounts({feeds: [feed]}).feeds).toBe(1)
+  })
+
+  it('requires Standard 2.1 for feed contributions', () => {
+    const on20 = validateGreenfieldModuleManifest(
+      validFeedManifest({}, {standardVersion: '2.0.0', sectionVersions: createDefaultModuleSectionVersions('2.0.0')}),
+    )
+    expect(codes(on20)).toContain('FEEDS_REQUIRE_STANDARD_2_1')
+    const onV1 = validateGreenfieldModuleManifest(validManifest({contributions: {feeds: [validFeed()]}}))
+    expect(codes(onV1)).toContain('FEEDS_REQUIRE_STANDARD_2_1')
+  })
+
+  it('rejects unknown fields on the feed, its sources, filters and ranking', () => {
+    const result = validateGreenfieldModuleManifest(
+      validFeedManifest({
+        surprise: true,
+        sources: [{type: 'posts', topic: 'Game Dev', bogus: 1}],
+        filters: {excludeBlockedMuted: true, nope: 'x'},
+      }),
+    )
+    expect(codes(result).filter(code => code === 'UNKNOWN_FEED_FIELD')).toHaveLength(3)
+    const ranking = validateGreenfieldModuleManifest(
+      validFeedManifest({mode: 'builtIn', ranking: {functionId: 'rank-for-you', extra: 1}}),
+    )
+    expect(codes(ranking)).toContain('UNKNOWN_FEED_FIELD')
+  })
+
+  it('rejects bad kind, mode, ranking and source values', () => {
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({kind: 'mystery'})))).toContain('INVALID_FEED_KIND')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({mode: 'remote'})))).toContain('INVALID_FEED_MODE')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({ranking: 'ranking-v9'})))).toContain('INVALID_FEED_RANKING')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({ranking: {functionId: 'Bad Id!'}})))).toContain('INVALID_FEED_RANKING')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({sources: [{type: 'tweets'}]})))).toContain('INVALID_FEED_SOURCE_TYPE')
+    expect(
+      codes(validateGreenfieldModuleManifest(validFeedManifest({sources: [{type: 'posts', topic: 'Game Dev', feedTag: 'modules'}]}))),
+    ).toContain('INVALID_FEED_SOURCE')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({sources: [{type: 'posts'}]})))).toContain('INVALID_FEED_SOURCE')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({sources: []})))).toContain('INVALID_FEED_SOURCES')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({sources: [{type: 'modules', kind: 'random'}]})))).toContain('INVALID_FEED_SOURCE')
+  })
+
+  it('rejects feedIds that are not local slugs', () => {
+    for (const feedId of ['Game Dev', 'game_dev', 'digital.modula.game-dev:game-dev', '', 'game-dev!']) {
+      expect(codes(validateGreenfieldModuleManifest(validFeedManifest({feedId})))).toContain('INVALID_FEED_ID')
+    }
+  })
+
+  it('rejects duplicate feedIds within one module', () => {
+    const second = validFeed({id: 'digital.modula.vault-notes.feed.game-dev-2', title: 'Game Dev 2'})
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {feeds: [validFeed(), second]},
+      }),
+    )
+    expect(codes(result)).toContain('DUPLICATE_FEED_ID')
+  })
+
+  it('accepts distinct feedIds within one module', () => {
+    const second = validFeed({
+      id: 'digital.modula.vault-notes.feed.percy-jackson',
+      title: 'Percy Jackson',
+      feedId: 'percy-jackson',
+    })
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {feeds: [validFeed(), second]},
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('requires excludeBlockedMuted to stay on', () => {
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({filters: {}})))).toContain('INVALID_FEED_FILTER')
+    expect(codes(validateGreenfieldModuleManifest(validFeedManifest({filters: {excludeBlockedMuted: false}})))).toContain(
+      'INVALID_FEED_FILTER',
+    )
+  })
+
+  it('rejects a ranking function on a declarative feed', () => {
+    const result = validateGreenfieldModuleManifest(validFeedManifest({ranking: {functionId: 'rank-for-you'}}))
+    expect(codes(result)).toContain('INVALID_FEED_RANKING')
+  })
+
+  it('rejects cross-namespace feed ids through the shared contribution checks', () => {
+    const result = validateGreenfieldModuleManifest(validFeedManifest({id: 'digital.modula.other.feed.game-dev'}))
+    expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
   })
 })

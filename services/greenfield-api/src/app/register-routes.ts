@@ -31,6 +31,8 @@ import {RecordService} from '../records/service.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {BoardLayoutService} from '../domains/board/service.js'
 import {DiscoveryRepository} from '../domains/discovery/repository.js'
+import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
+import {FeedService} from '../domains/feeds/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
@@ -198,11 +200,22 @@ function releaseIdentity(config: AppConfig) {
   }
 }
 
+/**
+ * Feeds Phase 1 PR 3 (design §2.4): /v1/feed/home modes are aliases for
+ * the built-in feed ids. The `mode` parameter stays; the home handler
+ * resolves through the feed registry, so a mode only exists while its
+ * built-in feed exists. Unknown modes keep the legacy listHome fallthrough
+ * (all public posts, chronological) — the alias must not change behaviour.
+ */
+const HOME_MODE_TO_FEED_ID: Record<string, string> = {following: 'following', forYou: 'for-you', modules: 'modules'}
+const FEED_ID_TO_HOME_MODE: Record<string, string> = {following: 'following', 'for-you': 'forYou', modules: 'modules'}
+
 export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null} = {}) {
   app.addContentTypeParser('application/octet-stream', (request, payload, done) => done(null, payload))
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const discovery = new DiscoveryRepository(db, config.publicApiUrl)
+  const feeds = new FeedService(db, config.publicApiUrl)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const reactions = new ReactionService(db)
@@ -438,6 +451,21 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return null
     }
     return resolved
+  }
+
+  // Feed likes are keyed by actor (like reactions and post likes), while
+  // pins are keyed by account. The preHandler usually attaches request.auth
+  // with the actor id, but the like routes resolve it from the account so
+  // they do not depend on hook ordering.
+  const actorIdForAccount = async (accountId: string): Promise<string | null> => {
+    const actor = await db
+      .selectFrom('actors')
+      .select('id')
+      .where('account_id', '=', accountId)
+      .where('deleted_at', 'is', null)
+      .orderBy('created_at', 'asc')
+      .executeTakeFirst()
+    return actor?.id ?? null
   }
 
   const accountPrimaryEmail = async (accountId: string) => {
@@ -1584,13 +1612,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       const cursor = decodeCursor(query.cursor)
       const mode = typeof query.mode === 'string' ? query.mode : 'following'
       const viewerActorId = request.auth?.actorId ?? null
+      // §2.4 alias: mode -> built-in feed id -> listHome mode. The response
+      // shape and behaviour are unchanged; the registry is the source of
+      // truth for which modes exist.
+      const homeFeedId = HOME_MODE_TO_FEED_ID[mode]
+      const homeFeed = homeFeedId ? getBuiltInFeed(homeFeedId) : null
+      const homeMode = homeFeed ? (FEED_ID_TO_HOME_MODE[homeFeed.feedId] ?? mode) : mode
       const blocked = await moderation.blockedSet(viewerActorId)
       const muted = await moderation.mutedSet(viewerActorId)
       const excluded = Array.from(new Set([...blocked, ...muted]))
-      const items = await posts.listHome(mode, limit, cursor, excluded, viewerActorId)
-      const rankingVersion = mode === 'forYou' ? 'ranking-v1' : mode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
+      const items = await posts.listHome(homeMode, limit, cursor, excluded, viewerActorId)
+      const rankingVersion = homeMode === 'forYou' ? 'ranking-v1' : homeMode === 'following' ? 'following-graph-v1' : 'modules-chrono-v1'
       const page = toCursorPage(items, limit, item => {
-        if (mode === 'forYou') {
+        if (homeMode === 'forYou') {
           const ageHours = (Date.now() - new Date(item.createdAt).getTime()) / 3_600_000
           const score =
             item.likeCount * 2 +
@@ -1605,6 +1639,98 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope({...page, rankingVersion}, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to load feed')
+    }
+  })
+
+  // Feeds Phase 1 PR 3 (design §2): My Feeds, feed items, pin/unpin, like.
+  // My Feeds and items are publicly readable like the home feed (the
+  // following feed is empty signed-out, per listHome); pin/like require a
+  // Greenfield session. NOT in this PR: GET /v1/feeds/discover (phase 4)
+  // and GET /v1/feeds/featured (tied to Popular With Friends, phase 2).
+  app.get('/v1/feeds', feedConfig, async (request, reply) => {
+    try {
+      return reply.send(successEnvelope(
+        await feeds.listMyFeeds(request.auth?.accountId ?? null, request.auth?.actorId ?? null),
+        request.id,
+      ))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load feeds')
+    }
+  })
+
+  app.get('/v1/feeds/:feedId/items', feedConfig, async (request, reply) => {
+    try {
+      const {feedId} = request.params as {feedId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await feeds.resolveFeed(feedId, {
+        viewerActorId: request.auth?.actorId ?? null,
+        limit,
+        cursor,
+      })
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load feed items')
+    }
+  })
+
+  app.post('/v1/feeds/:feedId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      // Phase 4 wires the install-on-pin branch here: a community feed
+      // module installs first, through the same install flow and trust
+      // gate as any module install. In phase 1 only built-ins resolve, so
+      // a non-built-in feedId is a 404 — no feed module exists yet to install.
+      const pin = await feeds.pinFeed(auth.accountId, feedId)
+      return reply.send(successEnvelope({...pin, installed: true}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to pin feed')
+    }
+  })
+
+  app.delete('/v1/feeds/:feedId/pin', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      if (!getBuiltInFeed(feedId)) return sendError(reply, 'NOT_FOUND', `Unknown feed: ${feedId}`, request.id)
+      const unpinned = await feeds.unpinFeed(auth.accountId, feedId)
+      return reply.send(successEnvelope({feedId, unpinned}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unpin feed')
+    }
+  })
+
+  app.post('/v1/feeds/:feedId/like', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      return reply.send(successEnvelope(await feeds.likeFeed(actorId, feedId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to like feed')
+    }
+  })
+
+  app.delete('/v1/feeds/:feedId/like', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      return reply.send(successEnvelope(await feeds.unlikeFeed(actorId, feedId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unlike feed')
     }
   })
 

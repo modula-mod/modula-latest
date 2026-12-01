@@ -27,7 +27,6 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
   let adminPool: pg.Pool
   let url: string
   let migrationsThrough121: string
-  let migrationsThrough122: string
 
   async function fixtures(client: pg.Client): Promise<void> {
     const now = new Date()
@@ -83,11 +82,6 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
       if (Number(migration.id.slice(0, 3)) > 121) continue
       await fs.copyFile(migration.file, path.join(migrationsThrough121, migration.name))
     }
-    migrationsThrough122 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-122-'))
-    for (const migration of await listMigrationFiles()) {
-      if (Number(migration.id.slice(0, 3)) > 122) continue
-      await fs.copyFile(migration.file, path.join(migrationsThrough122, migration.name))
-    }
   }, 120_000)
 
   afterAll(async () => {
@@ -97,10 +91,9 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
       await adminPool.end()
     }
     if (migrationsThrough121) await fs.rm(migrationsThrough121, {recursive: true, force: true})
-    if (migrationsThrough122) await fs.rm(migrationsThrough122, {recursive: true, force: true})
   }, 120_000)
 
-  it('applies cleanly over pre-existing internal messages and reports tip 122', async () => {
+  it('applies cleanly over pre-existing internal messages and reports tip 124', async () => {
     expect((await migrateUp(url, migrationsThrough121)).at(-1)).toBe('121_module_review_moderation')
     const before = new pg.Client({connectionString: url})
     await before.connect()
@@ -109,13 +102,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url, migrationsThrough122)).at(-1)).toBe('122_inmail_data_model')
+    expect((await migrateUp(url)).at(-1)).toBe('124_greenfield_feed_likes')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('122')
+    expect(version.rows[0]?.value).toBe('124')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('122_inmail_data_model')
+    expect(tip.rows[0]?.id).toBe('124_greenfield_feed_likes')
     const status = await migrateStatus(url)
     // 125 (PR #265, renumbered from 122) is still pending at this point: it
     // lands after 122 and is applied at the end of this test.
@@ -133,6 +126,11 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
+    // Tip is 124 (reversible feed likes): the first migrateDown succeeds
+    // back to 123; 123 is reversible too, so the next one falls back to
+    // 122, and 122 is forward-only so the one after refuses.
+    expect(await migrateDown(url)).toBe('124_greenfield_feed_likes')
+    expect(await migrateDown(url)).toBe('123_greenfield_feed_pins')
     await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 122 is prohibited/i)
     const hardened = new pg.Client({connectionString: url})
     await hardened.connect()

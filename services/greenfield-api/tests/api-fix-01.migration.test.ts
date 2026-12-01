@@ -149,6 +149,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '120_notification_rules',
       '121_module_review_moderation',
       '122_inmail_data_model',
+      '123_greenfield_feed_pins',
+      '124_greenfield_feed_likes',
       '125_mail_welcome_template',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -507,6 +509,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '120_notification_rules',
       '121_module_review_moderation',
       '122_inmail_data_model',
+      '123_greenfield_feed_pins',
+      '124_greenfield_feed_likes',
       '125_mail_welcome_template',
     ])
     const status = await migrateStatus(qaUrl)
