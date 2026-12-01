@@ -87,7 +87,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 121 (121 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 122 (121 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -861,12 +861,16 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 121 is forward-only, so migrateDown at tip 121 refuses and the tip
-    // stays 121.
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 121 is prohibited/i)
+    // 122 is reversible, so the first migrateDown succeeds and the tip
+    // falls back to 121; 121 is forward-only, so the next migrateDown
+    // refuses and the tip stays 121.
+    expect(await migrateDown(adminUrl!)).toBe('122_greenfield_feed_pins')
     const tip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(tip.rows[0]?.id).toBe('121_module_review_moderation')
     const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(version.rows[0]?.value).toBe('121')
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 121 is prohibited/i)
+    const tipAfter = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
+    expect(tipAfter.rows[0]?.id).toBe('121_module_review_moderation')
   })
 })
