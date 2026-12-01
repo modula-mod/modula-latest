@@ -324,6 +324,13 @@
       "excerpt": "* itself unconfigured instead of returning placeholder content."
     },
     {
+      "file": "services/greenfield-api/src/domains/messaging/features4.ts",
+      "line": 115,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
       "line": 129,
       "marker": "throw new Error",
@@ -759,21 +766,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 163,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 181,
+      "line": 185,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 183,
+      "line": 187,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -2741,6 +2748,13 @@
       "excerpt": "* itself unconfigured instead of returning placeholder content."
     },
     {
+      "file": "services/greenfield-api/src/domains/messaging/features4.ts",
+      "line": 115,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// placeholder for a known address (DESIGN.md §4.1)."
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
       "line": 129,
       "marker": "throw new Error",
@@ -3176,21 +3190,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 163,
+      "line": 167,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 181,
+      "line": 185,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 183,
+      "line": 187,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"

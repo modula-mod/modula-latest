@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
-import {MESSAGE_MAX, MessagingService, type ParticipantDto} from './service.js'
+import {MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
 
 /**
  * Messaging features 4 (migration 097): pinned messages, saved messages,
@@ -34,7 +34,7 @@ function fail(code: Code, message: string, reason?: string): never {
 
 const live = (eb: any, column = 'expires_at') => eb.or([eb(column, 'is', null), eb(column, '>', new Date())])
 
-export type MessagePreviewLiteDto = {id: string; conversationId: string; body: string; kind: string; sentAt: string; sender: ParticipantDto}
+export type MessagePreviewLiteDto = {id: string; conversationId: string; body: string; kind: string; sentAt: string; sender: ParticipantDto; externalSender?: ExternalSenderDto | null}
 export type PinnedMessageDto = {messageId: string; pinnedAt: string; pinnedBy: ParticipantDto | null; message: MessagePreviewLiteDto}
 export type SavedMessageDto = {messageId: string; conversationId: string; savedAt: string; message: MessagePreviewLiteDto}
 export type ScheduledMessageDto = {
@@ -89,7 +89,7 @@ export class MessagingFeaturesService extends MessagingService {
     const {member, row} = await this.liveMessage(viewer, conversationId, messageId)
     if (member.state !== 'active') fail('NOT_FOUND', 'Message not found')
     if ((row as any).expires_at && (row as any).expires_at <= new Date()) fail('NOT_FOUND', 'Message not found')
-    if (member.kind === 'group' && row.sender_actor_id !== viewer && (await this.blockedSet(viewer)).has(row.sender_actor_id)) {
+    if (member.kind === 'group' && row.sender_actor_id !== null && row.sender_actor_id !== viewer && (await this.blockedSet(viewer)).has(row.sender_actor_id)) {
       fail('NOT_FOUND', 'Message not found')
     }
     return {member, row}
@@ -104,13 +104,23 @@ export class MessagingFeaturesService extends MessagingService {
     return member
   }
 
-  private async previews(viewer: string, rows: {message_id: string; conversation_id: string; body: string; message_kind: string; created_at: Date; sender_actor_id: string}[]) {
-    const people = await this.participants([...new Set(rows.map(r => r.sender_actor_id))])
+  private async previews(viewer: string, rows: {message_id: string; conversation_id: string; body: string; message_kind: string; created_at: Date; sender_actor_id: string | null; sender_mail_address?: string | null}[]) {
+    const people = await this.participants([...new Set(rows.map(r => r.sender_actor_id).filter((id): id is string => id !== null))])
+    const mail = await this.mailSummaries(rows.map(r => r.message_id))
     const map = new Map<string, MessagePreviewLiteDto>()
     for (const r of rows) {
+      // An external message has no profile: the sender slot carries the mail
+      // address (display name from the sidecar when known), `id: null`, and
+      // the structured sender in `externalSender` — never the 'Member'
+      // placeholder for a known address (DESIGN.md §4.1).
+      const externalSender: ExternalSenderDto | null =
+        r.sender_actor_id === null && r.sender_mail_address
+          ? {address: r.sender_mail_address, displayName: mail.get(r.message_id)?.fromDisplayName ?? null}
+          : null
       map.set(r.message_id, {
         id: r.message_id, conversationId: r.conversation_id, body: r.body, kind: r.message_kind, sentAt: r.created_at.toISOString(),
-        sender: people.get(r.sender_actor_id) ?? {id: r.sender_actor_id, handle: '', displayName: 'Member', avatarUrl: null} as ParticipantDto,
+        sender: (r.sender_actor_id ? people.get(r.sender_actor_id) : undefined) ?? {id: r.sender_actor_id ?? null, handle: '', displayName: externalSender?.displayName ?? r.sender_mail_address ?? 'Member', avatarUrl: null} as ParticipantDto,
+        externalSender,
       })
     }
     void viewer
@@ -145,11 +155,11 @@ export class MessagingFeaturesService extends MessagingService {
     const hidden = member.kind === 'group' ? [...await this.blockedSet(viewer)] : []
     let query = this.fdb.selectFrom('greenfield_message_pins as p')
       .innerJoin('greenfield_conversation_messages as m', 'm.message_id', 'p.message_id')
-      .select(['p.message_id', 'p.pinned_at', 'p.pinned_by_actor_id', 'm.conversation_id', 'm.body', 'm.message_kind', 'm.created_at', 'm.sender_actor_id'])
+      .select(['p.message_id', 'p.pinned_at', 'p.pinned_by_actor_id', 'm.conversation_id', 'm.body', 'm.message_kind', 'm.created_at', 'm.sender_actor_id', 'm.sender_mail_address'])
       .where('p.conversation_id', '=', conversationId)
       .where('m.deleted_at', 'is', null)
       .where(eb => live(eb, 'm.expires_at'))
-    if (hidden.length) query = query.where('m.sender_actor_id', 'not in', hidden)
+    if (hidden.length) query = query.where(eb => eb.or([eb('m.sender_actor_id', 'is', null), eb('m.sender_actor_id', 'not in', hidden)]))
     const rows = await query.orderBy('p.pinned_at', 'desc').execute()
     const [previews, people] = await Promise.all([this.previews(viewer, rows), this.participants(rows.map(r => r.pinned_by_actor_id))])
     return {items: rows.map(r => ({messageId: r.message_id, pinnedAt: r.pinned_at.toISOString(), pinnedBy: people.get(r.pinned_by_actor_id) ?? null, message: previews.get(r.message_id)!}))}
@@ -177,12 +187,12 @@ export class MessagingFeaturesService extends MessagingService {
     let query = this.fdb.selectFrom('greenfield_saved_messages as s')
       .innerJoin('greenfield_conversation_messages as m', 'm.message_id', 's.message_id')
       .innerJoin('greenfield_conversation_members as cm', join => join.onRef('cm.conversation_id', '=', 's.conversation_id').on('cm.actor_id', '=', viewer))
-      .select(['s.message_id', 's.saved_at', 'm.conversation_id', 'm.body', 'm.message_kind', 'm.created_at', 'm.sender_actor_id'])
+      .select(['s.message_id', 's.saved_at', 'm.conversation_id', 'm.body', 'm.message_kind', 'm.created_at', 'm.sender_actor_id', 'm.sender_mail_address'])
       .where('s.actor_id', '=', viewer)
       .where('cm.state', '=', 'active')
       .where('m.deleted_at', 'is', null)
       .where(eb => live(eb, 'm.expires_at'))
-    if (blocked.length) query = query.where('m.sender_actor_id', 'not in', blocked)
+    if (blocked.length) query = query.where(eb => eb.or([eb('m.sender_actor_id', 'is', null), eb('m.sender_actor_id', 'not in', blocked)]))
     if (cursor) {
       query = query.where(eb => eb.or([eb('s.saved_at', '<', cursor.at), eb.and([eb('s.saved_at', '=', cursor.at), eb('s.message_id', '<', cursor.id)])]))
     }
@@ -585,8 +595,8 @@ export class MessagingFeaturesService extends MessagingService {
     return ids
   }
 
-  /** The original sender must not be in a block relationship with the forwarder. */
-  async assertForwardAllowed(viewer: string, originalActorId: string) {
-    if (originalActorId !== viewer && await this.isBlockedEitherWay(viewer, originalActorId)) fail('FORBIDDEN', 'This message cannot be forwarded', 'blocked')
+  /** The original sender must not be in a block relationship with the forwarder. A null original (an external mail message) has no actor to block-check. */
+  async assertForwardAllowed(viewer: string, originalActorId: string | null) {
+    if (originalActorId !== null && originalActorId !== viewer && await this.isBlockedEitherWay(viewer, originalActorId)) fail('FORBIDDEN', 'This message cannot be forwarded', 'blocked')
   }
 }

@@ -346,7 +346,7 @@ export class AccountExportService {
       // Metadata only: never message bodies or subjects.
       conversationIds.length === 0 ? Promise.resolve([]) : this.db
         .selectFrom('greenfield_conversation_messages')
-        .select(['message_id', 'conversation_id', 'sender_actor_id', 'message_kind', 'reply_to_message_id', 'created_at', 'edited_at', 'deleted_at'])
+        .select(['message_id', 'conversation_id', 'sender_actor_id', 'sender_mail_address', 'message_kind', 'reply_to_message_id', 'created_at', 'edited_at', 'deleted_at'])
         .where('conversation_id', 'in', conversationIds)
         .orderBy('created_at', 'desc')
         .execute(),
@@ -770,6 +770,7 @@ export class AccountExportService {
         messageId: row.message_id,
         conversationId: row.conversation_id,
         senderActorId: row.sender_actor_id,
+        senderMailAddress: row.sender_mail_address,
         messageKind: row.message_kind,
         replyToMessageId: row.reply_to_message_id,
         createdAt: iso(row.created_at),

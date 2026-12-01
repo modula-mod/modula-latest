@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T23:51:07.484Z",
+  "capturedAt": "2026-12-01T08:10:14.835Z",
   "source": {
     "branch": "double-signin-fix",
-    "headAtCapture": "7439642cece2f643738e66bd709c7b1c74fe2f2b",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "55879524f924396cae90476b5968405916ef325d964d01249417246680f78672"
+    "headAtCapture": "2bc88aadebe8e1c7ab24904977029d3f5552c66a",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "86664db8f4efcfb1e766e96ab33c11bcf5341987982d652dbbc840a2048d1e42"
   },
   "runtimeRoutes": [
     {

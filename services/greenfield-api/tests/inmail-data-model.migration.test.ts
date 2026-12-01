@@ -1,0 +1,325 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import {randomUUID} from 'node:crypto'
+import pg from 'pg'
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {listMigrationFiles, migrateDown, migrateStatus, migrateUp} from '../src/database/migrate.js'
+
+const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const adminDatabaseUrl = process.env.MODULA_TEST_ADMIN_DATABASE_URL
+const describeIfDb = databaseUrl && adminDatabaseUrl ? describe : describe.skip
+
+// Migration 122 (In-Mail Phase 4 PR 2, DESIGN.md §4): greenfield_mail_messages
+// + greenfield_mail_sync_state, nullable sender_actor_id with an exactly-one
+// sender CHECK, send_status/send_error on messages, and send-as sender
+// columns + 'inmail-send' on greenfield_mail_jobs. This test proves the
+// migration applies cleanly over pre-existing internal messages (the CHECK
+// holds because every existing row has an actor), the CHECK rejects
+// both-null and both-set senders, and the dedup uniques reject a re-import.
+describeIfDb.sequential('In-Mail data model migration 122', () => {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+  const database = `modula_inmail_data_model_${suffix}`
+  const accountId = `inmail-122-account-${suffix}`
+  const actorId = `inmail-122-actor-${suffix}`
+  const conversationId = `inmail-122-conv-${suffix}`
+  const mailIdentityId = `inmail-122-identity-${suffix}`
+  let adminPool: pg.Pool
+  let url: string
+  let migrationsThrough121: string
+
+  async function fixtures(client: pg.Client): Promise<void> {
+    const now = new Date()
+    await client.query(
+      `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at) VALUES ($1, $2, 'active', $3, $3)`,
+      [accountId, `inmail-122-${suffix}`, now],
+    )
+    await client.query(`INSERT INTO actors (id, kind) VALUES ($1, 'person')`, [actorId])
+    await client.query(
+      `INSERT INTO greenfield_conversations (conversation_id, kind, subject, created_by_actor_id) VALUES ($1, 'inmail', 'In-Mail proof', $2)`,
+      [conversationId, actorId],
+    )
+    await client.query(
+      `INSERT INTO greenfield_mail_identities (mail_identity_id, account_id, local_part, domain, address, state) VALUES ($1, $2, 'muse', 'modula.digital', 'muse@modula.digital', 'active')`,
+      [mailIdentityId, accountId],
+    )
+  }
+
+  async function insertMessage(
+    client: pg.Client,
+    messageId: string,
+    senderActorId: string | null,
+    senderMailAddress: string | null,
+    extra: {sendStatus?: string | null} = {},
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO greenfield_conversation_messages
+         (message_id, conversation_id, sender_actor_id, sender_mail_address, send_status, body)
+       VALUES ($1, $2, $3, $4, $5, 'hello')`,
+      [messageId, conversationId, senderActorId, senderMailAddress, extra.sendStatus ?? null],
+    )
+  }
+
+  // The 121-shape insert: used for the pre-existing row before 122 lands,
+  // when sender_mail_address / send_status do not exist yet.
+  async function insertLegacyMessage(client: pg.Client, messageId: string): Promise<void> {
+    await client.query(
+      `INSERT INTO greenfield_conversation_messages
+         (message_id, conversation_id, sender_actor_id, body)
+       VALUES ($1, $2, $3, 'hello')`,
+      [messageId, conversationId, actorId],
+    )
+  }
+
+  beforeAll(async () => {
+    adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
+    await adminPool.query(`CREATE DATABASE "${database}" OWNER modula_migrator`)
+    const target = new URL(databaseUrl!)
+    target.pathname = `/${database}`
+    url = target.toString()
+    migrationsThrough121 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-121-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 121) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough121, migration.name))
+    }
+  }, 120_000)
+
+  afterAll(async () => {
+    if (adminPool) {
+      await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
+      await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
+      await adminPool.end()
+    }
+    if (migrationsThrough121) await fs.rm(migrationsThrough121, {recursive: true, force: true})
+  }, 120_000)
+
+  it('applies cleanly over pre-existing internal messages and reports tip 122', async () => {
+    expect((await migrateUp(url, migrationsThrough121)).at(-1)).toBe('121_module_review_moderation')
+    const before = new pg.Client({connectionString: url})
+    await before.connect()
+    await fixtures(before)
+    // A pre-existing internal message: actor sender, no mail address.
+    await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
+    await before.end()
+
+    expect((await migrateUp(url)).at(-1)).toBe('122_inmail_data_model')
+    const after = new pg.Client({connectionString: url})
+    await after.connect()
+    const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('122')
+    const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('122_inmail_data_model')
+    const status = await migrateStatus(url)
+    expect(status.pending).toEqual([])
+    expect(status.unknown).toEqual([])
+    // The pre-existing row is untouched: actor still set, no address, no send status.
+    const rows = await after.query(
+      `SELECT sender_actor_id, sender_mail_address, send_status, send_error FROM greenfield_conversation_messages WHERE message_id = $1`,
+      [`inmail-122-pre-${suffix}`],
+    )
+    expect(rows.rows).toHaveLength(1)
+    expect(rows.rows[0]?.sender_actor_id).toBe(actorId)
+    expect(rows.rows[0]?.sender_mail_address).toBeNull()
+    expect(rows.rows[0]?.send_status).toBeNull()
+    expect(rows.rows[0]?.send_error).toBeNull()
+    await after.end()
+
+    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 122 is prohibited/i)
+    const hardened = new pg.Client({connectionString: url})
+    await hardened.connect()
+    const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(hardenedTip.rows[0]?.id).toBe('122_inmail_data_model')
+    expect(hardenedVersion.rows[0]?.value).toBe('122')
+    await hardened.end()
+  }, 180_000)
+
+  it('CHECK rejects both-null and both-set senders, admits exactly one', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    // Neither sender set.
+    await expect(
+      insertMessage(client, `inmail-122-none-${suffix}`, null, null),
+    ).rejects.toThrow(/greenfield_conversation_messages_sender_check/i)
+    // Both senders set.
+    await expect(
+      insertMessage(client, `inmail-122-both-${suffix}`, actorId, 'someone@gmail.com'),
+    ).rejects.toThrow(/greenfield_conversation_messages_sender_check/i)
+    // Exactly one set: actor (internal) and mail address (inbound external).
+    await insertMessage(client, `inmail-122-actor-${suffix}`, actorId, null)
+    await insertMessage(client, `inmail-122-mail-${suffix}`, null, 'someone@gmail.com')
+    // send_status admits the four send-as states and rejects anything else.
+    await insertMessage(client, `inmail-122-queued-${suffix}`, actorId, null, {sendStatus: 'queued'})
+    await expect(
+      insertMessage(client, `inmail-122-badstatus-${suffix}`, actorId, null, {sendStatus: 'smoke-signal'}),
+    ).rejects.toThrow(/send_status/i)
+    const rows = await client.query(
+      `SELECT message_id, sender_actor_id, sender_mail_address, send_status FROM greenfield_conversation_messages WHERE message_id LIKE $1 ORDER BY message_id`,
+      [`inmail-122-%-${suffix}`],
+    )
+    // The pre-existing row plus the three accepted above (the two CHECK
+    // rejections and the bad send_status never landed).
+    expect(rows.rows.map(row => row.message_id).sort()).toEqual([
+      `inmail-122-actor-${suffix}`,
+      `inmail-122-mail-${suffix}`,
+      `inmail-122-pre-${suffix}`,
+      `inmail-122-queued-${suffix}`,
+    ])
+    await client.end()
+  })
+
+  it('dedup uniques reject a re-import, per identity', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    const firstMessageId = `inmail-122-sidecar-a-${suffix}`
+    const secondMessageId = `inmail-122-sidecar-b-${suffix}`
+    await insertMessage(client, firstMessageId, null, 'someone@gmail.com')
+    await insertMessage(client, secondMessageId, null, 'someone@gmail.com')
+    await client.query(
+      `INSERT INTO greenfield_mail_messages
+         (message_id, mail_identity_id, direction, rfc822_message_id, from_address, imap_uidvalidity, imap_uid)
+       VALUES ($1, $2, 'inbound', '<msg-1@example.com>', 'someone@gmail.com', 100, 7)`,
+      [firstMessageId, mailIdentityId],
+    )
+    // Same identity + same Message-ID: re-import rejected.
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_mail_messages
+           (message_id, mail_identity_id, direction, rfc822_message_id, from_address, imap_uidvalidity, imap_uid)
+         VALUES ($1, $2, 'inbound', '<msg-1@example.com>', 'someone@gmail.com', 100, 8)`,
+        [secondMessageId, mailIdentityId],
+      ),
+    ).rejects.toThrow(/greenfield_mail_messages_mail_identity_id_rfc822_message_id_key/i)
+    // Same identity + same UIDVALIDITY+UID (different Message-ID): rejected.
+    // (Postgres truncates the auto-generated constraint name to 63 bytes,
+    // so it ends '..._imap_uidvalidity__key', not '..._imap_uid_key'.)
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_mail_messages
+           (message_id, mail_identity_id, direction, rfc822_message_id, from_address, imap_uidvalidity, imap_uid)
+         VALUES ($1, $2, 'inbound', '<msg-2@example.com>', 'someone@gmail.com', 100, 7)`,
+        [secondMessageId, mailIdentityId],
+      ),
+    ).rejects.toThrow(/greenfield_mail_messages_mail_identity_id_imap_uidvalidity__key/i)
+    // A different identity may hold the same Message-ID (per-identity key).
+    // It needs its own account: one active identity per account.
+    const otherAccountId = `inmail-122-account-2-${suffix}`
+    const otherIdentityId = `inmail-122-identity-2-${suffix}`
+    await client.query(
+      `INSERT INTO greenfield_accounts (account_id, primary_handle, status, created_at, updated_at) VALUES ($1, $2, 'active', NOW(), NOW())`,
+      [otherAccountId, `inmail-122-2-${suffix}`],
+    )
+    await client.query(
+      `INSERT INTO greenfield_mail_identities (mail_identity_id, account_id, local_part, domain, address, state) VALUES ($1, $2, 'muse2', 'modula.digital', 'muse2@modula.digital', 'active')`,
+      [otherIdentityId, otherAccountId],
+    )
+    await client.query(
+      `INSERT INTO greenfield_mail_messages
+         (message_id, mail_identity_id, direction, rfc822_message_id, from_address, imap_uidvalidity, imap_uid)
+       VALUES ($1, $2, 'inbound', '<msg-1@example.com>', 'someone@gmail.com', 100, 7)`,
+      [secondMessageId, otherIdentityId],
+    )
+    // NULL Message-IDs do not collide: two header-less imports may coexist.
+    const nullA = `inmail-122-null-a-${suffix}`
+    const nullB = `inmail-122-null-b-${suffix}`
+    await insertMessage(client, nullA, null, 'someone@gmail.com')
+    await insertMessage(client, nullB, null, 'someone@gmail.com')
+    await client.query(
+      `INSERT INTO greenfield_mail_messages (message_id, mail_identity_id, direction, from_address, imap_uidvalidity, imap_uid)
+       VALUES ($1, $2, 'inbound', 'someone@gmail.com', 101, 1)`,
+      [nullA, mailIdentityId],
+    )
+    await client.query(
+      `INSERT INTO greenfield_mail_messages (message_id, mail_identity_id, direction, from_address, imap_uidvalidity, imap_uid)
+       VALUES ($1, $2, 'inbound', 'someone@gmail.com', 101, 2)`,
+      [nullB, mailIdentityId],
+    )
+    // Sync state: one row per mailbox, PK on the identity.
+    await client.query(
+      `INSERT INTO greenfield_mail_sync_state (mail_identity_id, uidvalidity, last_uid, consecutive_failures) VALUES ($1, 100, 7, 0)`,
+      [mailIdentityId],
+    )
+    await expect(
+      client.query(`INSERT INTO greenfield_mail_sync_state (mail_identity_id) VALUES ($1)`, [mailIdentityId]),
+    ).rejects.toThrow(/duplicate key/i)
+    await client.end()
+  })
+
+  it('mail jobs admit inmail-send with sender columns, keep transactional templates', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    const base = {
+      recipient_address: 'someone@gmail.com',
+      recipient_hash: 'deadbeef',
+      recipient_domain: 'gmail.com',
+      recipient_safe: 's***@gmail.com',
+      subject: 'hi',
+      text_body: 'hello',
+      html_body: '<p>hello</p>',
+    }
+    await client.query(
+      `INSERT INTO greenfield_mail_jobs
+         (mail_job_id, template_id, recipient_address, recipient_hash, recipient_domain, recipient_safe,
+          subject, text_body, html_body, status, sender_account_id, sender_mail_identity_id,
+          inmail_conversation_id, inmail_message_id)
+       VALUES ($1, 'inmail-send', $2, $3, $4, $5, $6, $7, $8, 'queued', $9, $10, $11, $12)`,
+      [
+        `inmail-122-job-send-${suffix}`,
+        base.recipient_address, base.recipient_hash, base.recipient_domain, base.recipient_safe,
+        base.subject, base.text_body, base.html_body,
+        accountId, mailIdentityId, conversationId, `inmail-122-mail-${suffix}`,
+      ],
+    )
+    // Transactional templates still insert.
+    await client.query(
+      `INSERT INTO greenfield_mail_jobs
+         (mail_job_id, template_id, recipient_address, recipient_hash, recipient_domain, recipient_safe,
+          subject, text_body, html_body, status)
+       VALUES ($1, 'verification', $2, $3, $4, $5, $6, $7, $8, 'queued')`,
+      [
+        `inmail-122-job-verify-${suffix}`,
+        base.recipient_address, base.recipient_hash, base.recipient_domain, base.recipient_safe,
+        base.subject, base.text_body, base.html_body,
+      ],
+    )
+    // 'welcome' is admitted by this migration too (PR #265 collision note in
+    // the migration header): whichever 122 lands first, the CHECK holds.
+    await client.query(
+      `INSERT INTO greenfield_mail_jobs
+         (mail_job_id, template_id, recipient_address, recipient_hash, recipient_domain, recipient_safe,
+          subject, text_body, html_body, status)
+       VALUES ($1, 'welcome', $2, $3, $4, $5, $6, $7, $8, 'queued')`,
+      [
+        `inmail-122-job-welcome-${suffix}`,
+        base.recipient_address, base.recipient_hash, base.recipient_domain, base.recipient_safe,
+        base.subject, base.text_body, base.html_body,
+      ],
+    )
+    // Unknown templates are still rejected.
+    await expect(
+      client.query(
+        `INSERT INTO greenfield_mail_jobs
+           (mail_job_id, template_id, recipient_address, recipient_hash, recipient_domain, recipient_safe,
+            subject, text_body, html_body, status)
+         VALUES ($1, 'bogus-template', $2, $3, $4, $5, $6, $7, $8, 'queued')`,
+        [
+          `inmail-122-job-bogus-${suffix}`,
+          base.recipient_address, base.recipient_hash, base.recipient_domain, base.recipient_safe,
+          base.subject, base.text_body, base.html_body,
+        ],
+      ),
+    ).rejects.toThrow(/greenfield_mail_jobs_template_id_check/i)
+    const jobs = await client.query(
+      `SELECT mail_job_id, template_id, sender_account_id, sender_mail_identity_id, inmail_conversation_id, inmail_message_id
+       FROM greenfield_mail_jobs WHERE mail_job_id LIKE $1 ORDER BY mail_job_id`,
+      [`inmail-122-job-%-${suffix}`],
+    )
+    expect(jobs.rows.map(row => row.template_id).sort()).toEqual(['inmail-send', 'verification', 'welcome'])
+    const send = jobs.rows.find(row => row.template_id === 'inmail-send')
+    expect(send?.sender_account_id).toBe(accountId)
+    expect(send?.sender_mail_identity_id).toBe(mailIdentityId)
+    expect(send?.inmail_conversation_id).toBe(conversationId)
+    expect(send?.inmail_message_id).toBe(`inmail-122-mail-${suffix}`)
+    await client.end()
+  })
+})

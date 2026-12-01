@@ -174,7 +174,10 @@ export class InMailFolderService extends MessagingService {
         count(*) filter (where exists (
           select 1 from greenfield_conversation_messages msg
           where msg.conversation_id = m.conversation_id
-            and msg.sender_actor_id <> ${viewer}
+            -- A NULL sender is an inbound external message, not the viewer's
+            -- own: <> alone is NULL for it, so it would never count as
+            -- unread (migration 122).
+            and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer})
             and (m.last_read_at is null or msg.created_at > m.last_read_at)
         ))::int as unread
       from greenfield_conversation_members m
