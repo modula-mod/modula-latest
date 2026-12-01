@@ -1053,6 +1053,10 @@ export interface Database {
     failure_category: MailFailureCategory | null
     failure_message: string | null
     correlation_id: string | null
+    sender_account_id: Generated<string | null>
+    sender_mail_identity_id: Generated<string | null>
+    inmail_conversation_id: Generated<string | null>
+    inmail_message_id: Generated<string | null>
     available_at: Date
     queued_at: Date
     sending_at: Date | null
@@ -1061,6 +1065,39 @@ export interface Database {
     dead_lettered_at: Date | null
     created_at: Date
     updated_at: Date
+  }
+  greenfield_mail_messages: {
+    message_id: string
+    mail_identity_id: string
+    direction: 'inbound' | 'outbound'
+    rfc822_message_id: string | null
+    in_reply_to: string | null
+    references_header: string | null
+    thread_root_message_id: string | null
+    from_address: string
+    from_display_name: string | null
+    to_addresses: Generated<string[]>
+    cc_addresses: Generated<string[]>
+    subject_raw: string | null
+    text_body_full: string | null
+    html_body_sanitized: string | null
+    has_attachments: Generated<boolean>
+    imap_uidvalidity: number | null
+    imap_uid: number | null
+    imap_folder: Generated<string>
+    received_at: Date | null
+    created_at: Generated<Date>
+  }
+  greenfield_mail_sync_state: {
+    mail_identity_id: string
+    uidvalidity: number | null
+    last_uid: number | null
+    last_polled_at: Date | null
+    last_success_at: Date | null
+    consecutive_failures: Generated<number>
+    last_error_code: string | null
+    last_error_message: string | null
+    updated_at: Generated<Date>
   }
   job_failures: {
     id: string
@@ -1249,6 +1286,7 @@ export interface Database {
   greenfield_module_versions: {module_version_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; manifest: unknown; status: GreenfieldModuleReleaseState; created_at: Date; updated_at: Date}
   greenfield_module_releases: {release_id: string; module_version_id: string; extension_id: string; extension_version_id: string; module_id: string; version: string; publisher_id: string; release_state: GreenfieldModuleReleaseState; release_channel: Generated<'stable' | 'beta' | 'rc' | 'dev'>; source_repository: string; source_commit: string; manifest_path: string; manifest_sha256: string; release_sha256: string | null; signature_key_id: string | null; signature: string | null; compatibility: unknown; license_status: GreenfieldModuleLicenseStatus; trust_level: GreenfieldModuleTrustLevel; product_kind: GreenfieldExtensionProductKind; extension_product: unknown; published_at: Date | null; quarantined_at: Date | null; revoked_at: Date | null; superseded_at: Date | null; created_at: Date; updated_at: Date}
   greenfield_module_update_feed_reads: {account_id: string; release_id: string; read_at: Generated<Date>}
+  greenfield_feed_pins: {account_id: string; feed_id: string; module_id: string | null; position: number; pinned_at: Generated<Date>}
   greenfield_module_ratings: {rating_id: string; module_id: string; account_id: string; rating: number; created_at: Date; updated_at: Date}
   greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; hidden_at: Date | null; hidden_by_account_id: string | null; hidden_reason: string | null; created_at: Date; updated_at: Date}
   greenfield_module_sources: {source_id: string; release_id: string; provider: 'github'; repository: string; repository_id: string | null; default_branch: string | null; commit: string; manifest_path: string; release_tag: string | null; release_asset_name: string | null; fetched_at: Date; etag: string | null}
@@ -1256,7 +1294,7 @@ export interface Database {
   greenfield_module_permissions: {permission_id: string; release_id: string; permission: string; reason: string; risk: 'low' | 'medium' | 'high' | 'restricted'; requested_at: Date}
   greenfield_module_permission_reviews: {review_id: string; installation_id: string | null; release_id: string; account_id: string; granted_permissions: unknown; denied_permissions: unknown; high_risk_increase: boolean; idempotency_key: string; reviewed_at: Date}
   greenfield_module_install_plans: {plan_id: string; account_id: string; release_id: string; installation_id: string | null; requested_version: string; resolved_dependencies: unknown; permission_decision: unknown; status: 'created' | 'queued' | 'claimed' | 'completed' | 'failed' | 'cancelled'; idempotency_key: string; install_descriptor: unknown | null; install_descriptor_sha256: string | null; created_at: Date; updated_at: Date}
-  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
+  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event' | 'feed'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
   greenfield_module_license_evidence: {evidence_id: string; release_id: string; evidence_type: 'rootLicense' | 'packageMetadata' | 'readmeDeclaration' | 'registryMetadata' | 'maintainerStatement' | 'founderOverride' | 'firstPartyPolicy'; summary: string; source_path: string | null; checksum: string | null; created_at: Date}
   greenfield_module_release_integrity: {integrity_id: string; release_id: string; manifest_sha256: string; release_sha256: string | null; schema_sha256: unknown; settings_schema_sha256: string | null; source_commit: string; verified_at: Date | null; mismatch_at: Date | null}
   greenfield_module_release_signatures: {signature_id: string; release_id: string; signature_key_id: string; signature: string; algorithm: string; verified_at: Date | null; revoked_at: Date | null; statement: unknown | null; statement_sha256: string | null; verification_state: 'pending' | 'verified' | 'invalid' | 'unknownKey' | 'revokedKey' | null; verification_detail: string | null; public_key_fingerprint: string | null; observed_at: Date | null}
@@ -1506,7 +1544,10 @@ export interface Database {
   greenfield_conversation_messages: {
     message_id: string
     conversation_id: string
-    sender_actor_id: string
+    sender_actor_id: string | null
+    sender_mail_address: Generated<string | null>
+    send_status: Generated<'queued' | 'sending' | 'sent' | 'failed' | null>
+    send_error: Generated<string | null>
     subject: string | null
     body: string
     created_at: Date

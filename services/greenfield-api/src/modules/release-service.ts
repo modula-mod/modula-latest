@@ -39,6 +39,7 @@ type ContributionType =
   | 'connector'
   | 'job'
   | 'event'
+  | 'feed'
 
 export type GreenfieldModuleReleaseEvidence = {
   repository: string
@@ -79,6 +80,7 @@ const CONTRIBUTION_TYPE_BY_GROUP: Record<keyof GreenfieldModuleContributions, Co
   connectors: 'connector',
   jobs: 'job',
   events: 'event',
+  feeds: 'feed',
 }
 
 export class GreenfieldModuleReleaseService {

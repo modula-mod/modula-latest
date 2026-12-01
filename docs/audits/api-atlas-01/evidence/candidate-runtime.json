@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-11-30T23:19:32.259Z",
+  "capturedAt": "2026-12-01T01:06:39.177Z",
   "source": {
-    "branch": "serverfix/inmail-credential-encryption",
-    "headAtCapture": "f8a7e1e4c492df1af4b1a71bc37d2bcf8c77aa5b",
+    "branch": "serverfix/feeds-service",
+    "headAtCapture": "46bdc12ec142845190c55a7a097a492d54ec6332",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "55879524f924396cae90476b5968405916ef325d964d01249417246680f78672"
+    "apiSourceSha256": "d269620e8303342b65115f27c155098ba08b0cb321f29ec23f085a7cac9ff39d"
   },
   "runtimeRoutes": [
     {
