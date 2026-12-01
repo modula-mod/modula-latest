@@ -1,4 +1,4 @@
--- 122_mail_welcome_template (down)
+-- 125_mail_welcome_template (down)
 --
 -- This migration is forward-only. Reverting would narrow the
 -- greenfield_mail_jobs template_id CHECK back to a set that excludes
@@ -9,7 +9,7 @@
 -- rows and independent validation of the result.
 DO $$
 BEGIN
-  RAISE EXCEPTION 'unsafe automated downgrade of 122 is prohibited; use an explicitly reviewed fail-closed procedure'
+  RAISE EXCEPTION 'unsafe automated downgrade of 125 is prohibited; use an explicitly reviewed fail-closed procedure'
     USING ERRCODE = '42501';
 END;
 $$;

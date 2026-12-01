@@ -18,6 +18,7 @@ import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
+import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
 
 const METRICS_LOG_INTERVAL_MS = 60_000
@@ -47,6 +48,7 @@ async function main() {
   let lastDrain = 0
   let lastIngest = 0
   let lastDigest = 0
+  let lastInboundMail = 0
   let lastMetricsLog = 0
   let lastMediaCleanup = 0
   let lastPush = 0
@@ -164,6 +166,15 @@ async function main() {
           if (result.queued > 0) log.info(result, 'digest pass queued mail')
         } catch (error) {
           log.error({error}, 'digest pass failed')
+        }
+      }
+      if (now - lastInboundMail >= INBOUND_MAIL_SWEEP_INTERVAL_MS) {
+        lastInboundMail = now
+        try {
+          const result = await runInboundMailSweep(db)
+          if (result.queued > 0) log.info({operation: 'mail.inbound.sweep', ...result}, 'inbound mail sweep queued polls')
+        } catch (error) {
+          log.error({operation: 'mail.inbound.sweep', error}, 'inbound mail sweep failed')
         }
       }
       if (now - lastReap >= config.leaseReapIntervalMs) {

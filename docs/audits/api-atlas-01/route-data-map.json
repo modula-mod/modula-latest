@@ -402,9 +402,11 @@
   },
   "POST /v1/accounts/me/modula-mail/provision": {
     "reads": [
+      "failed",
       "greenfield_accounts",
       "greenfield_auth_identities",
-      "greenfield_mail_identities"
+      "greenfield_mail_identities",
+      "self"
     ],
     "writes": [
       "background_jobs",
@@ -6552,11 +6554,13 @@
     ]
   },
   "POST /v1/in-mail": {
-    "reads": [],
+    "reads": [
+      "is"
+    ],
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "unresolved",
+    "confidence": "direct-handler-only",
     "evidence": []
   },
   "GET /v1/in-mail/:id": {
