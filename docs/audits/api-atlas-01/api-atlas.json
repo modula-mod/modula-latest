@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/feeds-uninstall-pins",
-      "sourceSha256": "3a45bb85c3c2397e855fc118492d4ece2d848831038d966050e0b3609b89b4e9",
-      "capturedAt": "2026-12-01T11:12:32.647Z",
+      "branch": "serverfix/feeds-mediaonly-filter",
+      "sourceSha256": "528b551ee6c342e1564a9b33cb1b050012d23061edb95830a7a6fdd0a237b7f8",
+      "capturedAt": "2026-12-01T12:16:36.242Z",
       "routeCount": 1130
     },
     "status": "PASS"
@@ -40413,6 +40413,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
+          "services/greenfield-api/src/domains/feeds/service.ts#collectFilteredPosts",
           "services/greenfield-api/src/domains/feeds/service.ts#excludedActorIds",
           "services/greenfield-api/src/domains/feeds/service.ts#resolveDiscoverFeed",
           "services/greenfield-api/src/domains/feeds/service.ts#resolveFeed",

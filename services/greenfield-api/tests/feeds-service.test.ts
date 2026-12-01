@@ -4,17 +4,21 @@ import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
+import type {SocialPostDto} from '@modula/api-contracts'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
   createDefaultModuleSectionVersions,
   manifestChecksum,
   validateGreenfieldModuleManifest,
+  type FeedFilter,
+  type GreenfieldModuleFeedContribution,
   type GreenfieldModuleManifest,
 } from '@modula/greenfield-module-manifest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {FeedService} from '../src/domains/feeds/service.js'
+import type {FeedPage} from '../src/domains/feeds/service.js'
 import {AttachmentService} from '../src/domains/attachments/service.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
@@ -35,6 +39,19 @@ describeIfDb('Feeds Phase 1 service', () => {
   let postWrites: PostWriteService
   let root: string
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8)
+
+  // Test seam for the filter path: no phase-1 built-in sets mediaOnly (or
+  // any other post filter), so resolveFeed cannot reach applyPostFilters
+  // with those filters set. The private methods are exercised through this
+  // typed cast with a phase-4-shaped definition instead.
+  type FeedServiceTestInternals = {
+    applyPostFilters(posts: SocialPostDto[], filters: FeedFilter, viewerActorId: string | null): SocialPostDto[]
+    resolvePostFeed(
+      definition: GreenfieldModuleFeedContribution,
+      mode: 'following' | 'modules' | 'forYou',
+      options: {viewerActorId: string | null; limit: number; cursor: string | null},
+    ): Promise<FeedPage>
+  }
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'modula-feeds-'))
@@ -247,6 +264,106 @@ describeIfDb('Feeds Phase 1 service', () => {
     const page = await feed.resolveFeed('modules', {viewerActorId: beta.actorId, limit: 50})
     expect(page.items.map(item => item.id)).toContain(postId)
     expect(page.items.find(item => item.id === postId)).toMatchObject({kind: 'post', rankScore: null})
+  })
+
+  it('mediaOnly drops text-only posts and keeps media and rich-attachment posts', () => {
+    const internals = feed as unknown as FeedServiceTestInternals
+    const dto = (id: string, extra: Record<string, unknown> = {}): SocialPostDto =>
+      ({id, ...extra} as unknown as SocialPostDto)
+    const textOnly = dto('text-only')
+    const legacyImage = dto('legacy-image', {media: [{id: 'm1', kind: 'image'}]})
+    const richVideo = dto('rich-video', {content: [{id: 'c1', type: 'video', order: 0}]})
+    const emptyMedia = dto('empty-media', {media: [], content: []})
+    const kept = internals.applyPostFilters(
+      [textOnly, legacyImage, richVideo, emptyMedia],
+      {excludeBlockedMuted: true, mediaOnly: true},
+      null,
+    )
+    expect(kept.map(post => post.id)).toEqual(['legacy-image', 'rich-video'])
+  })
+
+  it('mediaOnly pages do not end early when text posts are filtered out (following)', async () => {
+    const alpha = await createVerifiedUser(`fdmo${suffix}`.slice(0, 20), 'Feeds MediaOnly Alpha')
+    const beta = await createVerifiedUser(`fdmc${suffix}`.slice(0, 20), 'Feeds MediaOnly Beta')
+    const follow = await authed(beta, 'POST', `/v1/profiles/${alpha.profileId}/follow`)
+    expect(follow.statusCode).toBe(200)
+    // Newest first in the feed: text, media, text, media, text. A mediaOnly
+    // page of 1 must still report more media beyond the first media post.
+    await createPost(alpha, `Feeds mediaOnly text oldest ${suffix}`, 'following')
+    const mediaOld = await createVideoPost(alpha, `Feeds mediaOnly video oldest ${suffix}`)
+    await createPost(alpha, `Feeds mediaOnly text middle ${suffix}`, 'following')
+    const mediaNew = await createVideoPost(alpha, `Feeds mediaOnly video newest ${suffix}`)
+    await createPost(alpha, `Feeds mediaOnly text newest ${suffix}`, 'following')
+    const definition: GreenfieldModuleFeedContribution = {
+      ...feed.getFeedDefinition('following')!,
+      filters: {excludeBlockedMuted: true, mediaOnly: true},
+    }
+    const internals = feed as unknown as FeedServiceTestInternals
+    const first = await internals.resolvePostFeed(definition, 'following', {viewerActorId: beta.actorId, limit: 1, cursor: null})
+    expect(first.items.map(item => item.id)).toEqual([mediaNew])
+    expect(first.hasMore).toBe(true)
+    expect(first.nextCursor).not.toBeNull()
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await internals.resolvePostFeed(definition, 'following', {viewerActorId: beta.actorId, limit: 1, cursor})
+      for (const item of page.items) {
+        expect(item.kind).toBe('post')
+        if (!seen.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    expect(seen.sort()).toEqual([mediaOld, mediaNew].sort())
+  })
+
+  it('mediaOnly pages do not end early when text posts are filtered out (for-you)', async () => {
+    const alpha = await createVerifiedUser(`fdmf${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Alpha')
+    const beta = await createVerifiedUser(`fdmg${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Beta')
+    const gamma = await createVerifiedUser(`fdmh${suffix}`.slice(0, 20), 'Feeds MediaOnly ForYou Gamma')
+    // Newest first in the feed: text, media, text, media, text, media,
+    // text, media. Four media posts, so a limit-2 page still discriminates:
+    // the old single-fetch page 1 sees only [text, media4, text] and ends.
+    const textIds: string[] = []
+    const mediaIds: string[] = []
+    for (let n = 1; n <= 4; n += 1) {
+      textIds.push(await createPost(alpha, `Feeds mediaOnly for-you text ${n} ${suffix}`, 'forYou'))
+      mediaIds.push(await createVideoPost(alpha, `Feeds mediaOnly for-you video ${n} ${suffix}`))
+    }
+    // Likes lift the TEXT posts above the media posts in ranking-v1 order,
+    // so the fetch window is full of filtered-out items — the truncation
+    // scenario for a ranked feed. (Liking the media instead would rank
+    // them on top and the old code would pass by luck.) The likes also put
+    // the ranked cursor boundary far from the score-drift zone (PR #279
+    // finding 1). The drift itself is a separate follow-up: a page can
+    // re-serve its boundary row, so this walk dedupes and asserts a subset
+    // — the for-you feed is global, so earlier runs' posts also rank here.
+    for (const textId of textIds) {
+      for (const liker of [beta, gamma]) {
+        const liked = await authed(liker, 'POST', `/v1/posts/${textId}/like`)
+        expect(liked.statusCode).toBe(200)
+      }
+    }
+    const definition: GreenfieldModuleFeedContribution = {
+      ...feed.getFeedDefinition('for-you')!,
+      filters: {excludeBlockedMuted: true, mediaOnly: true},
+    }
+    const internals = feed as unknown as FeedServiceTestInternals
+    const seen: string[] = []
+    let cursor: string | null = null
+    for (let pageNo = 0; pageNo < 20; pageNo += 1) {
+      const page = await internals.resolvePostFeed(definition, 'forYou', {viewerActorId: beta.actorId, limit: 2, cursor})
+      for (const item of page.items) {
+        expect(item.kind).toBe('post')
+        if (!seen.includes(item.id)) seen.push(item.id)
+      }
+      if (!page.hasMore) break
+      expect(page.nextCursor).not.toBeNull()
+      cursor = page.nextCursor
+    }
+    for (const mediaId of mediaIds) expect(seen).toContain(mediaId)
+    for (const textId of textIds) expect(seen).not.toContain(textId)
   })
 
   it('enforces blocks and mutes in post feeds', async () => {
