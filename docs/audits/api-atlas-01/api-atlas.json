@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "serverfix/inmail-send-as",
-      "sourceSha256": "aba99b37fbf8e8b74ed75ed5fba329afd8b10eb83c5170b6f4e3f2ea15525678",
-      "capturedAt": "2026-12-01T01:45:52.391Z",
+      "sourceSha256": "5697e7cd502f8d1bde3c1a18f586d3421d1aebc103df17d0fc1f1441b1066e77",
+      "capturedAt": "2026-12-01T02:13:31.538Z",
       "routeCount": 1122
     },
     "status": "PASS"

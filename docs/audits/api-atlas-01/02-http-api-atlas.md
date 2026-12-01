@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-01T01:45:52.391Z for branch `serverfix/inmail-send-as`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-01T02:13:31.538Z for branch `serverfix/inmail-send-as`; this does not claim deployment.
 
 - Runtime method routes: 1122
 - Application routes: 785
