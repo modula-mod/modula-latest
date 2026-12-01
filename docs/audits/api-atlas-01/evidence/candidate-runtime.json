@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T01:16:49.492Z",
+  "capturedAt": "2026-12-01T01:45:52.391Z",
   "source": {
     "branch": "serverfix/inmail-send-as",
-    "headAtCapture": "8052bf7d90b416375f86c887df94d05d8eaee529",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "45cb4385b3c36683d1ff4394cd2765be6f36ce62307e0f73d25d8dace78dc1f2"
+    "headAtCapture": "bf2a96512974f445514372cb90808bc989d27bd2",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "aba99b37fbf8e8b74ed75ed5fba329afd8b10eb83c5170b6f4e3f2ea15525678"
   },
   "runtimeRoutes": [
     {
