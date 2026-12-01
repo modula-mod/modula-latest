@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/newsroom-phase2",
-      "sourceSha256": "5f3765da558b278606b29017bf331ffaa2759e5d9d3de17c7e44bd42aec54365",
-      "capturedAt": "2026-12-01T17:49:06.041Z",
+      "branch": "serverfix/newsroom-phase2b",
+      "sourceSha256": "356d5c09933fc72dd06be7c15ba4fa45e9f2d92593cd9f464896d3da67922f68",
+      "capturedAt": "2026-12-01T18:10:57.642Z",
       "routeCount": 1155
     },
     "status": "PASS"
@@ -3653,6 +3653,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts"
         ]
       },
@@ -3774,6 +3775,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/newsroom-compose-api.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts"
         ]
       },
@@ -10364,6 +10366,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends"
         ],
@@ -10588,6 +10591,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends"
         ],
@@ -10817,6 +10821,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions"
         ],
         "writes": [],
@@ -11151,7 +11156,9 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "actors",
+          "both",
           "greenfield_account_app_preferences",
           "greenfield_accounts",
           "greenfield_auth_identities",
@@ -11286,6 +11293,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions"
         ],
         "writes": [
@@ -77225,6 +77233,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_developer_products",
           "greenfield_module_releases",
           "greenfield_newsroom_editions",
@@ -77448,6 +77457,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends"
         ],
@@ -77674,6 +77684,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends"
         ],
@@ -77896,7 +77907,9 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "actors",
+          "both",
           "greenfield_account_app_preferences",
           "greenfield_accounts",
           "greenfield_auth_identities",
@@ -78029,6 +78042,7 @@
       ],
       "data": {
         "reads": [
+          "Modula",
           "greenfield_newsroom_editions"
         ],
         "writes": [
@@ -128309,12 +128323,15 @@
       "timestamps": [],
       "migrationIntroduced": "126_newsroom_data_model.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/newsroom/service.ts"
+        "services/greenfield-api/src/domains/newsroom/service.ts",
+        "services/greenfield-worker/src/digests/digests.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/newsroom/service.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/digests/digests.ts"
+      ],
       "jobWrites": [],
       "routeReads": [
         "GET /v1/admin/newsroom/editions",

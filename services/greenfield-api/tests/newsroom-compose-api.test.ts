@@ -208,6 +208,15 @@ describeIfDb('Newsroom compose API + fan-out', () => {
       .execute()
   }
 
+  /** Seed a whole prefs object (replaces the row — never call seedDigestPref after this for the same account). */
+  async function seedPrefs(accountId: string, prefs: Record<string, boolean | string>): Promise<void> {
+    await db
+      .insertInto('greenfield_account_app_preferences')
+      .values({account_id: accountId, preferences: jsonb(prefs), version: 1})
+      .onConflict(oc => oc.column('account_id').doUpdateSet({preferences: jsonb(prefs)}))
+      .execute()
+  }
+
   async function seedQuietHours(actorId: string, start: string, end: string): Promise<void> {
     await db
       .insertInto('notification_preferences')
@@ -511,12 +520,17 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const editionId = await createDraftAsAdmin(announcementPayload('everyone'))
     await testSendAsAdmin(editionId)
     await db.updateTable('greenfield_newsroom_editions').set({status: 'sending'}).where('edition_id', '=', editionId).execute()
-    const active = await db
-      .selectFrom('greenfield_accounts')
+    // The everyone audience is active accounts minus the announcements
+    // opt-out (D8) — the same predicate the fan-out uses, counted live
+    // because other suites seed opted-out accounts in the shared DB.
+    const audience = await db
+      .selectFrom('greenfield_accounts as a')
+      .leftJoin('greenfield_account_app_preferences as p', 'p.account_id', 'a.account_id')
       .select(sql<number>`count(*)`.as('count'))
-      .where('status', '=', 'active')
+      .where('a.status', '=', 'active')
+      .where(sql`(p.preferences->>'announcements') IS DISTINCT FROM 'false'`)
       .executeTakeFirstOrThrow()
-    const total = Number(active.count)
+    const total = Number(audience.count)
     expect(total).toBeGreaterThan(2)
     // The shared CI DB holds hundreds of accounts left by earlier suites,
     // so the pass cap must scale with the audience: limit-2 passes need
@@ -951,6 +965,98 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     expect(preview.statusCode).toBe(404)
     const own = await authed(author, 'GET', `/v1/newsroom/release-notes/${editionId}`)
     expect(own.statusCode).toBe(200)
+  })
+
+  it('announcements opt-out excludes opted-out recipients from both legs', async () => {
+    const optedOut = await createVerifiedUser(`newsroomoptout${runSuffix}`.slice(0, 30), 'Opted Out')
+    const optedIn = await createVerifiedUser(`newsroomoptin${runSuffix}`.slice(0, 30), 'Opted In')
+    const noPref = await createVerifiedUser(`newsroomnopref${runSuffix}`.slice(0, 30), 'No Pref')
+    await seedPrefs(optedOut.accountId, {announcements: false})
+    await seedPrefs(optedIn.accountId, {announcements: true})
+    const editionId = await createDraftAsAdmin(announcementPayload('everyone'))
+    await testSendAsAdmin(editionId)
+    await sendAsAdmin(editionId)
+    // Release held recipients (quiet hours left by other suites) so the
+    // edition completes; the three subjects have no quiet hours.
+    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    await service.runFanOutPass(editionId, {now: later})
+    await service.runDueSendsOnce({now: later})
+    expect((await editionRow(editionId)).status).toBe('sent')
+    const sends = await sendsRows(editionId)
+    const byAccount = new Map(sends.map(send => [send.recipient_account_id, send]))
+    expect(byAccount.get(optedIn.accountId)?.status).toBe('queued')
+    expect(byAccount.get(noPref.accountId)?.status).toBe('queued')
+    expect(byAccount.has(optedOut.accountId)).toBe(false)
+    // Both legs for the included: a mail job and an In-Mail thread.
+    expect(byAccount.get(optedIn.accountId)?.mail_job_id).toMatch(/^mail-/)
+    expect(byAccount.get(optedIn.accountId)?.inmail_conversation_id).toBeTruthy()
+    expect(byAccount.get(noPref.accountId)?.mail_job_id).toMatch(/^mail-/)
+    expect(byAccount.get(noPref.accountId)?.inmail_conversation_id).toBeTruthy()
+    const jobs = await mailJobsFor(editionId)
+    const jobAccounts = new Set(jobs.map(job => job.recipient_account_id))
+    expect(jobAccounts.has(optedIn.accountId)).toBe(true)
+    expect(jobAccounts.has(noPref.accountId)).toBe(true)
+    expect(jobAccounts.has(optedOut.accountId)).toBe(false)
+  })
+
+  it('test-group sends ignore the announcements opt-out', async () => {
+    // The author testing their own edition is never excluded by their own pref.
+    await seedPrefs(admin.accountId, {announcements: false})
+    const editionId = await createDraftAsAdmin(announcementPayload('test-group'))
+    await testSendAsAdmin(editionId)
+    await sendAsAdmin(editionId)
+    const sends = await sendsRows(editionId)
+    expect(sends).toHaveLength(1)
+    expect(sends[0]!.recipient_account_id).toBe(admin.accountId)
+    expect(sends[0]!.status).toBe('queued')
+    // Restore the admin to having no prefs row at all.
+    await db.deleteFrom('greenfield_account_app_preferences').where('account_id', '=', admin.accountId).execute()
+  })
+
+  it('announcements pref is settable and visible in settings', async () => {
+    const user = await createVerifiedUser(`newsroompref${runSuffix}`.slice(0, 30), 'Pref User')
+    const before = await authed(user, 'GET', '/v1/accounts/me/app-preferences')
+    expect(before.statusCode).toBe(200)
+    expect(before.json().data.preferences.announcements).toBe(true)
+    expect(before.json().data.digests.announcementsEnabled).toBe(true)
+    const patched = await authed(user, 'PATCH', '/v1/accounts/me/app-preferences', {preferences: {announcements: false}})
+    expect(patched.statusCode).toBe(200)
+    expect(patched.json().data.preferences.announcements).toBe(false)
+    expect(patched.json().data.digests.announcementsEnabled).toBe(false)
+    const invalid = await authed(user, 'PATCH', '/v1/accounts/me/app-preferences', {preferences: {announcements: 'yes'}})
+    expect(invalid.statusCode).toBe(400)
+    const unknown = await authed(user, 'PATCH', '/v1/accounts/me/app-preferences', {preferences: {announcements2: true}})
+    expect(unknown.statusCode).toBe(400)
+  })
+
+  it('announcement preview and queued mail carry the D8 opt-out line; release notes carry none', async () => {
+    const editionId = await createDraftAsAdmin(announcementPayload('everyone'))
+    const preview = await authed(admin, 'GET', `/v1/admin/newsroom/editions/${editionId}/preview`)
+    expect(preview.statusCode).toBe(200)
+    // Host-agnostic: the route service renders with the dev web URL,
+    // the test service with https://modula.digital — the line is the same.
+    expect(preview.json().data.textBody).toContain('You get announcements from Modula. Turn it off in Settings → Notifications → Announcements (')
+    expect(preview.json().data.htmlBody).toContain('You get announcements from Modula.')
+    expect(preview.json().data.htmlBody).toContain('Settings → Notifications → Announcements')
+    await testSendAsAdmin(editionId)
+    await sendAsAdmin(editionId)
+    const later = new Date(Date.now() + 3 * 60 * 60_000)
+    await service.runFanOutPass(editionId, {now: later})
+    await service.runDueSendsOnce({now: later})
+    const jobs = await mailJobsFor(editionId)
+    expect(jobs.length).toBeGreaterThan(0)
+    const job = jobs.find(row => row.recipient_account_id === admin.accountId)
+    expect(job).toBeDefined()
+    expect(job!.text_body).toContain('You get announcements from Modula. Turn it off in Settings → Notifications → Announcements (')
+    // A release note carries no opt-out line at all.
+    const author = await createVerifiedUser(`newsroomoptnote${runSuffix}`.slice(0, 30), 'Module Author Opt')
+    const {moduleId} = await seedModule(author)
+    const created = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    const noteId = created.json().data.editionId as string
+    const notePreview = await authed(author, 'GET', `/v1/newsroom/release-notes/${noteId}/preview`)
+    expect(notePreview.statusCode).toBe(200)
+    expect(notePreview.json().data.textBody).not.toContain('announcements from Modula')
+    expect(notePreview.json().data.textBody).not.toContain('Turn it off in Settings')
   })
 })
 

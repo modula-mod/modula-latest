@@ -1267,6 +1267,7 @@
   },
   "POST /v1/admin/newsroom/editions": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends"
     ],
@@ -1307,6 +1308,7 @@
   },
   "PATCH /v1/admin/newsroom/editions/:editionId": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends"
     ],
@@ -1352,6 +1354,7 @@
   },
   "GET /v1/admin/newsroom/editions/:editionId/preview": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions"
     ],
     "writes": [],
@@ -1407,7 +1410,9 @@
   },
   "POST /v1/admin/newsroom/editions/:editionId/send": {
     "reads": [
+      "Modula",
       "actors",
+      "both",
       "greenfield_account_app_preferences",
       "greenfield_accounts",
       "greenfield_auth_identities",
@@ -1449,6 +1454,7 @@
   },
   "POST /v1/admin/newsroom/editions/:editionId/test-send": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions"
     ],
     "writes": [
@@ -10819,6 +10825,7 @@
   },
   "POST /v1/newsroom/release-notes": {
     "reads": [
+      "Modula",
       "greenfield_developer_products",
       "greenfield_module_releases",
       "greenfield_newsroom_editions",
@@ -10862,6 +10869,7 @@
   },
   "PATCH /v1/newsroom/release-notes/:editionId": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends"
     ],
@@ -10907,6 +10915,7 @@
   },
   "GET /v1/newsroom/release-notes/:editionId/preview": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends"
     ],
@@ -10947,7 +10956,9 @@
   },
   "POST /v1/newsroom/release-notes/:editionId/send": {
     "reads": [
+      "Modula",
       "actors",
+      "both",
       "greenfield_account_app_preferences",
       "greenfield_accounts",
       "greenfield_auth_identities",
@@ -10989,6 +11000,7 @@
   },
   "POST /v1/newsroom/release-notes/:editionId/test-send": {
     "reads": [
+      "Modula",
       "greenfield_newsroom_editions"
     ],
     "writes": [

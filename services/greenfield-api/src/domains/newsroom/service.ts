@@ -894,13 +894,16 @@ export class NewsroomService {
       securityEmail: this.options.securityEmail,
     }
     // The paper keeps the digest's existing opt-out line; announcements
-    // get their own opt-out in phase 2 (D8), not v1.
+    // get their own opt-out (D8). Release notes carry no opt-out line —
+    // uninstalling the module is their opt-out.
     const optOut: NewsroomOptOut | undefined =
       kind === 'morning-paper'
         ? {reason: 'You get this because you turned on the morning summary.', where: 'Settings → Notifications → Digests', settingsUrl: `${webUrl.replace(/\/$/, '')}/settings`}
         : kind === 'week-in-review'
           ? {reason: 'You get this because you turned on the weekly digest.', where: 'Settings → Notifications → Digests', settingsUrl: `${webUrl.replace(/\/$/, '')}/settings`}
-          : undefined
+          : kind === 'announcement'
+            ? {reason: 'You get announcements from Modula.', where: 'Settings → Notifications → Announcements', settingsUrl: `${webUrl.replace(/\/$/, '')}/settings`}
+            : undefined
     if (optOut) context.optOut = optOut
     return context
   }
@@ -970,6 +973,15 @@ export class NewsroomService {
           AND r.module_id IN (${sql.join(family.map(id => sql`${id}`))})
           AND i.status NOT IN (${sql.join(NOT_INSTALLED_STATUSES.map(status => sql`${status}`))})
       )`
+    }
+    // D8: announcements to everyone respect the announcements opt-out —
+    // an explicit false excludes the recipient from both legs. The pref
+    // defaults to true, so a missing prefs row (NULL) or an unset key
+    // still receives (IS DISTINCT FROM, not =). Test-group sends are the
+    // author's own test and are never excluded; release notes are gated
+    // by uninstall, not by this pref.
+    if (edition.kind === 'announcement' && edition.audience === 'everyone') {
+      return sql`(p.preferences->>'announcements') IS DISTINCT FROM 'false'`
     }
     return sql`TRUE`
   }

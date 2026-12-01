@@ -165,6 +165,75 @@ describe('morning paper (the digest, reimagined as news)', () => {
     expect(rendered.textBody).toContain('Hi <Andy>,')
   })
 
+  const fromModula = {headline: 'Modula 2.0 is here — the morning paper, live'}
+
+  it.each(['morning', 'weekly'] as const)('carries the latest announcement as a From Modula section, after the digest sections', kind => {
+    const rendered = renderDigestPaper(kind, {...input, fromModula})
+    const {htmlBody, textBody} = rendered
+    // Last digest section first, then From Modula, then the button.
+    const lastDigest = htmlBody.indexOf('>Unread notifications</h2>')
+    const fromModulaIndex = htmlBody.indexOf('>From Modula</h2>')
+    expect(fromModulaIndex).toBeGreaterThan(lastDigest)
+    expect(htmlBody.indexOf('Open Modula', fromModulaIndex)).toBeGreaterThan(fromModulaIndex)
+    expect(htmlBody).toContain('Modula 2.0 is here — the morning paper, live')
+    expect(textBody).toContain('From Modula\n• Modula 2.0 is here — the morning paper, live')
+    // The section is text-only: it adds no link — same link count as the
+    // paper without it (the button stays the paper's only call to action).
+    const plain = renderDigestPaper(kind, input)
+    expect(htmlBody.match(/<a /g)?.length).toBe(plain.htmlBody.match(/<a /g)?.length)
+    expect(checkNewsroomDesignConformance(htmlBody, 'https://modula.digital/pwa/modula-wordmark-bw.png')).toEqual([])
+    expect(() => assertNewsroomDesignConformance(htmlBody, 'https://modula.digital/pwa/modula-wordmark-bw.png')).not.toThrow()
+  })
+
+  it('omits the From Modula section when there is no announcement', () => {
+    for (const rendered of [renderDigestPaper('morning', input), renderDigestPaper('morning', {...input, fromModula: null})]) {
+      expect(rendered.htmlBody).not.toContain('From Modula')
+      expect(rendered.textBody).not.toContain('From Modula')
+    }
+  })
+
+  it('keeps the plain-text twin byte-for-byte with the From Modula section', () => {
+    const rendered = renderDigestPaper('morning', {...input, fromModula})
+    expect(rendered.textBody).toBe(
+      [
+        'Your morning on Modula',
+        '',
+        'Hi Andrei,',
+        '',
+        'Here is what happened since yesterday morning.',
+        '',
+        'New followers',
+        '• 2 new followers',
+        '',
+        'Likes and reactions',
+        '• 5 likes and reactions on your posts',
+        '',
+        'Comments',
+        '• 1 comment on your posts',
+        '',
+        'Mentions',
+        '• 1 mention',
+        '',
+        'Unread notifications',
+        '• 4 unread notifications',
+        '',
+        'From Modula',
+        '• Modula 2.0 is here — the morning paper, live',
+        '',
+        'Open Modula: https://modula.digital',
+        '',
+        'You get this because you turned on the morning summary. Turn it off in Settings → Notifications → Digests (https://modula.digital/settings).',
+      ].join('\n'),
+    )
+  })
+
+  it('keeps the section inside the row budget at a full five-section summary', () => {
+    // Five digest rows + one From Modula row = 6, inside the shared cap of 8.
+    const rendered = renderDigestPaper('morning', {...input, fromModula})
+    expect(rendered.htmlBody).toContain('>From Modula</h2>')
+    expect(checkNewsroomDesignConformance(rendered.htmlBody)).toEqual([])
+  })
+
   it('renders a quiet summary with no sections instead of throwing', () => {
     const rendered = renderDigestPaper('morning', {
       ...input,

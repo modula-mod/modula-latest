@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-01T17:49:06.041Z for branch `serverfix/newsroom-phase2`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-01T18:10:57.642Z for branch `serverfix/newsroom-phase2b`; this does not claim deployment.
 
 - Runtime method routes: 1155
 - Application routes: 810
@@ -1613,7 +1613,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/settings-v2.integration.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/greenfield-api/tests/settings-v2.integration.test.ts`
 - Runtime registration: yes
 - Live probe: PASS (401)
 - Status: candidate-registered-not-production-probed
@@ -1662,7 +1662,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/settings-v2.integration.test.ts`
+- Tests: `services/greenfield-api/tests/newsroom-compose-api.test.ts`, `services/greenfield-api/tests/settings-v2.integration.test.ts`
 - Runtime registration: yes
 - Live probe: PASS (401)
 - Status: candidate-registered-not-production-probed
@@ -4546,7 +4546,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `201`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `Modula`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
 - Database writes: `greenfield_newsroom_editions`
 - Storage: none observed
 - Events produced: none observed
@@ -4644,7 +4644,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `Modula`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
 - Database writes: `edition`, `greenfield_newsroom_editions`
 - Storage: none observed
 - Events produced: none observed
@@ -4742,7 +4742,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `greenfield_newsroom_editions`
+- Database reads: `Modula`, `greenfield_newsroom_editions`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -4889,7 +4889,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
+- Database reads: `Modula`, `actors`, `both`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
 - Database writes: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `news`
 - Storage: none observed
 - Events produced: none observed
@@ -4938,7 +4938,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_newsroom_editions`
+- Database reads: `Modula`, `greenfield_newsroom_editions`
 - Database writes: `greenfield_newsroom_editions`
 - Storage: none observed
 - Events produced: none observed
@@ -32525,7 +32525,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `201`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_products`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `Modula`, `greenfield_developer_products`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
 - Database writes: `greenfield_newsroom_editions`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -32623,7 +32623,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `Modula`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
 - Database writes: `greenfield_newsroom_editions`, `release`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -32721,7 +32721,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
+- Database reads: `Modula`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -32819,7 +32819,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
+- Database reads: `Modula`, `actors`, `both`, `greenfield_account_app_preferences`, `greenfield_accounts`, `greenfield_auth_identities`, `greenfield_extension_installations`, `greenfield_module_releases`, `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `notification_preferences`, `profiles`
 - Database writes: `greenfield_newsroom_editions`, `greenfield_newsroom_sends`, `news`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -32868,7 +32868,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_newsroom_editions`
+- Database reads: `Modula`, `greenfield_newsroom_editions`
 - Database writes: `greenfield_newsroom_editions`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed

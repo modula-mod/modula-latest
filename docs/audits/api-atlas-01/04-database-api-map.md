@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 127 ordered up migrations, latest `127_newsroom_phase2_review.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 128 ordered up migrations, latest `128_newsroom_runtime_role_grants.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -4702,7 +4702,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `126_newsroom_data_model.sql`
 - Routes reading: `GET /v1/admin/newsroom/editions`, `POST /v1/admin/newsroom/editions`, `GET /v1/admin/newsroom/editions/:editionId`, `PATCH /v1/admin/newsroom/editions/:editionId`, `POST /v1/admin/newsroom/editions/:editionId/cancel`, `GET /v1/admin/newsroom/editions/:editionId/preview`, `POST /v1/admin/newsroom/editions/:editionId/review`, `POST /v1/admin/newsroom/editions/:editionId/schedule`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/newsroom/editions/:editionId/test-send`, `GET /v1/newsroom/release-notes`, `POST /v1/newsroom/release-notes`, `GET /v1/newsroom/release-notes/:editionId`, `PATCH /v1/newsroom/release-notes/:editionId`, `POST /v1/newsroom/release-notes/:editionId/cancel`, `GET /v1/newsroom/release-notes/:editionId/preview`, `POST /v1/newsroom/release-notes/:editionId/schedule`, `POST /v1/newsroom/release-notes/:editionId/send`, `POST /v1/newsroom/release-notes/:editionId/test-send`
 - Routes writing: `POST /v1/admin/newsroom/editions`, `PATCH /v1/admin/newsroom/editions/:editionId`, `POST /v1/admin/newsroom/editions/:editionId/cancel`, `POST /v1/admin/newsroom/editions/:editionId/review`, `POST /v1/admin/newsroom/editions/:editionId/schedule`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/newsroom/editions/:editionId/test-send`, `POST /v1/newsroom/release-notes`, `PATCH /v1/newsroom/release-notes/:editionId`, `POST /v1/newsroom/release-notes/:editionId/cancel`, `POST /v1/newsroom/release-notes/:editionId/schedule`, `POST /v1/newsroom/release-notes/:editionId/send`, `POST /v1/newsroom/release-notes/:editionId/test-send`
-- API/worker source reads: `services/greenfield-api/src/domains/newsroom/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-worker/src/digests/digests.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/newsroom/service.ts`
 - Disposition: active read/write or ledger/schema table
 

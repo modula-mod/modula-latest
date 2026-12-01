@@ -102,13 +102,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('127_newsroom_phase2_review')
+    expect((await migrateUp(url)).at(-1)).toBe('128_newsroom_runtime_role_grants')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('127')
+    expect(version.rows[0]?.value).toBe('128')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('127_newsroom_phase2_review')
+    expect(tip.rows[0]?.id).toBe('128_newsroom_runtime_role_grants')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -125,9 +125,11 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // Tip is 127 (reversible Newsroom phase 2 review): the first
-    // migrateDown rolls it back to 126, the second rolls 126 back to 125;
-    // 125 is forward-only, so the next one refuses.
+    // Tip is 128 (reversible Newsroom runtime role grants): the first
+    // migrateDown rolls it back to 127, the second rolls 127 back to 126,
+    // the third rolls 126 back to 125; 125 is forward-only, so the next
+    // one refuses.
+    expect(await migrateDown(url)).toBe('128_newsroom_runtime_role_grants')
     expect(await migrateDown(url)).toBe('127_newsroom_phase2_review')
     expect(await migrateDown(url)).toBe('126_newsroom_data_model')
     await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
@@ -139,10 +141,10 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(hardenedVersion.rows[0]?.value).toBe('125')
     await hardened.end()
 
-    // 126 and 127 re-apply after the rollback: the widened CHECK still
-    // admits 'welcome' and 'inmail-send' (125 stays applied throughout),
-    // and 126 adds 'newsroom-send' on top.
-    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review'])
+    // 126, 127 and 128 re-apply after the rollback: the widened CHECK
+    // still admits 'welcome' and 'inmail-send' (125 stays applied
+    // throughout), and 126 adds 'newsroom-send' on top.
+    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants'])
     const finalStatus = await migrateStatus(url)
     expect(finalStatus.pending).toEqual([])
     expect(finalStatus.unknown).toEqual([])
@@ -150,8 +152,8 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await finalClient.connect()
     const finalTip = await finalClient.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(finalTip.rows[0]?.id).toBe('127_newsroom_phase2_review')
-    expect(finalVersion.rows[0]?.value).toBe('127')
+    expect(finalTip.rows[0]?.id).toBe('128_newsroom_runtime_role_grants')
+    expect(finalVersion.rows[0]?.value).toBe('128')
     await finalClient.end()
   }, 180_000)
 

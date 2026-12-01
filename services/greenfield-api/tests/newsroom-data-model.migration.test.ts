@@ -369,6 +369,7 @@ describeIfDb.sequential('Newsroom data model migration 127', () => {
   let adminPool: pg.Pool
   let url: string
   let migrationsThrough126: string
+  let migrationsThrough127: string
 
   beforeAll(async () => {
     adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
@@ -377,9 +378,14 @@ describeIfDb.sequential('Newsroom data model migration 127', () => {
     target.pathname = `/${database}`
     url = target.toString()
     migrationsThrough126 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-127-126-'))
+    migrationsThrough127 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-127-127-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 126) continue
       await fs.copyFile(migration.file, path.join(migrationsThrough126, migration.name))
+    }
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 127) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough127, migration.name))
     }
   }, 120_000)
 
@@ -390,6 +396,7 @@ describeIfDb.sequential('Newsroom data model migration 127', () => {
       await adminPool.end()
     }
     if (migrationsThrough126) await fs.rm(migrationsThrough126, {recursive: true, force: true})
+    if (migrationsThrough127) await fs.rm(migrationsThrough127, {recursive: true, force: true})
   }, 120_000)
 
   it('applies cleanly over the 126 schema and reports tip 127', async () => {
@@ -402,14 +409,14 @@ describeIfDb.sequential('Newsroom data model migration 127', () => {
     )
     await before.end()
 
-    expect(await migrateUp(url)).toEqual(['127_newsroom_phase2_review'])
+    expect(await migrateUp(url, migrationsThrough127)).toEqual(['127_newsroom_phase2_review'])
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(version.rows[0]?.value).toBe('127')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('127_newsroom_phase2_review')
-    const status = await migrateStatus(url)
+    const status = await migrateStatus(url, migrationsThrough127)
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
     await after.end()
@@ -469,9 +476,113 @@ describeIfDb.sequential('Newsroom data model migration 127', () => {
     expect(version.rows[0]?.value).toBe('126')
     const tip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('126_newsroom_data_model')
-    expect(await migrateUp(url)).toEqual(['127_newsroom_phase2_review'])
+    expect(await migrateUp(url, migrationsThrough127)).toEqual(['127_newsroom_phase2_review'])
     const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(finalVersion.rows[0]?.value).toBe('127')
+    await client.end()
+  }, 120_000)
+})
+
+// Migration 128 (Newsroom phase 2): runtime role grants for the Newsroom
+// tables — the API owns both tables, the worker only reads editions (the
+// digest pass's "From Modula" lookup). Migration 126 created the tables
+// without grants, so the least-privilege roles could not use them. This
+// test proves the up migration applies, the grants land, the worker can
+// SELECT editions but cannot write them, and the down migration revokes
+// the grants and restores 127.
+describeIfDb.sequential('Newsroom data model migration 128', () => {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+  const database = `modula_newsroom_data_model_128_${suffix}`
+  const workerDatabaseUrl = process.env.MODULA_TEST_WORKER_DATABASE_URL
+  let adminPool: pg.Pool
+  let url: string
+  let workerUrl: string | null
+  let migrationsThrough127: string
+
+  beforeAll(async () => {
+    adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
+    await adminPool.query(`CREATE DATABASE "${database}" OWNER modula_migrator`)
+    // init-roles.sh grants CONNECT on the shared test database only; a
+    // fresh database needs it for the worker-role grant check below.
+    await adminPool.query(`GRANT CONNECT ON DATABASE "${database}" TO modula_worker`)
+    const target = new URL(databaseUrl!)
+    target.pathname = `/${database}`
+    url = target.toString()
+    workerUrl = workerDatabaseUrl ? (() => { const w = new URL(workerDatabaseUrl); w.pathname = `/${database}`; return w.toString() })() : null
+    migrationsThrough127 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-128-127-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 127) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough127, migration.name))
+    }
+  }, 120_000)
+
+  afterAll(async () => {
+    if (adminPool) {
+      await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
+      await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
+      await adminPool.end()
+    }
+    if (migrationsThrough127) await fs.rm(migrationsThrough127, {recursive: true, force: true})
+  }, 120_000)
+
+  it('applies cleanly over the 127 schema and reports tip 128', async () => {
+    expect((await migrateUp(url, migrationsThrough127)).at(-1)).toBe('127_newsroom_phase2_review')
+    expect(await migrateUp(url)).toEqual(['128_newsroom_runtime_role_grants'])
+    const after = new pg.Client({connectionString: url})
+    await after.connect()
+    const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('128')
+    const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('128_newsroom_runtime_role_grants')
+    const status = await migrateStatus(url)
+    expect(status.pending).toEqual([])
+    expect(status.unknown).toEqual([])
+    await after.end()
+  }, 180_000)
+
+  it('grants the worker SELECT on editions but no writes', async () => {
+    if (!workerUrl) {
+      console.log('skipping worker grant check: MODULA_TEST_WORKER_DATABASE_URL is not set')
+      return
+    }
+    const worker = new pg.Client({connectionString: workerUrl})
+    await worker.connect()
+    const rows = await worker.query(`SELECT count(*)::int AS count FROM greenfield_newsroom_editions`)
+    expect(rows.rows[0]?.count).toBe(0)
+    await expect(
+      worker.query(
+        `INSERT INTO greenfield_newsroom_editions
+           (edition_id, kind, status, author_account_id, headline, subject, blocks, audience)
+         VALUES ('x', 'announcement', 'draft', 'nobody', 'x', 'x', '[]'::jsonb, 'test-group')`,
+      ),
+    ).rejects.toThrow(/permission denied/i)
+    await worker.end()
+  })
+
+  it('down revokes the grants and restores 127, and re-applying brings 128 back', async () => {
+    const client = new pg.Client({connectionString: url})
+    await client.connect()
+    expect(await migrateDown(url)).toBe('128_newsroom_runtime_role_grants')
+    const version = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(version.rows[0]?.value).toBe('127')
+    const tip = await client.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    expect(tip.rows[0]?.id).toBe('127_newsroom_phase2_review')
+    if (workerUrl) {
+      const worker = new pg.Client({connectionString: workerUrl})
+      await worker.connect()
+      await expect(worker.query(`SELECT count(*) FROM greenfield_newsroom_editions`)).rejects.toThrow(/permission denied/i)
+      await worker.end()
+    }
+    expect(await migrateUp(url)).toEqual(['128_newsroom_runtime_role_grants'])
+    const finalVersion = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(finalVersion.rows[0]?.value).toBe('128')
+    if (workerUrl) {
+      const worker = new pg.Client({connectionString: workerUrl})
+      await worker.connect()
+      const rows = await worker.query(`SELECT count(*)::int AS count FROM greenfield_newsroom_editions`)
+      expect(rows.rows[0]?.count).toBe(0)
+      await worker.end()
+    }
     await client.end()
   }, 120_000)
 })

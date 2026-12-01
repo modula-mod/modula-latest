@@ -60,6 +60,7 @@ export class SettingsV2Service {
       emailVerified: Boolean(email?.verified_at),
       weeklyEnabled: preferences['digests.weekly'] === true,
       morningEnabled: preferences['digests.morning'] === true,
+      announcementsEnabled: preferences['announcements'] === true,
       timeZone: preferences['digests.timeZone'],
       schedule: {morning: 'Daily, between 07:00 and 11:00 in your time zone', weekly: 'Mondays, between 08:00 and 14:00 in your time zone'},
       recent: recent.map(row => ({kind: row.digest_kind, period: row.period_key, outcome: row.outcome, at: row.created_at.toISOString()})),
