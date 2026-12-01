@@ -105,6 +105,39 @@ export type GreenfieldModuleEventContribution = GreenfieldModuleContributionBase
   direction: 'emits' | 'subscribes'
 }
 
+export type GreenfieldModuleFeedKind = 'algorithmic' | 'curated' | 'topic' | 'following' | 'video'
+export type GreenfieldModuleFeedMode = 'declarative' | 'builtIn'
+export type GreenfieldModuleFeedRanking = 'chrono' | 'ranking-v1' | 'ranking-v2' | {functionId: string}
+
+export type FeedSource =
+  | {type: 'posts'; authors?: 'following' | 'everyone' | string[]}
+  | {type: 'posts'; topic: string}
+  | {type: 'posts'; feedTag: string}
+  | {type: 'modules'; kind?: 'new' | 'updated' | 'featured'}
+  | {type: 'reels'}
+  | {type: 'moliboos'; kind?: 'moments' | 'new'}
+  | {type: 'games'}
+
+export type FeedFilter = {
+  excludeBlockedMuted: boolean
+  mediaOnly?: boolean
+  minLikeCount?: number
+  languages?: string[]
+  excludeAuthors?: string[]
+  maxAgeHours?: number
+}
+
+export type GreenfieldModuleFeedContribution = GreenfieldModuleContributionBase & {
+  feedId: string
+  kind: GreenfieldModuleFeedKind
+  mode: GreenfieldModuleFeedMode
+  sources: FeedSource[]
+  filters: FeedFilter
+  ranking: GreenfieldModuleFeedRanking
+  icon?: string
+  featured?: boolean
+}
+
 export type GreenfieldModuleContributions = {
   routes?: GreenfieldModuleRouteContribution[]
   profileTabs?: GreenfieldModuleProfileTabContribution[]
@@ -119,6 +152,7 @@ export type GreenfieldModuleContributions = {
   connectors?: GreenfieldModuleConnectorContribution[]
   jobs?: GreenfieldModuleJobContribution[]
   events?: GreenfieldModuleEventContribution[]
+  feeds?: GreenfieldModuleFeedContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -135,6 +169,7 @@ export const CONTRIBUTION_GROUPS = [
   'connectors',
   'jobs',
   'events',
+  'feeds',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]

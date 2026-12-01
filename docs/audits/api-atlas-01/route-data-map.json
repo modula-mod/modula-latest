@@ -5648,6 +5648,98 @@
       "services/greenfield-api/src/domains/posts/repository.ts#listForHandle"
     ]
   },
+  "GET /v1/feeds": {
+    "reads": [
+      "greenfield_feed_likes",
+      "greenfield_feed_pins"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikeCounts",
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikedSet",
+      "services/greenfield-api/src/domains/feeds/service.ts#listBuiltInFeeds",
+      "services/greenfield-api/src/domains/feeds/service.ts#listMyFeeds",
+      "services/greenfield-api/src/domains/feeds/service.ts#listPins"
+    ]
+  },
+  "GET /v1/feeds/:feedId/items": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
+      "services/greenfield-api/src/domains/feeds/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/feeds/service.ts#resolveDiscoverFeed",
+      "services/greenfield-api/src/domains/feeds/service.ts#resolveFeed",
+      "services/greenfield-api/src/domains/feeds/service.ts#resolvePostFeed",
+      "services/greenfield-api/src/domains/feeds/service.ts#resolveVideoFeed"
+    ]
+  },
+  "DELETE /v1/feeds/:feedId/like": {
+    "reads": [
+      "greenfield_feed_likes"
+    ],
+    "writes": [
+      "greenfield_feed_likes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikeCounts",
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikedSet",
+      "services/greenfield-api/src/domains/feeds/service.ts#getFeedLikeState",
+      "services/greenfield-api/src/domains/feeds/service.ts#unlikeFeed"
+    ]
+  },
+  "POST /v1/feeds/:feedId/like": {
+    "reads": [
+      "greenfield_feed_likes"
+    ],
+    "writes": [
+      "greenfield_feed_likes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikeCounts",
+      "services/greenfield-api/src/domains/feeds/service.ts#feedLikedSet",
+      "services/greenfield-api/src/domains/feeds/service.ts#getFeedLikeState",
+      "services/greenfield-api/src/domains/feeds/service.ts#likeFeed"
+    ]
+  },
+  "DELETE /v1/feeds/:feedId/pin": {
+    "reads": [],
+    "writes": [
+      "greenfield_feed_pins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#unpinFeed"
+    ]
+  },
+  "POST /v1/feeds/:feedId/pin": {
+    "reads": [
+      "greenfield_feed_pins"
+    ],
+    "writes": [
+      "greenfield_feed_pins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/feeds/service.ts#pinFeed"
+    ]
+  },
   "DELETE /v1/follow-requests/:requestId": {
     "reads": [],
     "writes": [
