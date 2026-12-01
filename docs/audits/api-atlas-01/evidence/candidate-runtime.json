@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T20:57:53.448Z",
+  "capturedAt": "2026-12-01T23:14:43.005Z",
   "source": {
-    "branch": "builder-admin-lists",
-    "headAtCapture": "387b22b05d311d7b05928def3e069ca46fea874d",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "3b7789f47f5a06618d020bf3c11aa2067a044d8ec54062670c0d794327506804"
+    "branch": "serverfix/inmail-ui-polish-s0",
+    "headAtCapture": "68f556ef8edd2e3bb247d26cc40dc66a4bbb83e6",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "67cc6fae39bfef514e5886ff1bc5d99c4ef7b029d2c6b985334812d0de29d50f"
   },
   "runtimeRoutes": [
     {

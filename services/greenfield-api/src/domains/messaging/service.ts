@@ -103,8 +103,10 @@ export type InMailThreadDto = {
   preview: string
   unread: boolean
   /**
-   * External sender of the thread's latest message; null for internal threads
-   * and when the latest message is the owner's own send-as message.
+   * External sender of the thread's most recent external message (B1):
+   * the thread keeps its external party even when the latest message is
+   * the owner's own send-as reply. Null for internal threads and for
+   * threads with no external message at all.
    */
   externalSender: ExternalSenderDto | null
   /** Send-as state of the thread's latest message; only present for outbound send-as. */
@@ -113,6 +115,13 @@ export type InMailThreadDto = {
   sendError?: string | null
   /** True when the thread's latest message was truncated and its full plain text is available. */
   hasFullBody: boolean
+  /**
+   * True when any message in the thread carries a mail attachment
+   * (greenfield_mail_messages.has_attachments, already stored by the
+   * poller). Feeds the native list-row indicator (In-Mail UI polish,
+   * step A1).
+   */
+  hasAttachments: boolean
   /** Per-viewer folder: a system name or a custom folder id. */
   folder: string
   /** Inbox tab; null outside the inbox (NULL in the inbox reads as primary). */
@@ -1077,6 +1086,57 @@ export class MessagingService {
       .execute()
     for (const row of rows) map.set(row.message_id, row.text_body_full)
     return map
+  }
+
+  /**
+   * Thread-level external sender (B1): the most recent EXTERNAL message
+   * in each thread (NULL actor with a mail address), not the latest
+   * message — a thread whose last message is the owner's own send-as
+   * reply still has an external party. Threads with no external message
+   * get no entry. Display names come from the mail sidecar, as in
+   * mailSummaries; a thread whose latest external message is its only
+   * external message resolves to that sender.
+   */
+  protected async threadExternalSenders(conversationIds: string[]): Promise<Map<string, ExternalSenderDto>> {
+    const map = new Map<string, ExternalSenderDto>()
+    if (conversationIds.length === 0) return map
+    const rows = await this.db
+      .selectFrom('greenfield_conversation_messages')
+      .select(['conversation_id', 'message_id', 'sender_mail_address'])
+      .distinctOn('conversation_id')
+      .where('conversation_id', 'in', conversationIds)
+      .where('sender_actor_id', 'is', null)
+      .where('sender_mail_address', 'is not', null)
+      .orderBy('conversation_id')
+      .orderBy('created_at', 'desc')
+      .orderBy('message_id', 'desc')
+      .execute()
+    const mail = await this.mailSummaries(rows.map(r => r.message_id))
+    for (const row of rows) {
+      map.set(row.conversation_id, {
+        address: row.sender_mail_address!,
+        displayName: mail.get(row.message_id)?.fromDisplayName ?? null,
+      })
+    }
+    return map
+  }
+
+  /**
+   * Which of these threads carry a mail attachment anywhere in the
+   * thread (not just on the latest message): the mail sidecar's
+   * has_attachments flag, already stored by the poller — no new column,
+   * no migration. Feeds InMailThreadDto.hasAttachments (step A1).
+   */
+  private async threadHasAttachments(conversationIds: string[]): Promise<Set<string>> {
+    if (conversationIds.length === 0) return new Set()
+    const rows = await this.db
+      .selectFrom('greenfield_mail_messages as mm')
+      .innerJoin('greenfield_conversation_messages as cm', 'cm.message_id', 'mm.message_id')
+      .select('cm.conversation_id')
+      .where('cm.conversation_id', 'in', conversationIds)
+      .where('mm.has_attachments', '=', true)
+      .execute()
+    return new Set(rows.map(row => row.conversation_id))
   }
 
   /** The thread/message-level external sender, from a message row + its sidecar summary. */
@@ -2159,11 +2219,13 @@ export class MessagingService {
   async listInMail(viewer: string, cursor: unknown, limit: unknown, filters: InMailListFilters = {}): Promise<Page<InMailThreadDto>> {
     const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'inmail', 'active', cursor, limit, null, filters)
     const ids = page.map(row => row.conversation_id)
-    const [others, latest, unread, broadcast] = await Promise.all([
+    const [others, latest, unread, broadcast, externalSenders, withAttachments] = await Promise.all([
       this.otherMembers(ids, viewer),
       this.latestMessages(ids),
       this.unreadCounts(page, viewer),
       this.newsroomBroadcastIds(ids),
+      this.threadExternalSenders(ids),
+      this.threadHasAttachments(ids),
     ])
     const people = await this.participants([...others.values()].flat())
     const mail = await this.mailSummaries([...latest.values()].map(m => m.message_id))
@@ -2175,9 +2237,10 @@ export class MessagingService {
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         preview: (last?.body ?? '').slice(0, 280),
         unread: (unread.get(row.conversation_id) ?? 0) > 0,
-        externalSender: this.externalSenderFor(last?.sender_actor_id ?? null, last?.sender_mail_address, mail, last?.message_id),
+        externalSender: externalSenders.get(row.conversation_id) ?? null,
         ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
         hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
+        hasAttachments: withAttachments.has(row.conversation_id),
         folder: row.inmail_folder,
         category: row.inmail_folder === 'inbox' ? (row.inmail_category ?? 'primary') : row.inmail_category,
         ...(broadcast.has(row.conversation_id) ? {broadcast: true as const} : {}),
@@ -2212,15 +2275,18 @@ export class MessagingService {
     const last = latest.get(threadId)
     const mail = await this.mailSummaries(last ? [last.message_id] : [])
     const broadcast = (await this.newsroomBroadcastIds([threadId])).has(threadId)
+    const externalSender = (await this.threadExternalSenders([threadId])).get(threadId) ?? null
+    const hasAttachments = (await this.threadHasAttachments([threadId])).has(threadId)
     return {
       id: threadId,
       subject: member.subject ?? '(No subject)',
       participants: (others.get(threadId) ?? []).map(id => people.get(id)!),
       preview: (last?.body ?? '').slice(0, 280),
       unread,
-      externalSender: this.externalSenderFor(last?.sender_actor_id ?? null, last?.sender_mail_address, mail, last?.message_id),
+      externalSender,
       ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
       hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
+      hasAttachments,
       folder: member.inmail_folder,
       category: member.inmail_folder === 'inbox' ? (member.inmail_category ?? 'primary') : member.inmail_category,
       ...(broadcast ? {broadcast: true as const} : {}),
