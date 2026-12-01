@@ -5673,6 +5673,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
+      "services/greenfield-api/src/domains/feeds/service.ts#collectFilteredPosts",
       "services/greenfield-api/src/domains/feeds/service.ts#excludedActorIds",
       "services/greenfield-api/src/domains/feeds/service.ts#resolveDiscoverFeed",
       "services/greenfield-api/src/domains/feeds/service.ts#resolveFeed",
