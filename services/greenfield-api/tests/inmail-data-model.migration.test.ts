@@ -93,7 +93,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     if (migrationsThrough121) await fs.rm(migrationsThrough121, {recursive: true, force: true})
   }, 120_000)
 
-  it('applies cleanly over pre-existing internal messages and reports tip 122', async () => {
+  it('applies cleanly over pre-existing internal messages and reports tip 123', async () => {
     expect((await migrateUp(url, migrationsThrough121)).at(-1)).toBe('121_module_review_moderation')
     const before = new pg.Client({connectionString: url})
     await before.connect()
@@ -102,13 +102,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('122_inmail_data_model')
+    expect((await migrateUp(url)).at(-1)).toBe('123_greenfield_feed_pins')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('122')
+    expect(version.rows[0]?.value).toBe('123')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('122_inmail_data_model')
+    expect(tip.rows[0]?.id).toBe('123_greenfield_feed_pins')
     const status = await migrateStatus(url)
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
@@ -124,6 +124,9 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
+    // Tip is 123 (reversible feed pins): the first migrateDown succeeds
+    // back to 122, and 122 is forward-only so the next one refuses.
+    expect(await migrateDown(url)).toBe('123_greenfield_feed_pins')
     await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 122 is prohibited/i)
     const hardened = new pg.Client({connectionString: url})
     await hardened.connect()
