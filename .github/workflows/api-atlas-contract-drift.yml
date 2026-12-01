@@ -490,6 +490,7 @@ jobs:
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts
           tests/mail-handler-template.test.ts
+          tests/mail-inbound-poller.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-worker-vitest.json
@@ -499,6 +500,7 @@ jobs:
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts
           tests/mail-handler-template.test.ts
+          tests/mail-inbound-poller.test.ts
 
       # GF-TEST-DB-01: accounts (including mail identity), social, messaging and media suites.
       - name: GF-TEST-DB-01 accounts, social and messaging database integration
@@ -787,6 +789,31 @@ jobs:
           --outputFile.json=/tmp/newsroom-data-model-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-data-model-vitest.json
           tests/newsroom-data-model.migration.test.ts
+      # Feeds Phase 1 PR 2 (#276): this suite is DB-gated and would
+      # silently skip in the blanket api:test step, so it is named here
+      # against the migration-validation Postgres, and the report check
+      # proves every test ran (none skipped).
+      - name: Feeds service database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+          MODULA_TRUST_VERIFIER_DATABASE_URL: postgresql://r2_trust_verifier:modula_ci_trust_verifier@127.0.0.1:5432/modula_test
+          MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: postgresql://r2_publication_authority:modula_ci_publication_authority@127.0.0.1:5432/modula_test
+          MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: postgresql://r3a2_signing_identity_authority:modula_ci_signing_identity@127.0.0.1:5432/modula_test
+          MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: postgresql://r3a2_quarantine_authority:modula_ci_quarantine@127.0.0.1:5432/modula_test
+          MODULA_REVOCATION_AUTHORITY_DATABASE_URL: postgresql://r3a3_revocation_authority:modula_ci_revocation@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/feeds-service.test.ts
+          tests/feeds-uninstall-pins.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/feeds-service-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/feeds-service-vitest.json
+          tests/feeds-service.test.ts
+          tests/feeds-uninstall-pins.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
