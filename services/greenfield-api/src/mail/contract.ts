@@ -2,6 +2,7 @@ export const MAIL_TEMPLATE_IDS = [
   'verification',
   'verification-code',
   'verify-email',
+  'welcome',
   'password-reset',
   'password-changed',
   'passwordless-login',
@@ -62,6 +63,22 @@ export type QueuedMailJob = {
   recipientDomain: string
   status: MailJobStatus
 }
+
+// Brand assets served from the web app (public/pwa/). These are the single
+// source of truth for the mail defaults: the env schema defaults to them in
+// config/env.ts, and the mail components fall back to them when a caller
+// passes a partial config, so a missing wordmark URL can never crash
+// rendering. The shell is black and white only, and the wordmark alone
+// carries the brand — there is no icon and no accent colour in mail.
+// - wordmark: the traced lowercase "modula" wordmark in near-black ink
+//   (#141C1F) with a thin white outline stroke. One image for both modes:
+//   on a white canvas the stroke is invisible, so it reads as a pure black
+//   wordmark; on a dark canvas the image is never recolored (Gmail on iOS
+//   ignores prefers-color-scheme and inverts inline colours but never
+//   inverts images), so the white outline defines the letterforms at
+//   ~18.9:1. The old teal wordmark PNG stays published: already-sent
+//   emails reference it.
+export const DEFAULT_MAIL_WORDMARK_URL = 'https://modula.digital/pwa/modula-wordmark-bw.png'
 
 export function isMailTemplateId(value: string): value is MailTemplateId {
   return (MAIL_TEMPLATE_IDS as readonly string[]).includes(value)

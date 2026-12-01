@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/feeds-routes",
-      "sourceSha256": "f891422de68142e1580aa9d235cbd709cb4fec6949e1db3f02e08c56925299cb",
-      "capturedAt": "2026-12-01T08:35:21.910Z",
+      "branch": "serverfix/premium-email-templates",
+      "sourceSha256": "8ab4e8559fe5f41bb19b981a14a746cee8dbf312f233ca9a72234caa4d8a7c6f",
+      "capturedAt": "2026-12-01T08:53:14.962Z",
       "routeCount": 1130
     },
     "status": "PASS"

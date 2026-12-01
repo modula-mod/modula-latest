@@ -65,10 +65,16 @@ const envSchema = z.object({
     .optional()
     .transform(v => v === 'true'),
   MODULA_MAIL_FROM: z.string().min(1).optional(),
+  // Personalised mail (digests, In-Mail summaries) sends from inmail.modula.digital
+  // once MODULA_MAIL_FROM_PERSONALISED is set; otherwise it uses MODULA_MAIL_FROM.
+  MODULA_MAIL_FROM_PERSONALISED: z.string().min(1).optional(),
   MODULA_SMTP_HOST: z.string().min(1).optional(),
   MODULA_SMTP_PORT: z.coerce.number().int().positive().optional(),
   MODULA_SMTP_USER: z.string().min(1).optional(),
   MODULA_SMTP_PASSWORD: z.string().min(1).optional(),
+  // Optional dedicated SMTP account for personalised mail; defaults to the main pair.
+  MODULA_SMTP_USER_PERSONALISED: z.string().min(1).optional(),
+  MODULA_SMTP_PASSWORD_PERSONALISED: z.string().min(1).optional(),
   MODULA_SMTP_SECURE: z
     .string()
     .optional()
@@ -160,10 +166,13 @@ export type WorkerConfig = {
   mailDefaultQuotaBytes: number
   mailRequired: boolean
   mailFrom: string
+  mailFromPersonalised: string
   smtpHost?: string
   smtpPort: number
   smtpUser?: string
   smtpPassword?: string
+  smtpUserPersonalised?: string
+  smtpPasswordPersonalised?: string
   smtpSecure: boolean
   smtpRequireTls: boolean
   smtpTlsRejectUnauthorized: boolean
@@ -234,6 +243,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     if (!raw.MODULA_MAIL_FROM) refuse('MODULA_MAIL_FROM is required when MODULA_MAIL_TRANSPORT=smtp')
     if (!raw.MODULA_SMTP_USER || !raw.MODULA_SMTP_PASSWORD) {
       refuse('MODULA_SMTP_USER and MODULA_SMTP_PASSWORD are required for authenticated SMTP relay delivery')
+    }
+    if (Boolean(raw.MODULA_SMTP_USER_PERSONALISED) !== Boolean(raw.MODULA_SMTP_PASSWORD_PERSONALISED)) {
+      refuse('MODULA_SMTP_USER_PERSONALISED and MODULA_SMTP_PASSWORD_PERSONALISED must be set together')
     }
   }
   if (mailProvisionerMode === 'hestia' && !raw.MODULA_MAIL_HESTIA_USER) {
@@ -342,10 +354,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mailDefaultQuotaBytes: raw.MODULA_MAIL_DEFAULT_QUOTA_BYTES,
     mailRequired,
     mailFrom: raw.MODULA_MAIL_FROM ?? 'Modula <no-reply@modula.digital>',
+    mailFromPersonalised: raw.MODULA_MAIL_FROM_PERSONALISED ?? raw.MODULA_MAIL_FROM ?? 'Modula <no-reply@modula.digital>',
     smtpHost: raw.MODULA_SMTP_HOST,
     smtpPort,
     smtpUser: raw.MODULA_SMTP_USER,
     smtpPassword: raw.MODULA_SMTP_PASSWORD,
+    smtpUserPersonalised: raw.MODULA_SMTP_USER_PERSONALISED ?? raw.MODULA_SMTP_USER,
+    smtpPasswordPersonalised: raw.MODULA_SMTP_PASSWORD_PERSONALISED ?? raw.MODULA_SMTP_PASSWORD,
     smtpSecure,
     smtpRequireTls: raw.MODULA_SMTP_REQUIRE_TLS !== false,
     smtpTlsRejectUnauthorized: raw.MODULA_SMTP_TLS_REJECT_UNAUTHORIZED !== false,

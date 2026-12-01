@@ -301,6 +301,15 @@ export class AccountService {
     now: Date,
     options: {provisionMailIdentity?: boolean} = {},
   ): Promise<void> {
+    // The welcome email goes out once: only when this verification is the
+    // one that activates a still-pending account. A later re-verification
+    // (e.g. after a contact-email change) does not re-send it.
+    const accountBefore = await trx
+      .selectFrom('greenfield_accounts')
+      .select('status')
+      .where('account_id', '=', accountId)
+      .executeTakeFirst()
+    const isFirstVerification = accountBefore?.status === 'pendingVerification'
     await trx
       .updateTable('greenfield_accounts')
       .set({status: 'active', updated_at: now})
@@ -345,7 +354,7 @@ export class AccountService {
       .executeTakeFirstOrThrow()
     const identity = await trx
       .selectFrom('greenfield_auth_identities')
-      .select('metadata')
+      .select(['identifier', 'metadata'])
       .where('account_id', '=', accountId)
       .where('kind', '=', 'email')
       .executeTakeFirst()
@@ -450,6 +459,15 @@ export class AccountService {
       })
       .onConflict(oc => oc.column('id').doNothing())
       .execute()
+
+    if (isFirstVerification && identity?.identifier) {
+      await this.mail?.queueWelcome(trx, {
+        accountId,
+        email: identity.identifier,
+        displayName,
+        handle: account.primary_handle,
+      })
+    }
   }
 
   async resendVerification(
