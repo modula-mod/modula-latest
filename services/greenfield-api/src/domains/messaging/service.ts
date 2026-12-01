@@ -4,6 +4,7 @@ import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/
 
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
 export type ParticipantDto = {id: string; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
@@ -52,6 +53,10 @@ export type MessageDto = {
   editedAt?: string | null
   deleted?: boolean
   storyContext?: StoryMessageContext
+  /** Send-as delivery state (DESIGN.md §3). Only outbound external messages carry it. */
+  sendStatus?: 'queued' | 'sending' | 'sent' | 'failed'
+  /** Short user-facing reason for a failed send; never a credential or SMTP transcript. */
+  sendError?: string | null
   /** Forward attribution (capability `forwarding`). `sender` is null when hidden by a block. */
   forwardedFrom?: {sender: ParticipantDto | null; sentAt: string | null} | null
   /** Set when the chat had a disappearing timer when this was sent. */
@@ -124,6 +129,9 @@ type MessageRow = {
   sender_actor_id: string | null
   /** External sender address; set exactly when sender_actor_id is null (migration 122). */
   sender_mail_address?: string | null
+  /** Outbound send-as state (migration 122); null for internal/inbound messages. */
+  send_status?: 'queued' | 'sending' | 'sent' | 'failed' | null
+  send_error?: string | null
   subject: string | null
   body: string
   created_at: Date
@@ -148,6 +156,9 @@ export type Page<T> = {items: T[]; nextCursor: string | null; hasMore: boolean}
 export const MESSAGE_MAX = 5_000
 export const INMAIL_BODY_MAX = 20_000
 export const SUBJECT_MAX = 180
+/** Send-as caps, v1 (DESIGN.md §8 Q3, implemented as proposed). */
+export const INMAIL_SEND_MAX_RECIPIENTS = 10
+export const INMAIL_SEND_DAILY_LIMIT = 100
 /** Group size cap, including the owner. */
 export const GROUP_MAX_MEMBERS = 32
 export const GROUP_TITLE_MAX = 80
@@ -199,6 +210,178 @@ function cleanText(raw: unknown, max: number, label: string): string {
 
 export function normalizeMessageText(raw: unknown): string {
   return cleanText(raw, MESSAGE_MAX, 'Message')
+}
+
+// ---- In-Mail send-as (DESIGN.md §3/§5) --------------------------------------
+// The API never decrypts a mailbox credential and never touches SMTP: it
+// checks the caller's identity + credential row, inserts the thread/message
+// rows and the `mail.deliver` job in one transaction, and the worker sends.
+
+type SendAsMailbox = {
+  mailIdentityId: string
+  accountId: string
+  address: string
+  state: string
+  hasCredential: boolean
+}
+
+type ExternalRecipients = {to: string[]; cc: string[]}
+
+type SendAsInput = {
+  to?: unknown
+  cc?: unknown
+  bcc?: unknown
+  subject?: unknown
+  body?: unknown
+  /** A crafted From/sender is ignored: the worker forces From from the identity. */
+  from?: unknown
+  sender?: unknown
+}
+
+/** True when the caller passed anything that only makes sense for external mail. */
+function hasExternalRecipientInput(input: SendAsInput): boolean {
+  return (
+    Array.isArray(input.to) ||
+    (typeof input.to === 'string' && input.to.includes('@')) ||
+    input.cc !== undefined ||
+    input.bcc !== undefined
+  )
+}
+
+function toAddressList(raw: unknown): string[] {
+  if (raw === undefined || raw === null) return []
+  const values = Array.isArray(raw) ? raw : [raw]
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const value of values) {
+    if (typeof value !== 'string') fail('VALIDATION_FAILED', 'Recipient addresses must be email addresses')
+    const address = normalizeEmail(value)
+    if (!address) fail('VALIDATION_FAILED', 'Enter valid email addresses')
+    if (!seen.has(address)) {
+      seen.add(address)
+      out.push(address)
+    }
+  }
+  return out
+}
+
+function assertRecipientCaps(to: string[], cc: string[]): void {
+  if (to.length === 0) fail('VALIDATION_FAILED', 'At least one recipient address is required')
+  if (to.length + cc.length > INMAIL_SEND_MAX_RECIPIENTS) {
+    fail('VALIDATION_FAILED', `At most ${INMAIL_SEND_MAX_RECIPIENTS} recipients per message`)
+  }
+}
+
+/** Validates the external recipients of a compose/reply. No BCC in v1. */
+function parseExternalRecipients(input: SendAsInput): ExternalRecipients {
+  const bcc = toAddressList(input.bcc)
+  if (bcc.length > 0) fail('VALIDATION_FAILED', 'BCC is not supported in In-Mail')
+  const to = toAddressList(input.to)
+  const cc = toAddressList(input.cc)
+  assertRecipientCaps(to, cc)
+  return {to, cc}
+}
+
+async function toSendAsMailbox(
+  db: ModulaDb | Transaction<Database>,
+  identity: {mail_identity_id: string; account_id: string; address: string; state: string},
+): Promise<SendAsMailbox> {
+  const credential = await db
+    .selectFrom('greenfield_mailbox_credentials')
+    .select('credential_id')
+    .where('mail_identity_id', '=', identity.mail_identity_id)
+    .where('credential_kind', '=', 'imap_smtp_password')
+    .where('revoked_at', 'is', null)
+    .where('encrypted_secret', 'is not', null)
+    .executeTakeFirst()
+  return {
+    mailIdentityId: identity.mail_identity_id,
+    accountId: identity.account_id,
+    address: identity.address,
+    state: identity.state,
+    hasCredential: Boolean(credential),
+  }
+}
+
+async function loadSendAsMailboxForAccount(
+  db: ModulaDb | Transaction<Database>,
+  accountId: string,
+): Promise<SendAsMailbox | null> {
+  const identity = await db
+    .selectFrom('greenfield_mail_identities')
+    .select(['mail_identity_id', 'account_id', 'address', 'state'])
+    .where('account_id', '=', accountId)
+    .where('released_at', 'is', null)
+    .executeTakeFirst()
+  if (!identity) return null
+  return toSendAsMailbox(db, identity)
+}
+
+async function loadSendAsMailboxById(
+  db: ModulaDb | Transaction<Database>,
+  mailIdentityId: string,
+): Promise<SendAsMailbox | null> {
+  const identity = await db
+    .selectFrom('greenfield_mail_identities')
+    .select(['mail_identity_id', 'account_id', 'address', 'state'])
+    .where('mail_identity_id', '=', mailIdentityId)
+    .where('released_at', 'is', null)
+    .executeTakeFirst()
+  if (!identity) return null
+  return toSendAsMailbox(db, identity)
+}
+
+/**
+ * The 409 path (DESIGN.md §3): the mailbox is not connected (no identity,
+ * not active, or no usable credential). Never a 500, never a password hint.
+ * Enqueues the `mail.identity.rotate-credential` repair job when there is
+ * an identity of the caller's own to repair; best-effort, so a failed
+ * enqueue never masks the 409.
+ */
+async function failMailboxUnavailable(db: ModulaDb, mailbox: SendAsMailbox | null): Promise<never> {
+  if (mailbox) {
+    await enqueueRotateCredentialJob(db, mailbox.mailIdentityId).catch(() => undefined)
+  }
+  fail('MAILBOX_CREDENTIAL_UNAVAILABLE', "Your mailbox isn't connected yet — try again shortly")
+}
+
+/** Reply-all minus the owner, from the thread's latest sidecar row. */
+function defaultReplyRecipients(
+  sidecar: {direction: 'inbound' | 'outbound'; from_address: string; to_addresses: string[]; cc_addresses: string[]},
+  ownerAddress: string,
+): string[] {
+  const all = [
+    ...(sidecar.direction === 'inbound' ? [sidecar.from_address] : []),
+    ...sidecar.to_addresses,
+    ...sidecar.cc_addresses,
+  ]
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const address of all) {
+    const normalized = normalizeEmail(address)
+    if (!normalized || normalized === ownerAddress || seen.has(normalized)) continue
+    seen.add(normalized)
+    out.push(normalized)
+  }
+  return out
+}
+
+/** Threading headers for a reply, from the thread's latest sidecar row. */
+function buildReplyThreading(sidecar: {
+  rfc822_message_id: string | null
+  references_header: string | null
+  thread_root_message_id: string | null
+}): {inReplyTo: string | null; references: string | null; threadRoot: string | null} {
+  const ids = [
+    ...(sidecar.references_header ? sidecar.references_header.split(/\s+/).filter(Boolean) : []),
+    ...(sidecar.rfc822_message_id ? [sidecar.rfc822_message_id] : []),
+  ]
+  const deduped = [...new Set(ids)]
+  return {
+    inReplyTo: sidecar.rfc822_message_id,
+    references: deduped.length > 0 ? deduped.join(' ').slice(0, 4000) : null,
+    threadRoot: sidecar.thread_root_message_id ?? sidecar.rfc822_message_id,
+  }
 }
 
 export class MessagingService {
@@ -818,6 +1001,7 @@ export class MessagingService {
       reactions: extras?.reactions.get(row.message_id) ?? [],
       editedAt: row.edited_at ? row.edited_at.toISOString() : null,
       deleted,
+      ...(row.send_status ? {sendStatus: row.send_status, sendError: row.send_error ?? null} : {}),
       ...(storyContext ? {storyContext} : {}),
       ...(row.forwarded_from_actor_id && !deleted
         ? {forwardedFrom: {
@@ -1874,7 +2058,12 @@ export class MessagingService {
     }
   }
 
-  async composeInMail(viewer: string, input: {to?: unknown; subject?: unknown; body?: unknown}): Promise<InMailThreadDto> {
+  async composeInMail(viewer: string, input: SendAsInput): Promise<InMailThreadDto> {
+    // External recipients ride the existing compose path (DESIGN.md §3):
+    // one endpoint, the recipient shape decides internal vs send-as.
+    if (hasExternalRecipientInput(input)) {
+      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input)
+    }
     const recipient = await this.resolveHandle(input.to)
     if (recipient === viewer) fail('VALIDATION_FAILED', 'You cannot send In-Mail to yourself')
     if (await this.isBlockedEitherWay(viewer, recipient)) fail('FORBIDDEN', 'You cannot message this account')
@@ -1898,6 +2087,108 @@ export class MessagingService {
         .insertInto('greenfield_conversation_messages')
         .values({message_id: randomUUID(), conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
         .execute()
+    })
+    return this.threadDto(viewer, threadId, false)
+  }
+
+  private async accountIdForViewer(viewer: string): Promise<string | null> {
+    const row = await this.db.selectFrom('actors').select('account_id').where('id', '=', viewer).executeTakeFirst()
+    return row?.account_id ?? null
+  }
+
+  private async countInMailSendsToday(db: ModulaDb | Transaction<Database>, accountId: string): Promise<number> {
+    const start = new Date()
+    start.setUTCHours(0, 0, 0, 0)
+    const row = await db
+      .selectFrom('greenfield_mail_jobs')
+      .select(sql<number>`count(*)`.as('count'))
+      .where('sender_account_id', '=', accountId)
+      .where('template_id', '=', 'inmail-send')
+      .where('created_at', '>=', start)
+      .executeTakeFirst()
+    return Number(row?.count ?? 0)
+  }
+
+  private async displayNameForSendAs(viewer: string, mailbox: SendAsMailbox): Promise<string> {
+    const profile = (await this.participants([viewer])).get(viewer)
+    if (profile && profile.displayName && profile.displayName !== 'Member') return profile.displayName.slice(0, 200)
+    return (mailbox.address.split('@')[0] ?? mailbox.address).slice(0, 200)
+  }
+
+  /**
+   * External compose: the thread has one member (the owner, folder `sent`),
+   * the message row carries `send_status: 'queued'`, the sidecar carries the
+   * recipient lists, and the `mail.deliver` job is inserted in the same
+   * transaction — the send is durably queued before the API answers. The
+   * daily cap is checked just before the transaction; concurrent composes
+   * can overshoot it slightly (the cap is blast-radius control, not a
+   * ledger), and the worker re-checks identity + credential before sending.
+   * Any `from`/`sender` field in the input is ignored: From is forced from
+   * the identity by the worker (DESIGN.md §5).
+   */
+  private async composeExternalInMail(viewer: string, recipients: ExternalRecipients, input: SendAsInput): Promise<InMailThreadDto> {
+    const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
+    const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
+    const accountId = await this.accountIdForViewer(viewer)
+    if (!accountId) fail('NOT_FOUND', 'Account not found')
+    const mailbox = await loadSendAsMailboxForAccount(this.db, accountId)
+    if (!mailbox || mailbox.state !== 'active' || !mailbox.hasCredential) {
+      await failMailboxUnavailable(this.db, mailbox)
+    }
+    if (!mailbox) fail('MAILBOX_CREDENTIAL_UNAVAILABLE', "Your mailbox isn't connected yet — try again shortly")
+    if ((await this.countInMailSendsToday(this.db, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
+      fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
+    }
+    const displayName = await this.displayNameForSendAs(viewer, mailbox)
+    const threadId = randomUUID()
+    const messageId = randomUUID()
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .insertInto('greenfield_conversations')
+        .values({conversation_id: threadId, kind: 'inmail', subject, direct_key: null, created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now})
+        .execute()
+      await trx
+        .insertInto('greenfield_conversation_members')
+        .values({conversation_id: threadId, actor_id: viewer, state: 'active', last_read_at: now, joined_at: now, updated_at: now, inmail_folder: 'sent'})
+        .execute()
+      await trx
+        .insertInto('greenfield_conversation_messages')
+        .values({message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, sender_mail_address: null, subject, body, send_status: 'queued', send_error: null, created_at: now})
+        .execute()
+      await trx
+        .insertInto('greenfield_mail_messages')
+        .values({
+          message_id: messageId,
+          mail_identity_id: mailbox.mailIdentityId,
+          direction: 'outbound',
+          rfc822_message_id: null,
+          in_reply_to: null,
+          references_header: null,
+          thread_root_message_id: null,
+          from_address: mailbox.address,
+          from_display_name: displayName,
+          to_addresses: recipients.to,
+          cc_addresses: recipients.cc,
+          subject_raw: subject,
+          text_body_full: body,
+          html_body_sanitized: null,
+          has_attachments: false,
+          imap_uidvalidity: null,
+          imap_uid: null,
+          imap_folder: 'INBOX',
+          received_at: null,
+        })
+        .execute()
+      await insertInMailSendJob(trx, {
+        senderAccountId: accountId,
+        senderMailIdentityId: mailbox.mailIdentityId,
+        inmailConversationId: threadId,
+        inmailMessageId: messageId,
+        to: recipients.to[0]!,
+        subject,
+        textBody: body,
+      })
     })
     return this.threadDto(viewer, threadId, false)
   }
@@ -1926,8 +2217,19 @@ export class MessagingService {
     }
   }
 
-  async replyInMail(viewer: string, threadId: string, input: {body?: unknown}): Promise<MessageDto> {
+  async replyInMail(viewer: string, threadId: string, input: SendAsInput): Promise<MessageDto> {
     const member = await this.membership(threadId, viewer, 'inmail')
+    // An external thread (any mail sidecar row) replies as send-as; an
+    // internal thread keeps the existing internal reply. External
+    // recipients on an internal thread are a validation error, not a
+    // silent downgrade to internal.
+    const sidecar = await this.latestThreadSidecar(this.db, threadId)
+    if (sidecar) {
+      return this.replyExternalInMail(viewer, threadId, member, sidecar, input)
+    }
+    if (input.to !== undefined || input.cc !== undefined || input.bcc !== undefined) {
+      fail('VALIDATION_FAILED', 'External recipients need an external thread')
+    }
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const others = await this.otherMembers([threadId], viewer)
     for (const other of others.get(threadId) ?? []) {
@@ -1938,6 +2240,140 @@ export class MessagingService {
     const people = await this.participants([viewer])
     return this.messageDto(
       {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
+      viewer,
+      people,
+    )
+  }
+
+  private async latestThreadSidecar(db: ModulaDb | Transaction<Database>, threadId: string) {
+    return db
+      .selectFrom('greenfield_mail_messages as mm')
+      .innerJoin('greenfield_conversation_messages as cm', 'cm.message_id', 'mm.message_id')
+      .selectAll('mm')
+      .where('cm.conversation_id', '=', threadId)
+      .orderBy('cm.created_at', 'desc')
+      .orderBy('cm.message_id', 'desc')
+      .executeTakeFirst()
+  }
+
+  /**
+   * External reply: same send-as machinery as compose, in the same thread.
+   * Recipients default to reply-all-minus-owner from the thread's latest
+   * sidecar (DESIGN.md §4.3); the caller may supply an edited `to`/`cc`
+   * instead. Threading headers come from that sidecar row; when the
+   * original has not been sent yet its Message-ID is still NULL, so the
+   * worker fills the root from the id it generates.
+   */
+  private async replyExternalInMail(
+    viewer: string,
+    threadId: string,
+    member: {subject: string | null},
+    sidecar: {
+      mail_identity_id: string
+      direction: 'inbound' | 'outbound'
+      from_address: string
+      to_addresses: string[]
+      cc_addresses: string[]
+      rfc822_message_id: string | null
+      references_header: string | null
+      thread_root_message_id: string | null
+    },
+    input: SendAsInput,
+  ): Promise<MessageDto> {
+    const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
+    const accountId = await this.accountIdForViewer(viewer)
+    if (!accountId) fail('NOT_FOUND', 'Account not found')
+    const mailbox = await loadSendAsMailboxById(this.db, sidecar.mail_identity_id)
+    // Per-user isolation: the thread's identity must be the caller's own.
+    // A foreign identity never gets a repair job enqueued for it.
+    if (!mailbox || mailbox.accountId !== accountId || mailbox.state !== 'active' || !mailbox.hasCredential) {
+      await failMailboxUnavailable(this.db, mailbox?.accountId === accountId ? mailbox : null)
+    }
+    if (!mailbox) fail('MAILBOX_CREDENTIAL_UNAVAILABLE', "Your mailbox isn't connected yet — try again shortly")
+    const supplied = input.to !== undefined || input.cc !== undefined
+    const recipients: ExternalRecipients = supplied
+      ? parseExternalRecipients(input)
+      : {to: defaultReplyRecipients(sidecar, mailbox.address), cc: []}
+    assertRecipientCaps(recipients.to, recipients.cc)
+    if ((await this.countInMailSendsToday(this.db, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
+      fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
+    }
+    const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
+    const threading = buildReplyThreading(sidecar)
+    const displayName = await this.displayNameForSendAs(viewer, mailbox)
+    const latestMessage = await this.db
+      .selectFrom('greenfield_conversation_messages')
+      .select('message_id')
+      .where('conversation_id', '=', threadId)
+      .orderBy('created_at', 'desc')
+      .orderBy('message_id', 'desc')
+      .executeTakeFirst()
+    const messageId = randomUUID()
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .insertInto('greenfield_conversation_messages')
+        .values({
+          message_id: messageId,
+          conversation_id: threadId,
+          sender_actor_id: viewer,
+          sender_mail_address: null,
+          subject,
+          body,
+          send_status: 'queued',
+          send_error: null,
+          created_at: now,
+          reply_to_message_id: latestMessage?.message_id ?? null,
+        })
+        .execute()
+      await trx
+        .insertInto('greenfield_mail_messages')
+        .values({
+          message_id: messageId,
+          mail_identity_id: mailbox.mailIdentityId,
+          direction: 'outbound',
+          rfc822_message_id: null,
+          in_reply_to: threading.inReplyTo,
+          references_header: threading.references,
+          thread_root_message_id: threading.threadRoot,
+          from_address: mailbox.address,
+          from_display_name: displayName,
+          to_addresses: recipients.to,
+          cc_addresses: recipients.cc,
+          subject_raw: subject,
+          text_body_full: body,
+          html_body_sanitized: null,
+          has_attachments: false,
+          imap_uidvalidity: null,
+          imap_uid: null,
+          imap_folder: 'INBOX',
+          received_at: null,
+        })
+        .execute()
+      await insertInMailSendJob(trx, {
+        senderAccountId: accountId,
+        senderMailIdentityId: mailbox.mailIdentityId,
+        inmailConversationId: threadId,
+        inmailMessageId: messageId,
+        to: recipients.to[0]!,
+        subject: subject ?? '',
+        textBody: body,
+      })
+      await trx
+        .updateTable('greenfield_conversations')
+        .set({last_message_at: now, updated_at: now})
+        .where('conversation_id', '=', threadId)
+        .execute()
+      await trx
+        .updateTable('greenfield_conversation_members')
+        .set({last_read_at: now, updated_at: now})
+        .where('conversation_id', '=', threadId)
+        .where('actor_id', '=', viewer)
+        .execute()
+    })
+    const people = await this.participants([viewer])
+    return this.messageDto(
+      {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now, send_status: 'queued', send_error: null},
       viewer,
       people,
     )
