@@ -55,6 +55,30 @@ describe('ModulaMarkup (server subset)', () => {
     expect(stripModulaMarkup(text)).toBe('See the docs and https://example.com/page.')
   })
 
+  it('never nests links: a URL inside a link label stays literal text', () => {
+    const html = renderModulaMarkupHtml('[https://example.com](https://example.com)')
+    expect(html).toBe(
+      '<p class="modula-body" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#333333;"><a href="https://example.com" class="modula-link" rel="noopener" style="color:#1D1D1F;text-decoration:underline;">https://example.com</a></p>',
+    )
+    expect(html.match(/<a /g)).toHaveLength(1)
+    expect(stripModulaMarkup('[https://example.com](https://example.com)')).toBe('https://example.com')
+    // Other formatting still works inside a label — only links are disabled.
+    expect(renderModulaMarkupHtml('[**bold label**](https://example.com)')).toContain('<a href="https://example.com"')
+    expect(renderModulaMarkupHtml('[**bold label**](https://example.com)')).toContain('<strong>bold label</strong>')
+  })
+
+  it('markdown links keep balanced parens in the URL (Wikipedia-style)', () => {
+    const html = renderModulaMarkupHtml('[w](https://en.wikipedia.org/wiki/Foo_(bar)) end')
+    expect(html).toContain('<a href="https://en.wikipedia.org/wiki/Foo_(bar)" class="modula-link" rel="noopener"')
+    expect(html).toContain('>w</a> end')
+    expect(html).not.toContain('>w</a>)')
+    expect(stripModulaMarkup('[w](https://en.wikipedia.org/wiki/Foo_(bar)) end')).toBe('w end')
+    // The bare-URL form agrees (it already balanced parens via trimBareUrl).
+    const bare = renderModulaMarkupHtml('(see https://en.wikipedia.org/wiki/Foo_(bar)).')
+    expect(bare).toContain('<a href="https://en.wikipedia.org/wiki/Foo_(bar)" class="modula-link" rel="noopener"')
+    expect(bare).toContain('</a>).')
+  })
+
   it('leaves non-http links and unbalanced markers literal', () => {
     expect(renderModulaMarkupHtml('[x](ftp://example.com/x)')).toContain('[x](ftp://example.com/x)')
     expect(stripModulaMarkup('[x](ftp://example.com/x)')).toBe('[x](ftp://example.com/x)')

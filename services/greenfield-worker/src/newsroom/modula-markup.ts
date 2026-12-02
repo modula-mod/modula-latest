@@ -63,7 +63,7 @@ const INLINE_PATTERNS: Array<{
   re: RegExp
 }> = [
   {type: 'code', re: /`([^`\n]+)`/y},
-  {type: 'link', re: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y},
+  {type: 'link', re: /\[([^\]\n]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/y},
   {type: 'spoiler', re: /\|\|([\s\S]+?)\|\|/y},
   {type: 'bold', re: /\*\*(?=\S)([^\n]+?)\*\*/y},
   {type: 'strike', re: /~~(?=\S)([^\n]+?)~~/y},
@@ -94,7 +94,7 @@ function trimBareUrl(raw: string): {url: string; trailing: string} {
 }
 
 /** Single-pass, left-to-right inline parse. First match at a position wins. */
-function parseInline(text: string): InlineNode[] {
+function parseInline(text: string, allowLinks = true): InlineNode[] {
   const nodes: InlineNode[] = []
   let literal = ''
   const flushLiteral = () => {
@@ -107,6 +107,11 @@ function parseInline(text: string): InlineNode[] {
   while (i < text.length) {
     let matched = false
     for (const {type, re} of INLINE_PATTERNS) {
+      // A link label is parsed with links disabled: a bare URL (or a
+      // [...](...) form) inside a label must stay literal text, or the
+      // recursive parse would emit a nested <a> — invalid HTML that mail
+      // clients render unpredictably.
+      if (!allowLinks && (type === 'link' || type === 'bareUrl')) continue
       re.lastIndex = i
       const m = re.exec(text)
       if (!m || m.index !== i) continue
@@ -121,7 +126,7 @@ function parseInline(text: string): InlineNode[] {
         nodes.push({kind: 'code', text: m[1]!})
       } else if (type === 'link') {
         flushLiteral()
-        nodes.push({kind: 'link', url: m[2]!, children: parseInline(m[1]!)})
+        nodes.push({kind: 'link', url: m[2]!, children: parseInline(m[1]!, false)})
       } else if (type === 'bareUrl') {
         flushLiteral()
         const {url, trailing} = trimBareUrl(m[0]!)
@@ -129,7 +134,7 @@ function parseInline(text: string): InlineNode[] {
         literal += trailing
       } else {
         flushLiteral()
-        nodes.push({kind: type, children: parseInline(m[1]!)})
+        nodes.push({kind: type, children: parseInline(m[1]!, allowLinks)})
       }
       i = end
       break
