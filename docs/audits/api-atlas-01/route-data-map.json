@@ -816,6 +816,38 @@
       "services/greenfield-api/src/developers/service.ts#requireAdmin"
     ]
   },
+  "GET /v1/admin/developer/codes": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_install_codes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listAdminInstallCodes",
+      "services/greenfield-api/src/developers/service.ts#listInstallCodes",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
+  "POST /v1/admin/developer/codes/:codeId/revoke": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_install_codes"
+    ],
+    "writes": [
+      "greenfield_developer_install_codes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/service.ts#revokeInstallCodeAsAdmin",
+      "services/greenfield-api/src/developers/service.ts#revokeInstallCodeRow"
+    ]
+  },
   "POST /v1/admin/developer/namespaces/:namespace/verify": {
     "reads": [
       "greenfield_accounts"
@@ -5474,6 +5506,76 @@
       "services/greenfield-api/src/developers/service.ts#requestBuild",
       "services/greenfield-api/src/developers/service.ts#requireOrganisationRole",
       "services/greenfield-api/src/developers/service.ts#requireProductAccess"
+    ]
+  },
+  "GET /v1/developer/products/:productId/codes": {
+    "reads": [
+      "greenfield_developer_install_codes",
+      "greenfield_developer_organisation_memberships",
+      "greenfield_developer_products"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listInstallCodes",
+      "services/greenfield-api/src/developers/service.ts#listProductInstallCodes",
+      "services/greenfield-api/src/developers/service.ts#requireOrganisationRole",
+      "services/greenfield-api/src/developers/service.ts#requireProductAccess"
+    ]
+  },
+  "POST /v1/developer/products/:productId/codes": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_developer_products",
+      "greenfield_developer_releases"
+    ],
+    "writes": [
+      "greenfield_developer_install_codes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#issueInstallCode",
+      "services/greenfield-api/src/developers/service.ts#requireOrganisationRole",
+      "services/greenfield-api/src/developers/service.ts#requireProductAccess"
+    ]
+  },
+  "DELETE /v1/developer/products/:productId/codes/:codeId": {
+    "reads": [
+      "greenfield_developer_install_codes",
+      "greenfield_developer_organisation_memberships",
+      "greenfield_developer_products"
+    ],
+    "writes": [
+      "greenfield_developer_install_codes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#requireOrganisationRole",
+      "services/greenfield-api/src/developers/service.ts#requireProductAccess",
+      "services/greenfield-api/src/developers/service.ts#revokeInstallCode",
+      "services/greenfield-api/src/developers/service.ts#revokeInstallCodeRow"
+    ]
+  },
+  "POST /v1/developer/products/:productId/redeem": {
+    "reads": [
+      "greenfield_developer_install_codes",
+      "greenfield_developer_install_grants"
+    ],
+    "writes": [
+      "greenfield_developer_install_codes",
+      "greenfield_developer_install_grants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#redeemInstallCode"
     ]
   },
   "POST /v1/developer/products/:productId/releases": {

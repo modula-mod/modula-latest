@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-02T02:37:34.975Z",
+  "capturedAt": "2026-12-02T03:37:08.905Z",
   "source": {
-    "branch": "builder/newsroom-contribution-group",
-    "headAtCapture": "338f16a452102e56d7eb3216777b1b687cdda17e",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "71d8c859aab14757d07274f9ff3cc30320be177fdcad7d4d0a05b1b06a61cc83"
+    "branch": "serverfix/builder-install-codes",
+    "headAtCapture": "dca97b299787c25ff2c9e8177a64adedf892818d",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "edfd4af6035a9f36279a662a3f9ba1ae2e9dc57fd98e52b584229d8d8ce32193"
   },
   "runtimeRoutes": [
     {
@@ -15696,6 +15696,33 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/admin/developer/codes",
+      "path": "/v1/admin/developer/codes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/codes",
+      "path": "/v1/admin/developer/codes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/codes/:codeId/revoke",
+      "path": "/v1/admin/developer/codes/:codeId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/admin/developer/namespaces/:namespace/verify",
       "path": "/v1/admin/developer/namespaces/:namespace/verify",
@@ -15834,6 +15861,51 @@
       "method": "POST",
       "url": "/v1/developer/products/:productId/reviews",
       "path": "/v1/developer/products/:productId/reviews",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/products/:productId/codes",
+      "path": "/v1/developer/products/:productId/codes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/developer/products/:productId/codes",
+      "path": "/v1/developer/products/:productId/codes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/developer/products/:productId/codes",
+      "path": "/v1/developer/products/:productId/codes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/products/:productId/redeem",
+      "path": "/v1/developer/products/:productId/redeem",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/developer/products/:productId/codes/:codeId",
+      "path": "/v1/developer/products/:productId/codes/:codeId",
       "prefix": "",
       "schema": null,
       "config": null,
