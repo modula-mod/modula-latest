@@ -114,7 +114,7 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         await handleFunctionInvoke(db, job.payload)
         break
       case 'mail.deliver':
-        await handleMailDeliver(db, config, job.payload)
+        await handleMailDeliver(db, config, job.payload, {log})
         break
       case 'mail.identity.provision':
         await handleMailIdentityProvision(db, config, job.payload)

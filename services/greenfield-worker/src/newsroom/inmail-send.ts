@@ -147,7 +147,19 @@ export function checkInMailSendDesignConformance(htmlBody: string, wordmarkUrl?:
   }
   if (lower.includes('#0b0b10')) violations.push('old dark-navy #0b0b10 present')
   if (lower.includes('#15151d')) violations.push('old dark-navy #15151d present')
-  if (lower.includes('tracking')) violations.push('tracking reference present')
+  // N4: a bare 'tracking' substring over the full HTML also matched
+  // legitimate user words ("tracking" in a message), which made the
+  // render throw and the send fall back to text-only. User content is
+  // HTML-escaped into text nodes, so a tracking mechanism can only
+  // live in template-controlled markup — a tag attribute (an <img
+  // src>, a link href). Scan tags only, never text nodes.
+  const templateTags = htmlBody.match(/<[^>]*>/g) ?? []
+  if (templateTags.some(tag => tag.toLowerCase().includes('tracking'))) {
+    violations.push('tracking reference present in template markup')
+  }
+  if (templateTags.some(tag => /<img[^>]*\bsrc="[^"]*(?:pixel|\btrack)/i.test(tag))) {
+    violations.push('tracking-pixel URL present in template markup')
+  }
   if (htmlBody.includes('width="1"') || htmlBody.includes('height="1"')) violations.push('1x1 tracking-pixel-sized image present')
   if (!htmlBody.includes('max-width:600px')) violations.push('600px panel missing')
   if (!htmlBody.includes('@media (prefers-color-scheme: dark)')) violations.push('dark media query missing')
