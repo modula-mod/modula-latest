@@ -48,6 +48,7 @@ const envSchema = z.object({
   MODULA_MAIL_HESTIA_API_SECRET: z.string().min(1).optional(),
   MODULA_MAIL_HESTIA_API_CA_PATH: z.string().min(1).optional(),
   MODULA_MAIL_PROVISIONER_COMMAND_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  MODULA_MAIL_LEASE_STALE_AFTER_MS: z.coerce.number().int().positive().default(60_000),
   // MySQL auth-row sync (mailbox-auth-sync.ts): the worker upserts the
   // `modula_mailboxes` row Exim/Dovecot authenticate against. Host
   // defaults to the Docker bridge gateway — the address MariaDB must
@@ -164,6 +165,10 @@ export type WorkerConfig = {
   mailHestiaApiSecret?: string
   mailHestiaApiCaPath?: string
   mailProvisionerCommandTimeoutMs: number
+  /** A `leased` mail identity request / `sending` mail job is stale once its
+   *  `updated_at` / `sending_at` stamp is older than this; the lease reaper
+   *  revives it. Default 60 s = 2x the 30 s hard ceiling on a live attempt. */
+  mailLeaseStaleAfterMs: number
   /** MariaDB the worker syncs `modula_mailboxes` auth rows into. */
   mailMysqlHost: string
   mailMysqlPort: number
@@ -352,6 +357,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     mailHestiaApiSecret: raw.MODULA_MAIL_HESTIA_API_SECRET,
     mailHestiaApiCaPath: raw.MODULA_MAIL_HESTIA_API_CA_PATH,
     mailProvisionerCommandTimeoutMs: raw.MODULA_MAIL_PROVISIONER_COMMAND_TIMEOUT_MS,
+    mailLeaseStaleAfterMs: raw.MODULA_MAIL_LEASE_STALE_AFTER_MS,
     mailMysqlHost: raw.MODULA_MAIL_MYSQL_HOST,
     mailMysqlPort: raw.MODULA_MAIL_MYSQL_PORT,
     mailMysqlUser: raw.MODULA_MAIL_MYSQL_USER,

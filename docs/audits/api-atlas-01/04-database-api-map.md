@@ -3139,7 +3139,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes reading: `GET /v1/accounts/mail-local-parts/:localPart/availability`, `GET /v1/accounts/me/modula-mail`, `POST /v1/accounts/me/modula-mail/forwarding`, `POST /v1/accounts/me/modula-mail/provision`, `POST /v1/admin/ops/mail/identities/adopt`
 - Routes writing: `POST /v1/accounts/me/modula-mail/forwarding`, `POST /v1/accounts/me/modula-mail/provision`, `POST /v1/admin/ops/mail/identities/adopt`
 - API/worker source reads: `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/mail/mailbox-auth-sync.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
-- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
+- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/lease-reaper.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_mail_identity_events`
@@ -3156,7 +3156,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes reading: none observed
 - Routes writing: `POST /v1/accounts/me/modula-mail/forwarding`, `POST /v1/accounts/me/modula-mail/provision`, `POST /v1/admin/ops/mail/identities/adopt`
 - API/worker source reads: none observed
-- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/mailbox-auth-sync.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
+- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/lease-reaper.ts`, `services/greenfield-worker/src/mail/mailbox-auth-sync.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
 - Disposition: WRITE-ONLY CANDIDATE
 
 ### `greenfield_mail_identity_requests`
@@ -3172,8 +3172,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `034_phase7i_f5b_mail_identity.sql`
 - Routes reading: none observed
 - Routes writing: `POST /v1/accounts/me/modula-mail/forwarding`, `POST /v1/accounts/me/modula-mail/provision`
-- API/worker source reads: `services/greenfield-worker/src/mail/provisioner.ts`
-- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
+- API/worker source reads: `services/greenfield-worker/src/mail/lease-reaper.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
+- API/worker source writes: `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-worker/src/mail/lease-reaper.ts`, `services/greenfield-worker/src/mail/provisioner.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_mail_jobs`
@@ -3189,8 +3189,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `029_phase7h_mail.sql`
 - Routes reading: `GET /v1/admin/ops/mail/summary`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/system/status.ts`, `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/mail/handler.ts`
-- API/worker source writes: `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/mail/handler.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/system/status.ts`, `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/lease-reaper.ts`
+- API/worker source writes: `services/greenfield-api/src/mail/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/lease-reaper.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_mail_messages`

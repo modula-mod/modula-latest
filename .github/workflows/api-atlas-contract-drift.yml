@@ -561,6 +561,7 @@ jobs:
           tests/mail-inbound-poller.test.ts
           tests/mail-deliver-claim-miss.test.ts
           tests/mail-provisioner-claim-miss.test.ts
+          tests/mail-lease-reaper.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-worker-vitest.json
@@ -573,6 +574,7 @@ jobs:
           tests/mail-inbound-poller.test.ts
           tests/mail-deliver-claim-miss.test.ts
           tests/mail-provisioner-claim-miss.test.ts
+          tests/mail-lease-reaper.test.ts
 
       # GF-TEST-DB-01: accounts (including mail identity), social, messaging and media suites.
       - name: GF-TEST-DB-01 accounts, social and messaging database integration
