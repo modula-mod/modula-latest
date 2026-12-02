@@ -1,120 +1,206 @@
 {
-  "schemaVersion": "1.0.0",
-  "standardVersion": "1.0.0",
-  "moduleVersion": "1.0.0",
-  "manifestSchemaVersion": "1.0.0",
-  "dataSchemaVersion": "1.0.0",
-  "id": "com.example.modula-module",
-  "slug": "modula-module",
+  "manifestVersion": 2,
+  "moduleId": "com.example.modula-module",
   "name": "Example Modula Module",
-  "description": "Boilerplate Modula Module Standard 1.0 manifest. Replace before publishing.",
+  "description": "Boilerplate Modula Module Standard 2.1 manifest. Replace before publishing.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.0.0",
+    "lifecycle": "2.0.0",
+    "backend": "2.0.0",
+    "engines": "2.0.0",
+    "ai": "2.0.0",
+    "permissions": "2.0.0",
+    "settings": "2.0.0",
+    "routes": "2.0.0",
+    "views": "2.0.0",
+    "records": "2.0.0",
+    "actions": "2.0.0",
+    "functions": "2.0.0",
+    "jobs": "2.0.0",
+    "events": "2.0.0",
+    "notifications": "2.0.0",
+    "search": "2.0.0",
+    "exports": "2.0.0",
+    "imports": "2.0.0",
+    "synchronization": "2.0.0",
+    "dependencies": "2.0.0",
+    "optionalDependencies": "2.0.0",
+    "integrations": "2.0.0",
+    "billing": "2.0.0",
+    "telemetry": "2.0.0",
+    "diagnostics": "2.0.0",
+    "accessibility": "2.0.0",
+    "localization": "2.0.0",
+    "appearance": "2.0.0",
+    "onboarding": "2.0.0",
+    "migrations": "2.0.0",
+    "capabilities": "2.0.0",
+    "services": "2.0.0",
+    "apis": "2.0.0",
+    "hooks": "2.0.0",
+    "metrics": "2.0.0",
+    "storage": "2.0.0",
+    "widgets": "2.0.0",
+    "navigation": "2.0.0",
+    "ui": "2.0.0",
+    "automation": "2.0.0",
+    "offline": "2.0.0",
+    "realtime": "2.0.0",
+    "versioning": "2.0.0",
+    "compatibilityMatrix": "2.0.0",
+    "marketplace": "2.0.0"
+  },
   "publisher": {
-    "id": "example",
-    "name": "Example Publisher",
+    "publisherId": "example",
+    "displayName": "Example Publisher",
     "website": "https://example.com"
   },
-  "compatibility": {
-    "host": "^1.0.0",
-    "runtime": "^1.0.0",
-    "standard": "^1.0.0",
-    "platforms": ["web", "ios", "android"]
-  },
-  "lifecycle": {
-    "executionMode": "declarative",
-    "defaultState": "installed",
-    "allowedTransitions": [
-      {"from": "discovered", "to": "installed", "auditEvent": "module.installed"},
-      {"from": "installed", "to": "enabled", "requiresConfirmation": true, "auditEvent": "module.enabled"},
-      {"from": "enabled", "to": "disabled", "auditEvent": "module.disabled"},
-      {"from": "disabled", "to": "uninstalled", "requiresConfirmation": true, "auditEvent": "module.uninstalled"}
-    ],
-    "uninstall": {"dataPolicy": "retain", "requiresConfirmation": true}
-  },
-  "permissions": [
-    {"id": "records:module.com.example.modula-module.item:read", "reason": "Read account-owned item records.", "required": true, "risk": "low", "policyMode": "observe"}
-  ],
-  "capabilities": [
-    {"id": "records", "required": true, "reason": "Store module records."},
-    {"id": "views", "required": true, "reason": "Render declarative module views."},
-    {"id": "functions", "required": true, "reason": "Expose function contracts."},
-    {"id": "search", "required": false, "reason": "Index item projections.", "degradedBehavior": "Module remains browsable without universal search."}
-  ],
-  "records": [
-    {
-      "id": "com.example.modula-module.record.item",
-      "schema": {"type": "object", "required": ["id", "title"], "properties": {"id": {"type": "string"}, "title": {"type": "string"}}},
-      "ownership": "account",
-      "visibility": "private",
-      "indexes": [{"fields": ["title"]}],
-      "uniqueness": {"keys": ["id"], "scope": "account"},
-      "retention": {"policy": "retain"},
-      "aiPolicy": {"allowed": false, "context": "none", "policyMode": "block"},
-      "searchPolicy": {"searchable": true, "indexedFields": ["title"], "sensitiveFields": [], "visibility": "private"},
-      "auditPolicy": {"events": ["item.created"], "includeRecordBody": false},
-      "exportPolicy": {"allowed": true, "formats": ["json"]}
-    }
-  ],
-  "views": [
-    {"id": "com.example.modula-module.view.collection", "type": "collection", "title": "Example Items", "recordId": "com.example.modula-module.record.item", "permissions": ["records:module.com.example.modula-module.item:read"], "layout": {"kind": "list", "primaryField": "title"}}
-  ],
-  "actions": [
-    {"id": "com.example.modula-module.action.create-item", "title": "Create Item", "functionId": "com.example.modula-module.function.create-item", "permissions": [], "confirmationPolicy": {"required": false, "policyMode": "observe"}, "sideEffects": ["record.create"], "audit": {"event": "item.create-requested", "includeInput": false}}
-  ],
-  "functions": [
-    {"id": "com.example.modula-module.function.create-item", "title": "Create Item", "inputSchema": {"type": "object"}, "outputSchema": {"type": "object"}, "permissions": [], "aiCallable": false, "automationCallable": false, "idempotent": true, "sideEffects": ["record.create"], "timeoutMs": 10000, "rateLimit": {"windowSeconds": 60, "maxCalls": 30}, "audit": {"event": "item.created", "includeInput": false, "includeOutput": false}, "confirmationPolicy": {"required": false, "risk": "low"}}
-  ],
-  "settings": [
-    {"id": "com.example.modula-module.settings.main", "scope": "installation", "schema": {"type": "object"}, "defaults": {}}
-  ],
-  "events": [
-    {"id": "com.example.modula-module.event.item-created", "type": "item.created", "direction": "emitted", "schemaVersion": "1.0.0", "schema": {"type": "object"}, "permissions": [], "replaySupport": true}
-  ],
-  "automations": [],
-  "search": [
-    {"id": "com.example.modula-module.search.items", "recordId": "com.example.modula-module.record.item", "indexedFields": ["title"], "rankingHints": {}, "sensitiveFields": [], "visibility": "private", "projectionHandler": {"kind": "declarative", "projection": {"title": "title"}}}
-  ],
-  "ai": [],
-  "diagnostics": {
-    "components": ["startup", "runtime", "permissions", "dependencies", "search", "ai", "connector", "health"],
-    "warnings": [],
-    "errors": [],
-    "startup": {},
-    "runtime": {},
-    "permissions": {},
-    "dependencies": {},
-    "search": {},
-    "ai": {},
-    "connector": {},
-    "health": {}
-  },
-  "health": {
-    "status": "healthy",
-    "components": [{"id": "manifest", "status": "healthy"}],
-    "checkDefinitions": [{"id": "manifest-validate", "component": "startup", "timeoutMs": 1000, "required": true}]
-  },
-  "migrations": {
-    "dataSchemaVersion": "1.0.0",
-    "steps": [{"id": "com.example.modula-module.migration.1-0-0", "from": "0.0.0", "to": "1.0.0", "reversible": true, "checksum": "1111111111111111111111111111111111111111111111111111111111111111"}]
-  },
-  "release": {
+  "source": {
+    "provider": "github",
     "repository": "modula-mod/example-module",
-    "commitSha": "0123456789abcdef0123456789abcdef01234567",
-    "checksum": "2222222222222222222222222222222222222222222222222222222222222222",
-    "licenseEvidence": ["LICENSE"],
-    "signing": {"signed": false},
-    "channel": "dev",
-    "reviewStatus": "unreviewed",
-    "securityAdvisories": []
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "manifestPath": "modula.module.json",
+    "releaseTag": "com.example.modula-module-v1.0.0",
+    "releaseAssetName": "com.example.modula-module-1.0.0.tgz"
+  },
+  "license": {
+    "status": "declared",
+    "spdx": "MIT",
+    "evidenceIds": [
+      "LICENSE"
+    ]
   },
   "trust": {
-    "publisher": {
-      "id": "example",
-      "name": "Example Publisher",
-      "website": "https://example.com"
+    "requestedLevel": "untrustedManifest"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "0.1.0",
+    "protocolVersions": [
+      "greenfield.v1"
+    ],
+    "platforms": [
+      "server",
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "records:module.com.example.modula-module.item:read",
+      "reason": "Read account-owned item records.",
+      "risk": "low"
+    }
+  ],
+  "dependencies": [],
+  "contributions": {
+    "routes": [
+      {
+        "id": "com.example.modula-module.route.home",
+        "title": "Example Modula Module",
+        "path": "/module/com.example.modula-module",
+        "routeKind": "module"
+      }
+    ],
+    "schemas": [
+      {
+        "id": "com.example.modula-module.schema.item",
+        "title": "Example Items",
+        "schemaRef": "com.example.modula-module.schema.item",
+        "collection": "item",
+        "defaultVisibility": "private"
+      }
+    ],
+    "functions": [
+      {
+        "id": "com.example.modula-module.function.create-item",
+        "title": "Create Item",
+        "functionId": "create-item",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiredCapabilities": [],
+        "executionMode": "host",
+        "mutating": true,
+        "executionRequired": true
+      }
+    ]
+  },
+  "dependencyGraph": {
+    "version": "2.0.0",
+    "requires": [],
+    "optional": [],
+    "recommended": [],
+    "conflicts": [],
+    "replaces": [],
+    "provides": []
+  },
+  "capabilityDiscovery": {
+    "version": "2.0.0"
+  },
+  "serviceRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "apiRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "hookRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "permissionModel": {
+    "version": "2.0.0",
+    "categories": {}
+  },
+  "jobRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "storageModel": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "widgetRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "navigationRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "uiContributions": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "eventBus": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "extensionProduct": {
+    "version": "1.0.0",
+    "kind": "module",
+    "targets": [],
+    "extensionPoints": [],
+    "contributions": [],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true
     },
-    "level": "untrusted",
-    "provenance": {"sourceVerified": false, "checksumVerified": false, "signatureVerified": false},
-    "review": {"status": "unreviewed", "evidence": []},
-    "security": {"advisories": []}
+    "graphPolicy": {
+      "maxDepth": 16,
+      "maxNodes": 256
+    }
+  },
+  "integrity": {
+    "manifestSha256": "cf3cdb595f2a363c076c833017cde1a51927a06f157a1e4ff305d3ccffe34552"
   }
 }

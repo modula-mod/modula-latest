@@ -1,11 +1,11 @@
 {
-  "name": "@modula-mod/example-module",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Boilerplate Modula module — copy and rename. Not part of the host workspace.",
+  "description": "Boilerplate Modula module (Standard 2.1.0) - copy and rename. Not part of the host workspace.",
+  "license": "MIT",
   "main": "src/index.ts",
-  "license": "UNLICENSED",
   "modula": {
     "manifest": "./modula.module.json"
-  }
+  },
+  "name": "@modula-mod/example-module",
+  "private": true,
+  "version": "1.0.0"
 }
