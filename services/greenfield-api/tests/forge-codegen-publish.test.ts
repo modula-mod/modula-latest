@@ -440,6 +440,40 @@ describeIfDb('forge codegen + publish', () => {
     expect(await new GreenfieldModuleReleaseService(db).getRelease(input.moduleId, '0.1.0')).toBeUndefined()
   })
 
+  it('stale template pin is refused at validate and at publish (FORGE_TEMPLATE_STALE)', async () => {
+    // The retired pin (Standard 1.0.0 template, 2026-10-15): a draft
+    // generated before the Builder Programme step 1 refresh carries it on
+    // its row. The pin check fires before any re-derivation, so the draft
+    // is refused even though its stored package bytes are untouched.
+    const oldPin = 'v1:bccf730cfa6ecb27b319daa01a05a84d1845ea11'
+
+    // Validate refusal: the draft stays generated, nothing is validated.
+    const input = draftInput({moduleId: nextModuleId()})
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/generate`, headers: owner(), payload: {}})
+    await db.updateTable('forge_drafts').set({template_pin: oldPin}).where('draft_id', '=', draftId).execute()
+    const validated = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/validate`, headers: owner(), payload: {}})
+    expect(validated.statusCode).toBe(400)
+    expect(validated.json().error.details.forgeCode).toBe('FORGE_TEMPLATE_STALE')
+    const reread = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}`, headers: owner()})
+    expect(reread.json().data.status).toBe('generated')
+    expect(reread.json().data.templatePin).toBe(oldPin)
+
+    // Publish refusal: an approved draft whose pin went stale (template
+    // refreshed after approval) cannot publish, and writes no registry row.
+    const approvedInput = draftInput({moduleId: nextModuleId()})
+    const approvedCreated = await createDraft(approvedInput)
+    const approvedDraftId = approvedCreated.json().data.draftId as string
+    await driveToApproved(approvedDraftId, approvedInput)
+    await db.updateTable('forge_drafts').set({template_pin: oldPin}).where('draft_id', '=', approvedDraftId).execute()
+    const publish = await app.inject({method: 'POST', url: `/v1/forge/drafts/${approvedDraftId}/publish`, headers: owner(), payload: {signature: signFor(approvedInput)}})
+    expect(publish.statusCode).toBe(400)
+    expect(publish.json().error.details.forgeCode).toBe('FORGE_TEMPLATE_STALE')
+    expect(await new GreenfieldModuleReleaseService(db).getRelease(approvedInput.moduleId, '0.1.0')).toBeUndefined()
+  })
+
   it('reject → edit → resubmit: the rejected review is preserved, a new review supersedes it', async () => {
     const input = draftInput({moduleId: nextModuleId()})
     const created = await createDraft(input)

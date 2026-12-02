@@ -12,12 +12,14 @@
  * Version facts (confirmed in code, not docs):
  * - The live registry validator accepts Standard 2.0.0 / 2.1.0 only
  *   (MODULA_MODULE_STANDARD_VERSION = '2.1.0'). The template in
- *   templates/modula-module/ still ships Standard 1.0.0: it is stale as a
- *   manifest source. Codegen therefore generates the v2 adapter manifest
- *   directly (standardVersion '2.1.0') and uses the template only for the
- *   scaffold shape (package.json + src/ layout) and the source-commit pin.
- *   The template refresh is an open question for Andrei, not something
- *   this build silently resolves.
+ *   templates/modula-module/ ships Standard 2.1.0 (Builder Programme
+ *   step 1): its manifest is the same shape codegen emits for a fresh
+ *   draft, with example (external) publisher, licence, and source values
+ *   in place of the first-party ones. Codegen generates the v2 adapter
+ *   manifest directly (standardVersion '2.1.0') and uses the template for
+ *   the scaffold shape (package.json + src/ layout) and the source-commit
+ *   pin. A draft pinned to an older pin is stale and must regenerate
+ *   before it can validate or publish (FORGE_TEMPLATE_STALE).
  * - `productUiVersion` is not a field anywhere in this repo or in
  *   modula-product-standard. The MPS product contract carries its version
  *   as productStandard ('1.0-RC') + schema ('modula.product.1.0') and the
@@ -41,14 +43,14 @@ import {
   type GreenfieldModuleManifest,
 } from '@modula/greenfield-module-manifest'
 
-/** Last commit on origin/main touching templates/modula-module/ (2026-10-15). */
-export const FORGE_TEMPLATE_SOURCE_COMMIT = 'bccf730cfa6ecb27b319daa01a05a84d1845ea11'
+/** Commit introducing the Standard 2.1.0 template refresh (Builder Programme step 1). */
+export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f76b24'
 /**
  * Template pin. Bump the `vN` prefix whenever the scaffold this file emits
  * changes: a stored draft whose pin differs is stale and must regenerate
  * before it can validate or publish.
  */
-export const FORGE_TEMPLATE_PIN = `v1:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v2:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
