@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-02T04:00:14.098Z",
+  "capturedAt": "2026-12-02T10:33:29.139Z",
   "source": {
-    "branch": "serverfix/builder-install-codes",
-    "headAtCapture": "aacce40bbf7423ae8cf106009f17cd390aade9db",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "29c21e37104c6c3026ed4deb2aee0e019c866f12cd932c662f7d5fd5fc1df792"
+    "branch": "builder/newsroom-dogfood",
+    "headAtCapture": "5719367a20eeeab0cea297785f0f3a510ae0c5b7",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "d01780b1fac9cf85f424b225adee4e07174f80306e26f2bd90a503b1c7c2203f"
   },
   "runtimeRoutes": [
     {
@@ -16268,6 +16268,99 @@
                   }
                 }
               }
+            },
+            "newsroom": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "editorId",
+                  "kind",
+                  "audience",
+                  "blocks",
+                  "title"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "platforms": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ios",
+                        "android",
+                        "web",
+                        "desktop",
+                        "server"
+                      ]
+                    }
+                  },
+                  "enabledByDefault": {
+                    "type": "boolean"
+                  },
+                  "editorId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "announcement",
+                      "release-note",
+                      "paper"
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "module-installers",
+                      "everyone",
+                      "test-group"
+                    ]
+                  },
+                  "blocks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "wordmark",
+                        "headline",
+                        "standfirst",
+                        "story",
+                        "summary",
+                        "button"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "sourceRepository": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             }
           }
         }
@@ -16450,6 +16543,99 @@
                   }
                 }
               }
+            },
+            "newsroom": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "editorId",
+                  "kind",
+                  "audience",
+                  "blocks",
+                  "title"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "platforms": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ios",
+                        "android",
+                        "web",
+                        "desktop",
+                        "server"
+                      ]
+                    }
+                  },
+                  "enabledByDefault": {
+                    "type": "boolean"
+                  },
+                  "editorId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "announcement",
+                      "release-note",
+                      "paper"
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "module-installers",
+                      "everyone",
+                      "test-group"
+                    ]
+                  },
+                  "blocks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "wordmark",
+                        "headline",
+                        "standfirst",
+                        "story",
+                        "summary",
+                        "button"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "sourceRepository": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             }
           }
         }
