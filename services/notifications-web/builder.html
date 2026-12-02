@@ -16,7 +16,7 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M8 13h4"/><path d="M8 16h6"/></svg></span>
         <div>
           <h1>Builder</h1>
-          <p class="sub">Run the Builder Programme: enrolments, Forge reviews, publishers, products, install codes. Every list comes from the admin API; every action calls a real endpoint.</p>
+          <p class="sub">Run the Builder Programme: enrolments, Forge reviews, the Forge draft run, publishers, products, install codes. Every list comes from the admin API; every action calls a real endpoint.</p>
         </div>
       </div>
       <nav class="tabs" aria-label="Sections">
@@ -82,6 +82,19 @@
         <p class="muted" id="reviews-status" role="status"></p>
       </section>
 
+      <section class="card" id="forge-draft-card" hidden>
+        <h2>Forge draft &mdash; Newsroom (step 9)</h2>
+        <p class="muted">Run the Builder step-9 dogfood in the browser: create the Newsroom draft, generate it from Forge, validate it, then submit it for review. The draft body is fixed for this run &mdash; <span class="small">digital.modula.newsroom@1.0.0</span> with three Newsroom editors &mdash; and creating it twice is blocked, so a stray tap cannot make a second draft. Each step renders its result below; submitting refreshes the review queue above, where approve and reject already live.</p>
+        <div class="row">
+          <button id="forge-create-btn" type="button">Create draft</button>
+          <button id="forge-generate-btn" type="button" class="secondary" disabled>Generate</button>
+          <button id="forge-validate-btn" type="button" class="secondary" disabled>Validate</button>
+          <button id="forge-submit-btn" type="button" class="secondary" disabled>Submit for review</button>
+        </div>
+        <p class="muted" id="forge-draft-status" role="status"></p>
+        <div id="forge-draft-result" style="margin-top:0.5rem"></div>
+      </section>
+
       <section class="card" id="publishers-card" hidden>
         <h2>Publishers &amp; namespaces</h2>
         <p class="muted">Every publisher, with its namespaces and owners. Verifying a namespace calls <span class="small">POST /v1/admin/developer/namespaces/:namespace/verify</span>.</p>
@@ -144,6 +157,6 @@
     </footer>
   </div>
   <script src="/common.js?v=20261201-1" defer></script>
-  <script src="/builder.js?v=20261201-1" defer></script>
+  <script src="/builder.js?v=20261202-1" defer></script>
 </body>
 </html>

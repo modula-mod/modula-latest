@@ -31,7 +31,9 @@ only. Full audit + design: `~/workspace/notifications-redesign/REPORT.md`.
   preview payload comes from the real API render).
 - `builder.html` / `builder.js` — Builder dashboard (admin only):
   enrolments (approve/suspend), Forge review queue (approve/reject with
-  reason), publishers & namespaces (verify), organisations, products,
+  reason), the Forge draft run (step 9:
+  create/generate/validate/submit the fixed Newsroom draft, with the review
+  queue refresh on submit), publishers & namespaces (verify), organisations, products,
   and install codes. Calls the step-3 admin list endpoints
   (`/v1/admin/developer/*`, `/v1/admin/forge/reviews`) plus the existing
   action endpoints; until the step-3 update is deployed each section says
