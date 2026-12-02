@@ -140,6 +140,59 @@ export async function handleMailDeliver(
   }
 }
 
+type SendAsSidecarThreading = {
+  in_reply_to: string | null
+  references_header: string | null
+  thread_root_message_id: string | null
+}
+
+/**
+ * Send-time threading for a send-as reply: re-reads the parent message
+ * (via `reply_to_message_id`) and takes its provider Message-ID when it
+ * exists now, even though it was NULL at queue time. The API freezes
+ * In-Reply-To from the thread's latest sidecar when the reply is queued;
+ * when the parent itself has not been sent yet its Message-ID is still
+ * NULL, so the reply would ship with an empty In-Reply-To (the 15:37
+ * duplicate: the second "Hi" threaded only via the root). By send time
+ * the parent's provider id exists — the worker stores it before sending
+ * — so the re-read fixes the common case. Falls back to the queued
+ * headers when the parent has no sidecar or no Message-ID yet (compose,
+ * or a parent still unsent): the send still goes out, and the next reply
+ * in the thread re-resolves from the corrected sidecar.
+ */
+async function resolveSendTimeThreading(
+  db: ModulaWorkerDb,
+  messageId: string | null,
+  queued: SendAsSidecarThreading,
+): Promise<SendAsSidecarThreading> {
+  if (!messageId) return queued
+  const parentLink = await db
+    .selectFrom('greenfield_conversation_messages')
+    .select('reply_to_message_id')
+    .where('message_id', '=', messageId)
+    .executeTakeFirst()
+  const parentId = parentLink?.reply_to_message_id
+  if (!parentId) return queued
+  const parent = await db
+    .selectFrom('greenfield_mail_messages')
+    .select(['rfc822_message_id', 'references_header', 'thread_root_message_id'])
+    .where('message_id', '=', parentId)
+    .executeTakeFirst()
+  if (!parent) return queued
+  const parentMessageId = parent.rfc822_message_id
+  const ids = [
+    ...(queued.references_header ? queued.references_header.split(/\s+/).filter(Boolean) : []),
+    ...(parent.references_header ? parent.references_header.split(/\s+/).filter(Boolean) : []),
+    ...(parentMessageId ? [parentMessageId] : []),
+  ]
+  const deduped = [...new Set(ids)]
+  return {
+    in_reply_to: parentMessageId ?? queued.in_reply_to,
+    references_header: deduped.length > 0 ? deduped.join(' ').slice(0, 4000) : null,
+    thread_root_message_id: queued.thread_root_message_id ?? parent.thread_root_message_id ?? parentMessageId,
+  }
+}
+
 /**
  * Send-as delivery (DESIGN.md §3/§5): decrypt the sender's mailbox
  * password in worker memory only, send authenticated as the user's own
@@ -231,6 +284,12 @@ async function handleSendAsMail(
     throw new PermanentJobError('SMTP_PERMANENT_FAILURE', 'Send-as message is missing its mail record')
   }
 
+  // Send-time threading: the parent's provider Message-ID may not have
+  // existed when this reply was queued. Re-resolve it now (see
+  // resolveSendTimeThreading) and persist the computed headers with the
+  // Message-ID below, so the stored sidecar matches what was sent.
+  const sendThreading = await resolveSendTimeThreading(db, job.inmail_message_id, sidecar)
+
   let password: Buffer | null = null
   try {
     try {
@@ -249,7 +308,7 @@ async function handleSendAsMail(
     // sidecar BEFORE sending, so replies thread correctly even if the
     // send itself fails.
     const messageId = `<${randomUUID()}@modula.digital>`
-    const threadRoot = sidecar.thread_root_message_id ?? messageId
+    const threadRoot = sendThreading.thread_root_message_id ?? messageId
     await db
       .updateTable('greenfield_mail_jobs')
       .set({provider_message_id: messageId, updated_at: new Date()})
@@ -257,7 +316,12 @@ async function handleSendAsMail(
       .execute()
     await db
       .updateTable('greenfield_mail_messages')
-      .set({rfc822_message_id: messageId, thread_root_message_id: threadRoot})
+      .set({
+        rfc822_message_id: messageId,
+        in_reply_to: sendThreading.in_reply_to,
+        references_header: sendThreading.references_header,
+        thread_root_message_id: threadRoot,
+      })
       .where('message_id', '=', job.inmail_message_id!)
       .execute()
     await db
@@ -312,8 +376,8 @@ async function handleSendAsMail(
           text: textBody,
           html,
           messageId,
-          inReplyTo: sidecar.in_reply_to,
-          references: sidecar.references_header,
+          inReplyTo: sendThreading.in_reply_to,
+          references: sendThreading.references_header,
           password,
         },
         {createTransport: deps.createSendAsTransport},

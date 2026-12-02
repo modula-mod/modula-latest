@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto'
+import {createHash, randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
 import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/badges.js'
 
@@ -314,6 +314,12 @@ type SendAsInput = {
 export type ComposeInMailOptions = {
   broadcastCategory?: InMailCategory
   allowSelfSend?: boolean
+  /**
+   * Optional Idempotency-Key (from the `Idempotency-Key` header or the
+   * body). Only the external send-as path honours it; the Newsroom
+   * fan-out never passes one.
+   */
+  idempotencyKey?: string
 }
 
 /** True when the caller passed anything that only makes sense for external mail. */
@@ -464,6 +470,109 @@ function buildReplyThreading(sidecar: {
     references: deduped.length > 0 ? deduped.join(' ').slice(0, 4000) : null,
     threadRoot: sidecar.thread_root_message_id ?? sidecar.rfc822_message_id,
   }
+}
+
+/**
+ * In-Mail send idempotency — the same ledger the stories reply uses: the
+ * `idempotency_keys` table, one row per (actor, namespaced key), 30-day
+ * retention, request-hash check on reuse, response replay.
+ *
+ * The native client sends one UUID `Idempotency-Key` per submit (PR #364)
+ * and reuses it across the 401 retry; the server honours it on the two
+ * external send paths (compose + reply). Internal In-Mail compose/reply
+ * create no mail job and ignore the key. The key is optional: without it
+ * the request behaves exactly as before (no dedup).
+ *
+ * Semantics, mirroring the stories reply:
+ * - scope: per actor, namespaced per operation (`inmail-compose:` /
+ *   `inmail-reply:`) so a key used on one route can never replay on the
+ *   other;
+ * - a duplicate key with the same request hash replays the original
+ *   result (same message/thread id, rebuilt from the stored id — the live
+ *   send status may have advanced since the first response);
+ * - the same key with a different request is a 409 CONFLICT;
+ * - a retry while the first attempt is still in flight is a 409
+ *   CONFLICT ("still in progress");
+ * - the reservation lives in the same transaction as the message + mail
+ *   job inserts, so a failed attempt rolls the reservation back and the
+ *   key stays usable.
+ */
+const INMAIL_IDEMPOTENCY_TTL_MS = 30 * 24 * 60 * 60 * 1000
+
+function normalizeInMailIdempotencyKey(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string' || !/^[A-Za-z0-9._:-]{8,200}$/.test(value)) {
+    fail('VALIDATION_FAILED', 'Invalid In-Mail idempotency key')
+  }
+  return value
+}
+
+function inMailRequestHash(input: Record<string, unknown>): string {
+  return createHash('sha256').update(JSON.stringify(input)).digest('hex')
+}
+
+type InMailIdempotencyReservation = {replay: unknown} | {reservationId: string}
+
+async function reserveInMailIdempotency(
+  trx: Transaction<Database>,
+  actorId: string,
+  ledgerKey: string,
+  requestHash: string,
+): Promise<InMailIdempotencyReservation> {
+  // Serialise concurrent duplicates (the 85 ms double-submit): the loser
+  // blocks here until the winner's transaction commits, then sees the
+  // completed reservation and replays instead of sending twice.
+  await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${actorId}:${ledgerKey}`}, 0))`.execute(trx)
+  const previous = await trx
+    .selectFrom('idempotency_keys')
+    .select(['request_hash', 'response_status', 'response_body'])
+    .where('actor_id', '=', actorId)
+    .where('key', '=', ledgerKey)
+    .executeTakeFirst()
+  if (previous) {
+    if (previous.request_hash !== requestHash) {
+      fail('CONFLICT', 'In-Mail idempotency key was reused with a different request')
+    }
+    if (previous.response_status === null || previous.response_body === null) {
+      fail('CONFLICT', 'In-Mail retry is still in progress')
+    }
+    return {replay: previous.response_body}
+  }
+  const now = new Date()
+  const reservationId = `inmail-idempotency:${randomUUID()}`
+  await trx
+    .insertInto('idempotency_keys')
+    .values({
+      id: reservationId,
+      actor_id: actorId,
+      key: ledgerKey,
+      request_hash: requestHash,
+      response_status: null,
+      response_body: null,
+      created_at: now,
+      updated_at: now,
+      expires_at: new Date(now.getTime() + INMAIL_IDEMPOTENCY_TTL_MS),
+    })
+    .execute()
+  return {reservationId}
+}
+
+async function storeInMailIdempotencyResponse(
+  trx: Transaction<Database>,
+  reservationId: string,
+  responseBody: Record<string, unknown>,
+): Promise<void> {
+  await trx
+    .updateTable('idempotency_keys')
+    .set({response_status: 201, response_body: responseBody, updated_at: new Date()})
+    .where('id', '=', reservationId)
+    .execute()
+}
+
+function parseStoredInMailId(value: unknown, field: string): string | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const stored = value as Record<string, unknown>
+  return typeof stored[field] === 'string' ? (stored[field] as string) : null
 }
 
 export class MessagingService {
@@ -2303,11 +2412,11 @@ export class MessagingService {
    * path is unchanged: no options means the exact behaviour this method
    * always had (self-send refused, no category set).
    */
-  async composeInMail(viewer: string, input: SendAsInput, opts: ComposeInMailOptions = {}): Promise<InMailThreadDto> {
+  async composeInMail(viewer: string, input: SendAsInput, opts: ComposeInMailOptions = {}): Promise<{thread: InMailThreadDto; created: boolean}> {
     // External recipients ride the existing compose path (DESIGN.md §3):
     // one endpoint, the recipient shape decides internal vs send-as.
     if (hasExternalRecipientInput(input)) {
-      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input)
+      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input, opts.idempotencyKey)
     }
     const recipient = await this.resolveHandle(input.to)
     const selfSend = recipient === viewer
@@ -2345,7 +2454,7 @@ export class MessagingService {
         .values({message_id: randomUUID(), conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
         .execute()
     })
-    return this.threadDto(viewer, threadId, false)
+    return {thread: await this.threadDto(viewer, threadId, false), created: true}
   }
 
   private async accountIdForViewer(viewer: string): Promise<string | null> {
@@ -2383,7 +2492,12 @@ export class MessagingService {
    * Any `from`/`sender` field in the input is ignored: From is forced from
    * the identity by the worker (DESIGN.md §5).
    */
-  private async composeExternalInMail(viewer: string, recipients: ExternalRecipients, input: SendAsInput): Promise<InMailThreadDto> {
+  private async composeExternalInMail(
+    viewer: string,
+    recipients: ExternalRecipients,
+    input: SendAsInput,
+    idempotencyKeyValue?: string,
+  ): Promise<{thread: InMailThreadDto; created: boolean}> {
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
@@ -2393,14 +2507,32 @@ export class MessagingService {
       await failMailboxUnavailable(this.db, mailbox)
     }
     if (!mailbox) fail('MAILBOX_CREDENTIAL_UNAVAILABLE', "Your mailbox isn't connected yet — try again shortly")
-    if ((await this.countInMailSendsToday(this.db, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
-      fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
-    }
+    // The daily cap is checked inside the write transaction, after the
+    // idempotency replay check, so a retry of the day's 100th send replays
+    // instead of failing the cap it already passed.
+    const idempotencyKey = normalizeInMailIdempotencyKey(idempotencyKeyValue)
+    const ledgerKey = idempotencyKey ? `inmail-compose:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({to: recipients.to, cc: recipients.cc, subject, body})
+      : null
     const displayName = await this.displayNameForSendAs(viewer, mailbox)
     const threadId = randomUUID()
     const messageId = randomUUID()
     const now = new Date()
-    await this.db.transaction().execute(async trx => {
+    const outcome = await this.db.transaction().execute(async trx => {
+      let reservationId: string | null = null
+      if (ledgerKey && requestHash) {
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        if ('replay' in reserved) {
+          const replayThreadId = parseStoredInMailId(reserved.replay, 'threadId')
+          if (!replayThreadId) fail('CONFLICT', 'In-Mail retry is still in progress')
+          return {threadId: replayThreadId, created: false}
+        }
+        reservationId = reserved.reservationId
+      }
+      if ((await this.countInMailSendsToday(trx, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
+        fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
+      }
       await trx
         .insertInto('greenfield_conversations')
         .values({conversation_id: threadId, kind: 'inmail', subject, direct_key: null, created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now})
@@ -2446,8 +2578,12 @@ export class MessagingService {
         subject,
         textBody: body,
       })
+      if (reservationId) {
+        await storeInMailIdempotencyResponse(trx, reservationId, {threadId})
+      }
+      return {threadId, created: true}
     })
-    return this.threadDto(viewer, threadId, false)
+    return {thread: await this.threadDto(viewer, outcome.threadId, false), created: outcome.created}
   }
 
   async getInMail(viewer: string, threadId: string, options: {fullBody?: boolean} = {}): Promise<{thread: InMailThreadDto; messages: MessageDto[]}> {
@@ -2483,7 +2619,12 @@ export class MessagingService {
     }
   }
 
-  async replyInMail(viewer: string, threadId: string, input: SendAsInput): Promise<MessageDto> {
+  async replyInMail(
+    viewer: string,
+    threadId: string,
+    input: SendAsInput,
+    opts: {idempotencyKey?: string} = {},
+  ): Promise<{message: MessageDto; created: boolean}> {
     const member = await this.membership(threadId, viewer, 'inmail')
     // Newsroom broadcasts are read-only in v1 (NEWSROOM-DESIGN.md §4, D5):
     // a broadcast with a reply box is an unstaffed support queue. Replies
@@ -2499,7 +2640,7 @@ export class MessagingService {
     // silent downgrade to internal.
     const sidecar = await this.latestThreadSidecar(this.db, threadId)
     if (sidecar) {
-      return this.replyExternalInMail(viewer, threadId, member, sidecar, input)
+      return this.replyExternalInMail(viewer, threadId, member, sidecar, input, opts.idempotencyKey)
     }
     if (input.to !== undefined || input.cc !== undefined || input.bcc !== undefined) {
       fail('VALIDATION_FAILED', 'External recipients need an external thread')
@@ -2512,11 +2653,14 @@ export class MessagingService {
     const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
     const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject)
     const people = await this.participants([viewer])
-    return this.messageDto(
-      {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
-      viewer,
-      people,
-    )
+    return {
+      message: this.messageDto(
+        {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
+        viewer,
+        people,
+      ),
+      created: true,
+    }
   }
 
   private async latestThreadSidecar(db: ModulaDb | Transaction<Database>, threadId: string) {
@@ -2596,7 +2740,8 @@ export class MessagingService {
       thread_root_message_id: string | null
     },
     input: SendAsInput,
-  ): Promise<MessageDto> {
+    idempotencyKeyValue?: string,
+  ): Promise<{message: MessageDto; created: boolean}> {
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
     if (!accountId) fail('NOT_FOUND', 'Account not found')
@@ -2612,9 +2757,8 @@ export class MessagingService {
       ? parseExternalRecipients(input)
       : {to: defaultReplyRecipients(sidecar, mailbox.address), cc: []}
     assertRecipientCaps(recipients.to, recipients.cc)
-    if ((await this.countInMailSendsToday(this.db, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
-      fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
-    }
+    // The daily cap is checked inside the write transaction, after the
+    // idempotency replay check — see composeExternalInMail.
     const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
     const threading = buildReplyThreading(sidecar)
     const displayName = await this.displayNameForSendAs(viewer, mailbox)
@@ -2632,9 +2776,27 @@ export class MessagingService {
     // inbound mail, not from the owner's own rows.
     const quotedHistory = await this.buildInMailReplyQuote(viewer, mailbox, priorMessage)
     const sendBody = quotedHistory ? `${body}\n\n${quotedHistory}` : body
+    const idempotencyKey = normalizeInMailIdempotencyKey(idempotencyKeyValue)
+    const ledgerKey = idempotencyKey ? `inmail-reply:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({threadId, to: recipients.to, cc: recipients.cc, subject, body})
+      : null
     const messageId = randomUUID()
     const now = new Date()
-    await this.db.transaction().execute(async trx => {
+    const outcome = await this.db.transaction().execute(async trx => {
+      let reservationId: string | null = null
+      if (ledgerKey && requestHash) {
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        if ('replay' in reserved) {
+          const replayMessageId = parseStoredInMailId(reserved.replay, 'messageId')
+          if (!replayMessageId) fail('CONFLICT', 'In-Mail retry is still in progress')
+          return {messageId: replayMessageId, created: false}
+        }
+        reservationId = reserved.reservationId
+      }
+      if ((await this.countInMailSendsToday(trx, accountId)) >= INMAIL_SEND_DAILY_LIMIT) {
+        fail('VALIDATION_FAILED', `Daily send limit reached (${INMAIL_SEND_DAILY_LIMIT} messages)`)
+      }
       await trx
         .insertInto('greenfield_conversation_messages')
         .values({
@@ -2694,13 +2856,33 @@ export class MessagingService {
         .where('conversation_id', '=', threadId)
         .where('actor_id', '=', viewer)
         .execute()
+      if (reservationId) {
+        await storeInMailIdempotencyResponse(trx, reservationId, {messageId})
+      }
+      return {messageId, created: true}
     })
     const people = await this.participants([viewer])
-    return this.messageDto(
-      {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now, send_status: 'queued', send_error: null},
-      viewer,
-      people,
-    )
+    if (outcome.created) {
+      return {
+        message: this.messageDto(
+          {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now, send_status: 'queued', send_error: null},
+          viewer,
+          people,
+        ),
+        created: true,
+      }
+    }
+    // Replay: rebuild the DTO from the stored message id. The live send
+    // status may have advanced since the first response (queued → sent);
+    // the identity (same message, same body) is what the replay
+    // guarantees.
+    const existing = await this.db
+      .selectFrom('greenfield_conversation_messages')
+      .selectAll()
+      .where('message_id', '=', outcome.messageId)
+      .executeTakeFirst()
+    if (!existing) fail('CONFLICT', 'In-Mail retry target is no longer available')
+    return {message: this.messageDto(existing, viewer, people), created: false}
   }
 }
 

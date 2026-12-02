@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/atlas-regen-main",
-      "sourceSha256": "406325b54a3295bd3d3882292fc2144443b734cb16a98fb8c30359e51e452c5a",
-      "capturedAt": "2026-12-02T15:18:30.604Z",
+      "branch": "server/inmail-reply-idempotency",
+      "sourceSha256": "2f559f36c65fb275e44d4f2e89cf82e792ffca64de3eebe140def1d32bea714d",
+      "capturedAt": "2026-12-02T17:34:02.176Z",
       "routeCount": 1173
     },
     "status": "PASS"
@@ -33677,7 +33677,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 127
+        "line": 143
       },
       "handler": "inline",
       "controllerServices": [
@@ -33784,7 +33784,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 148
+        "line": 164
       },
       "handler": "inline",
       "controllerServices": [
@@ -33892,7 +33892,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 343
+        "line": 359
       },
       "handler": "inline",
       "controllerServices": [
@@ -34256,7 +34256,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 167
+        "line": 183
       },
       "handler": "inline",
       "controllerServices": [
@@ -34365,7 +34365,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 179
+        "line": 195
       },
       "handler": "inline",
       "controllerServices": [
@@ -34478,7 +34478,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 266
+        "line": 282
       },
       "handler": "inline",
       "controllerServices": [
@@ -34587,7 +34587,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 253
+        "line": 269
       },
       "handler": "inline",
       "controllerServices": [
@@ -35127,7 +35127,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 292
+        "line": 308
       },
       "handler": "inline",
       "controllerServices": [
@@ -35238,7 +35238,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 511
+        "line": 527
       },
       "handler": "inline",
       "controllerServices": [
@@ -35345,7 +35345,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 279
+        "line": 295
       },
       "handler": "inline",
       "controllerServices": [
@@ -35454,7 +35454,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 522
+        "line": 538
       },
       "handler": "inline",
       "controllerServices": [
@@ -35771,7 +35771,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 332
+        "line": 348
       },
       "handler": "inline",
       "controllerServices": [
@@ -36211,7 +36211,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 199
+        "line": 215
       },
       "handler": "inline",
       "controllerServices": [
@@ -36979,7 +36979,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 321
+        "line": 337
       },
       "handler": "inline",
       "controllerServices": [
@@ -37086,7 +37086,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 306
+        "line": 322
       },
       "handler": "inline",
       "controllerServices": [
@@ -37197,7 +37197,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 220
+        "line": 236
       },
       "handler": "inline",
       "controllerServices": [
@@ -37307,7 +37307,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 138
+        "line": 154
       },
       "handler": "inline",
       "controllerServices": [
@@ -45443,7 +45443,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 420
+        "line": 436
       },
       "handler": "inline",
       "controllerServices": [
@@ -45545,7 +45545,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 432
+        "line": 448
       },
       "handler": "inline",
       "controllerServices": [
@@ -45647,7 +45647,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 443
+        "line": 459
       },
       "handler": "inline",
       "controllerServices": [
@@ -45753,7 +45753,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 497
+        "line": 513
       },
       "handler": "inline",
       "controllerServices": [
@@ -45858,7 +45858,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 456
+        "line": 472
       },
       "handler": "inline",
       "controllerServices": [
@@ -45963,7 +45963,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 470
+        "line": 486
       },
       "handler": "inline",
       "controllerServices": [
@@ -46068,7 +46068,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 484
+        "line": 500
       },
       "handler": "inline",
       "controllerServices": [
@@ -49574,7 +49574,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 686
+        "line": 702
       },
       "handler": "inline",
       "controllerServices": [
@@ -49688,7 +49688,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 700
+        "line": 716
       },
       "handler": "inline",
       "controllerServices": [
@@ -49741,7 +49741,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "successCodes": [
-        201
+        200
       ],
       "expectedErrors": [
         400,
@@ -49798,7 +49798,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 714
+        "line": 730
       },
       "handler": "inline",
       "controllerServices": [
@@ -49908,7 +49908,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 755
+        "line": 771
       },
       "handler": "inline",
       "controllerServices": [
@@ -50024,7 +50024,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 742
+        "line": 758
       },
       "handler": "inline",
       "controllerServices": [
@@ -50142,7 +50142,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 727
+        "line": 743
       },
       "handler": "inline",
       "controllerServices": [
@@ -50197,7 +50197,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "successCodes": [
-        201
+        200
       ],
       "expectedErrors": [
         400,
@@ -50252,7 +50252,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 768
+        "line": 784
       },
       "handler": "inline",
       "controllerServices": [
@@ -50361,7 +50361,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 778
+        "line": 794
       },
       "handler": "inline",
       "controllerServices": [
@@ -50474,7 +50474,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 803
+        "line": 819
       },
       "handler": "inline",
       "controllerServices": [
@@ -50587,7 +50587,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 790
+        "line": 806
       },
       "handler": "inline",
       "controllerServices": [
@@ -60207,7 +60207,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 652
+        "line": 668
       },
       "handler": "inline",
       "controllerServices": [
@@ -60307,7 +60307,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 662
+        "line": 678
       },
       "handler": "inline",
       "controllerServices": [
@@ -60411,7 +60411,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 674
+        "line": 690
       },
       "handler": "inline",
       "controllerServices": [
@@ -60713,7 +60713,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 533
+        "line": 549
       },
       "handler": "inline",
       "controllerServices": [
@@ -60811,7 +60811,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 368
+        "line": 384
       },
       "handler": "inline",
       "controllerServices": [],
@@ -61315,7 +61315,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 399
+        "line": 415
       },
       "handler": "inline",
       "controllerServices": [
@@ -61413,7 +61413,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 409
+        "line": 425
       },
       "handler": "inline",
       "controllerServices": [
@@ -61917,7 +61917,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 573
+        "line": 589
       },
       "handler": "inline",
       "controllerServices": [
@@ -82937,7 +82937,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 554
+        "line": 570
       },
       "handler": "inline",
       "controllerServices": [
@@ -83036,7 +83036,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-routes.ts",
-        "line": 543
+        "line": 559
       },
       "handler": "inline",
       "controllerServices": [
@@ -109567,6 +109567,7 @@
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/inmail-folders.ts",
         "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "sourceWrites": [
@@ -109576,6 +109577,7 @@
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/mail/handler.ts",
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "jobWrites": [
@@ -137822,10 +137824,12 @@
       "migrationIntroduced": "001_init_schema.sql",
       "sourceReads": [
         "services/greenfield-api/src/backend-fabric/routes.ts",
+        "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/stories/service.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/backend-fabric/routes.ts",
+        "services/greenfield-api/src/domains/messaging/service.ts",
         "services/greenfield-api/src/domains/stories/service.ts"
       ],
       "jobReads": [],

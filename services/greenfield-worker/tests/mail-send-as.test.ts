@@ -247,22 +247,28 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     textBody?: string
     /** Job subject. Defaults to 'Hello'. */
     subject?: string
+    /** Seed the message into an existing conversation (a reply). Defaults to a fresh conversation. */
+    conversationId?: string
+    /** Parent message id (reply_to_message_id). Defaults to null. */
+    replyToMessageId?: string | null
   } = {}): Promise<SendSeed> {
-    const conversationId = randomUUID()
+    const conversationId = overrides.conversationId ?? randomUUID()
     const messageId = randomUUID()
     const mailJobId = `mail-${randomUUID()}`
     const to = overrides.to ?? ['friend@example.com']
     const cc = overrides.cc ?? []
     const ownerAccountId = overrides.ownerAccountId ?? accountId
     const ownerActorId = overrides.ownerActorId ?? actorId
-    await db
-      .insertInto('greenfield_conversations')
-      .values({conversation_id: conversationId, kind: 'inmail', subject: 'Hello', created_by_actor_id: ownerActorId, created_at: NOW, updated_at: NOW, last_message_at: NOW})
-      .execute()
-    await db
-      .insertInto('greenfield_conversation_members')
-      .values({conversation_id: conversationId, actor_id: ownerActorId, state: 'active', last_read_at: NOW, joined_at: NOW, updated_at: NOW, inmail_folder: 'sent'})
-      .execute()
+    if (!overrides.conversationId) {
+      await db
+        .insertInto('greenfield_conversations')
+        .values({conversation_id: conversationId, kind: 'inmail', subject: 'Hello', created_by_actor_id: ownerActorId, created_at: NOW, updated_at: NOW, last_message_at: NOW})
+        .execute()
+      await db
+        .insertInto('greenfield_conversation_members')
+        .values({conversation_id: conversationId, actor_id: ownerActorId, state: 'active', last_read_at: NOW, joined_at: NOW, updated_at: NOW, inmail_folder: 'sent'})
+        .execute()
+    }
     await db
       .insertInto('greenfield_conversation_messages')
       .values({
@@ -274,6 +280,7 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
         body: 'Hi there',
         send_status: 'queued',
         send_error: null,
+        reply_to_message_id: overrides.replyToMessageId ?? null,
         created_at: NOW,
       })
       .execute()
@@ -643,5 +650,65 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     const message = await messageRow(seed.messageId)
     expect(message.send_status).toBe('failed')
     expect(message.send_error).toBe('A recipient address was rejected')
+  })
+
+  it('a reply queued before its parent was sent carries the parent Message-ID at send time', async () => {
+    stub.reset()
+    // Parent queued first with no Message-ID yet (its job has not run).
+    const parent = await seedSend()
+    // Reply queued while the parent is still in flight: frozen threading
+    // is empty, exactly like the 15:37 duplicate's second "Hi".
+    const reply = await seedSend({
+      conversationId: parent.conversationId,
+      replyToMessageId: parent.messageId,
+      inReplyTo: null,
+      references: null,
+      threadRoot: null,
+      subject: 'Re: Hello',
+      textBody: 'Reply text',
+    })
+    // The parent's job runs first (queue order): its Message-ID exists
+    // by the time the reply sends.
+    await deliver(parent.mailJobId)
+    const parentJob = await jobRow(parent.mailJobId)
+    expect(parentJob.status).toBe('sent')
+    const parentId = parentJob.provider_message_id as string
+    expect(parentId).toMatch(/^<.+@modula\.digital>$/)
+    stub.reset()
+    await deliver(reply.mailJobId)
+    expect(stub.data).toContain(`In-Reply-To: ${parentId}`)
+    expect(stub.data).toContain(`References: ${parentId}`)
+    expect(stub.data).toContain('Reply text')
+    const replyJob = await jobRow(reply.mailJobId)
+    expect(replyJob.status).toBe('sent')
+    const sidecar = await sidecarRow(reply.messageId)
+    expect(sidecar.in_reply_to).toBe(parentId)
+    expect(sidecar.references_header).toContain(parentId)
+    expect(sidecar.thread_root_message_id).toBe(parentId)
+  })
+
+  it('a reply whose parent is still unsent falls back to the queued threading', async () => {
+    stub.reset()
+    const parent = await seedSend()
+    const reply = await seedSend({
+      conversationId: parent.conversationId,
+      replyToMessageId: parent.messageId,
+      inReplyTo: null,
+      references: null,
+      threadRoot: null,
+      subject: 'Re: Hello',
+      textBody: 'Reply text',
+    })
+    // The parent never sends: the reply still goes out, without
+    // In-Reply-To, and the stored sidecar keeps the queued (empty) values.
+    await deliver(reply.mailJobId)
+    expect(stub.data).toContain('Reply text')
+    expect(stub.data).not.toContain('In-Reply-To:')
+    const replyJob = await jobRow(reply.mailJobId)
+    expect(replyJob.status).toBe('sent')
+    const sidecar = await sidecarRow(reply.messageId)
+    expect(sidecar.in_reply_to).toBeNull()
+    expect(sidecar.rfc822_message_id).toBe(replyJob.provider_message_id)
+    expect(sidecar.thread_root_message_id).toBe(replyJob.provider_message_id)
   })
 })

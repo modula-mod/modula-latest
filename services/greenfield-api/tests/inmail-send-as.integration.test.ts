@@ -20,6 +20,9 @@ describeIfDb('In-Mail send-as (API)', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let runSuffix = ''
+  // (mail_identity_id, imap_uidvalidity, imap_uid) is unique: each
+  // inbound seed takes the next uid.
+  let inboundSeedUid = 424242
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test'
@@ -88,11 +91,11 @@ describeIfDb('In-Mail send-as (API)', () => {
     return {accountId, actorId: profile.actor_id, handle, accessToken}
   }
 
-  async function authed(user: User, method: string, url: string, payload?: unknown) {
+  async function authed(user: User, method: string, url: string, payload?: unknown, headers?: Record<string, string>) {
     return app.inject({
       method: method as never,
       url,
-      headers: {authorization: `Bearer ${user.accessToken}`},
+      headers: {authorization: `Bearer ${user.accessToken}`, ...headers},
       ...(payload === undefined ? {} : {payload}),
     })
   }
@@ -239,8 +242,11 @@ describeIfDb('In-Mail send-as (API)', () => {
    */
   async function seedInboundThread(
     user: User,
-    opts: {from: string; displayName: string | null; subject: string; fullBody: string; at: Date},
+    opts: {from: string; displayName: string | null; subject: string; fullBody: string; at: Date; rfc822?: string},
   ): Promise<{threadId: string; messageId: string}> {
+    // One rfc822 per seed: (mail_identity_id, rfc822_message_id) is unique,
+    // so repeated seeds for the same user need distinct ids.
+    const rfc822 = opts.rfc822 ?? '<orig@example.com>'
     const identity = await db
       .selectFrom('greenfield_mail_identities')
       .select('mail_identity_id')
@@ -280,10 +286,10 @@ describeIfDb('In-Mail send-as (API)', () => {
         message_id: messageId,
         mail_identity_id: identity.mail_identity_id,
         direction: 'inbound',
-        rfc822_message_id: '<orig@example.com>',
+        rfc822_message_id: rfc822,
         in_reply_to: null,
         references_header: null,
-        thread_root_message_id: '<orig@example.com>',
+        thread_root_message_id: rfc822,
         from_address: opts.from,
         from_display_name: opts.displayName,
         to_addresses: [`${user.handle}@modula.digital`],
@@ -293,7 +299,7 @@ describeIfDb('In-Mail send-as (API)', () => {
         html_body_sanitized: null,
         has_attachments: false,
         imap_uidvalidity: 12345,
-        imap_uid: 424242,
+        imap_uid: (inboundSeedUid += 1),
         imap_folder: 'INBOX',
         received_at: opts.at,
       })
@@ -613,5 +619,174 @@ describeIfDb('In-Mail send-as (API)', () => {
     const reply = await authed(alpha, 'POST', `/v1/in-mail/${thread.id}/replies`, {to: 'friend@example.com', body: 'Outside?'})
     expect(reply.statusCode).toBe(400)
     expect(reply.json().error.message).toMatch(/External recipients need an external thread/)
+  })
+
+  // ---- In-Mail send idempotency (stories ledger semantics) --------------
+  // One UUID Idempotency-Key per submit (native PR #364): a duplicate key
+  // replays the original result (200, same id) instead of sending twice.
+
+  it('duplicate reply with the same Idempotency-Key sends once (201 then 200, same message)', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'Idempotent reply',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const before = await sendJobsFor(alpha.accountId)
+    const key = randomUUID()
+    const first = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Once, please'}, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const firstMessage = first.json().data.message as {id: string}
+    const second = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Once, please'}, {'idempotency-key': key})
+    expect(second.statusCode).toBe(200)
+    const secondMessage = second.json().data.message as {id: string}
+    expect(secondMessage.id).toBe(firstMessage.id)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 1)
+    const fetched = await authed(alpha, 'GET', `/v1/in-mail/${threadId}`)
+    const messages = fetched.json().data.messages as Array<{id: string}>
+    expect(messages).toHaveLength(2) // inbound original + the one reply
+    expect(messages.filter(m => m.id === firstMessage.id)).toHaveLength(1)
+  })
+
+  it('concurrent duplicate replies with the same key send once', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'Idempotent race',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const before = await sendJobsFor(alpha.accountId)
+    const key = randomUUID()
+    const [a, b] = await Promise.all([
+      authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Race me'}, {'idempotency-key': key}),
+      authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Race me'}, {'idempotency-key': key}),
+    ])
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 201])
+    const aId = (a.json().data.message as {id: string}).id
+    const bId = (b.json().data.message as {id: string}).id
+    expect(aId).toBe(bId)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 1)
+  })
+
+  it('the same key with a different body is a 409', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'Idempotent conflict',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const before = await sendJobsFor(alpha.accountId)
+    const key = randomUUID()
+    const first = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'First version'}, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const second = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Different version'}, {'idempotency-key': key})
+    expect(second.statusCode).toBe(409)
+    expect(second.json().error.code).toBe('CONFLICT')
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 1)
+  })
+
+  it('duplicate compose with the same Idempotency-Key creates one thread', async () => {
+    const {alpha} = await users()
+    const before = await sendJobsFor(alpha.accountId)
+    const key = randomUUID()
+    const payload = {to: 'friend@example.com', subject: 'Dup compose', body: 'Hello once'}
+    const first = await authed(alpha, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(first.statusCode).toBe(201)
+    const firstThread = first.json().data.thread as {id: string}
+    const second = await authed(alpha, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(second.statusCode).toBe(200)
+    expect((second.json().data.thread as {id: string}).id).toBe(firstThread.id)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 1)
+  })
+
+  it('the same key on compose and on reply does not collide', async () => {
+    const {alpha} = await users()
+    const key = randomUUID()
+    const composed = await authed(alpha, 'POST', '/v1/in-mail', {to: 'friend@example.com', subject: 'No collision', body: 'First'}, {'idempotency-key': key})
+    expect(composed.statusCode).toBe(201)
+    const thread = composed.json().data.thread as {id: string}
+    const reply = await authed(alpha, 'POST', `/v1/in-mail/${thread.id}/replies`, {body: 'Reply with the same key'}, {'idempotency-key': key})
+    expect(reply.statusCode).toBe(201)
+    expect((reply.json().data.message as {body: string}).body).toBe('Reply with the same key')
+  })
+
+  it('a malformed Idempotency-Key is a 400', async () => {
+    const {alpha} = await users()
+    const res = await authed(alpha, 'POST', '/v1/in-mail', {to: 'friend@example.com', subject: 'Bad key', body: 'x'}, {'idempotency-key': 'x'})
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error.code).toBe('VALIDATION_FAILED')
+  })
+
+  it('a failed first attempt does not consume the key', async () => {
+    const user = await createVerifiedUser(`imse${runSuffix}`.slice(0, 20), 'InMail Idempotency Echo')
+    await seedIdentity(user, true)
+    await seedSentJobs(user.accountId, 100)
+    const key = randomUUID()
+    const payload = {to: 'friend@example.com', subject: 'After the cap', body: 'Retry me'}
+    const capped = await authed(user, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(capped.statusCode).toBe(400)
+    expect(capped.json().error.message).toMatch(/Daily send limit/)
+    // Free one slot: the failed attempt must not have consumed the key.
+    const one = await db
+      .selectFrom('greenfield_mail_jobs')
+      .select('mail_job_id')
+      .where('sender_account_id', '=', user.accountId)
+      .where('status', '=', 'sent')
+      .limit(1)
+      .executeTakeFirstOrThrow()
+    await db.deleteFrom('greenfield_mail_jobs').where('mail_job_id', '=', one.mail_job_id).execute()
+    const retried = await authed(user, 'POST', '/v1/in-mail', payload, {'idempotency-key': key})
+    expect(retried.statusCode).toBe(201)
+  })
+
+  it('without a key, two identical replies still send twice (the header is the mechanism)', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'No key',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const before = await sendJobsFor(alpha.accountId)
+    const first = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'No key here'})
+    const second = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'No key here'})
+    expect(first.statusCode).toBe(201)
+    expect(second.statusCode).toBe(201)
+    expect((second.json().data.message as {id: string}).id).not.toBe((first.json().data.message as {id: string}).id)
+    expect(await sendJobsFor(alpha.accountId)).toBe(before + 2)
+  })
+
+  it('an idempotencyKey in the body dedups the same way', async () => {
+    const {alpha} = await users()
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'Body key',
+      fullBody: 'Original message',
+      at,
+      rfc822: `<orig-${randomUUID()}@example.com>`,
+    })
+    const key = randomUUID()
+    const first = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Body key', idempotencyKey: key})
+    expect(first.statusCode).toBe(201)
+    const second = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Body key', idempotencyKey: key})
+    expect(second.statusCode).toBe(200)
+    expect((second.json().data.message as {id: string}).id).toBe((first.json().data.message as {id: string}).id)
   })
 })

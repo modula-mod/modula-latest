@@ -53,6 +53,22 @@ const idParams = {
   },
 }
 
+/**
+ * Idempotency-Key for the In-Mail send routes: the `Idempotency-Key`
+ * header first (what the native client sends, one UUID per submit), then
+ * `X-Idempotency-Key`, then a body `idempotencyKey`. Mirrors the helper in
+ * register-routes.ts; kept local to avoid a require cycle.
+ */
+function inmailIdempotencyKey(request: any, body: unknown): string | undefined {
+  const header = request.headers?.['idempotency-key'] ?? request.headers?.['x-idempotency-key']
+  if (typeof header === 'string' && header.trim()) return header.trim()
+  if (body && typeof body === 'object' && typeof (body as any).idempotencyKey === 'string') {
+    const value = (body as any).idempotencyKey.trim()
+    return value || undefined
+  }
+  return undefined
+}
+
 const startConversationBody = {
   attachValidation: true,
   schema: {
@@ -704,8 +720,8 @@ export async function registerMessagingRoutes(
     // recipients, `from`/`sender` which send-as ignores (From is forced).
     const body = (request.body ?? {}) as {to?: unknown; subject?: unknown; body?: unknown; cc?: unknown; bcc?: unknown; from?: unknown; sender?: unknown}
     try {
-      const thread = await messaging.composeInMail(auth.actorId, body)
-      return reply.code(201).send(successEnvelope({thread}, request.id))
+      const composed = await messaging.composeInMail(auth.actorId, body, {idempotencyKey: inmailIdempotencyKey(request, body)})
+      return reply.code(composed.created ? 201 : 200).send(successEnvelope({thread: composed.thread}, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to send In-Mail')
     }
@@ -730,8 +746,8 @@ export async function registerMessagingRoutes(
     const {id} = request.params as {id: string}
     const body = (request.body ?? {}) as {body?: unknown; to?: unknown; cc?: unknown; bcc?: unknown; from?: unknown; sender?: unknown}
     try {
-      const message = await messaging.replyInMail(auth.actorId, id, body)
-      return reply.code(201).send(successEnvelope({message}, request.id))
+      const replied = await messaging.replyInMail(auth.actorId, id, body, {idempotencyKey: inmailIdempotencyKey(request, body)})
+      return reply.code(replied.created ? 201 : 200).send(successEnvelope({message: replied.message}, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to send reply')
     }
