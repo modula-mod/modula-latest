@@ -79,8 +79,11 @@ services:
       MODULA_EXPECTED_MIGRATION: ${SOURCE_EXPECTED_MIGRATION:?SOURCE_EXPECTED_MIGRATION must be set to the exact target migration id}
       MODULA_WORKER_RELEASE_SHA: ${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
       MODULA_MAIL_PROVISIONER_RELEASE_SHA: ${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+      NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
+      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
+      - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
     ports:
       - '127.0.0.1:4020:4020'
     depends_on:
@@ -90,6 +93,7 @@ services:
         condition: service_healthy
     networks:
       - greenfield_internal
+      - modula-production-signing-vault_signing_private
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4020/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -131,6 +135,7 @@ services:
       MODULA_RELEASE_ID: ${SOURCE_RELEASE_ID:-${SOURCE_RELEASE_SHA}}
       MODULA_EXPECTED_MIGRATION: ${SOURCE_EXPECTED_MIGRATION:?SOURCE_EXPECTED_MIGRATION must be set to the exact target migration id}
       MODULA_MAIL_PROVISIONER_RELEASE_SHA: ${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+      NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
       # Fixed, release-scoped worker identity (heartbeat row key and job lease
       # owner). Without it the worker falls back to worker-<pid>, and the
       # healthcheck could not tell this container's heartbeat from another
@@ -139,6 +144,8 @@ services:
       MODULA_WORKER_ID: greenfield-worker-${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
+      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
+      - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
       - ./greenfield-worker-heartbeat-healthcheck.cjs:/opt/modula/healthcheck/worker-heartbeat.cjs:ro
     extra_hosts:
       - 'host.docker.internal:host-gateway'
@@ -151,6 +158,7 @@ services:
         condition: service_healthy
     networks:
       - greenfield_internal
+      - modula-production-signing-vault_signing_private
     # G033: heartbeat freshness from greenfield_worker_heartbeats (the same
     # source /v1/status uses); no new port and no worker code change.
     healthcheck:
@@ -165,6 +173,8 @@ services:
 networks:
   greenfield_internal:
     driver: bridge
+  modula-production-signing-vault_signing_private:
+    external: true
 
 volumes:
   greenfield_pg_data:
