@@ -190,12 +190,24 @@ describeIfDb('forge codegen + publish', () => {
     // the shared test DB. So Forge runs on <db>_forge, created on demand.
     const sharedUrl = new URL(databaseUrl!)
     const isolatedName = `${sharedUrl.pathname.replace(/^\//, '')}_forge`
-    const maintenanceUrl = new URL(sharedUrl)
+    // CREATE DATABASE needs CREATEDB, which the restricted test role lacks
+    // in CI; use the admin (superuser) connection when set, falling back
+    // to the derived maintenance URL for local runs.
+    const maintenanceUrl = process.env.MODULA_TEST_ADMIN_DATABASE_URL
+      ? new URL(process.env.MODULA_TEST_ADMIN_DATABASE_URL)
+      : new URL(sharedUrl)
     maintenanceUrl.pathname = '/postgres'
+    // The isolated DB must belong to the test role (sibling suites use
+    // OWNER modula_migrator): otherwise migrateUp runs as the restricted
+    // role against a superuser-owned DB and CREATE TABLE is denied on
+    // schema public. The owner is the test URL's own user, so local runs
+    // with a superuser test URL keep working.
+    const isolatedOwner = decodeURIComponent(sharedUrl.username)
+    const ownerClause = isolatedOwner ? ` OWNER "${isolatedOwner.replaceAll('"', '""')}"` : ''
     const maintenance = new Client({connectionString: maintenanceUrl.toString()})
     await maintenance.connect()
     try {
-      await maintenance.query(`CREATE DATABASE "${isolatedName}"`)
+      await maintenance.query(`CREATE DATABASE "${isolatedName}"${ownerClause}`)
     } catch (error) {
       if ((error as {code?: string}).code !== '42P04') throw error
     } finally {
