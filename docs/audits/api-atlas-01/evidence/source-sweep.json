@@ -1213,6 +1213,97 @@
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
     },
     {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 164,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`In-Mail send render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 178,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!senderName) throw new Error('In-Mail sender name must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 179,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (senderName.length > 200) throw new Error(`In-Mail sender name must be at most 200 characters (got ${senderName.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 182,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('In-Mail sender address must be a single email address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 185,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('In-Mail subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 187,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`In-Mail subject must be at most ${INMAIL_SEND_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 189,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!input.text || !input.text.trim()) throw new Error('In-Mail message text must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 190,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(input.webUrl)) throw new Error('In-Mail webUrl must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 194,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!/^On .+ wrote:$/.test(quoteLines[0]!)) throw new Error('In-Mail quoted history must start with an \"On … wrote:\" line')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 196,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('In-Mail quoted history must carry at least one \"> \" line')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 298,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (start === -1) throw new Error('In-Mail send dark preview needs the dark media query in the render')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 313,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (end === -1) throw new Error('In-Mail send dark preview could not close the dark media query')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 320,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (styleClose === -1) throw new Error('In-Mail send dark preview needs a <style> block in the render')"
+    },
+    {
       "file": "services/greenfield-worker/src/newsroom/render.ts",
       "line": 101,
       "marker": "throw new Error",
@@ -4062,6 +4153,97 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 164,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`In-Mail send render failed design conformance: ${violations.join('; ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 178,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!senderName) throw new Error('In-Mail sender name must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 179,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (senderName.length > 200) throw new Error(`In-Mail sender name must be at most 200 characters (got ${senderName.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 182,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('In-Mail sender address must be a single email address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 185,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!subject) throw new Error('In-Mail subject must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 187,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`In-Mail subject must be at most ${INMAIL_SEND_SUBJECT_MAX} characters (got ${subject.length})`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 189,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!input.text || !input.text.trim()) throw new Error('In-Mail message text must not be empty')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 190,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isHttpUrl(input.webUrl)) throw new Error('In-Mail webUrl must be an http(s) URL')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 194,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!/^On .+ wrote:$/.test(quoteLines[0]!)) throw new Error('In-Mail quoted history must start with an \"On … wrote:\" line')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 196,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('In-Mail quoted history must carry at least one \"> \" line')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 298,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (start === -1) throw new Error('In-Mail send dark preview needs the dark media query in the render')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 313,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (end === -1) throw new Error('In-Mail send dark preview could not close the dark media query')"
+    },
+    {
+      "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
+      "line": 320,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (styleClose === -1) throw new Error('In-Mail send dark preview needs a <style> block in the render')"
     },
     {
       "file": "services/greenfield-worker/src/newsroom/render.ts",
