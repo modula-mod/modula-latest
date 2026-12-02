@@ -827,9 +827,9 @@ describeIfDb('Moliboo Marketplace integration', () => {
     expect(verified.json().data.verification.signatureStatus).toBe('unsigned-awaiting-signature')
   })
 
-  it('migrated to schema 128', async () => {
+  it('migrated to schema 129', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('128')
+    expect(version.value).toBe('129')
     const tables = await db
       .selectFrom('information_schema.tables')
       .select('table_name')

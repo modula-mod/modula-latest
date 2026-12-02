@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-02T00:01:51.982Z",
+  "capturedAt": "2026-12-02T00:54:31.836Z",
   "source": {
-    "branch": "serverfix/builder-enrol-step2",
-    "headAtCapture": "703c0206df33b0a8c9a8f9e3954b9bc9b6fdd9ff",
+    "branch": "serverfix/builder-designer-role",
+    "headAtCapture": "c38daba7fcaad654014a7ecabb58852ca3f8cfe1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3f506bc14505804d63c6e46bfd9b700a0743b656802c23429a814183f7bacc68"
+    "apiSourceSha256": "66b74ab3a90abc9df708f881ec9fc97ca92819b462eb0f1bd91c2afcb584fb13"
   },
   "runtimeRoutes": [
     {
@@ -15769,6 +15769,15 @@
     },
     {
       "method": "HEAD",
+      "url": "/v1/developer/products/:productId",
+      "path": "/v1/developer/products/:productId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
       "url": "/v1/developer/products/:productId",
       "path": "/v1/developer/products/:productId",
       "prefix": "",

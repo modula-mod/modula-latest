@@ -18,7 +18,7 @@ export type DeveloperOrganisationDto = {
   organisationId: string
   slug: string
   displayName: string
-  role: 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'RELEASE_MANAGER' | 'VIEWER'
+  role: 'OWNER' | 'ADMIN' | 'DESIGNER' | 'DEVELOPER' | 'RELEASE_MANAGER' | 'VIEWER'
   state: 'INVITED' | 'ACTIVE' | 'SUSPENDED' | 'REMOVED'
 }
 
@@ -36,7 +36,7 @@ export type DeveloperProductDto = {
   updatedAt: string
 }
 
-export type DeveloperOrganisationRole = 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'RELEASE_MANAGER' | 'VIEWER'
+export type DeveloperOrganisationRole = 'OWNER' | 'ADMIN' | 'DESIGNER' | 'DEVELOPER' | 'RELEASE_MANAGER' | 'VIEWER'
 export type DeveloperPublisherStatus = 'pending' | 'verified' | 'suspended' | 'revoked'
 export type DeveloperPublisherTrustLevel = 'firstParty' | 'verifiedPublisher' | 'reviewedCommunity' | 'untrustedManifest'
 

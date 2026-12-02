@@ -346,9 +346,13 @@ export class NewsroomService {
    * canonical id or a registered alias) and its developer product; no
    * publisher means the module does not exist (NOT_FOUND); disagreeing
    * publishers mean it is never self-servable (FORBIDDEN); otherwise the
-   * caller's publisher access is checked the same way the console checks
-   * it (DeveloperService.requirePublisherAccess: direct owner, or an
-   * ACTIVE org membership with a release role).
+   * caller's listing-level publisher access is checked
+   * (DeveloperService.requirePublisherListingAccess: direct owner, or an
+   * ACTIVE org membership with OWNER, ADMIN, DEVELOPER, RELEASE_MANAGER
+   * or DESIGNER). DESIGNER is admitted here because drafting a release
+   * note is a listing action, not publishing — the note still needs admin
+   * approval before it can be scheduled or sent — while the publisher
+   * console's own requirePublisherAccess keeps DESIGNER out.
    */
   async requireOwnedModule(accountId: string, rawModuleId: unknown): Promise<{moduleId: string; publisherId: string}> {
     const developers = this.options.developers
@@ -365,7 +369,7 @@ export class NewsroomService {
     if (publisherIds.size === 0) throw notFound('Module not found')
     if (publisherIds.size > 1) throw forbidden('Module publisher ownership is ambiguous; contact registry operations')
     const publisherId = [...publisherIds][0]!
-    await developers.requirePublisherAccess(accountId, publisherId)
+    await developers.requirePublisherListingAccess(accountId, publisherId)
     return {moduleId, publisherId}
   }
 

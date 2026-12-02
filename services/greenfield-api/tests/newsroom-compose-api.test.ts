@@ -848,6 +848,37 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     return {moduleId, installer, nonInstaller, removed}
   }
 
+  /**
+   * Builder Programme step 5: the same module shape as seedModule, but
+   * the publisher is owned by an organisation with an ACTIVE DESIGNER
+   * and an ACTIVE VIEWER member, so the release-note draft admission
+   * can be tested.
+   */
+  async function seedOrgModule(owner: User, designer: User, viewer: User): Promise<{moduleId: string}> {
+    seedCounter += 1
+    const tag = `${runSuffix}o${seedCounter}`
+    const now = new Date()
+    const moduleId = `digital.modula.newsroom-test-${tag}`.toLowerCase()
+    const publisherId = `newsroom-pub-${tag}`
+    const versionId = `newsroom-mv-${tag}`
+    const extensionId = `newsroom-extid-${tag}`
+    const extensionVersionId = `newsroom-ext-${tag}`
+    const organisationId = `newsroom-org-${tag}`
+    await db.insertInto('greenfield_publishers').values({publisher_id: publisherId, display_name: 'Newsroom Test Publisher', status: 'verified', trust_level: 'verifiedPublisher'}).execute()
+    await db.insertInto('greenfield_extensions').values({extension_id: extensionId, slug: moduleId, publisher_account_id: null, status: 'published'}).execute()
+    await db.insertInto('greenfield_extension_versions').values({extension_version_id: extensionVersionId, extension_id: extensionId, version: '1.0.0', manifest: jsonb({moduleId, version: '1.0.0'}), status: 'published'}).execute()
+    await db.insertInto('greenfield_module_versions').values({module_version_id: versionId, extension_version_id: extensionVersionId, module_id: moduleId, version: '1.0.0', publisher_id: publisherId, manifest: jsonb({}), status: 'published'}).execute()
+    await db.insertInto('greenfield_module_releases').values({release_id: `newsroom-rel-${tag}`, module_version_id: versionId, extension_id: extensionId, extension_version_id: extensionVersionId, module_id: moduleId, version: '1.0.0', publisher_id: publisherId, release_state: 'published', source_repository: 'modula-mod/test', source_commit: 'a'.repeat(40), manifest_path: 'modula.json', manifest_sha256: 'b'.repeat(64), compatibility: jsonb({}), license_status: 'declared', trust_level: 'untrustedManifest', product_kind: 'module', extension_product: jsonb({}), created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_developer_organisations').values({organisation_id: organisationId, slug: `newsroom-org-${tag}`, display_name: 'Newsroom Test Org', status: 'ACTIVE', created_by_account_id: owner.accountId, created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_developer_organisation_memberships').values([
+      {membership_id: `newsroom-mem-o-${tag}`, organisation_id: organisationId, account_id: owner.accountId, role: 'OWNER', state: 'ACTIVE', invited_by_account_id: owner.accountId, created_at: now, updated_at: now},
+      {membership_id: `newsroom-mem-d-${tag}`, organisation_id: organisationId, account_id: designer.accountId, role: 'DESIGNER', state: 'ACTIVE', invited_by_account_id: owner.accountId, created_at: now, updated_at: now},
+      {membership_id: `newsroom-mem-v-${tag}`, organisation_id: organisationId, account_id: viewer.accountId, role: 'VIEWER', state: 'ACTIVE', invited_by_account_id: owner.accountId, created_at: now, updated_at: now},
+    ]).execute()
+    await db.insertInto('greenfield_publisher_owners').values({publisher_owner_id: `newsroom-po-${tag}`, publisher_id: publisherId, owner_type: 'ORGANISATION', account_id: null, organisation_id: organisationId, created_at: now}).execute()
+    return {moduleId}
+  }
+
   it('author composes a release note for their own module; it starts pending review', async () => {
     const author = await createVerifiedUser(`newsroomauthor${runSuffix}`.slice(0, 30), 'Module Author')
     const {moduleId} = await seedModule(author)
@@ -882,6 +913,24 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const missing = await authed(author, 'POST', '/v1/newsroom/release-notes', releaseNotePayload('digital.modula.no-such-module'))
     expect(missing.statusCode).toBe(404)
     expect(missing.json().error.code).toBe('NOT_FOUND')
+  })
+
+  it('an organisation DESIGNER can draft a release note; a VIEWER cannot', async () => {
+    const owner = await createVerifiedUser(`newsroomowner${runSuffix}`.slice(0, 30), 'Module Owner')
+    const designer = await createVerifiedUser(`newsroomdes${runSuffix}`.slice(0, 30), 'Module Designer')
+    const viewer = await createVerifiedUser(`newsroomview${runSuffix}`.slice(0, 30), 'Module Viewer')
+    const {moduleId} = await seedOrgModule(owner, designer, viewer)
+    const drafted = await authed(designer, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    expect(drafted.statusCode).toBe(201)
+    expect(drafted.json().data.kind).toBe('module-release-note')
+    expect(drafted.json().data.authorAccountId).toBe(designer.accountId)
+    expect(drafted.json().data.review.status).toBe('pending')
+    // The designer drafted it, so the designer can still list their own draft.
+    const mine = await authed(designer, 'GET', '/v1/newsroom/release-notes')
+    expect((mine.json().data as unknown[]).some((row: any) => row.authorAccountId === designer.accountId)).toBe(true)
+    const refused = await authed(viewer, 'POST', '/v1/newsroom/release-notes', releaseNotePayload(moduleId))
+    expect(refused.statusCode).toBe(403)
+    expect(refused.json().error.code).toBe('FORBIDDEN')
   })
 
   it('admin console refuses release notes; forced kind and audience on the author route are ignored', async () => {

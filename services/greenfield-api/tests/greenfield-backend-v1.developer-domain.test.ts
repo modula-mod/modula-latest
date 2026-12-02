@@ -15,6 +15,7 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10)
   const owner = {accountId: `dev-owner-${suffix}`, handle: `devowner${suffix}`}
   const attacker = {accountId: `dev-attacker-${suffix}`, handle: `devattacker${suffix}`}
+  const designer = {accountId: `dev-designer-${suffix}`, handle: `devdesigner${suffix}`}
   const admin = {accountId: `dev-admin-${suffix}`, handle: `devadmin${suffix}`}
   const publisherId = `publisher.${suffix}`
   const namespace = `example.${suffix}`
@@ -26,6 +27,7 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     db = createDb(databaseUrl!)
     await seedAccount(db, owner)
     await seedAccount(db, attacker)
+    await seedAccount(db, designer)
     await seedAccount(db, admin)
     service = new DeveloperService(db, loadConfig({
       ...process.env,
@@ -238,6 +240,47 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     await expect(service.listAdminProducts(admin.accountId, {state: 'NOPE'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     await expect(service.listAdminProducts(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
     await expect(service.listAdminProducts(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
+  })
+
+  it('admits DESIGNER to listing edits and to nothing else', async () => {
+    const designerProductId = `${namespace}.designer-product`
+    // DESIGNER is a valid invite role; OWNER is not invitable; unknown roles are rejected.
+    await expect(service.inviteOrganisationMember(owner.accountId, organisationId, {accountId: designer.accountId, role: 'SUPERUSER'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.inviteOrganisationMember(owner.accountId, organisationId, {accountId: designer.accountId, role: 'OWNER'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    expect((await service.inviteOrganisationMember(owner.accountId, organisationId, {accountId: designer.accountId, role: 'DESIGNER'})).role).toBe('DESIGNER')
+    expect((await service.acceptOrganisationInvitation(designer.accountId, organisationId)).state).toBe('ACTIVE')
+    expect((await service.board(designer.accountId)).organisations).toContainEqual(expect.objectContaining({organisationId, role: 'DESIGNER', state: 'ACTIVE'}))
+    // The designer edits the listing of an organisation-owned product.
+    const product = await service.createProduct(owner.accountId, {productId: designerProductId, publisherId, organisationId, kind: 'module', displayName: 'Designer Product', description: 'Before'})
+    expect(product.ownerOrganisationId).toBe(organisationId)
+    const edited = await service.updateProductListing(designer.accountId, designerProductId, {displayName: 'Designer Product 2.0', description: 'After'})
+    expect(edited.displayName).toBe('Designer Product 2.0')
+    expect(edited.description).toBe('After')
+    // A partial edit leaves the untouched field alone.
+    const partial = await service.updateProductListing(designer.accountId, designerProductId, {description: 'After, again'})
+    expect(partial.displayName).toBe('Designer Product 2.0')
+    expect(partial.description).toBe('After, again')
+    await expect(service.updateProductListing(designer.accountId, designerProductId, {displayName: ''})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.updateProductListing(designer.accountId, designerProductId, {displayName: 'x'.repeat(121)})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    // The owner can edit the same listing; a VIEWER member cannot.
+    expect((await service.updateProductListing(owner.accountId, designerProductId, {displayName: 'Designer Product'})).displayName).toBe('Designer Product')
+    await expect(service.updateProductListing(attacker.accountId, designerProductId, {displayName: 'Hijacked'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    // Publisher authority itself still excludes DESIGNER, on an
+    // organisation-owned publisher; the listing-level check admits them.
+    const orgPublisherId = `orgpublisher.${suffix}`
+    await service.createPublisher(owner.accountId, {publisherId: orgPublisherId, displayName: 'Org Publisher', organisationId})
+    await expect(service.requirePublisherAccess(designer.accountId, orgPublisherId)).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.requirePublisherListingAccess(designer.accountId, orgPublisherId)).resolves.toBeUndefined()
+    await expect(service.requirePublisherListingAccess(attacker.accountId, orgPublisherId)).rejects.toMatchObject({code: 'FORBIDDEN'})
+    // And nothing else: no releases, reviews, sources, builds, test groups, members or publisher access.
+    await expect(service.createRelease(designer.accountId, designerProductId, {buildId: 'no-such-build', version: '1.0.0', channel: 'BETA'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.submitReview(designer.accountId, designerProductId, {developerReleaseId: 'no-such-release'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.connectSource(designer.accountId, designerProductId, {provider: 'github', repository: 'example/designer'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.requestBuild(designer.accountId, designerProductId, {sourceConnectionId: 'no-such-source', sourceSha: 'a'.repeat(40), idempotencyKey: 'designer-build-1'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.createTestGroup(designer.accountId, designerProductId, {name: 'Designers', kind: 'TEAM'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.inviteOrganisationMember(designer.accountId, organisationId, {accountId: attacker.accountId, role: 'VIEWER'})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.claimNamespace(designer.accountId, publisherId, `designer.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.createProduct(designer.accountId, {productId: `${namespace}.designer-owned`, publisherId, kind: 'module', displayName: 'Designer Owned'})).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 })
 
