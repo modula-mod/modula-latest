@@ -81,7 +81,7 @@
     {
       "jobType": "mail.deliver",
       "source": "services/greenfield-worker/src/jobs/runner.ts:116",
-      "handler": "await handleMailDeliver(db, config, job.payload)"
+      "handler": "await handleMailDeliver(db, config, job.payload, {log})"
     },
     {
       "jobType": "mail.identity.provision",
