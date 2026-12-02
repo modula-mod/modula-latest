@@ -6,6 +6,7 @@ import {createLogger} from './observability/logger.js'
 import {drainOutboxOnce} from './outbox/drain.js'
 import {reapExpiredLeases} from './jobs/claim.js'
 import {reapExpiredEventDeliveryLeases} from './events/claim.js'
+import {reapExpiredMailIdentityRequestLeases, reapExpiredMailJobLeases} from './mail/lease-reaper.js'
 import {ingestAllConnections} from './bridges/atproto/ingest.js'
 import {isOperationalFlagSet} from './bridges/atproto/session.js'
 import {startHeartbeat} from './heartbeat/heartbeat.js'
@@ -202,6 +203,16 @@ async function main() {
       if (now - lastReap >= config.leaseReapIntervalMs) {
         await reapExpiredLeases(db)
         await reapExpiredEventDeliveryLeases(db)
+        const reapedMailRequests = await reapExpiredMailIdentityRequestLeases(db, config.mailLeaseStaleAfterMs)
+        const reapedMailJobs = await reapExpiredMailJobLeases(db, config.mailLeaseStaleAfterMs)
+        if (reapedMailRequests > 0 || reapedMailJobs > 0) {
+          metrics.increment('mailRequestLeasesExpired', reapedMailRequests)
+          metrics.increment('mailJobLeasesExpired', reapedMailJobs)
+          log.info(
+            {operation: 'mail.lease.reap', reapedMailRequests, reapedMailJobs},
+            'expired mail leases reaped',
+          )
+        }
         lastReap = now
       }
       if (now - lastDrain >= config.outboxDrainIntervalMs) {
