@@ -68,7 +68,14 @@ const envSchema = z.object({
   // Personalised mail (digests, In-Mail summaries) sends from inmail.modula.digital
   // once MODULA_MAIL_FROM_PERSONALISED is set; otherwise it uses MODULA_MAIL_FROM.
   MODULA_MAIL_FROM_PERSONALISED: z.string().min(1).optional(),
-  MODULA_SMTP_HOST: z.string().min(1).optional(),
+  // SMTP submission host. Defaults to the public mail host, matching the
+  // IMAP default; the deploy-time flip to the bridge gateway (172.21.0.1)
+  // is a deployment decision, not a code default. Note: the internal host
+  // does NOT by itself stop the fail2ban self-ban — container→host-bridge
+  // traffic still traverses host INPUT, where the fail2ban-MAIL jump
+  // precedes the ACCEPT rules — the durable fix for that is the fail2ban
+  // ignoreip scope (see the step-1 report §3).
+  MODULA_SMTP_HOST: z.string().min(1).default('mail.modula.digital'),
   MODULA_SMTP_PORT: z.coerce.number().int().positive().optional(),
   MODULA_SMTP_USER: z.string().min(1).optional(),
   MODULA_SMTP_PASSWORD: z.string().min(1).optional(),
@@ -167,7 +174,7 @@ export type WorkerConfig = {
   mailRequired: boolean
   mailFrom: string
   mailFromPersonalised: string
-  smtpHost?: string
+  smtpHost: string
   smtpPort: number
   smtpUser?: string
   smtpPassword?: string
@@ -239,7 +246,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     refuse('MODULA_MAIL_TRANSPORT=smtp is required when mail is required')
   }
   if (mailTransport === 'smtp') {
-    if (!raw.MODULA_SMTP_HOST) refuse('MODULA_SMTP_HOST is required when MODULA_MAIL_TRANSPORT=smtp')
     if (!raw.MODULA_MAIL_FROM) refuse('MODULA_MAIL_FROM is required when MODULA_MAIL_TRANSPORT=smtp')
     if (!raw.MODULA_SMTP_USER || !raw.MODULA_SMTP_PASSWORD) {
       refuse('MODULA_SMTP_USER and MODULA_SMTP_PASSWORD are required for authenticated SMTP relay delivery')

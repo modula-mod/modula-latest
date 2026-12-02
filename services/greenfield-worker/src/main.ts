@@ -19,6 +19,7 @@ import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
+import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
 
 const METRICS_LOG_INTERVAL_MS = 60_000
@@ -28,6 +29,27 @@ async function main() {
   const log = createLogger(config)
   const db = createDb(config.databaseUrl, error => log.error({error: safeDatabaseError(error)}, 'database pool idle client error'))
   log.info({workerId: config.workerId}, 'modula worker starting')
+
+  // Mail transport startup probe: TCP-connect to the configured IMAP and
+  // SMTP endpoints and refuse to start if either is unreachable, so a
+  // transport outage is loud within seconds instead of sitting silent
+  // behind poll backoff for 90+ minutes. Skipped when mail is disabled.
+  // The probe opens a bare TCP connection — it never authenticates and
+  // never sees a credential, so nothing secret can leak into its logs.
+  try {
+    const probe = await probeMailTransport(config)
+    if (probe.skipped) {
+      log.info({operation: 'mail.transport.probe'}, 'mail transport probe skipped (mail disabled)')
+    } else {
+      log.info({operation: 'mail.transport.probe', imap: probe.imap, smtp: probe.smtp}, 'mail transport reachable')
+    }
+  } catch (error) {
+    log.fatal(
+      {operation: 'mail.transport.probe', error: error instanceof Error ? {name: error.name, message: error.message} : error},
+      'mail transport unreachable; refusing to start',
+    )
+    throw error
+  }
 
   let stopping = false
   let shutdownTimer: NodeJS.Timeout | null = null

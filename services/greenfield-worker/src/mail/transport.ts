@@ -175,6 +175,28 @@ export function sanitizeDisplayName(name: string): string {
 }
 
 /**
+ * Default send-as transport (DESIGN.md §3): SMTP submission to the
+ * configured SMTP host (MODULA_SMTP_HOST, default mail.modula.digital)
+ * on port 587, authenticated as the user's own mailbox. The submission
+ * host follows MODULA_SMTP_HOST — not the IMAP host — so a deploy-time
+ * host flip moves both SMTP send paths together. Port 587 stays fixed:
+ * this is user-mailbox submission, unlike the transactional path, which
+ * may point at a relay on another port.
+ */
+export function createDefaultSendAsTransport(config: WorkerConfig, auth: {user: string; pass: string}): Transporter {
+  return nodemailer.createTransport({
+    host: config.smtpHost,
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    tls: {
+      rejectUnauthorized: true,
+    },
+    auth,
+  })
+}
+
+/**
  * Send-as SMTP send (DESIGN.md §3): authenticated as the user's own
  * mailbox on the submission port, forced From/Reply-To, worker-generated
  * Message-ID, multipart/alternative (text first) when the HTML render
@@ -187,18 +209,7 @@ export async function sendSendAsMail(
   deps: {createTransport?: SendAsTransportFactory} = {},
 ): Promise<MailTransportResult> {
   const auth = {user: input.fromAddress, pass: input.password.toString('utf8')}
-  const transporter =
-    deps.createTransport?.(auth) ??
-    nodemailer.createTransport({
-      host: config.mailImapHost,
-      port: 587,
-      secure: false,
-      requireTLS: true,
-      tls: {
-        rejectUnauthorized: true,
-      },
-      auth,
-    })
+  const transporter = deps.createTransport?.(auth) ?? createDefaultSendAsTransport(config, auth)
 
   try {
     const result = await transporter.sendMail({
