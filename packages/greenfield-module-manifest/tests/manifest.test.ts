@@ -10,7 +10,7 @@ import {
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
 } from '../src/index.js'
-import type {GreenfieldModuleFeedContribution} from '../src/index.js'
+import type {GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
 
 function validManifest(overrides: Record<string, unknown> = {}) {
   return {
@@ -653,6 +653,150 @@ describe('Greenfield Module Manifest feeds contribution group (Standard 2.1)', (
 
   it('rejects cross-namespace feed ids through the shared contribution checks', () => {
     const result = validateGreenfieldModuleManifest(validFeedManifest({id: 'digital.modula.other.feed.game-dev'}))
+    expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
+  })
+})
+
+describe('Greenfield Module Manifest newsroom contribution group (Standard 2.1)', () => {
+  function validNewsroom(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'digital.modula.vault-notes.newsroom.announcements',
+      title: 'Announcements',
+      editorId: 'announcements',
+      kind: 'announcement',
+      audience: 'everyone',
+      blocks: ['wordmark', 'headline', 'standfirst', 'story', 'summary', 'button'],
+      ...overrides,
+    }
+  }
+
+  function validNewsroomManifest(editorOverrides: Record<string, unknown> = {}, manifestOverrides: Record<string, unknown> = {}) {
+    return validStandard20Manifest({
+      standardVersion: '2.1.0',
+      sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+      contributions: {newsroom: [validNewsroom(editorOverrides)]},
+      ...manifestOverrides,
+    })
+  }
+
+  function codes(result: {issues: {code: string}[]}): string[] {
+    return result.issues.map(issue => issue.code)
+  }
+
+  it('accepts a valid announcement editor with all six blocks', () => {
+    const result = validateGreenfieldModuleManifest(validNewsroomManifest())
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts a release-note editor for module installers and a paper editor', () => {
+    const releaseNote = validateGreenfieldModuleManifest(
+      validNewsroomManifest({
+        id: 'digital.modula.vault-notes.newsroom.release-notes',
+        title: 'Release Notes',
+        editorId: 'release-notes',
+        kind: 'release-note',
+        audience: 'module-installers',
+        blocks: ['wordmark', 'headline', 'story', 'button'],
+      }),
+    )
+    expect(releaseNote.valid, releaseNote.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    const paper = validateGreenfieldModuleManifest(
+      validNewsroomManifest({
+        id: 'digital.modula.vault-notes.newsroom.morning-paper',
+        title: 'Morning Paper',
+        editorId: 'morning-paper',
+        kind: 'paper',
+        audience: 'everyone',
+        blocks: ['wordmark', 'headline', 'standfirst', 'story', 'summary'],
+      }),
+    )
+    expect(paper.valid, paper.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('wires newsroom through the shared contribution helpers', () => {
+    const editor = validNewsroom() as unknown as GreenfieldModuleNewsroomContribution
+    expect(flattenContributionIds({newsroom: [editor]})).toEqual(['digital.modula.vault-notes.newsroom.announcements'])
+    expect(contributionCounts({newsroom: [editor]}).newsroom).toBe(1)
+  })
+
+  it('requires Standard 2.1 for newsroom contributions', () => {
+    const on20 = validateGreenfieldModuleManifest(
+      validNewsroomManifest({}, {standardVersion: '2.0.0', sectionVersions: createDefaultModuleSectionVersions('2.0.0')}),
+    )
+    expect(codes(on20)).toContain('NEWSROOM_REQUIRE_STANDARD_2_1')
+    const onV1 = validateGreenfieldModuleManifest(validManifest({contributions: {newsroom: [validNewsroom()]}}))
+    expect(codes(onV1)).toContain('NEWSROOM_REQUIRE_STANDARD_2_1')
+  })
+
+  it('rejects unknown fields on the editor', () => {
+    const result = validateGreenfieldModuleManifest(validNewsroomManifest({surprise: true}))
+    expect(codes(result)).toContain('UNKNOWN_NEWSROOM_FIELD')
+  })
+
+  it('rejects bad kind, audience and block values', () => {
+    expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({kind: 'newsletter'})))).toContain('INVALID_NEWSROOM_KIND')
+    expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({audience: 'subscribers'})))).toContain(
+      'INVALID_NEWSROOM_AUDIENCE',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({blocks: ['headline', 'free-html']})))).toContain(
+      'INVALID_NEWSROOM_BLOCK',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({blocks: []})))).toContain('INVALID_NEWSROOM_BLOCKS')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validNewsroomManifest({blocks: ['wordmark', 'headline', 'standfirst', 'story', 'summary', 'button', 'headline']}),
+        ),
+      ),
+    ).toContain('INVALID_NEWSROOM_BLOCKS')
+    expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({blocks: 'headline'})))).toContain(
+      'INVALID_NEWSROOM_BLOCKS',
+    )
+  })
+
+  it('rejects duplicate blocks within one editor', () => {
+    const result = validateGreenfieldModuleManifest(validNewsroomManifest({blocks: ['headline', 'headline', 'story']}))
+    expect(codes(result)).toContain('DUPLICATE_NEWSROOM_BLOCK')
+  })
+
+  it('rejects editorIds that are not local slugs', () => {
+    for (const editorId of ['Announcements', 'announcements_dev', 'digital.modula.newsroom:announcements', '', 'announcements!']) {
+      expect(codes(validateGreenfieldModuleManifest(validNewsroomManifest({editorId})))).toContain('INVALID_NEWSROOM_EDITOR_ID')
+    }
+  })
+
+  it('rejects duplicate editorIds within one module', () => {
+    const second = validNewsroom({id: 'digital.modula.vault-notes.newsroom.announcements-2', title: 'Announcements 2'})
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {newsroom: [validNewsroom(), second]},
+      }),
+    )
+    expect(codes(result)).toContain('DUPLICATE_NEWSROOM_EDITOR_ID')
+  })
+
+  it('accepts distinct editorIds within one module', () => {
+    const second = validNewsroom({
+      id: 'digital.modula.vault-notes.newsroom.release-notes',
+      title: 'Release Notes',
+      editorId: 'release-notes',
+      kind: 'release-note',
+      audience: 'module-installers',
+    })
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {newsroom: [validNewsroom(), second]},
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('rejects cross-namespace newsroom ids through the shared contribution checks', () => {
+    const result = validateGreenfieldModuleManifest(validNewsroomManifest({id: 'digital.modula.other.editor.announcements'}))
     expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
   })
 })
