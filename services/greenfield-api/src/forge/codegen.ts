@@ -41,6 +41,7 @@ import {
   validateGreenfieldModuleManifest,
   validatePermissionRequest,
   type GreenfieldModuleManifest,
+  type GreenfieldModulePlatform,
 } from '@modula/greenfield-module-manifest'
 
 /** Commit introducing the Standard 2.1.0 template refresh (Builder Programme step 1). */
@@ -49,13 +50,23 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * Template pin. Bump the `vN` prefix whenever the scaffold this file emits
  * changes: a stored draft whose pin differs is stale and must regenerate
  * before it can validate or publish.
+ * v3: Forge emits the optional newsroom contribution group and honours a
+ * per-draft sourceRepository (Builder Programme step 9, Route A).
  */
-export const FORGE_TEMPLATE_PIN = `v2:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v3:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
 export const FORGE_PUBLISHER_DISPLAY_NAME = 'Modula'
 export const FORGE_PUBLISHER_WEBSITE = 'https://modula.digital'
+/**
+ * Default source repository for a Forge module. A draft may name its own
+ * first-party repo (modula-mod/<name>) via `sourceRepository`; the manifest
+ * and the product manifest then carry that repo instead of this default, so
+ * the repo link rides correctly for modules that live in their own repo
+ * (e.g. modula-mod/modula-newsroom). The release record remains the
+ * authority for where a release was cut from.
+ */
 export const FORGE_SOURCE_REPOSITORY = 'modula-mod/modula-latest'
 export const FORGE_MANIFEST_PATH = 'module.manifest.json'
 export const FORGE_PRODUCT_STANDARD = '1.0-RC'
@@ -79,6 +90,26 @@ export type ForgeDraftFunction = {
   capabilities?: string[]
 }
 
+/**
+ * A Newsroom editor declared by a Forge draft. Mirrors
+ * GreenfieldModuleNewsroomContribution exactly: the same base fields
+ * (id/title/description/platforms/enabledByDefault) plus editorId, kind,
+ * audience and blocks. `id` is optional here because codegen derives it
+ * from moduleId + editorId; a draft-supplied id must agree with the
+ * derived id or parsing fails closed.
+ */
+export type ForgeDraftNewsroomEditor = {
+  id?: string
+  title: string
+  description?: string
+  platforms?: GreenfieldModulePlatform[]
+  enabledByDefault?: boolean
+  editorId: string
+  kind: 'announcement' | 'release-note' | 'paper'
+  audience: 'module-installers' | 'everyone' | 'test-group'
+  blocks: Array<'wordmark' | 'headline' | 'standfirst' | 'story' | 'summary' | 'button'>
+}
+
 export type ForgeDraftInput = {
   moduleId: string
   version: string
@@ -87,6 +118,10 @@ export type ForgeDraftInput = {
   permissions: ForgeDraftPermission[]
   collections?: ForgeDraftCollection[]
   functions?: ForgeDraftFunction[]
+  /** Optional Newsroom editors: emitted as contributions.newsroom. */
+  newsroom?: ForgeDraftNewsroomEditor[]
+  /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
+  sourceRepository?: string
 }
 
 export type ForgeGeneratedModule = {
@@ -118,6 +153,9 @@ const SEMVER = /^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/
 const MODULE_ID = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
 const LOCAL_ID = /^[a-z][a-z0-9-]*$/
 const SHA256 = /^[0-9a-f]{64}$/
+const NEWSROOM_BLOCKS = new Set(['wordmark', 'headline', 'standfirst', 'story', 'summary', 'button'])
+const NEWSROOM_PLATFORMS = new Set(['ios', 'android', 'web', 'desktop', 'server'])
+const SOURCE_REPOSITORY = /^modula-mod\/[a-z0-9][a-z0-9-]*$/
 
 export function sha256Hex(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex')
@@ -137,7 +175,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'sourceRepository'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -242,7 +280,93 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       seen.add(id)
     }
   }
-  return {moduleId, version, name, description, permissions, collections, functions}
+  let newsroom: ForgeDraftNewsroomEditor[] | undefined
+  if (draft.newsroom !== undefined) {
+    if (!Array.isArray(draft.newsroom)) fail('FORGE_UNGENERATABLE', 'Draft newsroom must be an array')
+    newsroom = draft.newsroom.map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}] must be an object`)
+      }
+      const record = entry as Record<string, unknown>
+      // Same field set the manifest validator enforces for a newsroom
+      // contribution (NEWSROOM_FIELDS in validation.ts).
+      for (const key of Object.keys(record)) {
+        if (!['id', 'title', 'description', 'platforms', 'enabledByDefault', 'editorId', 'kind', 'audience', 'blocks'].includes(key)) {
+          fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}] has unknown field: ${key}`)
+        }
+      }
+      if (typeof record.editorId !== 'string' || record.editorId.length > 80 || !LOCAL_ID.test(record.editorId)) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].editorId must be a lowercase slug (a-z, 0-9, hyphens), at most 80 characters`)
+      }
+      // The emitted contribution id is derived from moduleId + editorId so
+      // ids cannot collide across modules. A draft-supplied id must agree
+      // with the derived id; anything else fails closed.
+      const derivedId = `${moduleId}.newsroom.${record.editorId}`
+      if (record.id !== undefined && (typeof record.id !== 'string' || record.id !== derivedId)) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].id must be ${derivedId}`)
+      }
+      if (typeof record.title !== 'string' || record.title.length < 1 || record.title.length > 120) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].title must be 1..120 characters`)
+      }
+      if (record.description !== undefined && (typeof record.description !== 'string' || record.description.length < 1 || record.description.length > 1000)) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].description must be 1..1000 characters`)
+      }
+      if (record.platforms !== undefined) {
+        if (
+          !Array.isArray(record.platforms) ||
+          record.platforms.length < 1 ||
+          record.platforms.length > 5 ||
+          record.platforms.some(platform => typeof platform !== 'string' || !NEWSROOM_PLATFORMS.has(platform))
+        ) {
+          fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].platforms must be 1..5 of ios, android, web, desktop, server`)
+        }
+      }
+      if (record.enabledByDefault !== undefined && typeof record.enabledByDefault !== 'boolean') {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].enabledByDefault must be a boolean`)
+      }
+      if (record.kind !== 'announcement' && record.kind !== 'release-note' && record.kind !== 'paper') {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].kind must be announcement, release-note or paper`)
+      }
+      if (record.audience !== 'module-installers' && record.audience !== 'everyone' && record.audience !== 'test-group') {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].audience must be module-installers, everyone or test-group`)
+      }
+      if (!Array.isArray(record.blocks) || record.blocks.length < 1 || record.blocks.length > 6) {
+        fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}].blocks must be 1..6 blocks`)
+      }
+      const seenBlocks = new Set<string>()
+      for (const block of record.blocks) {
+        if (typeof block !== 'string' || !NEWSROOM_BLOCKS.has(block)) {
+          fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}] has unknown block: ${String(block)}`)
+        }
+        if (seenBlocks.has(block)) fail('FORGE_UNGENERATABLE', `Draft newsroom[${index}] has duplicate block: ${block}`)
+        seenBlocks.add(block)
+      }
+      return {
+        ...(record.id !== undefined ? {id: record.id as string} : {}),
+        title: record.title as string,
+        ...(record.description !== undefined ? {description: record.description as string} : {}),
+        ...(record.platforms !== undefined ? {platforms: record.platforms as GreenfieldModulePlatform[]} : {}),
+        ...(record.enabledByDefault !== undefined ? {enabledByDefault: record.enabledByDefault as boolean} : {}),
+        editorId: record.editorId as string,
+        kind: record.kind as ForgeDraftNewsroomEditor['kind'],
+        audience: record.audience as ForgeDraftNewsroomEditor['audience'],
+        blocks: [...(record.blocks as string[])] as ForgeDraftNewsroomEditor['blocks'],
+      }
+    })
+    const seenEditorIds = new Set<string>()
+    for (const {editorId} of newsroom) {
+      if (seenEditorIds.has(editorId)) fail('FORGE_UNGENERATABLE', `Duplicate newsroom editorId: ${editorId}`)
+      seenEditorIds.add(editorId)
+    }
+  }
+  let sourceRepository: string | undefined
+  if (draft.sourceRepository !== undefined) {
+    if (typeof draft.sourceRepository !== 'string' || !SOURCE_REPOSITORY.test(draft.sourceRepository)) {
+      fail('FORGE_UNGENERATABLE', 'Draft sourceRepository must be a first-party repo (modula-mod/<name>)')
+    }
+    sourceRepository = draft.sourceRepository
+  }
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, sourceRepository}
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {
@@ -272,6 +396,7 @@ export function generateForgeModule(
   const templatePin = opts.templatePin ?? FORGE_TEMPLATE_PIN
   const templateSourceCommit = opts.templateSourceCommit ?? FORGE_TEMPLATE_SOURCE_COMMIT
   const {moduleId, version, name, description} = input
+  const sourceRepository = input.sourceRepository ?? FORGE_SOURCE_REPOSITORY
   const releaseTag = `${moduleId}-v${version}`
 
   const frontendArtifact: Record<string, unknown> = {
@@ -292,7 +417,7 @@ export function generateForgeModule(
     productStandard: FORGE_PRODUCT_STANDARD,
     identity: {id: moduleId, kind: 'module', version, displayName: {default: name}, slug: moduleId.split('.').at(-1), description},
     publisher: {id: FORGE_PUBLISHER_ID, displayName: FORGE_PUBLISHER_DISPLAY_NAME, website: FORGE_PUBLISHER_WEBSITE},
-    source: {provider: 'github', repository: FORGE_SOURCE_REPOSITORY, commit: templateSourceCommit, manifestPath: 'modula.product.json'},
+    source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: 'modula.product.json'},
     licence: {spdx: 'MIT', evidence: ['LICENSE'], declaredByPublisher: true},
     release: {channel: 'development', builder: 'forge-codegen', provenance: {frontendSha256}},
     security: {baseline: 'mps-1.0', rawUserBearerForwarding: 'forbidden', crossProductDatabaseAccess: 'forbidden', arbitraryRemoteCode: 'forbidden-by-default'},
@@ -327,7 +452,7 @@ export function generateForgeModule(
     standardVersion: FORGE_STANDARD_VERSION,
     sectionVersions: createDefaultModuleSectionVersions(),
     publisher: {publisherId: FORGE_PUBLISHER_ID, displayName: FORGE_PUBLISHER_DISPLAY_NAME, website: FORGE_PUBLISHER_WEBSITE},
-    source: {provider: 'github', repository: FORGE_SOURCE_REPOSITORY, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
+    source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
     license: {status: 'firstParty', evidenceIds: ['forge-generated-first-party']},
     trust: {requestedLevel: 'firstParty'},
     compatibility: {minimumGreenfieldVersion: '0.1.0', minimumModulaHostVersion: '0.1.0', protocolVersions: ['greenfield.v1'], platforms: ['server', 'web', 'ios', 'android']},
@@ -359,6 +484,21 @@ export function generateForgeModule(
               executionMode: fn.executionMode,
               mutating: fn.mutating,
               executionRequired: true,
+            })),
+          }
+        : {}),
+      ...(input.newsroom?.length
+        ? {
+            newsroom: input.newsroom.map(editor => ({
+              id: `${moduleId}.newsroom.${editor.editorId}`,
+              title: editor.title,
+              ...(editor.description !== undefined ? {description: editor.description} : {}),
+              ...(editor.platforms !== undefined ? {platforms: editor.platforms} : {}),
+              ...(editor.enabledByDefault !== undefined ? {enabledByDefault: editor.enabledByDefault} : {}),
+              editorId: editor.editorId,
+              kind: editor.kind,
+              audience: editor.audience,
+              blocks: [...editor.blocks],
             })),
           }
         : {}),
@@ -560,6 +700,30 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
       failures.push(`Package hash is not stable across generations (${generated.packageSha256} vs ${again.packageSha256})`)
     }
     if (!SHA256.test(generated.packageSha256)) failures.push('Package SHA-256 is malformed')
+    // A draft-declared newsroom group must survive generation unchanged:
+    // same editors, same kind/audience/blocks, ids derived from the module
+    // id + editorId. The live manifest validator (check 1) already proves
+    // the group itself is valid; this proves codegen did not drop or
+    // rewrite it.
+    for (const editor of input.newsroom ?? []) {
+      const emitted = generated.manifest.contributions?.newsroom?.find(candidate => candidate.editorId === editor.editorId)
+      if (!emitted) {
+        failures.push(`Draft-declared newsroom editor '${editor.editorId}' is missing from the generated manifest`)
+        continue
+      }
+      if (emitted.id !== `${input.moduleId}.newsroom.${editor.editorId}`) {
+        failures.push(`Newsroom editor '${editor.editorId}' has id '${emitted.id}', expected '${input.moduleId}.newsroom.${editor.editorId}'`)
+      }
+      if (emitted.kind !== editor.kind || emitted.audience !== editor.audience) {
+        failures.push(`Newsroom editor '${editor.editorId}' kind/audience changed during generation`)
+      }
+      if (JSON.stringify(emitted.blocks) !== JSON.stringify(editor.blocks)) {
+        failures.push(`Newsroom editor '${editor.editorId}' blocks changed during generation`)
+      }
+    }
+    if ((generated.manifest.contributions?.newsroom?.length ?? 0) !== (input.newsroom?.length ?? 0)) {
+      failures.push('Generated manifest newsroom group does not match the draft-declared editors')
+    }
     check('generated-module-tests', 'Generated-module tests (parse, resolve, determinism)', failures)
   }
 

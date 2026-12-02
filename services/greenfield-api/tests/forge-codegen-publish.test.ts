@@ -29,7 +29,7 @@ import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {buildPublisherReleaseStatement, parsePublisherPublicKey, statementBytes} from '../src/modules/release-signing.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
-import {generateForgeModule, parseForgeDraftInput, validateGeneratedModule} from '../src/forge/codegen.js'
+import {ForgeCodegenError, generateForgeModule, parseForgeDraftInput, validateGeneratedModule} from '../src/forge/codegen.js'
 import {registerForgeRoutes} from '../src/forge/routes.js'
 import {adapterManifest, evidenceFor} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
@@ -135,6 +135,19 @@ describeIfDb('forge codegen + publish', () => {
 
   async function createDraft(input: Record<string, unknown>, headers: Record<string, string> = owner()) {
     return app.inject({method: 'POST', url: '/v1/forge/drafts', headers, payload: input})
+  }
+
+  // The refusal code travels on ForgeCodegenError.forgeCode, not in the
+  // message, so toThrow(/FORGE_UNGENERATABLE/) cannot see it: assert the
+  // code on the thrown error instead.
+  function expectUngeneratable(input: unknown) {
+    try {
+      parseForgeDraftInput(input)
+      expect.unreachable('expected FORGE_UNGENERATABLE')
+    } catch (error) {
+      expect(error).toBeInstanceOf(ForgeCodegenError)
+      expect((error as ForgeCodegenError).forgeCode).toBe('FORGE_UNGENERATABLE')
+    }
   }
 
   async function driveToApproved(draftId: string, input: Record<string, unknown>) {
@@ -499,6 +512,105 @@ describeIfDb('forge codegen + publish', () => {
     expect(reread.json().data.reviews).toHaveLength(2)
     expect(reread.json().data.reviews[0].decision).toBe('approved')
     expect(reread.json().data.reviews[1].decision).toBe('rejected')
+  })
+
+  it('newsroom draft: group emitted with derived ids, source repo rides, approval keeps the group', async () => {
+    const newsroomModuleId = nextModuleId()
+    const input = draftInput({
+      moduleId: newsroomModuleId,
+      name: 'Newsroom',
+      description: 'The Modula mail editor as a module — compose announcements, release notes and the Morning Paper.',
+      permissions: [
+        {permission: `records:module.${newsroomModuleId}.editions:read`, reason: 'Newsroom reads its own edition drafts.'},
+        {permission: `records:module.${newsroomModuleId}.editions:write`, reason: 'Newsroom saves edition drafts.'},
+      ],
+      collections: [{id: 'editions', title: 'Editions'}],
+      functions: [
+        {id: 'compose-edition', title: 'Compose edition', executionMode: 'server', mutating: true},
+        {id: 'preview-edition', title: 'Preview edition', executionMode: 'server', mutating: false},
+      ],
+      newsroom: [
+        {editorId: 'newsroom-announcements', title: 'Announcements', kind: 'announcement', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+        {editorId: 'newsroom-release-notes', title: 'Release notes', kind: 'release-note', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+        {editorId: 'newsroom-paper', title: 'Morning Paper', kind: 'paper', audience: 'everyone', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+      ],
+      sourceRepository: 'modula-mod/modula-newsroom',
+    })
+    // Pure codegen first: the group is emitted with derived ids and the
+    // repo link rides in both the manifest and the product manifest.
+    const parsed = parseForgeDraftInput(input)
+    const first = generateForgeModule(parsed)
+    expect(first.manifest.contributions?.newsroom).toHaveLength(3)
+    expect(first.manifest.contributions?.newsroom?.map(editor => editor.id)).toEqual([
+      `${newsroomModuleId}.newsroom.newsroom-announcements`,
+      `${newsroomModuleId}.newsroom.newsroom-release-notes`,
+      `${newsroomModuleId}.newsroom.newsroom-paper`,
+    ])
+    expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
+    expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
+    expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
+    expect(first.templatePin).toBe(`v3:${first.templateSourceCommit}`)
+    expect(validateGeneratedModule(parsed, first).passed).toBe(true)
+    const second = generateForgeModule(parsed)
+    expect(second.packageSha256).toBe(first.packageSha256)
+
+    // Default repo when the draft names none: still modula-mod/modula-latest.
+    const plain = generateForgeModule(parseForgeDraftInput(draftInput({moduleId: nextModuleId()})))
+    expect(plain.manifest.source.repository).toBe('modula-mod/modula-latest')
+    expect(plain.manifest.contributions?.newsroom).toBeUndefined()
+
+    // HTTP drive to approved: the stored manifest still contains the group.
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const {approve} = await driveToApproved(draftId, input)
+    expect(approve.status).toBe('approved')
+    const stored = approve.generatedManifest as {contributions?: {newsroom?: Array<{id: string; editorId: string}>}; source?: {repository: string}}
+    expect(stored.contributions?.newsroom).toHaveLength(3)
+    expect(stored.contributions?.newsroom?.map(editor => editor.editorId)).toEqual(['newsroom-announcements', 'newsroom-release-notes', 'newsroom-paper'])
+    expect(stored.source?.repository).toBe('modula-mod/modula-newsroom')
+
+    // PATCH can add the group to a plain draft: the merged draft parses
+    // and generates with the group.
+    const plainCreated = await createDraft(draftInput({moduleId: nextModuleId()}))
+    expect(plainCreated.statusCode, plainCreated.body).toBe(201)
+    const plainId = plainCreated.json().data.draftId as string
+    const patched = await app.inject({method: 'PATCH', url: `/v1/forge/drafts/${plainId}`, headers: owner(), payload: {newsroom: [{editorId: 'newsroom-paper', title: 'Morning Paper', kind: 'paper', audience: 'everyone', blocks: ['headline']}], sourceRepository: 'modula-mod/modula-newsroom'}})
+    expect(patched.statusCode, patched.body).toBe(200)
+    expect((patched.json().data.draft as Record<string, unknown>).newsroom).toHaveLength(1)
+    const patchedGenerate = await app.inject({method: 'POST', url: `/v1/forge/drafts/${plainId}/generate`, headers: owner(), payload: {}})
+    expect(patchedGenerate.statusCode, patchedGenerate.body).toBe(200)
+    expect(patchedGenerate.json().data.generatedManifest.contributions.newsroom).toHaveLength(1)
+    expect(patchedGenerate.json().data.generatedManifest.source.repository).toBe('modula-mod/modula-newsroom')
+  })
+
+  it('newsroom drafts fail closed: unknown block, duplicate editor, mismatched id, bad repo', async () => {
+    const base = (newsroom: unknown, extra: Record<string, unknown> = {}) => draftInput({moduleId: nextModuleId(), newsroom, ...extra})
+    const editor = (overrides: Record<string, unknown> = {}) => ({
+      editorId: 'newsroom-announcements', title: 'Announcements', kind: 'announcement', audience: 'module-installers', blocks: ['headline'],
+      ...overrides,
+    })
+    // Unknown block: the parser refuses with FORGE_UNGENERATABLE (defence
+    // in depth); the route schema is the user-facing gate and also refuses
+    // it with a bare 400 before the handler runs.
+    const footer = base([editor({blocks: ['headline', 'footer']})])
+    expectUngeneratable(footer)
+    const footerHttp = await createDraft(footer)
+    expect(footerHttp.statusCode).toBe(400)
+
+    // Duplicate editorId.
+    const dupes = base([editor(), editor({title: 'Second'})])
+    expectUngeneratable(dupes)
+
+    // Draft-supplied id that disagrees with the derived id.
+    const wrongId = base([editor({id: 'someone.else.newsroom'})])
+    expectUngeneratable(wrongId)
+
+    // Non-first-party source repository.
+    const badRepo = base(undefined, {sourceRepository: 'example.com/not-modula'})
+    expectUngeneratable(badRepo)
+    const badRepoHttp = await createDraft(badRepo)
+    expect(badRepoHttp.statusCode).toBe(400)
   })
 
   it('codegen determinism + template pin, and auth boundaries', async () => {

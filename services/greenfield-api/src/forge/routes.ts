@@ -72,6 +72,26 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    newsroom: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['editorId', 'kind', 'audience', 'blocks', 'title'],
+        properties: {
+          id: {type: 'string', minLength: 1, maxLength: 300},
+          title: {type: 'string', minLength: 1, maxLength: 120},
+          description: {type: 'string', minLength: 1, maxLength: 1000},
+          platforms: {type: 'array', minItems: 1, maxItems: 5, items: {type: 'string', enum: ['ios', 'android', 'web', 'desktop', 'server']}},
+          enabledByDefault: {type: 'boolean'},
+          editorId: {type: 'string', minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+          kind: {type: 'string', enum: ['announcement', 'release-note', 'paper']},
+          audience: {type: 'string', enum: ['module-installers', 'everyone', 'test-group']},
+          blocks: {type: 'array', minItems: 1, maxItems: 6, items: {type: 'string', enum: ['wordmark', 'headline', 'standfirst', 'story', 'summary', 'button']}},
+        },
+      },
+    },
+    sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
   },
 }
 
