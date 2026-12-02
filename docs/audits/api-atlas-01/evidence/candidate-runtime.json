@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-02T10:33:29.139Z",
+  "capturedAt": "2026-12-02T15:18:30.604Z",
   "source": {
-    "branch": "builder/newsroom-dogfood",
-    "headAtCapture": "5719367a20eeeab0cea297785f0f3a510ae0c5b7",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "d01780b1fac9cf85f424b225adee4e07174f80306e26f2bd90a503b1c7c2203f"
+    "branch": "server/atlas-regen-main",
+    "headAtCapture": "e53d066cba2e0ce612f988a28d85c83be83b6140",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "406325b54a3295bd3d3882292fc2144443b734cb16a98fb8c30359e51e452c5a"
   },
   "runtimeRoutes": [
     {
