@@ -905,6 +905,24 @@
       "services/greenfield-api/src/developers/service.ts#requireAdmin"
     ]
   },
+  "POST /v1/admin/developer/publishers/:publisherId/owners": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_organisations",
+      "greenfield_publisher_owners",
+      "greenfield_publishers"
+    ],
+    "writes": [
+      "greenfield_publisher_owners"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#linkPublisherOwner",
+      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
   "GET /v1/admin/forge/reviews": {
     "reads": [
       "forge_drafts",

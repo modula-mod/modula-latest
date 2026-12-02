@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-01T23:14:43.005Z",
+  "capturedAt": "2026-12-02T00:01:51.982Z",
   "source": {
-    "branch": "serverfix/inmail-ui-polish-s0",
-    "headAtCapture": "68f556ef8edd2e3bb247d26cc40dc66a4bbb83e6",
+    "branch": "serverfix/builder-enrol-step2",
+    "headAtCapture": "703c0206df33b0a8c9a8f9e3954b9bc9b6fdd9ff",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "67cc6fae39bfef514e5886ff1bc5d99c4ef7b029d2c6b985334812d0de29d50f"
+    "apiSourceSha256": "3f506bc14505804d63c6e46bfd9b700a0743b656802c23429a814183f7bacc68"
   },
   "runtimeRoutes": [
     {
@@ -15663,6 +15663,15 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/publishers",
       "path": "/v1/admin/developer/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/publishers/:publisherId/owners",
+      "path": "/v1/admin/developer/publishers/:publisherId/owners",
       "prefix": "",
       "schema": null,
       "config": null,

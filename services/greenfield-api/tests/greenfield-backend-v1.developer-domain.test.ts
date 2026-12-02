@@ -166,6 +166,44 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     await expect(service.listAdminPublishers(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 
+  it('links a publisher owner for admins only and grants publisher access', async () => {
+    const orphanPublisherId = `orphan.${suffix}`
+    const now = new Date()
+    await db.insertInto('greenfield_publishers').values({publisher_id: orphanPublisherId, display_name: 'Orphan Publisher', website: null, status: 'pending', trust_level: 'untrustedManifest', created_at: now, updated_at: now, verified_at: null, suspended_at: null, revoked_at: null}).execute()
+    // No owner row yet: nobody can act for this publisher.
+    await expect(service.claimNamespace(owner.accountId, orphanPublisherId, `orphan.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
+    const linked = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
+    expect(linked).toMatchObject({publisherId: orphanPublisherId, ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
+    expect(linked.publisherOwnerId).toBeTruthy()
+    // Idempotent: re-linking the same owner returns the same row, not a duplicate.
+    const relinked = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
+    expect(relinked.publisherOwnerId).toBe(linked.publisherOwnerId)
+    // The link grants publisher access.
+    expect(await service.claimNamespace(owner.accountId, orphanPublisherId, `orphan.${suffix}`)).toMatchObject({verified: false})
+    // An organisation owner grants access to its ACTIVE members with a publisher role, not to VIEWERs.
+    const developer = {accountId: `dev-member-${suffix}`, handle: `devmember${suffix}`}
+    await seedAccount(db, developer)
+    await service.inviteOrganisationMember(owner.accountId, organisationId, {accountId: developer.accountId, role: 'DEVELOPER'})
+    await service.acceptOrganisationInvitation(developer.accountId, organisationId)
+    const linkedOrg = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId})
+    expect(linkedOrg).toMatchObject({publisherId: orphanPublisherId, ownerType: 'ORGANISATION', accountId: null, organisationId})
+    expect(await service.claimNamespace(developer.accountId, orphanPublisherId, `dev.${suffix}`)).toMatchObject({verified: false})
+    await expect(service.claimNamespace(attacker.accountId, orphanPublisherId, `attacker.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
+    // The seeded first-party publisher has no owner row: link the fixture owner to it (the step-2 enrolment shape).
+    const modula = await service.linkPublisherOwner(admin.accountId, 'modula', {accountId: owner.accountId})
+    expect(modula).toMatchObject({publisherId: 'modula', ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
+    const publishers = await service.listAdminPublishers(admin.accountId, {})
+    expect(publishers.items.find(item => item.publisherId === 'modula')!.owners).toContainEqual({ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
+    // Refusals: non-admin, unknown publisher, unknown owner, and ambiguous input.
+    await expect(service.linkPublisherOwner(attacker.accountId, orphanPublisherId, {accountId: attacker.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.linkPublisherOwner(owner.accountId, orphanPublisherId, {accountId: owner.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(service.linkPublisherOwner(admin.accountId, `missing.${suffix}`, {accountId: owner.accountId})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId, organisationId})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+  })
+
   it('lists all products for admins with visibility and state filters', async () => {
     const publicProductId = `${namespace}.public-product`
     // Admin lists are unscoped: other suites share this database in CI, so

@@ -48,6 +48,7 @@ export async function registerDeveloperRoutes(
   app.get('/v1/admin/developer/programme', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listProgrammeEnrolments(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/organisations', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminOrganisations(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/publishers', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminPublishers(operatorAccountId, request.query ?? {})))
+  app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => developers.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true))
   app.get('/v1/admin/developer/products', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminProducts(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/namespaces/:namespace/verify', routeConfig.writeConfig, action((operatorAccountId, request) => developers.verifyNamespace(operatorAccountId, String(request.params.namespace))))
   app.put('/v1/admin/developer/build-services/:serviceId', routeConfig.writeConfig, action((operatorAccountId, request) => developers.registerBuildService(operatorAccountId, {...(request.body ?? {}), serviceId: String(request.params.serviceId)})))
