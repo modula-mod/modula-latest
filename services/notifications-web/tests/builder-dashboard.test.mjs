@@ -503,4 +503,242 @@ test('a non-admin sees the admin-only card', async () => {
   assert.equal(page.get('publishers-card').hidden, true)
   assert.equal(page.get('products-card').hidden, true)
   assert.equal(page.get('codes-card').hidden, true)
+  assert.equal(page.get('forge-draft-card').hidden, true)
+})
+
+const FORGE_DRAFT_BODY = {
+  moduleId: 'digital.modula.newsroom',
+  version: '1.0.0',
+  name: 'Newsroom',
+  description: 'The Modula mail editor as a module — compose announcements, release notes and the Morning Paper in the approved black-and-white design, delivered to installers as In-Mail threads and email.',
+  permissions: [
+    {permission: 'records:module.digital.modula.newsroom.editions:read', reason: 'Newsroom reads its own edition drafts.'},
+    {permission: 'records:module.digital.modula.newsroom.editions:write', reason: 'Newsroom saves edition drafts.'},
+  ],
+  collections: [{id: 'editions', title: 'Editions'}],
+  functions: [
+    {id: 'compose-edition', title: 'Compose edition', executionMode: 'server', mutating: true},
+    {id: 'preview-edition', title: 'Preview edition', executionMode: 'server', mutating: false},
+  ],
+  newsroom: [
+    {editorId: 'newsroom-announcements', title: 'Announcements', kind: 'announcement', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+    {editorId: 'newsroom-release-notes', title: 'Release notes', kind: 'release-note', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+    {editorId: 'newsroom-paper', title: 'Morning Paper', kind: 'paper', audience: 'everyone', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+  ],
+  sourceRepository: 'modula-mod/modula-newsroom',
+}
+
+const FORGE_CREATED = {
+  draftId: 'draft-newsroom-1',
+  ownerAccountId: 'acc-1',
+  moduleId: 'digital.modula.newsroom',
+  version: '1.0.0',
+  title: 'Newsroom',
+  status: 'draft',
+  packageSha256: null,
+  templatePin: null,
+  templateSourceCommit: null,
+  releaseId: null,
+  reviews: [],
+  createdAt: NOW,
+  updatedAt: NOW,
+}
+
+const FORGE_GENERATED = {
+  ...FORGE_CREATED,
+  status: 'generated',
+  packageSha256: 'aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899',
+  templatePin: 'v3:0123456789abcdef',
+  generatedManifest: {
+    contributions: {
+      routes: [{id: 'digital.modula.newsroom.route.home', title: 'Newsroom'}],
+      functions: [
+        {id: 'digital.modula.newsroom.function.compose-edition', title: 'Compose edition'},
+        {id: 'digital.modula.newsroom.function.preview-edition', title: 'Preview edition'},
+      ],
+      newsroom: [
+        {editorId: 'newsroom-announcements', title: 'Announcements', kind: 'announcement'},
+        {editorId: 'newsroom-release-notes', title: 'Release notes', kind: 'release-note'},
+        {editorId: 'newsroom-paper', title: 'Morning Paper', kind: 'paper'},
+      ],
+    },
+  },
+}
+
+const FORGE_VALIDATED = {
+  ...FORGE_GENERATED,
+  status: 'validated',
+  validation: {
+    passed: true,
+    checks: [
+      {id: 'mp02-contract', passed: true, failures: []},
+      {id: 'module-standard', passed: true, failures: []},
+      {id: 'permission-scheme', passed: true, failures: []},
+      {id: 'size-limits', passed: true, failures: []},
+      {id: 'generated-module-tests', passed: true, failures: []},
+      {id: 'signature-readiness', passed: true, failures: []},
+    ],
+  },
+}
+
+/** Run the forge create step and return the loaded page. */
+async function forgePageAfterCreate (apiStub) {
+  const page = loadPage(apiStub)
+  await page.flush()
+  await page.get('forge-create-btn').fire('click')
+  await page.flush()
+  return page
+}
+
+test('forge draft section is admin-gated and starts with create only', async () => {
+  const page = loadPage(async path => emptyLists(path))
+  await page.flush()
+  assert.equal(page.get('forge-draft-card').hidden, false)
+  assert.equal(page.get('forge-create-btn').disabled, false)
+  assert.equal(page.get('forge-generate-btn').disabled, true)
+  assert.equal(page.get('forge-validate-btn').disabled, true)
+  assert.equal(page.get('forge-submit-btn').disabled, true)
+  // A step button before any draft makes no call.
+  await page.get('forge-generate-btn').fire('click')
+  await page.flush()
+  await page.get('forge-validate-btn').fire('click')
+  await page.flush()
+  await page.get('forge-submit-btn').fire('click')
+  await page.flush()
+  assert.ok(!page.calls.some(call => call.path.startsWith('/v1/forge/')), 'no forge call before a draft exists')
+})
+
+test('forge create sends the step-9 Newsroom payload and cannot create twice', async () => {
+  const page = await forgePageAfterCreate(async path => {
+    if (path === '/v1/forge/drafts') return FORGE_CREATED
+    return emptyLists(path)
+  })
+  const creates = page.calls.filter(call => call.path === '/v1/forge/drafts' && call.method === 'POST')
+  assert.equal(creates.length, 1, 'expected exactly one create call')
+  assert.deepEqual(JSON.parse(JSON.stringify(creates[0].body)), FORGE_DRAFT_BODY)
+  assert.match(page.get('forge-draft-result').textContent, /draft-newsroom-1/)
+  assert.match(page.get('forge-draft-status').textContent, /Draft created: draft-newsroom-1/)
+  assert.equal(page.get('forge-create-btn').disabled, true)
+  assert.equal(page.get('forge-generate-btn').disabled, false)
+  assert.equal(page.get('forge-validate-btn').disabled, true)
+  assert.equal(page.get('forge-submit-btn').disabled, true)
+  // Second click is a no-op: the guard is the session state, not just the button.
+  await page.get('forge-create-btn').fire('click')
+  await page.flush()
+  assert.equal(page.calls.filter(call => call.path === '/v1/forge/drafts' && call.method === 'POST').length, 1, 'a second create must not call the API')
+})
+
+test('forge create 409 stops the step without a second draft', async () => {
+  const page = loadPage(async path => {
+    if (path === '/v1/forge/drafts') {
+      const error = new Error('Conflict')
+      error.status = 409
+      throw error
+    }
+    return emptyLists(path)
+  })
+  await page.flush()
+  await page.get('forge-create-btn').fire('click')
+  await page.flush()
+  assert.match(page.get('forge-draft-status').textContent, /409/)
+  assert.match(page.get('forge-draft-status').textContent, /already exists/)
+  assert.equal(page.calls.filter(call => call.path === '/v1/forge/drafts').length, 1)
+  // The step stopped: generate stays disabled and was never called.
+  assert.equal(page.get('forge-generate-btn').disabled, true)
+  assert.ok(!page.calls.some(call => call.path.includes('/generate')))
+})
+
+test('forge generate renders the package hash, template pin and newsroom editors', async () => {
+  const page = await forgePageAfterCreate(async path => {
+    if (path === '/v1/forge/drafts') return FORGE_CREATED
+    if (path.endsWith('/generate')) return FORGE_GENERATED
+    return emptyLists(path)
+  })
+  await page.get('forge-generate-btn').fire('click')
+  await page.flush()
+  const call = page.calls.find(call => call.path.includes('/generate'))
+  assert.ok(call, 'expected the generate call')
+  assert.equal(call.path, '/v1/forge/drafts/draft-newsroom-1/generate')
+  assert.equal(call.method, 'POST')
+  assert.deepEqual(JSON.parse(JSON.stringify(call.body)), {})
+  const result = page.get('forge-draft-result').textContent
+  assert.match(result, /aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899/)
+  assert.match(result, /v3:0123456789abcdef/)
+  assert.match(result, /Contribution groups: routes, functions, newsroom/)
+  assert.match(result, /newsroom-announcements/)
+  assert.match(result, /newsroom-release-notes/)
+  assert.match(result, /newsroom-paper/)
+  assert.doesNotMatch(result, /FAILURE/)
+  assert.equal(page.get('forge-validate-btn').disabled, false)
+  assert.equal(page.get('forge-submit-btn').disabled, true)
+})
+
+test('forge generate without a newsroom group is a failure and blocks validate', async () => {
+  const withoutNewsroom = {
+    ...FORGE_GENERATED,
+    generatedManifest: {contributions: {routes: [{id: 'digital.modula.newsroom.route.home'}]}},
+  }
+  const page = await forgePageAfterCreate(async path => {
+    if (path === '/v1/forge/drafts') return FORGE_CREATED
+    if (path.endsWith('/generate')) return withoutNewsroom
+    return emptyLists(path)
+  })
+  await page.get('forge-generate-btn').fire('click')
+  await page.flush()
+  const result = page.get('forge-draft-result').textContent
+  assert.match(result, /FAILURE: the generated manifest has no newsroom contribution group/)
+  assert.match(result, /Contribution groups: routes/)
+  assert.match(page.get('forge-draft-status').textContent, /without the newsroom group/)
+  assert.equal(page.get('forge-validate-btn').disabled, true)
+  await page.get('forge-validate-btn').fire('click')
+  await page.flush()
+  assert.ok(!page.calls.some(call => call.path.includes('/validate')), 'validate must not run after a missing-newsroom generate')
+})
+
+test('forge validate renders all six checks and submit refreshes the review queue', async () => {
+  const submitted = {...FORGE_VALIDATED, status: 'in_review'}
+  const page = loadPage(async path => {
+    if (path === '/v1/forge/drafts') return FORGE_CREATED
+    if (path.endsWith('/generate')) return FORGE_GENERATED
+    if (path.endsWith('/validate')) return FORGE_VALIDATED
+    if (path.endsWith('/submit-for-review')) return submitted
+    if (path === '/v1/admin/forge/reviews') {
+      return {items: [{...DRAFT, draftId: 'draft-newsroom-1', moduleId: 'digital.modula.newsroom', version: '1.0.0', title: 'Newsroom'}], total: 1}
+    }
+    return emptyLists(path)
+  })
+  await page.flush()
+  const reviewsBefore = page.calls.filter(call => call.path === '/v1/admin/forge/reviews').length
+  await page.get('forge-create-btn').fire('click')
+  await page.flush()
+  await page.get('forge-generate-btn').fire('click')
+  await page.flush()
+  await page.get('forge-validate-btn').fire('click')
+  await page.flush()
+  const validateCall = page.calls.find(call => call.path.includes('/validate'))
+  assert.ok(validateCall, 'expected the validate call')
+  assert.equal(validateCall.path, '/v1/forge/drafts/draft-newsroom-1/validate')
+  const result = page.get('forge-draft-result').textContent
+  assert.match(result, /Validation passed: yes/)
+  assert.match(result, /Checks passed: 6 of 6/)
+  for (const id of ['mp02-contract', 'module-standard', 'permission-scheme', 'size-limits', 'generated-module-tests', 'signature-readiness']) {
+    assert.match(result, new RegExp(`Check ${id}: passed`))
+  }
+  assert.match(page.get('forge-draft-status').textContent, /Validated 6\/6/)
+  assert.equal(page.get('forge-submit-btn').disabled, false)
+  await page.get('forge-submit-btn').fire('click')
+  await page.flush()
+  await page.flush()
+  const submitCall = page.calls.find(call => call.path.includes('/submit-for-review'))
+  assert.ok(submitCall, 'expected the submit call')
+  assert.equal(submitCall.path, '/v1/forge/drafts/draft-newsroom-1/submit-for-review')
+  assert.equal(submitCall.method, 'POST')
+  assert.match(page.get('forge-draft-result').textContent, /Step 4 — Submit for review/)
+  assert.match(page.get('forge-draft-status').textContent, /Submitted for review/)
+  // The queue was refreshed after submit, so the new draft is listed.
+  const reviewsAfter = page.calls.filter(call => call.path === '/v1/admin/forge/reviews').length
+  assert.ok(reviewsAfter > reviewsBefore, 'expected a queue refresh after submit')
+  assert.match(page.get('reviews-list').textContent, /digital\.modula\.newsroom@1\.0\.0/)
+  assert.equal(page.get('forge-submit-btn').disabled, true)
+  assert.equal(page.get('forge-create-btn').disabled, true)
 })

@@ -7,6 +7,10 @@
  *   GET  /v1/admin/forge/reviews
  *   POST /v1/admin/forge/reviews/:id/approve
  *   POST /v1/admin/forge/reviews/:id/reject
+ *   POST /v1/forge/drafts
+ *   POST /v1/forge/drafts/:draftId/generate
+ *   POST /v1/forge/drafts/:draftId/validate
+ *   POST /v1/forge/drafts/:draftId/submit-for-review
  *   GET  /v1/admin/developer/publishers?limit=&cursor=
  *   POST /v1/admin/developer/namespaces/:namespace/verify
  *   GET  /v1/admin/developer/organisations?limit=&cursor=
@@ -22,6 +26,12 @@
  * at issue, and stored only as a hash.
  * No mail is sent by this page. Approving or rejecting a Forge review is
  * the one irreversible action here, so both ask for a second click.
+ * The Forge draft section (Builder step 9) runs one fixed draft body —
+ * digital.modula.newsroom@1.0.0 with three Newsroom editors — through
+ * create -> generate -> validate -> submit for review, rendering each
+ * step's result inline. Create is a one-shot per page session; a 409
+ * stops the step instead of making a second draft. Submitting refreshes
+ * the review queue; the section never approves or rejects a review.
  */
 
 'use strict'
@@ -37,6 +47,7 @@ var publishersCard = $('publishers-card')
 var organisationsCard = $('organisations-card')
 var productsCard = $('products-card')
 var codesCard = $('codes-card')
+var forgeDraftCard = $('forge-draft-card')
 var signinErrorEl = $('signin-error')
 var noticeEl = $('notice')
 
@@ -62,12 +73,14 @@ function showSignedIn () {
   organisationsCard.hidden = false
   productsCard.hidden = false
   codesCard.hidden = false
+  forgeDraftCard.hidden = false
   loadEnrolments(true)
   loadReviews()
   loadPublishers(true)
   loadOrganisations(true)
   loadProducts(true)
   loadCodes(true)
+  forgeSetButtons()
 }
 
 function showAdminOnly () {
@@ -79,6 +92,7 @@ function showAdminOnly () {
   organisationsCard.hidden = true
   productsCard.hidden = true
   codesCard.hidden = true
+  forgeDraftCard.hidden = true
 }
 
 function signOut () {
@@ -96,6 +110,8 @@ function signOut () {
   organisationsCard.hidden = true
   productsCard.hidden = true
   codesCard.hidden = true
+  forgeDraftCard.hidden = true
+  resetForgeDraft()
   showSigninError('')
 }
 
@@ -346,6 +362,254 @@ async function loadReviews () {
   } catch (error) {
     if (handleListError(error, listEl, statusEl, NOT_DEPLOYED_STEP3)) return
     listEl.innerHTML = '<p class="muted">Could not load the review queue: ' + error.message + '</p>'
+  }
+}
+
+/* ---- Forge draft (Builder step 9 dogfood) ----
+ * One fixed draft body — digital.modula.newsroom@1.0.0 with the three
+ * Newsroom editors — run through the Forge pipeline in the browser:
+ * create -> generate -> validate -> submit for review. The buttons enable
+ * in order; create is a one-shot per page session (the double-create
+ * guard), and a 409 stops the step instead of making a second draft.
+ * Submitting refreshes the review queue above, where approve/reject
+ * already live — this section never decides a review itself.
+ * Endpoints used:
+ *   POST /v1/forge/drafts
+ *   POST /v1/forge/drafts/:draftId/generate
+ *   POST /v1/forge/drafts/:draftId/validate
+ *   POST /v1/forge/drafts/:draftId/submit-for-review
+ *   GET  /v1/admin/forge/reviews  (queue refresh after submit)
+ * The generated manifest must carry a `newsroom` contribution group with
+ * the three editors — that is the one thing this run proves, so a
+ * generate that comes back without it is surfaced as a failure and the
+ * run stops there instead of validating a manifest without the group.
+ */
+
+var FORGE_DRAFT_BODY = {
+  moduleId: 'digital.modula.newsroom',
+  version: '1.0.0',
+  name: 'Newsroom',
+  description: 'The Modula mail editor as a module — compose announcements, release notes and the Morning Paper in the approved black-and-white design, delivered to installers as In-Mail threads and email.',
+  permissions: [
+    {permission: 'records:module.digital.modula.newsroom.editions:read', reason: 'Newsroom reads its own edition drafts.'},
+    {permission: 'records:module.digital.modula.newsroom.editions:write', reason: 'Newsroom saves edition drafts.'},
+  ],
+  collections: [{id: 'editions', title: 'Editions'}],
+  functions: [
+    {id: 'compose-edition', title: 'Compose edition', executionMode: 'server', mutating: true},
+    {id: 'preview-edition', title: 'Preview edition', executionMode: 'server', mutating: false},
+  ],
+  newsroom: [
+    {editorId: 'newsroom-announcements', title: 'Announcements', kind: 'announcement', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+    {editorId: 'newsroom-release-notes', title: 'Release notes', kind: 'release-note', audience: 'module-installers', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+    {editorId: 'newsroom-paper', title: 'Morning Paper', kind: 'paper', audience: 'everyone', blocks: ['headline', 'standfirst', 'story', 'summary', 'button']},
+  ],
+  sourceRepository: 'modula-mod/modula-newsroom',
+}
+
+var FORGE_VALIDATION_CHECKS = ['mp02-contract', 'module-standard', 'permission-scheme', 'size-limits', 'generated-module-tests', 'signature-readiness']
+
+var NOT_DEPLOYED_FORGE = 'Forge drafts need the Builder step-9 update — the /v1/forge/drafts endpoints are not deployed yet. The page will show the real run once the update lands.'
+
+/* The draft created in this page session, or null before create. The
+ * guard is the variable, not just the disabled button: a second create
+ * while one exists returns early without calling the API. */
+var forgeDraft = null
+var forgeWorking = false
+
+function forgeSetButtons () {
+  var draft = forgeDraft
+  $('forge-create-btn').disabled = forgeWorking || draft !== null
+  $('forge-generate-btn').disabled = forgeWorking || draft === null || (draft.status !== 'draft' && draft.status !== 'generated')
+  $('forge-validate-btn').disabled = forgeWorking || draft === null || draft.status !== 'generated' || !draft.newsroomOk
+  $('forge-submit-btn').disabled = forgeWorking || draft === null || draft.status !== 'validated'
+}
+
+function resetForgeDraft () {
+  forgeDraft = null
+  forgeWorking = false
+  $('forge-draft-result').innerHTML = ''
+  setStatus($('forge-draft-status'), '')
+  forgeSetButtons()
+}
+
+/* 403/401 mean the same as on the lists; 404 means the Forge endpoints
+ * are not deployed yet. Anything else is reported on the step status. */
+function forgeStepError (error, statusEl, actionText) {
+  if (error.status === 403) { showAdminOnly(); return }
+  if (error.status === 401) { signOut(); showSigninError('Your session expired — please sign in again.'); return }
+  if (error.status === 404) { setStatus(statusEl, NOT_DEPLOYED_FORGE, true); return }
+  setStatus(statusEl, actionText + ': ' + error.message, true)
+}
+
+function forgeResultBlock (title, rows) {
+  var block = document.createElement('div')
+  block.className = 'list-item'
+  var heading = document.createElement('div')
+  heading.textContent = title
+  block.appendChild(heading)
+  rows.forEach(function (row) {
+    var line = document.createElement('div')
+    line.className = 'meta'
+    line.textContent = row[0] + ': ' + row[1]
+    block.appendChild(line)
+  })
+  return block
+}
+
+function forgeFailureBlock (text) {
+  var block = document.createElement('p')
+  block.className = 'error'
+  block.textContent = text
+  return block
+}
+
+async function createForgeDraft () {
+  if (forgeDraft || forgeWorking) return
+  forgeWorking = true
+  forgeSetButtons()
+  var statusEl = $('forge-draft-status')
+  try {
+    setStatus(statusEl, 'Creating Forge draft digital.modula.newsroom@1.0.0…')
+    var data = await ModulaCentre.api('/v1/forge/drafts', {method: 'POST', body: FORGE_DRAFT_BODY})
+    forgeDraft = {
+      draftId: data.draftId,
+      status: data.status,
+      packageSha256: data.packageSha256 || null,
+      templatePin: data.templatePin || null,
+      newsroomOk: false,
+    }
+    setStatus(statusEl, 'Draft created: ' + data.draftId + '. Generate is next.')
+    $('forge-draft-result').appendChild(forgeResultBlock('Step 1 — Create draft', [
+      ['Draft ID', data.draftId],
+      ['Status', data.status],
+      ['Package SHA-256', data.packageSha256 || '— (not generated yet)'],
+      ['Template pin', data.templatePin || '— (not generated yet)'],
+    ]))
+  } catch (error) {
+    if (error.status === 409) {
+      setStatus(statusEl, 'A digital.modula.newsroom@1.0.0 release already exists (409) — not creating a second draft. Find the existing draft in the review queue above.', true)
+      return
+    }
+    forgeStepError(error, statusEl, 'Could not create the draft')
+  } finally {
+    forgeWorking = false
+    forgeSetButtons()
+  }
+}
+
+async function generateForgeDraft () {
+  if (!forgeDraft || forgeWorking || (forgeDraft.status !== 'draft' && forgeDraft.status !== 'generated')) return
+  forgeWorking = true
+  forgeSetButtons()
+  var statusEl = $('forge-draft-status')
+  var resultEl = $('forge-draft-result')
+  try {
+    setStatus(statusEl, 'Generating ' + forgeDraft.draftId + '…')
+    var data = await ModulaCentre.api('/v1/forge/drafts/' + encodeURIComponent(forgeDraft.draftId) + '/generate', {method: 'POST', body: {}})
+    var contributions = (data.generatedManifest && data.generatedManifest.contributions) || {}
+    var keys = Object.keys(contributions)
+    var editors = contributions.newsroom || null
+    var editorIds = editors ? editors.map(function (editor) { return editor.editorId }).join(', ') : ''
+    forgeDraft.packageSha256 = data.packageSha256 || forgeDraft.packageSha256
+    forgeDraft.templatePin = data.templatePin || forgeDraft.templatePin
+    if (!editors) {
+      resultEl.appendChild(forgeResultBlock('Step 2 — Generate', [
+        ['Draft ID', forgeDraft.draftId],
+        ['Status', data.status],
+        ['Template pin', data.templatePin || '—'],
+        ['Package SHA-256', data.packageSha256 || '—'],
+        ['Contribution groups', keys.length ? keys.join(', ') : '— (none)'],
+      ]))
+      resultEl.appendChild(forgeFailureBlock('FAILURE: the generated manifest has no newsroom contribution group. That is the one thing this run proves — the Forge codegen extension is not live. Stopping here; do not validate or submit this draft.'))
+      setStatus(statusEl, 'Generate came back without the newsroom group — see the failure below. The draft stays ungenerated for this run; generate can be retried.', true)
+      return
+    }
+    forgeDraft.status = data.status
+    forgeDraft.newsroomOk = true
+    setStatus(statusEl, 'Generated: template ' + data.templatePin + ', package ' + String(data.packageSha256).slice(0, 12) + '…. Validate is next.')
+    resultEl.appendChild(forgeResultBlock('Step 2 — Generate', [
+      ['Draft ID', forgeDraft.draftId],
+      ['Status', data.status],
+      ['Template pin', data.templatePin],
+      ['Package SHA-256', data.packageSha256],
+      ['Contribution groups', keys.join(', ')],
+      ['Newsroom editors (' + editors.length + ')', editorIds],
+    ]))
+  } catch (error) {
+    forgeStepError(error, statusEl, 'Could not generate the draft')
+  } finally {
+    forgeWorking = false
+    forgeSetButtons()
+  }
+}
+
+async function validateForgeDraft () {
+  if (!forgeDraft || forgeWorking || forgeDraft.status !== 'generated' || !forgeDraft.newsroomOk) return
+  forgeWorking = true
+  forgeSetButtons()
+  var statusEl = $('forge-draft-status')
+  var resultEl = $('forge-draft-result')
+  try {
+    setStatus(statusEl, 'Validating ' + forgeDraft.draftId + '…')
+    var data = await ModulaCentre.api('/v1/forge/drafts/' + encodeURIComponent(forgeDraft.draftId) + '/validate', {method: 'POST', body: {}})
+    var validation = data.validation || {}
+    var checks = validation.checks || []
+    var passedCount = checks.filter(function (check) { return check.passed }).length
+    var rows = [
+      ['Draft ID', forgeDraft.draftId],
+      ['Status', data.status],
+      ['Validation passed', validation.passed ? 'yes' : 'no'],
+      ['Checks passed', passedCount + ' of ' + FORGE_VALIDATION_CHECKS.length],
+    ]
+    FORGE_VALIDATION_CHECKS.forEach(function (id) {
+      var check = null
+      checks.forEach(function (candidate) { if (candidate.id === id) check = candidate })
+      if (!check) {
+        rows.push(['Check ' + id, 'MISSING from the validation result'])
+      } else {
+        var failures = (check.failures || []).join('; ')
+        rows.push(['Check ' + id, check.passed ? 'passed' : 'FAILED' + (failures ? ' — ' + failures : '')])
+      }
+    })
+    resultEl.appendChild(forgeResultBlock('Step 3 — Validate', rows))
+    if (!validation.passed) {
+      resultEl.appendChild(forgeFailureBlock('Validation did not pass — the draft stays generated. Fix the failures above, regenerate, and validate again; do not submit.'))
+      setStatus(statusEl, 'Validation failed (' + passedCount + ' of ' + FORGE_VALIDATION_CHECKS.length + ' checks passed). See the failures above.', true)
+      return
+    }
+    forgeDraft.status = data.status
+    setStatus(statusEl, 'Validated 6/6. Submit for review is next.')
+  } catch (error) {
+    forgeStepError(error, statusEl, 'Could not validate the draft')
+  } finally {
+    forgeWorking = false
+    forgeSetButtons()
+  }
+}
+
+async function submitForgeDraft () {
+  if (!forgeDraft || forgeWorking || forgeDraft.status !== 'validated') return
+  forgeWorking = true
+  forgeSetButtons()
+  var statusEl = $('forge-draft-status')
+  try {
+    setStatus(statusEl, 'Submitting ' + forgeDraft.draftId + ' for review…')
+    var data = await ModulaCentre.api('/v1/forge/drafts/' + encodeURIComponent(forgeDraft.draftId) + '/submit-for-review', {method: 'POST', body: {}})
+    forgeDraft.status = data.status
+    setStatus(statusEl, 'Submitted for review — the review queue above has been refreshed.')
+    $('forge-draft-result').appendChild(forgeResultBlock('Step 4 — Submit for review', [
+      ['Draft ID', forgeDraft.draftId],
+      ['Status', data.status],
+      ['Package SHA-256', forgeDraft.packageSha256 || '—'],
+      ['Template pin', forgeDraft.templatePin || '—'],
+    ]))
+    loadReviews()
+  } catch (error) {
+    forgeStepError(error, statusEl, 'Could not submit the draft for review')
+  } finally {
+    forgeWorking = false
+    forgeSetButtons()
   }
 }
 
@@ -618,6 +882,10 @@ $('products-visibility-filter').addEventListener('change', function () { loadPro
 $('products-state-filter').addEventListener('change', function () { loadProducts(true) })
 $('products-more-btn').addEventListener('click', function () { loadProducts(false) })
 $('codes-more-btn').addEventListener('click', function () { loadCodes(false) })
+$('forge-create-btn').addEventListener('click', function () { createForgeDraft() })
+$('forge-generate-btn').addEventListener('click', function () { generateForgeDraft() })
+$('forge-validate-btn').addEventListener('click', function () { validateForgeDraft() })
+$('forge-submit-btn').addEventListener('click', function () { submitForgeDraft() })
 
 async function loadServiceStatus () {
   try {
