@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "serverfix/builder-designer-role",
-      "sourceSha256": "66b74ab3a90abc9df708f881ec9fc97ca92819b462eb0f1bd91c2afcb584fb13",
-      "capturedAt": "2026-12-02T00:54:31.836Z",
+      "branch": "serverfix/inmail-ui-polish-s2",
+      "sourceSha256": "844653641b95ac0490659e83839c7073e63e17cde4ca89dd4681596518ac1135",
+      "capturedAt": "2026-12-02T01:12:52.604Z",
       "routeCount": 1165
     },
     "status": "PASS"
