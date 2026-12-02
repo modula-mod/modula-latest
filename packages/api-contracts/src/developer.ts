@@ -100,3 +100,47 @@ export type DeveloperBoardDto = {
   products: DeveloperProductDto[]
   counts: {products: number; builds: number; releases: number; testers: number; pendingReviews: number}
 }
+
+/** Builder Programme step 6: an install code — the plaintext is returned only at issue, never in a list. */
+export type InstallCodeDto = {
+  installCodeId: string
+  productId: string
+  developerReleaseId: string | null
+  code: string
+  maxUses: number
+  uses: number
+  maxAccounts: number | null
+  expiresAt: string
+  revokedAt: string | null
+  createdByAccountId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Builder Programme step 6: an install code as listed (owner + admin lists) — no plaintext, with derived status. */
+export type InstallCodeSummaryDto = {
+  installCodeId: string
+  productId: string
+  developerReleaseId: string | null
+  status: 'active' | 'revoked' | 'expired' | 'exhausted'
+  maxUses: number
+  uses: number
+  maxAccounts: number | null
+  expiresAt: string
+  revokedAt: string | null
+  createdByAccountId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Builder Programme step 6: one account's grant from redeeming a code. Step 7 invitations reuse this table with source 'invitation'. */
+export type InstallGrantDto = {
+  grantId: string
+  installCodeId: string
+  productId: string
+  developerReleaseId: string | null
+  accountId: string
+  source: 'code' | 'invitation'
+  grantedAt: string
+  redeemedAt: string
+}

@@ -457,12 +457,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 130
+      - name: Primary CI database remains at schema 131
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 130_newsroom_contribution_type
+          scripts/verify-migration-tip.ts 131_developer_install_codes
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -666,6 +666,9 @@ jobs:
           tests/migration-no-transaction.test.ts
 
       # GF-TEST-DB-01: module settings, registry trust, publisher, Moliboo, GF-MOD and MPS publish.
+      # Builder Programme step 6 added developer-install-codes here: it is
+      # DB-gated and would silently skip in the blanket pnpm api:test step
+      # (repository-validation), where there is no Postgres service.
       - name: GF-TEST-DB-01 module, registry and product database integration
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -685,6 +688,7 @@ jobs:
           tests/registry-listing.compatibility.test.ts
           tests/registry-trust.identity-aliases.test.ts
           tests/registry-trust.install-descriptor.test.ts
+          tests/developer-install-codes.test.ts
           tests/registry-trust.installed-state.test.ts
           tests/registry-trust.signing.test.ts
           tests/registry-release-retrofit-signing.test.ts
@@ -711,6 +715,7 @@ jobs:
           tests/registry-listing.compatibility.test.ts
           tests/registry-trust.identity-aliases.test.ts
           tests/registry-trust.install-descriptor.test.ts
+          tests/developer-install-codes.test.ts
           tests/registry-trust.installed-state.test.ts
           tests/registry-trust.signing.test.ts
           tests/registry-release-retrofit-signing.test.ts
@@ -981,4 +986,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 130_newsroom_contribution_type
+          scripts/verify-migration-tip.ts 131_developer_install_codes

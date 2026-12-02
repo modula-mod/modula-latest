@@ -50,6 +50,8 @@ export async function registerDeveloperRoutes(
   app.get('/v1/admin/developer/publishers', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminPublishers(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => developers.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true))
   app.get('/v1/admin/developer/products', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminProducts(operatorAccountId, request.query ?? {})))
+  app.get('/v1/admin/developer/codes', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminInstallCodes(operatorAccountId, request.query ?? {})))
+  app.post('/v1/admin/developer/codes/:codeId/revoke', routeConfig.writeConfig, action((operatorAccountId, request) => developers.revokeInstallCodeAsAdmin(operatorAccountId, String(request.params.codeId))))
   app.post('/v1/admin/developer/namespaces/:namespace/verify', routeConfig.writeConfig, action((operatorAccountId, request) => developers.verifyNamespace(operatorAccountId, String(request.params.namespace))))
   app.put('/v1/admin/developer/build-services/:serviceId', routeConfig.writeConfig, action((operatorAccountId, request) => developers.registerBuildService(operatorAccountId, {...(request.body ?? {}), serviceId: String(request.params.serviceId)})))
   app.put('/v1/developer/gubic/games/:gameId', routeConfig.writeConfig, action((accountId, request) => gubic.upsertCatalogueEntry(accountId, String(request.params.gameId), request.body ?? {})))
@@ -64,6 +66,10 @@ export async function registerDeveloperRoutes(
   app.post('/v1/developer/products/:productId/test-groups', routeConfig.writeConfig, action((accountId, request) => developers.createTestGroup(accountId, String(request.params.productId), request.body ?? {}), true))
   app.put('/v1/developer/products/:productId/releases/:releaseId/test-groups/:testGroupId', routeConfig.writeConfig, action((accountId, request) => developers.assignReleaseTestGroup(accountId, String(request.params.productId), String(request.params.releaseId), String(request.params.testGroupId))))
   app.post('/v1/developer/products/:productId/reviews', routeConfig.writeConfig, action((accountId, request) => developers.submitReview(accountId, String(request.params.productId), request.body ?? {}), true))
+  app.post('/v1/developer/products/:productId/codes', routeConfig.writeConfig, action((accountId, request) => developers.issueInstallCode(accountId, String(request.params.productId), request.body ?? {}), true))
+  app.get('/v1/developer/products/:productId/codes', routeConfig.profileConfig, action((accountId, request) => developers.listProductInstallCodes(accountId, String(request.params.productId), request.query ?? {})))
+  app.post('/v1/developer/products/:productId/redeem', routeConfig.writeConfig, action((accountId, request) => developers.redeemInstallCode(accountId, String(request.params.productId), request.body ?? {})))
+  app.delete('/v1/developer/products/:productId/codes/:codeId', routeConfig.writeConfig, action((accountId, request) => developers.revokeInstallCode(accountId, String(request.params.productId), String(request.params.codeId))))
 
   const internal = (handler: (serviceId: string, payload: any) => Promise<unknown>) => async (request: any, reply: any) => {
     try {

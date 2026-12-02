@@ -10,11 +10,15 @@ import type {
   DeveloperProductVisibility,
   DeveloperProgrammeState,
   DeveloperPublisherOwnerDto,
+  InstallCodeDto,
+  InstallCodeSummaryDto,
+  InstallGrantDto,
 } from '@modula/api-contracts'
 import {createPublicKey} from 'node:crypto'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
+import {generateInstallCode, hashInstallCode, normalizeInstallCode} from './install-codes.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {decodeCursor, parseLimit, toCursorPage} from '../transport/pagination.js'
 
@@ -216,9 +220,8 @@ export class DeveloperService {
    * Admin list surface (Builder Programme step 3). All four list methods
    * require an admin handle and share the cursor pagination in
    * transport/pagination.ts (created_at desc, id desc; cursor is
-   * `<createdAt ISO>|<id>`). No install-code list here: the codes table does
-   * not exist until step 6 creates it — GET /v1/admin/developer/codes lands
-   * with step 6, against the step-6 schema in the Builder Programme plan.
+   * `<createdAt ISO>|<id>`). The install-code list (step 6) lives with the
+   * code methods below: GET /v1/admin/developer/codes.
    */
   async listProgrammeEnrolments(operatorAccountId: string, input: {state?: unknown; limit?: unknown; cursor?: unknown}): Promise<CursorPage<AdminProgrammeEnrolmentDto>> {
     await this.requireAdmin(operatorAccountId)
@@ -296,6 +299,135 @@ export class DeveloperService {
     if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('product_id', '<', cursor.id)])]))
     const rows = await query.orderBy('created_at', 'desc').orderBy('product_id', 'desc').limit(limit + 1).execute()
     return toCursorPage(rows.map(mapProduct), limit, item => `${item.createdAt}|${item.productId}`)
+  }
+
+  /**
+   * Builder Programme step 6: install codes (PLAN.md §2.3). Issue is a
+   * product write (the owning account, or an ACTIVE org member with a
+   * product-write role); the plaintext code is returned once, at issue —
+   * lists never carry it. Defaults: single-use, 30-day expiry; expiry is
+   * capped at 90 days; max_uses / max_accounts are capped at 1_000. A
+   * release-scoped code (developerReleaseId set) grants only that release.
+   */
+  async issueInstallCode(accountId: string, productId: string, input: {developerReleaseId?: unknown; maxUses?: unknown; maxAccounts?: unknown; expiresAt?: unknown}): Promise<InstallCodeDto> {
+    await this.requireProductAccess(accountId, productId)
+    const developerReleaseId = optionalText(input.developerReleaseId, 160) || null
+    if (developerReleaseId) {
+      const release = await this.db.selectFrom('greenfield_developer_releases').select('developer_release_id').where('developer_release_id', '=', developerReleaseId).where('product_id', '=', productId).executeTakeFirst()
+      if (!release) notFound('Developer release not found for this product')
+    }
+    const maxUses = optionalInt(input.maxUses, 1, 1_000, 'maxUses must be an integer between 1 and 1000') ?? 1
+    const maxAccounts = optionalInt(input.maxAccounts, 1, 1_000, 'maxAccounts must be an integer between 1 and 1000')
+    const now = new Date()
+    const expiresAt = input.expiresAt === undefined || input.expiresAt === null ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1_000) : parseFutureDate(input.expiresAt, 'expiresAt must be an ISO date')
+    if (expiresAt.getTime() <= now.getTime()) invalid('Install code expiry must be in the future')
+    if (expiresAt.getTime() > now.getTime() + 90 * 24 * 60 * 60 * 1_000) invalid('Install code expiry must be within 90 days')
+    // A hash collision is near-impossible (12 Crockford chars); retry with
+    // a fresh code if one ever lands on the UNIQUE(code_hash) index.
+    let row: any = null
+    let code = ''
+    for (let attempt = 0; attempt < 5 && !row; attempt++) {
+      code = generateInstallCode()
+      const codeHash = hashInstallCode(normalizeInstallCode(code)!)
+      try {
+        row = await this.db.transaction().execute(async trx => {
+          const inserted = await trx.insertInto('greenfield_developer_install_codes').values({install_code_id: uuidv7(), product_id: productId, developer_release_id: developerReleaseId, code_hash: codeHash, created_by_account_id: accountId, max_uses: maxUses, uses: 0, max_accounts: maxAccounts, expires_at: expiresAt, revoked_at: null, created_at: now, updated_at: now}).returningAll().executeTakeFirstOrThrow()
+          await new AuditRepository(trx).append('developer.install-code.issued', {productId, installCodeId: inserted.install_code_id, developerReleaseId, maxUses, maxAccounts, expiresAt: expiresAt.toISOString()}, {type: 'developerProduct', id: productId})
+          return inserted
+        })
+      } catch (error: any) {
+        if (String(error?.code) !== '23505') throw error
+      }
+    }
+    if (!row) throw Object.assign(new Error('Install code issue failed'), {code: 'SERVER_ERROR'})
+    return mapInstallCode(row, code)
+  }
+
+  /**
+   * Builder Programme step 6: redeem an install code for the caller's own
+   * account. No product access is needed — the redeemer is a tester, not a
+   * product member. The code row is locked for the transaction, so
+   * concurrent redeems serialise and cannot overshoot max_uses or
+   * max_accounts. Re-redeeming the same code by the same account is
+   * idempotent: the existing grant is returned and uses is not incremented.
+   * A grant survives later revocation or expiry of its code.
+   */
+  async redeemInstallCode(accountId: string, productId: string, input: {code?: unknown}): Promise<InstallGrantDto> {
+    const compact = normalizeInstallCode(input.code)
+    if (!compact) invalid('Invalid install code')
+    const codeHash = hashInstallCode(compact)
+    const codeRow = await this.db.selectFrom('greenfield_developer_install_codes').select(['install_code_id']).where('product_id', '=', productId).where('code_hash', '=', codeHash).executeTakeFirst()
+    if (!codeRow) invalid('Invalid install code')
+    const now = new Date()
+    return this.db.transaction().execute(async trx => {
+      const code = await trx.selectFrom('greenfield_developer_install_codes').selectAll().where('install_code_id', '=', codeRow.install_code_id).forUpdate().executeTakeFirstOrThrow()
+      // A grant-holder re-redeeming stays idempotent even after the code is
+      // revoked or expires: the grant (not the code) is what entitles installs.
+      const existing = await trx.selectFrom('greenfield_developer_install_grants').selectAll().where('install_code_id', '=', code.install_code_id).where('account_id', '=', accountId).executeTakeFirst()
+      if (existing) return mapInstallGrant(existing, productId, code.developer_release_id)
+      if (code.revoked_at) invalid('Install code has been revoked')
+      if (code.expires_at <= now) invalid('Install code has expired')
+      if (code.uses >= code.max_uses) conflict('Install code use limit reached')
+      if (code.max_accounts !== null) {
+        const accounts = await trx.selectFrom('greenfield_developer_install_grants').select(({fn}) => fn.count('account_id').distinct().as('count')).where('install_code_id', '=', code.install_code_id).executeTakeFirstOrThrow()
+        if (Number(accounts.count) >= code.max_accounts) conflict('Install code account limit reached')
+      }
+      const grant = await trx.insertInto('greenfield_developer_install_grants').values({grant_id: uuidv7(), install_code_id: code.install_code_id, account_id: accountId, source: 'code', granted_at: now, redeemed_at: now}).returningAll().executeTakeFirstOrThrow()
+      await trx.updateTable('greenfield_developer_install_codes').set({uses: code.uses + 1, updated_at: now}).where('install_code_id', '=', code.install_code_id).execute()
+      await new AuditRepository(trx).append('developer.install-code.redeemed', {productId, installCodeId: code.install_code_id}, {type: 'developerProduct', id: productId})
+      return mapInstallGrant(grant, productId, code.developer_release_id)
+    })
+  }
+
+  /** Owner-side revocation (DELETE by the product owner). Idempotent: revoking twice returns the same row. */
+  async revokeInstallCode(accountId: string, productId: string, codeId: string): Promise<InstallCodeSummaryDto> {
+    await this.requireProductAccess(accountId, productId)
+    return this.revokeInstallCodeRow(productId, codeId)
+  }
+
+  /** Admin-side revocation (POST /v1/admin/developer/codes/:codeId/revoke). */
+  async revokeInstallCodeAsAdmin(operatorAccountId: string, codeId: string): Promise<InstallCodeSummaryDto> {
+    await this.requireAdmin(operatorAccountId)
+    return this.revokeInstallCodeRow(null, codeId)
+  }
+
+  private async revokeInstallCodeRow(productId: string | null, codeId: string): Promise<InstallCodeSummaryDto> {
+    const now = new Date()
+    let update = this.db.updateTable('greenfield_developer_install_codes').set({revoked_at: now, updated_at: now}).where('install_code_id', '=', codeId).where('revoked_at', 'is', null)
+    if (productId) update = update.where('product_id', '=', productId)
+    const updated = await update.returningAll().executeTakeFirst()
+    if (updated) {
+      await new AuditRepository(this.db).append('developer.install-code.revoked', {productId: updated.product_id, installCodeId: codeId}, {type: 'developerProduct', id: updated.product_id})
+      return mapInstallCodeSummary(updated)
+    }
+    let select = this.db.selectFrom('greenfield_developer_install_codes').selectAll().where('install_code_id', '=', codeId)
+    if (productId) select = select.where('product_id', '=', productId)
+    const row = await select.executeTakeFirst()
+    if (!row) notFound('Install code not found')
+    return mapInstallCodeSummary(row)
+  }
+
+  /** Owner-side code list for one product (no plaintext codes, ever). */
+  async listProductInstallCodes(accountId: string, productId: string, input: {limit?: unknown; cursor?: unknown}): Promise<CursorPage<InstallCodeSummaryDto>> {
+    await this.requireProductAccess(accountId, productId)
+    return this.listInstallCodes({productId}, input)
+  }
+
+  /** Admin code list (step 6 spec correction): all codes, filterable by product, no plaintext codes. */
+  async listAdminInstallCodes(operatorAccountId: string, input: {productId?: unknown; limit?: unknown; cursor?: unknown}): Promise<CursorPage<InstallCodeSummaryDto>> {
+    await this.requireAdmin(operatorAccountId)
+    const productId = typeof input.productId === 'string' && input.productId !== '' ? input.productId : null
+    return this.listInstallCodes({productId}, input)
+  }
+
+  private async listInstallCodes(filter: {productId: string | null}, input: {limit?: unknown; cursor?: unknown}): Promise<CursorPage<InstallCodeSummaryDto>> {
+    const limit = parseLimit(input.limit)
+    const cursor = parsePageCursor(input.cursor)
+    let query = this.db.selectFrom('greenfield_developer_install_codes').selectAll()
+    if (filter.productId) query = query.where('product_id', '=', filter.productId)
+    if (cursor) query = query.where(({eb, or, and}) => or([eb('created_at', '<', cursor.createdAt), and([eb('created_at', '=', cursor.createdAt), eb('install_code_id', '<', cursor.id)])]))
+    const rows = await query.orderBy('created_at', 'desc').orderBy('install_code_id', 'desc').limit(limit + 1).execute()
+    return toCursorPage(rows.map(mapInstallCodeSummary), limit, item => `${item.createdAt}|${item.installCodeId}`)
   }
 
   async createProduct(accountId: string, input: {productId?: unknown; publisherId?: unknown; organisationId?: unknown; kind?: unknown; displayName?: unknown; description?: unknown; visibility?: unknown}): Promise<DeveloperProductDto> {
@@ -506,6 +638,22 @@ export class DeveloperService {
   }
 }
 
+/** Builder Programme step 6: the plaintext code is returned only at issue; lists use the summary (no code field). */
+function mapInstallCode(row: any, code: string): InstallCodeDto {
+  return {installCodeId: row.install_code_id, productId: row.product_id, developerReleaseId: row.developer_release_id, code, maxUses: row.max_uses, uses: row.uses, maxAccounts: row.max_accounts, expiresAt: row.expires_at.toISOString(), revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null, createdByAccountId: row.created_by_account_id, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function installCodeStatus(row: any): InstallCodeSummaryDto['status'] {
+  if (row.revoked_at) return 'revoked'
+  if (row.expires_at <= new Date()) return 'expired'
+  if (row.uses >= row.max_uses) return 'exhausted'
+  return 'active'
+}
+function mapInstallCodeSummary(row: any): InstallCodeSummaryDto {
+  return {installCodeId: row.install_code_id, productId: row.product_id, developerReleaseId: row.developer_release_id, status: installCodeStatus(row), maxUses: row.max_uses, uses: row.uses, maxAccounts: row.max_accounts, expiresAt: row.expires_at.toISOString(), revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null, createdByAccountId: row.created_by_account_id, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
+}
+function mapInstallGrant(row: any, productId: string, developerReleaseId: string | null): InstallGrantDto {
+  return {grantId: row.grant_id, installCodeId: row.install_code_id, productId, developerReleaseId, accountId: row.account_id, source: row.source, grantedAt: row.granted_at.toISOString(), redeemedAt: row.redeemed_at.toISOString()}
+}
 function mapProduct(row: any): DeveloperProductDto {
   return {productId: row.product_id, publisherId: row.publisher_id, ownerAccountId: row.owner_account_id, ownerOrganisationId: row.owner_organisation_id, kind: row.kind, displayName: row.display_name, description: row.description, visibility: row.visibility, state: row.state, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
 }
@@ -533,6 +681,8 @@ function parsePageCursor(raw: unknown): {createdAt: Date; id: string} | null {
   return {createdAt, id}
 }
 function requiredText(value: unknown, max: number, message: string) { const text = typeof value === 'string' ? value.trim() : ''; if (!text || text.length > max) invalid(message); return text }
+function optionalInt(value: unknown, min: number, max: number, message: string): number | null { if (value === undefined || value === null || value === '') return null; const parsed = typeof value === 'number' ? value : Number(value); if (!Number.isInteger(parsed) || parsed < min || parsed > max) invalid(message); return parsed }
+function parseFutureDate(value: unknown, message: string): Date { const date = new Date(String(value)); if (Number.isNaN(date.getTime())) invalid(message); return date }
 function optionalText(value: unknown, max: number) { const text = typeof value === 'string' ? value.trim() : ''; if (text.length > max) invalid('Text value is too long'); return text }
 function optionalHttpsUrl(value: unknown) { const text = optionalText(value, 2_048); if (!text) return null; let url: URL; try { url = new URL(text) } catch { invalid('Invalid HTTPS URL') } if (url!.protocol !== 'https:' || url!.username || url!.password) invalid('Invalid HTTPS URL'); return url!.toString() }
 function objectValue(value: unknown) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {} }
