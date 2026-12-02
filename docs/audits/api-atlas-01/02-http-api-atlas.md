@@ -19216,7 +19216,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19265,7 +19265,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19314,7 +19314,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19363,7 +19363,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19412,7 +19412,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19461,7 +19461,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19510,7 +19510,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19559,7 +19559,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
