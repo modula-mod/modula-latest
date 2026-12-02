@@ -23,6 +23,7 @@ import {GreenfieldModuleIdentityMigrationService} from './identity-migration-ser
 import {GreenfieldExtensionFabricService} from './extension-fabric-service.js'
 import {GreenfieldInstallDescriptorService, type IssuedInstallDescriptor} from './install-descriptor-service.js'
 import {GreenfieldRegistryTrustService, type RegistryTrustOptions} from './registry-trust-service.js'
+import {DeveloperInstallEntitlementService} from '../developers/install-entitlement-service.js'
 import {GreenfieldArtifactClosureService} from './artifact-closure-service.js'
 import {
   moduleIdentityAliasesFor,
@@ -52,6 +53,7 @@ export class GreenfieldModuleInstallationService {
   private readonly descriptors: GreenfieldInstallDescriptorService
   private readonly trust: GreenfieldRegistryTrustService
   private readonly artifacts: GreenfieldArtifactClosureService
+  private readonly entitlement: DeveloperInstallEntitlementService
 
   constructor(
     private readonly db: ModulaDb,
@@ -61,6 +63,7 @@ export class GreenfieldModuleInstallationService {
     this.descriptors = new GreenfieldInstallDescriptorService(db, config.publicApiUrl)
     this.trust = new GreenfieldRegistryTrustService(db)
     this.artifacts = new GreenfieldArtifactClosureService(db)
+    this.entitlement = new DeveloperInstallEntitlementService(db)
     this.dependencies = new GreenfieldModuleDependencyResolver(db)
     this.permissions = new GreenfieldModulePermissionService(db)
     this.runtime2 = new GreenfieldModuleRuntime2Service(db)
@@ -263,6 +266,9 @@ export class GreenfieldModuleInstallationService {
     if (trustBlock.compatibility.evaluated && trustBlock.compatibility.compatible === false) {
       throw moduleError('VALIDATION_FAILED', `Module is incompatible with this host: ${trustBlock.compatibility.reasons.map(reason => reason.code).join(', ')}`)
     }
+    // Builder Programme step 6: install-time entitlement. Trust first, then
+    // entitlement — a code never bypasses trust — before the plan transaction.
+    await this.entitlement.assertInstallEntitled(accountId, release.releaseId)
 
     const now = new Date()
     const installationId = uuidv7()
