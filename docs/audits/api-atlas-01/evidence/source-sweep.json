@@ -1081,7 +1081,7 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 588,
+      "line": 606,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"
@@ -4023,7 +4023,7 @@
     },
     {
       "file": "services/greenfield-worker/src/mail/provisioner.ts",
-      "line": 588,
+      "line": 606,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.config.mailHestiaUser) throw new Error('MODULA_MAIL_HESTIA_USER is required for Hestia provisioning')"

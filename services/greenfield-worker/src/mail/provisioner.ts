@@ -418,12 +418,30 @@ export class ModulaMailProvisioner {
     }
     const existing = await this.db
       .selectFrom('greenfield_mail_identity_requests')
-      .select(['request_id', 'state'])
+      .select(['request_id', 'request_type', 'state'])
       .where('request_id', '=', requestId)
       .executeTakeFirst()
     if (!existing) throw new PermanentJobError('MAIL_REQUEST_NOT_FOUND', 'Mail identity request not found')
     if (existing.state === 'completed' || existing.state === 'cancelled') return null
-    return null
+    // A claim miss on a live request means another attempt is already in
+    // flight (the row is `leased`, or a concurrent claim won the race).
+    // The dispatch must retry, not succeed silently: a silent return
+    // strands the request — the mail-deliver twin of this defect (PR #293)
+    // stranded a send on 2026-12-01 the same way. Already completed /
+    // cancelled requests are a genuine no-op.
+    if (existing.state === 'leased') {
+      throw new TransientJobError(
+        'MAIL_REQUEST_ALREADY_IN_PROGRESS',
+        `mail identity request ${requestId} is already being processed (state ${existing.state})`,
+      )
+    }
+    // Any other claimable state (`queued` / `failed`) can only miss when
+    // the dispatch's request type does not match the request row — a caller
+    // error that no retry will fix.
+    throw new PermanentJobError(
+      'VALIDATION_FAILED',
+      `mail identity request ${requestId} has type ${existing.request_type}, not ${requestType}`,
+    )
   }
 
   private async completeRequest(
