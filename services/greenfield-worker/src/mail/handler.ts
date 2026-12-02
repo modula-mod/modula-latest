@@ -270,17 +270,24 @@ async function handleSendAsMail(
     // text at send time — the render is deterministic from text_body +
     // sender, like the worker-generated Message-ID already is. A render
     // failure must never block a send: fall back to text-only.
+    // Phase 2: the render also produces the plain-text twin (the user's
+    // ModulaMarkup markers stripped, D2), and that twin is what is sent
+    // as the text part — so plain-text readers see clean words, not
+    // `**bold**`. On a render failure the twin stays the queued body.
     let html: string | undefined
+    let textBody = job.text_body
     try {
       const {text, quotedHistory} = splitInMailQuote(job.text_body)
-      html = renderInMailSend({
+      const rendered = renderInMailSend({
         senderName: sidecar.from_display_name ?? identity.address.split('@')[0] ?? identity.address,
         senderAddress: identity.address,
         subject: job.subject.trim() ? job.subject : '(No subject)',
         text,
         quotedHistory,
         webUrl: process.env.MODULA_PUBLIC_WEB_URL ?? 'https://modula.digital',
-      }).htmlBody
+      })
+      html = rendered.htmlBody
+      textBody = rendered.textBody
     } catch (error) {
       // N4: this used to fail silently — the send fell back to
       // text-only with nothing in the logs. Warn, with only safe
@@ -302,7 +309,7 @@ async function handleSendAsMail(
           to: sidecar.to_addresses,
           cc: sidecar.cc_addresses,
           subject: job.subject,
-          text: job.text_body,
+          text: textBody,
           html,
           messageId,
           inReplyTo: sidecar.in_reply_to,

@@ -10,10 +10,13 @@
 // a letterhead, left-aligned, with the sender's words as the content,
 // no headline, no button, no tagline links.
 //
-// The plain-text twin is the user's text plus the quote history,
-// verbatim — it is the deliverability anchor, not a summary. The HTML
-// never adds words the twin does not have (the subject lives in the
-// <title> only, never as a visible block), so the twins cannot drift.
+// The plain-text twin is the user's text with the ModulaMarkup markers
+// stripped (D2) plus the quote history, verbatim — it is the deliverability
+// anchor, not a summary. The HTML never adds words the twin does not have
+// (the subject lives in the <title> only, never as a visible block), so the
+// twins cannot drift: the twin carries the words, the HTML carries the
+// formatting. The quote history stays verbatim in both twins — it is plain
+// text already, and the S2 quote block renders it styled.
 //
 // Dark-mode survival (DESIGN.md §0b): Gmail iOS full-inverts CSS and
 // ignores prefers-color-scheme, never inverts images — so the grey
@@ -23,6 +26,7 @@
 // Outlook desktop ignores the query and shows light, which is correct.
 
 import {NEWSROOM_TEAL_HEXES} from './render.js'
+import {renderModulaMarkupHtml, stripModulaMarkup} from './modula-markup.js'
 
 export type InMailSendRenderInput = {
   /** Sender display name, e.g. 'Andrei milea'. Shown as-is, never looked up. */
@@ -35,7 +39,11 @@ export type InMailSendRenderInput = {
    * byte-identical to the user's words.
    */
   subject: string
-  /** The user's message text (new text only — no quote block). Kept verbatim. */
+  /**
+   * The user's message text (new text only — no quote block), in the
+   * ModulaMarkup grammar comments use (Phase 2). The HTML renders the
+   * markup; the text twin carries the same words with the markers stripped.
+   */
   text: string
   /**
    * Already-formatted quote history ("On … wrote:" + "> " lines), as
@@ -153,8 +161,18 @@ export function checkInMailSendDesignConformance(htmlBody: string, wordmarkUrl?:
   // HTML-escaped into text nodes, so a tracking mechanism can only
   // live in template-controlled markup — a tag attribute (an <img
   // src>, a link href). Scan tags only, never text nodes.
+  // Phase 2: the user can now type a link, so a user <a href> may
+  // legitimately contain "tracking" (a parcel-tracking URL). A link only
+  // phones home when tapped, and the destination is visible to the
+  // reader — it is not a silent tracking mechanism. The <img> src check
+  // below is the tracking-pixel guard; exempt <a> tags here.
   const templateTags = htmlBody.match(/<[^>]*>/g) ?? []
-  if (templateTags.some(tag => tag.toLowerCase().includes('tracking'))) {
+  if (
+    templateTags.some(tag => {
+      const lowerTag = tag.toLowerCase()
+      return lowerTag.includes('tracking') && !lowerTag.startsWith('<a ') && lowerTag !== '<a>'
+    })
+  ) {
     violations.push('tracking reference present in template markup')
   }
   if (templateTags.some(tag => /<img[^>]*\bsrc="[^"]*(?:pixel|\btrack)/i.test(tag))) {
@@ -179,11 +197,12 @@ export function assertInMailSendDesignConformance(htmlBody: string, wordmarkUrl?
 
 /**
  * Render an In-Mail send to the mail the worker sends: `{textBody,
- * htmlBody}`. The text twin is the user's text plus the quote history,
- * verbatim. The HTML is the B&W letterhead shell around those same
- * words: small grey wordmark top (D6), sender identity line, body
- * paragraphs, styled quote block, one quiet footer line (D7), no
- * button, no links.
+ * htmlBody}`. The text twin is the user's text with the markup markers
+ * stripped (D2) plus the quote history, verbatim. The HTML is the B&W
+ * letterhead shell around those same words: small grey wordmark top (D6),
+ * sender identity line, body paragraphs with the user's ModulaMarkup
+ * formatting rendered, styled quote block, one quiet footer line (D7), no
+ * button, no links except the user's own.
  */
 export function renderInMailSend(input: InMailSendRenderInput): InMailSendRender {
   const senderName = input.senderName.trim()
@@ -211,16 +230,17 @@ export function renderInMailSend(input: InMailSendRenderInput): InMailSendRender
   const webUrl = normaliseWebUrl(input.webUrl)
   const wordmarkUrl = wordmarkUrlFor(input.webUrl)
 
-  // Plain-text twin: the user's text plus the quote history, verbatim.
-  // No subject line, no footer line — the twin is what was queued.
-  const textBody = quotedHistory ? `${input.text}\n\n${quotedHistory}` : input.text
+  // Plain-text twin: the user's text with the markup markers stripped
+  // (D2) plus the quote history, verbatim. No subject line, no footer
+  // line — the twin is what was queued, minus the markers.
+  const strippedText = stripModulaMarkup(input.text)
+  const textBody = quotedHistory ? `${strippedText}\n\n${quotedHistory}` : strippedText
 
-  // HTML body: the user's paragraphs (blank line = new paragraph,
-  // single newline = line break), escaped, never reworded.
-  const bodyHtml = input.text
-    .split(/\n\n+/)
-    .map(paragraph => `<p class="modula-body" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#333333;">${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
-    .join('\n                ')
+  // HTML body: the user's ModulaMarkup rendered into the shell (blank line
+  // = new paragraph, single newline = line break, markup = formatting).
+  // Plain text with no markup renders exactly as the old paragraph split
+  // did, so old sends are unaffected.
+  const bodyHtml = renderModulaMarkupHtml(input.text)
   const quoteHtml = quotedHistory
     ? (() => {
         const {header, lines} = quoteParts(quotedHistory)
@@ -230,7 +250,7 @@ export function renderInMailSend(input: InMailSendRenderInput): InMailSendRender
                 </div>`
       })()
     : ''
-  const preheader = input.text.replace(/\s+/g, ' ').trim().slice(0, 120)
+  const preheader = strippedText.replace(/\s+/g, ' ').trim().slice(0, 120)
   const htmlBody = `<!doctype html>
 <html lang="en-GB">
   <head>
@@ -251,6 +271,10 @@ export function renderInMailSend(input: InMailSendRenderInput): InMailSendRender
         .modula-muted { color:#86868B !important; }
         .modula-link { color:#F5F5F7 !important; }
         .modula-rule { border-color:#2C2C2E !important; }
+        .modula-spoiler { background:#F5F5F7 !important; color:#F5F5F7 !important; }
+        .modula-highlight { background:#3A3000 !important; color:#F5F5F7 !important; }
+        .modula-code { background:#1C1C1E !important; color:#F5F5F7 !important; }
+        .modula-codeblock { background:#1C1C1E !important; color:#F5F5F7 !important; }
       }
       @media only screen and (max-width: 620px) {
         .modula-content { padding:32px 24px 32px !important; }
