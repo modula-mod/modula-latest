@@ -221,3 +221,64 @@ describe('forceDarkInMailSendPreview', () => {
     expect(() => forceDarkInMailSendPreview('<html><body>no style</body></html>')).toThrow('dark media query')
   })
 })
+
+describe('renderInMailSend with ModulaMarkup (Phase 2 outbound formatting)', () => {
+  it('renders the user’s markup in HTML and strips the markers in the twin', () => {
+    const rendered = renderInMailSend(
+      input({text: '**Hello**, _friend_!\n\nSee [the docs](https://modula.digital/docs) and https://example.com/page.'}),
+    )
+    expect(rendered.htmlBody).toContain('<strong>Hello</strong>')
+    expect(rendered.htmlBody).toContain('<em>friend</em>')
+    expect(rendered.htmlBody).toContain('<a href="https://modula.digital/docs" class="modula-link" rel="noopener"')
+    expect(rendered.htmlBody).toContain('>the docs</a>')
+    expect(rendered.htmlBody).toContain('<a href="https://example.com/page" class="modula-link" rel="noopener"')
+    expect(rendered.htmlBody).not.toContain('**Hello**')
+    expect(rendered.textBody).toBe('Hello, friend!\n\nSee the docs and https://example.com/page.')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+  })
+
+  it('keeps the quote history verbatim in the twin while the new text is stripped', () => {
+    const rendered = renderInMailSend(input({text: '**Thanks!**', quotedHistory: QUOTE}))
+    expect(rendered.textBody).toBe(`Thanks!\n\n${QUOTE}`)
+    expect(rendered.htmlBody).toContain('<strong>Thanks!</strong>')
+    expect(rendered.htmlBody).toContain('class="gmail_quote"')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+  })
+
+  it('a user link whose URL contains "tracking" still renders HTML (Phase 2 conformance)', () => {
+    const rendered = renderInMailSend(input({text: 'Track it here: [parcel](https://carrier.example.com/tracking/123)'}))
+    expect(rendered.htmlBody).toContain('<a href="https://carrier.example.com/tracking/123"')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+    expect(() => assertInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).not.toThrow()
+  })
+
+  it('renders headings, lists and quotes in a send; the twin stays clean', () => {
+    const rendered = renderInMailSend(input({text: '# Agenda\n- one\n- two\n\n> a quote'}))
+    expect(rendered.htmlBody).toContain('<h1')
+    expect(rendered.htmlBody).toContain('•&nbsp;&nbsp;one')
+    expect(rendered.htmlBody).toContain('<blockquote')
+    expect(rendered.textBody).toBe('Agenda\n\n•  one\n•  two\n\n┃ a quote')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+  })
+
+  it('keeps the preheader free of markup markers', () => {
+    const rendered = renderInMailSend(input({text: '**Hello**, _friend_! This is a longer message so the preheader has something to show.'}))
+    expect(rendered.htmlBody).not.toContain('**Hello**')
+    expect(rendered.htmlBody).toContain('Hello, friend! This is a longer message')
+  })
+
+  it('a spoiler is hidden in HTML and visible in the twin', () => {
+    const rendered = renderInMailSend(input({text: 'The answer is ||forty-two||.'}))
+    expect(rendered.htmlBody).toContain('<span class="modula-spoiler"')
+    expect(rendered.textBody).toBe('The answer is forty-two.')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+  })
+
+  it('still escapes user HTML when markup is present', () => {
+    const rendered = renderInMailSend(input({text: '**bold** <script>alert(1)</script>'}))
+    expect(rendered.htmlBody).toContain('<strong>bold</strong>')
+    expect(rendered.htmlBody).toContain('&lt;script&gt;')
+    expect(rendered.htmlBody).not.toContain('<script>alert(1)</script>')
+    expect(rendered.textBody).toBe('bold <script>alert(1)</script>')
+  })
+})
