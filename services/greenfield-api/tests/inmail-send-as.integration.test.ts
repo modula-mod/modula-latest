@@ -232,6 +232,75 @@ describeIfDb('In-Mail send-as (API)', () => {
     return rows.length
   }
 
+  /**
+   * Seeds an inbound thread exactly as the poller writes it: one member
+   * (the owner), a NULL-sender message row, and a mail sidecar with a
+   * stored Message-ID, so a reply has threading headers to carry.
+   */
+  async function seedInboundThread(
+    user: User,
+    opts: {from: string; displayName: string | null; subject: string; fullBody: string; at: Date},
+  ): Promise<{threadId: string; messageId: string}> {
+    const identity = await db
+      .selectFrom('greenfield_mail_identities')
+      .select('mail_identity_id')
+      .where('account_id', '=', user.accountId)
+      .where('released_at', 'is', null)
+      .executeTakeFirstOrThrow()
+    const threadId = randomUUID()
+    const messageId = randomUUID()
+    await db
+      .insertInto('greenfield_conversations')
+      .values({conversation_id: threadId, kind: 'inmail', subject: opts.subject, created_by_actor_id: user.actorId, created_at: opts.at, updated_at: opts.at, last_message_at: opts.at})
+      .execute()
+    await db
+      .insertInto('greenfield_conversation_members')
+      .values({conversation_id: threadId, actor_id: user.actorId, state: 'active', last_read_at: null, joined_at: opts.at, updated_at: opts.at, inmail_folder: 'inbox'})
+      .execute()
+    await db
+      .insertInto('greenfield_conversation_messages')
+      .values({
+        message_id: messageId,
+        conversation_id: threadId,
+        sender_actor_id: null,
+        sender_mail_address: opts.from,
+        send_status: null,
+        send_error: null,
+        subject: opts.subject,
+        body: opts.fullBody,
+        created_at: opts.at,
+        reply_to_message_id: null,
+        message_kind: 'text',
+        client_message_id: null,
+      })
+      .execute()
+    await db
+      .insertInto('greenfield_mail_messages')
+      .values({
+        message_id: messageId,
+        mail_identity_id: identity.mail_identity_id,
+        direction: 'inbound',
+        rfc822_message_id: '<orig@example.com>',
+        in_reply_to: null,
+        references_header: null,
+        thread_root_message_id: '<orig@example.com>',
+        from_address: opts.from,
+        from_display_name: opts.displayName,
+        to_addresses: [`${user.handle}@modula.digital`],
+        cc_addresses: [],
+        subject_raw: opts.subject,
+        text_body_full: opts.fullBody,
+        html_body_sanitized: null,
+        has_attachments: false,
+        imap_uidvalidity: 12345,
+        imap_uid: 424242,
+        imap_folder: 'INBOX',
+        received_at: opts.at,
+      })
+      .execute()
+    return {threadId, messageId}
+  }
+
   let pool: Record<string, User> | null = null
   async function users() {
     if (!pool) {
@@ -450,6 +519,54 @@ describeIfDb('In-Mail send-as (API)', () => {
       .where('inmail_message_id', '=', replyMessage.id)
       .executeTakeFirst()
     expect(job).not.toBeUndefined()
+  })
+
+  it('reply to an external thread quotes the prior message in the queued send (S2, D8)', async () => {
+    const {alpha} = await users()
+    // Fixed prior-message time, so the quote header is exact.
+    const at = new Date('2026-12-01T14:56:00.000Z')
+    const {threadId} = await seedInboundThread(alpha, {
+      from: 'msjoy.andre@gmail.com',
+      displayName: 'Ms Joy',
+      subject: 'Testing again',
+      fullBody: 'Hi\n\nHow are you?',
+      at,
+    })
+    const reply = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/replies`, {body: 'Doing well, thanks'})
+    expect(reply.statusCode).toBe(201)
+    const replyMessage = reply.json().data.message as {id: string; body: string; sendStatus?: string}
+    // The in-app message is the new text only.
+    expect(replyMessage.body).toBe('Doing well, thanks')
+    expect(replyMessage.sendStatus).toBe('queued')
+    // The queued send carries new text + blank line + the quote block.
+    const expectedQuote =
+      'On Tue, 1 Dec 2026 at 14:56, Ms Joy <msjoy.andre@gmail.com> wrote:\n> Hi\n>\n> How are you?'
+    const expectedSendBody = `Doing well, thanks\n\n${expectedQuote}`
+    const job = await db
+      .selectFrom('greenfield_mail_jobs')
+      .selectAll()
+      .where('inmail_message_id', '=', replyMessage.id)
+      .executeTakeFirstOrThrow()
+    expect(job.text_body).toBe(expectedSendBody)
+    // insertInMailSendJob is untouched: html_body stays empty in the row.
+    expect(job.html_body).toBe('')
+    const sidecar = await db
+      .selectFrom('greenfield_mail_messages')
+      .selectAll()
+      .where('message_id', '=', replyMessage.id)
+      .executeTakeFirstOrThrow()
+    expect(sidecar.text_body_full).toBe(expectedSendBody)
+    // Threading headers are unchanged by the quote.
+    expect(sidecar.in_reply_to).toBe('<orig@example.com>')
+    expect(sidecar.references_header).toContain('<orig@example.com>')
+    expect(sidecar.thread_root_message_id).toBe('<orig@example.com>')
+    expect(sidecar.to_addresses).toEqual(['msjoy.andre@gmail.com'])
+    const row = await db
+      .selectFrom('greenfield_conversation_messages')
+      .select('body')
+      .where('message_id', '=', replyMessage.id)
+      .executeTakeFirstOrThrow()
+    expect(row.body).toBe('Doing well, thanks')
   })
 
   it('internal compose + reply still work and create no mail job', async () => {
