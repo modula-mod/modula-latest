@@ -20,6 +20,8 @@ type MailDeliverPayload = {
 
 export type MailDeliverDeps = {
   createSendAsTransport?: SendAsTransportFactory
+  /** Optional structured log sink (the job runner's pino log); the render-fallback warn goes here. */
+  log?: {warn(fields: Record<string, unknown>, message: string): void}
 }
 
 type ClaimedMailJob = {
@@ -279,7 +281,15 @@ async function handleSendAsMail(
         quotedHistory,
         webUrl: process.env.MODULA_PUBLIC_WEB_URL ?? 'https://modula.digital',
       }).htmlBody
-    } catch {
+    } catch (error) {
+      // N4: this used to fail silently — the send fell back to
+      // text-only with nothing in the logs. Warn, with only safe
+      // error fields (never the message body). The fallback itself
+      // is unchanged.
+      deps.log?.warn(
+        {operation: 'mail.deliver.inmail-render-fallback', mailJobId, error: error instanceof Error ? error.name : 'UnknownError'},
+        'In-Mail render failed; sending text-only',
+      )
       html = undefined
     }
 

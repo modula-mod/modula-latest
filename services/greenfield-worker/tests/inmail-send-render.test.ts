@@ -162,6 +162,25 @@ describe('inmail send design-conformance guard', () => {
     expect(() => assertInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).not.toThrow()
   })
 
+  it('a message containing the word "tracking" still renders HTML (N4)', () => {
+    // N4: the old bare-substring guard matched the word in user text,
+    // so the render threw and the send fell back to text-only.
+    const rendered = renderInMailSend(
+      input({text: 'Can you check the tracking on my parcel? The tracking pixel question came up too.'}),
+    )
+    expect(rendered.htmlBody).toContain('tracking pixel')
+    expect(checkInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).toEqual([])
+    expect(() => assertInMailSendDesignConformance(rendered.htmlBody, WORDMARK_URL)).not.toThrow()
+  })
+
+  it('still catches a tracking pixel smuggled into template markup', () => {
+    const rendered = renderInMailSend(input())
+    const tampered = rendered.htmlBody.replace(WORDMARK_URL, 'https://tracker.example.com/tracking-pixel.gif')
+    const violations = checkInMailSendDesignConformance(tampered, WORDMARK_URL)
+    expect(violations).toContain('tracking reference present in template markup')
+    expect(violations).toContain('tracking-pixel URL present in template markup')
+  })
+
   it('lists every violation in a tampered render', () => {
     const rendered = renderInMailSend(input())
     const tampered = rendered.htmlBody

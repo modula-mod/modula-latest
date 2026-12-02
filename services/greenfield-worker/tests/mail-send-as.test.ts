@@ -11,7 +11,7 @@ import type {WorkerConfig} from '../src/config.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
 import {PermanentJobError, TransientJobError} from '../src/jobs/errors.js'
 import {encryptMailboxSecret} from '../src/mail/credential-crypto.js'
-import {handleMailDeliver} from '../src/mail/handler.js'
+import {handleMailDeliver, type MailDeliverDeps} from '../src/mail/handler.js'
 
 // Live-Postgres tests for the send-as branch of mail.deliver (DESIGN.md
 // §3/§5). SMTP is always a fake server on localhost — no real mail is ever
@@ -340,7 +340,7 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     return {conversationId, messageId, mailJobId}
   }
 
-  async function deliver(mailJobId: string) {
+  async function deliver(mailJobId: string, extraDeps: Omit<MailDeliverDeps, 'createSendAsTransport'> = {}) {
     return handleMailDeliver(db, config, {mailJobId}, {
       createSendAsTransport: ({user, pass}) =>
         nodemailer.createTransport({
@@ -351,6 +351,7 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
           tls: {rejectUnauthorized: false},
           auth: {user, pass},
         }),
+      ...extraDeps,
     })
   }
 
@@ -492,6 +493,33 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     expect(job.status).toBe('sent')
     const message = await messageRow(seed.messageId)
     expect(message.send_status).toBe('sent')
+  })
+
+  it('a message containing the word "tracking" still sends HTML (N4)', async () => {
+    stub.reset()
+    const seed = await seedSend({textBody: 'Hi there\n\nCan you check the tracking on my parcel? The tracking number is 123.'})
+    await deliver(seed.mailJobId)
+    const decoded = decodeQuotedPrintable(stub.data!).replace(/\r\n/g, '\n')
+    expect(decoded).toContain('Content-Type: text/html')
+    expect(decoded).toContain('tracking')
+    const job = await jobRow(seed.mailJobId)
+    expect(job.status).toBe('sent')
+  })
+
+  it('a render failure warns on the log sink and still sends text-only', async () => {
+    stub.reset()
+    const warnings: Array<{fields: Record<string, unknown>; message: string}> = []
+    const seed = await seedSend({textBody: ''})
+    await deliver(seed.mailJobId, {
+      log: {warn: (fields, message) => { warnings.push({fields, message}) }},
+    })
+    expect(stub.data).not.toContain('Content-Type: text/html')
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]!.fields.operation).toBe('mail.deliver.inmail-render-fallback')
+    expect(warnings[0]!.fields.mailJobId).toBe(seed.mailJobId)
+    expect(warnings[0]!.message).toBe('In-Mail render failed; sending text-only')
+    const job = await jobRow(seed.mailJobId)
+    expect(job.status).toBe('sent')
   })
 
   it('an empty subject still renders HTML, titled (No subject)', async () => {
