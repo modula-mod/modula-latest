@@ -254,6 +254,29 @@ describeIfDb('Builder Programme step 6: install codes + install-time entitlement
     await expect(app.inject({method: 'POST', url: `/v1/admin/developer/codes/${issuedCodeId}/revoke`, headers: {authorization: `Bearer ${stranger.token}`}})).resolves.toMatchObject({statusCode: 403})
   })
 
+  it('keeps re-redeem idempotent for grant-holders after revocation and expiry', async () => {
+    // Revocation: the grant-holder re-redeems the same grant; a never-granted
+    // account is still refused.
+    const revokedCode = await service.issueInstallCode(owner.accountId, betaProductId, {})
+    const granted = await service.redeemInstallCode(tester.accountId, betaProductId, {code: revokedCode.code})
+    const revoke = await app.inject({method: 'DELETE', url: `/v1/developer/products/${betaProductId}/codes/${revokedCode.installCodeId}`, headers: {authorization: `Bearer ${owner.token}`}})
+    expect(revoke.statusCode, revoke.body).toBe(200)
+    const reRedeemed = await service.redeemInstallCode(tester.accountId, betaProductId, {code: revokedCode.code})
+    expect(reRedeemed.grantId).toBe(granted.grantId)
+    await expect(service.redeemInstallCode(redeemerA.accountId, betaProductId, {code: revokedCode.code})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    const afterRevoke = await db.selectFrom('greenfield_developer_install_codes').select('uses').where('install_code_id', '=', revokedCode.installCodeId).executeTakeFirstOrThrow()
+    expect(afterRevoke.uses).toBe(1)
+    // Expiry: same shape — the grant survives the code expiring.
+    const expiringCode = await service.issueInstallCode(owner.accountId, betaProductId, {expiresAt: new Date(Date.now() + 60_000).toISOString()})
+    const granted2 = await service.redeemInstallCode(tester2.accountId, betaProductId, {code: expiringCode.code})
+    await db.updateTable('greenfield_developer_install_codes').set({expires_at: new Date(Date.now() - 1_000)}).where('install_code_id', '=', expiringCode.installCodeId).execute()
+    const reRedeemed2 = await service.redeemInstallCode(tester2.accountId, betaProductId, {code: expiringCode.code})
+    expect(reRedeemed2.grantId).toBe(granted2.grantId)
+    await expect(service.redeemInstallCode(redeemerB.accountId, betaProductId, {code: expiringCode.code})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    const afterExpiry = await db.selectFrom('greenfield_developer_install_codes').select('uses').where('install_code_id', '=', expiringCode.installCodeId).executeTakeFirstOrThrow()
+    expect(afterExpiry.uses).toBe(1)
+  })
+
   it('scopes release-scoped codes to their own developer release', async () => {
     const scoped = await service.issueInstallCode(owner.accountId, betaProductId, {developerReleaseId: betaDeveloperReleaseId, maxUses: 5})
     expect(scoped.developerReleaseId).toBe(betaDeveloperReleaseId)

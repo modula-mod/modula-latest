@@ -361,10 +361,12 @@ export class DeveloperService {
     const now = new Date()
     return this.db.transaction().execute(async trx => {
       const code = await trx.selectFrom('greenfield_developer_install_codes').selectAll().where('install_code_id', '=', codeRow.install_code_id).forUpdate().executeTakeFirstOrThrow()
-      if (code.revoked_at) invalid('Install code has been revoked')
-      if (code.expires_at <= now) invalid('Install code has expired')
+      // A grant-holder re-redeeming stays idempotent even after the code is
+      // revoked or expires: the grant (not the code) is what entitles installs.
       const existing = await trx.selectFrom('greenfield_developer_install_grants').selectAll().where('install_code_id', '=', code.install_code_id).where('account_id', '=', accountId).executeTakeFirst()
       if (existing) return mapInstallGrant(existing, productId, code.developer_release_id)
+      if (code.revoked_at) invalid('Install code has been revoked')
+      if (code.expires_at <= now) invalid('Install code has expired')
       if (code.uses >= code.max_uses) conflict('Install code use limit reached')
       if (code.max_accounts !== null) {
         const accounts = await trx.selectFrom('greenfield_developer_install_grants').select(({fn}) => fn.count('account_id').distinct().as('count')).where('install_code_id', '=', code.install_code_id).executeTakeFirstOrThrow()
