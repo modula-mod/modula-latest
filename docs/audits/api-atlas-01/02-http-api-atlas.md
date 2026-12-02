@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-02T03:37:08.905Z for branch `serverfix/builder-install-codes`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-02T04:00:14.098Z for branch `serverfix/builder-install-codes`; this does not claim deployment.
 
 - Runtime method routes: 1173
 - Application routes: 822
