@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/atlas-regen-main",
       "sourceSha256": "406325b54a3295bd3d3882292fc2144443b734cb16a98fb8c30359e51e452c5a",
-      "capturedAt": "2026-12-02T15:04:04.971Z",
+      "capturedAt": "2026-12-02T15:18:30.604Z",
       "routeCount": 1173
     },
     "status": "PASS"

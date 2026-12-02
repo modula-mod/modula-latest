@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-02T15:04:04.971Z",
+  "capturedAt": "2026-12-02T15:18:30.604Z",
   "source": {
     "branch": "server/atlas-regen-main",
-    "headAtCapture": "fe34214dadd6b7d80706384741774dd57552d879",
+    "headAtCapture": "e53d066cba2e0ce612f988a28d85c83be83b6140",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "406325b54a3295bd3d3882292fc2144443b734cb16a98fb8c30359e51e452c5a"
   },
