@@ -138,6 +138,19 @@ export type GreenfieldModuleFeedContribution = GreenfieldModuleContributionBase 
   featured?: boolean
 }
 
+export type GreenfieldModuleNewsroomKind = 'announcement' | 'release-note' | 'paper'
+export type GreenfieldModuleNewsroomAudience = 'module-installers' | 'everyone' | 'test-group'
+// The six Newsroom blocks (Newsroom design §3): wordmark is always first and
+// not editable, footer is shell chrome and never a declared block.
+export type GreenfieldModuleNewsroomBlock = 'wordmark' | 'headline' | 'standfirst' | 'story' | 'summary' | 'button'
+
+export type GreenfieldModuleNewsroomContribution = GreenfieldModuleContributionBase & {
+  editorId: string
+  kind: GreenfieldModuleNewsroomKind
+  audience: GreenfieldModuleNewsroomAudience
+  blocks: GreenfieldModuleNewsroomBlock[]
+}
+
 export type GreenfieldModuleContributions = {
   routes?: GreenfieldModuleRouteContribution[]
   profileTabs?: GreenfieldModuleProfileTabContribution[]
@@ -153,6 +166,7 @@ export type GreenfieldModuleContributions = {
   jobs?: GreenfieldModuleJobContribution[]
   events?: GreenfieldModuleEventContribution[]
   feeds?: GreenfieldModuleFeedContribution[]
+  newsroom?: GreenfieldModuleNewsroomContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -170,6 +184,7 @@ export const CONTRIBUTION_GROUPS = [
   'jobs',
   'events',
   'feeds',
+  'newsroom',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]

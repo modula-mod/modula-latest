@@ -7,7 +7,7 @@ Worker service: `modula-production-greenfield-worker-1` (DB heartbeat fresh; no 
 Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
 HTTP routes discovered: 816 application / 1165 runtime method routes
-Route evidence: local-candidate-runtime for feature branch feature/forge-template-refresh-2.1.0; not deployed
+Route evidence: local-candidate-runtime for feature branch builder/newsroom-contribution-group; not deployed
 Public routes: 123
 Authenticated routes: 551
 Admin/internal routes: 142

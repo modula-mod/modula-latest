@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feature/forge-template-refresh-2.1.0",
-      "sourceSha256": "1e1da86c131d10b5aa9d14ee0ac292e6bc54f2dae98056b7891d0c507c8766ea",
-      "capturedAt": "2026-12-02T01:49:47.739Z",
+      "branch": "builder/newsroom-contribution-group",
+      "sourceSha256": "71d8c859aab14757d07274f9ff3cc30320be177fdcad7d4d0a05b1b06a61cc83",
+      "capturedAt": "2026-12-02T02:37:34.975Z",
       "routeCount": 1165
     },
     "status": "PASS"

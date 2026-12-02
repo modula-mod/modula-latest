@@ -317,6 +317,7 @@ function validateContributions(
     if (typeof action.mutating !== 'boolean') add(`${path}.mutating`, 'INVALID_BOOLEAN', 'mutating must be boolean')
   }
   validateFeeds(contributions.feeds, standardVersion, add)
+  validateNewsroom(contributions.newsroom, standardVersion, add)
 }
 
 const FEED_KINDS = new Set(['algorithmic', 'curated', 'topic', 'following', 'video'])
@@ -517,6 +518,97 @@ function validateFeedRanking(
     return
   }
   add(path, 'INVALID_FEED_RANKING', 'Feed ranking must be chrono, ranking-v1, ranking-v2 or a function reference')
+}
+
+function validateNewsroom(
+  newsroom: unknown,
+  standardVersion: unknown,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (newsroom === undefined) return
+  if (!Array.isArray(newsroom)) return
+  if (newsroom.length === 0) return
+  if (standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add(
+      '$.contributions.newsroom',
+      'NEWSROOM_REQUIRE_STANDARD_2_1',
+      `newsroom require Standard ${MODULA_MODULE_STANDARD_VERSION}`,
+    )
+  }
+  newsroom.forEach((editor, index) => validateNewsroomEditor(editor, `$.contributions.newsroom[${index}]`, add))
+  const seenEditorIds = new Set<string>()
+  for (const [index, editor] of newsroom.entries()) {
+    const editorId = (editor as {editorId?: unknown} | null | undefined)?.editorId
+    if (typeof editorId !== 'string') continue
+    if (seenEditorIds.has(editorId)) {
+      add(`$.contributions.newsroom[${index}].editorId`, 'DUPLICATE_NEWSROOM_EDITOR_ID', `Duplicate newsroom editor ID ${editorId}`)
+    }
+    seenEditorIds.add(editorId)
+  }
+}
+
+const NEWSROOM_KINDS = new Set(['announcement', 'release-note', 'paper'])
+const NEWSROOM_AUDIENCES = new Set(['module-installers', 'everyone', 'test-group'])
+const NEWSROOM_BLOCKS = new Set(['wordmark', 'headline', 'standfirst', 'story', 'summary', 'button'])
+const NEWSROOM_EDITOR_ID_PATTERN = /^[a-z][a-z0-9-]*$/
+const NEWSROOM_FIELDS = [
+  'id',
+  'title',
+  'description',
+  'platforms',
+  'enabledByDefault',
+  'editorId',
+  'kind',
+  'audience',
+  'blocks',
+]
+
+function rejectUnknownNewsroomFields(
+  value: Record<string, unknown>,
+  path: string,
+  allowed: string[],
+  add: (path: string, code: string, message: string) => void,
+): void {
+  const permitted = new Set(allowed)
+  for (const key of Object.keys(value)) {
+    if (!permitted.has(key)) add(`${path}.${key}`, 'UNKNOWN_NEWSROOM_FIELD', `Unknown newsroom field ${key}`)
+  }
+}
+
+function validateNewsroomEditor(editor: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!editor || typeof editor !== 'object' || Array.isArray(editor)) {
+    add(path, 'INVALID_NEWSROOM_EDITOR', 'Newsroom contributions must be objects')
+    return
+  }
+  rejectUnknownNewsroomFields(editor, path, NEWSROOM_FIELDS, add)
+  if (typeof editor.editorId !== 'string' || editor.editorId.length > 80 || !NEWSROOM_EDITOR_ID_PATTERN.test(editor.editorId)) {
+    add(`${path}.editorId`, 'INVALID_NEWSROOM_EDITOR_ID', 'editorId must be a lowercase slug (a-z, 0-9, hyphens)')
+  }
+  if (!NEWSROOM_KINDS.has(editor.kind)) {
+    add(`${path}.kind`, 'INVALID_NEWSROOM_KIND', 'Newsroom kind must be announcement, release-note or paper')
+  }
+  if (!NEWSROOM_AUDIENCES.has(editor.audience)) {
+    add(`${path}.audience`, 'INVALID_NEWSROOM_AUDIENCE', 'Newsroom audience must be module-installers, everyone or test-group')
+  }
+  validateNewsroomBlocks(editor.blocks, `${path}.blocks`, add)
+}
+
+function validateNewsroomBlocks(blocks: unknown, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!Array.isArray(blocks) || blocks.length < 1 || blocks.length > 6) {
+    add(path, 'INVALID_NEWSROOM_BLOCKS', 'Newsroom blocks must be a non-empty bounded array')
+    return
+  }
+  const seen = new Set<string>()
+  blocks.forEach((block, index) => {
+    if (typeof block !== 'string' || !NEWSROOM_BLOCKS.has(block)) {
+      add(`${path}[${index}]`, 'INVALID_NEWSROOM_BLOCK', 'Newsroom block must be wordmark, headline, standfirst, story, summary or button')
+      return
+    }
+    if (seen.has(block)) {
+      add(`${path}[${index}]`, 'DUPLICATE_NEWSROOM_BLOCK', `Duplicate newsroom block ${block}`)
+    }
+    seen.add(block)
+  })
 }
 
 function validateInlineJsonSchema(value: any, path: string, add: (path: string, code: string, message: string) => void, depth = 0): void {
