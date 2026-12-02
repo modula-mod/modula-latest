@@ -30,6 +30,20 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
   if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'MAILBOX_CREDENTIAL_UNAVAILABLE') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
+  const route = reply.request?.routeOptions?.url ?? reply.request?.raw?.url
+  reply.log?.error?.(
+    {
+      requestId,
+      route,
+      error: {
+        name: error?.name,
+        message: error?.message,
+        stack: error?.stack,
+        ...(error?.code !== undefined ? {code: error.code} : {}),
+      },
+    },
+    fallback,
+  )
   return reply.code(statusForError('SERVER_ERROR')).send(failureEnvelope('SERVER_ERROR', fallback, requestId))
 }
 
