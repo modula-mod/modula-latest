@@ -1060,12 +1060,12 @@ export class NewsroomService {
     try {
       let conversationId = existing?.inmail_conversation_id ?? null
       if (!conversationId) {
-        const thread = await this.messaging.composeInMail(
+        const composed = await this.messaging.composeInMail(
           platformActorId,
           {to: recipient.handle, subject: edition.headline, body: rendered.textBody},
           {broadcastCategory: category, allowSelfSend: true},
         )
-        conversationId = thread.id
+        conversationId = composed.thread.id
         await this.db
           .updateTable('greenfield_newsroom_sends')
           .set({inmail_conversation_id: conversationId})

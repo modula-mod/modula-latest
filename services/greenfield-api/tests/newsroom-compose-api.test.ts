@@ -681,7 +681,7 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const existing = await messaging.composeInMail(platformActorId, {to: one.handle, subject: 'Modula ships the morning paper', body: 'Modula ships the morning paper'}, {broadcastCategory: 'updates', allowSelfSend: true})
     await db
       .insertInto('greenfield_newsroom_sends')
-      .values({edition_id: editionId, recipient_account_id: one.accountId, mail_job_id: null, inmail_conversation_id: existing.id, status: 'claimed', created_at: new Date()})
+      .values({edition_id: editionId, recipient_account_id: one.accountId, mail_job_id: null, inmail_conversation_id: existing.thread.id, status: 'claimed', created_at: new Date()})
       .execute()
     // Crash before either leg for `two`.
     await db
@@ -698,10 +698,10 @@ describeIfDb('Newsroom compose API + fan-out', () => {
     const oneRow = sends.find(row => row.recipient_account_id === one.accountId)!
     const twoRow = sends.find(row => row.recipient_account_id === two.accountId)!
     expect(oneRow.status).toBe('queued')
-    expect(oneRow.inmail_conversation_id).toBe(existing.id)
+    expect(oneRow.inmail_conversation_id).toBe(existing.thread.id)
     expect(oneRow.mail_job_id).toMatch(/^mail-/)
     expect(twoRow.status).toBe('queued')
-    expect(twoRow.inmail_conversation_id).not.toBe(existing.id)
+    expect(twoRow.inmail_conversation_id).not.toBe(existing.thread.id)
     expect(twoRow.mail_job_id).toMatch(/^mail-/)
     // Exactly three new threads: two for the fresh claims, one for `two`;
     // `one` kept its pre-crash thread.

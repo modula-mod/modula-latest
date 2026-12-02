@@ -1676,7 +1676,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `075_greenfield_messaging.sql`
 - Routes reading: `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/export`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/handler.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -6453,8 +6453,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `001_init_schema.sql`
 - Routes reading: `POST /v1/stories/:storyId/replies`
 - Routes writing: `POST /v1/stories/:storyId/replies`
-- API/worker source reads: `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/domains/stories/service.ts`
-- API/worker source writes: `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/domains/stories/service.ts`
+- API/worker source reads: `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/stories/service.ts`
+- API/worker source writes: `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/stories/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `intelligence_aki_decisions`
