@@ -18,6 +18,7 @@ import {GreenfieldEventBus} from '../events/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from '../modules/module-errors.js'
 import {GreenfieldAIContextBuilder} from './context-builder.js'
+import {loadMolibooIdentityFragment} from './moliboo-companion-loader.js'
 import {AIProviderCredentialService} from './credential-service.js'
 import {AIAccountPreferencesService} from './account-preferences.js'
 import {estimateCostMinorUnits, parseModelPricing} from './pricing.js'
@@ -50,15 +51,10 @@ export type GreenfieldAIProviderRuntimeRequest = GreenfieldAIRequestContract & {
   routingStrategy?: GreenfieldAIProviderRoutingStrategy
   maxRetries?: number
   awaitStreaming?: boolean
-  /**
-   * Moliboo's first tools: an already-assembled Moliboo identity fragment
-   * (see `moliboo-identity.ts`), supplied by the caller from the Genesis
-   * companion. It travels through the context builder into
-   * `buildProviderMessages`, which renders it as a provider-neutral
-   * `system` message — adapters only translate wire shape. Absent when
-   * the account has no companion (notBorn).
-   */
-  molibooIdentityFragment?: string
+  // NOTE: there is deliberately no `molibooIdentityFragment` field here.
+  // Moliboo identity is resolved server-side from the account's Genesis
+  // companion (see `moliboo-companion-loader.ts`), so a module can never
+  // inject or impersonate an identity via the request.
 }
 
 export type AIProviderRuntimeLimits = {
@@ -205,6 +201,18 @@ export class GreenfieldAIProviderRuntimeService {
       throw moduleError('FORBIDDEN', `AI request denied by policy: ${policyDecision.code}`)
     }
 
+    // Moliboo identity is resolved server-side from the account's Genesis
+    // companion — never taken from the request, so a module can never
+    // inject or impersonate an identity. On loader failure, degrade to no
+    // identity (the previous behaviour for everyone) rather than failing
+    // an unrelated AI request.
+    let molibooIdentityFragment: string | undefined
+    try {
+      molibooIdentityFragment = await loadMolibooIdentityFragment(this.db, input.accountId)
+    } catch {
+      molibooIdentityFragment = undefined
+    }
+
     const context = await this.contextBuilder.build({
       accountId: input.accountId,
       actorId,
@@ -217,7 +225,7 @@ export class GreenfieldAIProviderRuntimeService {
       grantedPermissions,
       requestId,
       correlationId,
-      molibooIdentityFragment: input.molibooIdentityFragment,
+      molibooIdentityFragment,
     })
     if ((context.allowedFragments?.length ?? 0) > this.limits.maxContextFragments) {
       throw new ProviderExecutionError('AI_CONTEXT_TOO_LARGE', 'AI context fragment limit exceeded', false)
