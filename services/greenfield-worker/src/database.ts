@@ -191,6 +191,14 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_post_shares: {
+    share_id: string
+    actor_id: string
+    post_id: string
+    channel: 'copy-link' | 'native' | 'direct' | 'external'
+    idempotency_key: string | null
+    created_at: Date
+  }
   greenfield_reserved_identifiers: {
     identifier: string
     registry_version: string
@@ -783,6 +791,15 @@ export interface Database {
     deleted_at: Date | null
     version: number
   }
+  post_saves: {
+    id: string
+    actor_id: string
+    post_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
   post_media: {
     id: string
     post_id: string
@@ -797,6 +814,16 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  trending_topics: {
+    id: string
+    label: string
+    post_count: number
+    score: number
+    rank_basis: 'engagement' | 'views'
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
   }
   profiles: {
     id: string

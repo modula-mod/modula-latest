@@ -747,6 +747,8 @@ export interface Database {
     id: string
     label: string
     post_count: number
+    score: number
+    rank_basis: 'engagement' | 'views'
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
