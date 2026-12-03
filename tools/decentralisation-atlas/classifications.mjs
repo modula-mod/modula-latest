@@ -456,7 +456,6 @@ export const OVERRIDES = {
 export const WRITER_FALLBACKS = {
   schema_metadata: {writer: "system", reason: "206 INSERTs in migrations; API only reads (health.ts)."},
   activity_items: {writer: "system", reason: "No write site in api/worker source; seed INSERTs in seeds/preview-seed.ts. Read-model table."},
-  trending_topics: {writer: "system", reason: "No write site in api/worker source; mentioned in seeds/preview-seed.ts. Read-model table."},
   featured_modules: {writer: "system", reason: "No write site in api/worker source. Read-model table (discovery/repository.ts reads)."},
   reels: {writer: "system", reason: "No write site observed anywhere in the tree (only reads via discovery). Writer unproven; most likely a seed/backfill path. Flagged in the atlas doc."},
   greenfield_reserved_handles: {writer: "system", reason: "Seeded by migration (2 INSERTs); API reads (accounts/handle.ts)."},

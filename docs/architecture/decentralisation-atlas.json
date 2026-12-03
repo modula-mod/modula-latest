@@ -5,9 +5,9 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "08dafb3d58e950cfcc08b2a6758283508cc30d30",
-    "migrationTip": "132_greenfield_news_items",
-    "migrationCount": 132,
+    "migrationsTreeSha": "87fe00df81f7fd4662f383a579c8146be3bd4be8",
+    "migrationTip": "133_trending_topics_score",
+    "migrationCount": 133,
     "counts": {
       "tables": 448,
       "byPrivacy": {
@@ -23,9 +23,9 @@
       },
       "byWriter": {
         "greenfield-api": 339,
-        "greenfield-worker": 26,
+        "greenfield-worker": 27,
         "api+worker": 55,
-        "system": 28
+        "system": 27
       },
       "byOwner": {
         "accounts": 19,
@@ -56,7 +56,7 @@
       },
       "withRowLevel": 29,
       "withNeedsDecision": 9,
-      "writerFromFallback": 58
+      "writerFromFallback": 57
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -5816,9 +5816,8 @@
       "introducedIn": "001_init_schema.sql",
       "source": "migration",
       "owner": "discovery",
-      "writer": "system",
-      "writerSource": "fallback",
-      "writerFallbackReason": "No write site in api/worker source; mentioned in seeds/preview-seed.ts. Read-model table.",
+      "writer": "greenfield-worker",
+      "writerSource": "api-atlas-usage",
       "privacy": "public",
       "replication": "replicable",
       "classificationRule": "R-trending",
