@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modula.digital/schemas/greenfield-node-manifest/1.0/node-manifest.json",
+  "title": "GreenField Signed Node Manifest (greenfield-node-manifest/1.0)",
+  "description": "Proposed schema. See docs/node/03-node-manifest.md. The digest and signature are verified by recomputation, not by this schema alone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "node_id",
+    "short_name",
+    "key_id",
+    "operator",
+    "api_base_url",
+    "tls_fingerprint",
+    "key_directory",
+    "capabilities",
+    "release_sha",
+    "issued_at",
+    "expires_at",
+    "previous_manifest_hash",
+    "local_proof",
+    "digest",
+    "signature"
+  ],
+  "properties": {
+    "protocol_version": { "const": "greenfield-node-manifest/1.0" },
+    "node_id": { "type": "string", "pattern": "^gf-node:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "short_name": { "type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*$" },
+    "key_id": { "type": "string", "minLength": 1 },
+    "operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "contact"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "contact": { "type": "string", "minLength": 1 }
+      }
+    },
+    "api_base_url": { "type": "string", "format": "uri" },
+    "tls_fingerprint": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "key_directory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId", "keys"],
+      "properties": {
+        "nodeId": { "type": "string", "pattern": "^gf-node:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+        "keys": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["keyId", "purpose", "algorithm", "publicKeyDerBase64", "validFrom", "validUntil", "state", "rotatedFromKeyId", "rotatedAt"],
+            "properties": {
+              "keyId": { "type": "string", "minLength": 1 },
+              "purpose": { "enum": ["NODE_IDENTITY", "IDENTITY_DELEGATION", "PUBLISHER_RELEASE", "SETTLEMENT"] },
+              "algorithm": { "const": "Ed25519" },
+              "publicKeyDerBase64": { "type": "string", "minLength": 1 },
+              "validFrom": { "type": "string", "format": "date-time" },
+              "validUntil": { "type": ["string", "null"], "format": "date-time" },
+              "state": { "enum": ["ACTIVE", "ROTATED", "REVOKED"] },
+              "rotatedFromKeyId": { "type": ["string", "null"] },
+              "rotatedAt": { "type": ["string", "null"], "format": "date-time" }
+            }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol_versions", "domains", "max_envelope_bytes", "relay_supported", "mailbox", "live_streaming"],
+      "properties": {
+        "protocol_versions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "domains": { "type": "array", "items": { "enum": ["profile", "posts", "follows", "communities", "modules", "mailbox", "calls", "media"] } },
+        "max_envelope_bytes": { "type": "integer", "minimum": 1 },
+        "relay_supported": { "type": "boolean" },
+        "mailbox": { "type": "boolean" },
+        "live_streaming": { "type": "boolean" }
+      }
+    },
+    "release_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "previous_manifest_hash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "local_proof": { "type": "boolean" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "minLength": 1 }
+  }
+}
