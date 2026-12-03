@@ -4,8 +4,8 @@ Machine-readable register: [`decentralisation-atlas.json`](decentralisation-atla
 Generator: [`tools/decentralisation-atlas/generate.mjs`](../../tools/decentralisation-atlas/generate.mjs).
 Classifications: [`tools/decentralisation-atlas/classifications.mjs`](../../tools/decentralisation-atlas/classifications.mjs).
 
-Base: `d4e81aa6` (origin/main), migration tip `133_trending_topics_score`,
-133 up migrations, **448 classified tables** (447 migration tables + the
+Base: `f81ae7e6` (origin/main), migration tip `134_creator_view_tracking`,
+134 up migrations, **450 classified tables** (449 migration tables + the
 `schema_migrations` runner ledger table, flagged `source: "runner"`).
 
 This atlas is the authority register for GF-D00-01 (Decentralisation Atlas,
@@ -65,11 +65,11 @@ connections, data-platform, developer, discovery, gubic, intelligence,
 mail, media, messaging, modules, moliboo, newsroom, notifications,
 platform, registry, search, social, support, system.
 
-## Distribution (generated 2026-12-03, base d4e81aa6)
+## Distribution (generated 2026-12-03, base f81ae7e6)
 
-- Privacy: public 79, account-private 195, secret 28, internal 146.
-- Replication: replicable 110, metadata-only 87, non-replicable 251.
-- Writers: greenfield-api 339, greenfield-worker 27, api+worker 55,
+- Privacy: public 79, account-private 197, secret 28, internal 146.
+- Replication: replicable 110, metadata-only 87, non-replicable 253.
+- Writers: greenfield-api 341, greenfield-worker 27, api+worker 55,
   system 27 (26 migration/seed/DB-function tables + the runner ledger).
 - 29 tables carry a `rowLevel` condition; 9 tables carry a `needsDecision`.
 
@@ -201,11 +201,11 @@ committed atlas differs from a regeneration, or when any test fails.
 
 ## Evidence summary
 
-- Table enumeration: 447 live tables parsed from the 133 up migrations
+- Table enumeration: 449 live tables parsed from the 134 up migrations
   (CREATE / DROP / RENAME applied in order), cross-checked against a
-  disposable Postgres (postgres:16) with all 133 migrations applied:
+  disposable Postgres (postgres:16) with all 134 migrations applied:
   parsed set and live DB set identical. Also cross-checked against
-  `tools/api-atlas migrationIntroductions()` (447) inside the generator.
+  `tools/api-atlas migrationIntroductions()` (449) inside the generator.
 - Writer evidence: `tools/api-atlas scanAllTableUsage()` over the source
   tree (308 api-only writes, 27 worker-only, 55 both, 34 reads-only,
   23 no evidence). The remaining 57 tables carry a documented
