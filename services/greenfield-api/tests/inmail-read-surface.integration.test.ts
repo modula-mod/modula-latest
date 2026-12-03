@@ -46,6 +46,7 @@ describeIfDb('In-Mail read surface (API)', () => {
     process.env.MODULA_ATPROTO_ENABLED = 'false'
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MESSAGING_INMAIL_FOLDERS_ENABLED = 'true'
+    process.env.MODULA_MESSAGING_MARK_UNREAD_ENABLED = 'true'
     process.env.MODULA_MESSAGING_SCHEDULER_INTERVAL_MS = '0'
     process.env.MODULA_MEDIA_ROOT = `/tmp/modula-inmail-read-${process.pid}`
     await migrateUp(databaseUrl!)
@@ -682,5 +683,115 @@ describeIfDb('In-Mail read surface (API)', () => {
     expect(internal.sender.id).toBe(alpha.actorId)
     expect(internal.sender.displayName).toBe('InMail Read Alpha')
     expect(internal.externalSender).toBeNull()
+  })
+
+  it('A12: POST /v1/in-mail/:id/read marks an In-Mail thread read', async () => {
+    const {alpha, beta} = await users()
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'read@example.com',
+      displayName: 'Read Me',
+      subject: 'Please read me',
+      fullBody: 'Unread mail.',
+    })
+    const listedBefore = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedBefore).toMatchObject({unread: true, markedUnread: false})
+    // A stranger gets a 404, never a confirmation the thread exists.
+    expect((await authed(beta, 'POST', `/v1/in-mail/${threadId}/read`)).statusCode).toBe(404)
+    // A chat conversation id is not an In-Mail thread.
+    const chat = await authed(alpha, 'POST', '/v1/conversations', {handle: beta.handle})
+    expect(chat.statusCode).toBe(201)
+    expect((await authed(alpha, 'POST', `/v1/in-mail/${chat.json().data.conversation.id}/read`)).statusCode).toBe(404)
+    // The generic chat route stays chat-scoped: it still 404s for In-Mail.
+    expect((await authed(alpha, 'POST', `/v1/conversations/${threadId}/read`)).statusCode).toBe(404)
+
+    const marked = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/read`)
+    expect(marked.statusCode).toBe(200)
+    expect(marked.json().data).toMatchObject({ok: true})
+    const listedAfter = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedAfter).toMatchObject({unread: false, markedUnread: false})
+  })
+
+  it('A12: POST /v1/in-mail/:id/unread marks a thread unread; list, ?unread= filter and folder counts follow it', async () => {
+    const {alpha, beta} = await users()
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'mark@example.com',
+      displayName: 'Mark Me',
+      subject: 'Please mark me',
+      fullBody: 'Mark me unread.',
+    })
+    const inboxUnread = async () =>
+      (await authed(alpha, 'GET', '/v1/in-mail/folders')).json().data.system.find((f: {id: string}) => f.id === 'inbox').unread as number
+    const unreadBefore = await inboxUnread()
+    // Read it first, so the only unread signal left is the manual mark.
+    expect((await authed(alpha, 'POST', `/v1/in-mail/${threadId}/read`)).statusCode).toBe(200)
+    const listedRead = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedRead).toMatchObject({unread: false, markedUnread: false})
+
+    // A stranger gets a 404; a non-boolean body is a validation error.
+    expect((await authed(beta, 'POST', `/v1/in-mail/${threadId}/unread`, {})).statusCode).toBe(404)
+    expect((await authed(alpha, 'POST', `/v1/in-mail/${threadId}/unread`, {unread: 'yes'})).statusCode).toBe(400)
+
+    const marked = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/unread`, {})
+    expect(marked.statusCode).toBe(200)
+    expect(marked.json().data).toMatchObject({markedUnread: true})
+    const listed = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listed).toMatchObject({unread: true, markedUnread: true})
+    // The ?unread= filter and the folder badge count see the mark too.
+    const unreadIds = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox&unread=true')).json().data.items.map(
+      (t: {id: string}) => t.id,
+    ) as string[]
+    expect(unreadIds).toContain(threadId)
+    expect(await inboxUnread()).toBe(unreadBefore)
+
+    // {"unread": false} clears the marker, and so does POST /read.
+    const cleared = await authed(alpha, 'POST', `/v1/in-mail/${threadId}/unread`, {unread: false})
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().data).toMatchObject({markedUnread: false})
+    const listedCleared = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedCleared).toMatchObject({unread: false, markedUnread: false})
+    const unreadIdsAfter = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox&unread=true')).json().data.items.map(
+      (t: {id: string}) => t.id,
+    ) as string[]
+    expect(unreadIdsAfter).not.toContain(threadId)
+    expect(await inboxUnread()).toBe(unreadBefore - 1)
+    await authed(alpha, 'POST', `/v1/in-mail/${threadId}/unread`, {})
+    expect((await authed(alpha, 'POST', `/v1/in-mail/${threadId}/read`)).statusCode).toBe(200)
+    const listedReread = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedReread).toMatchObject({unread: false, markedUnread: false})
+  })
+
+  it('A12: opening a thread (GET /v1/in-mail/:id) clears a manual unread mark', async () => {
+    const {alpha} = await users()
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'open@example.com',
+      displayName: 'Open Me',
+      subject: 'Please open me',
+      fullBody: 'Open me.',
+    })
+    await authed(alpha, 'POST', `/v1/in-mail/${threadId}/read`)
+    await authed(alpha, 'POST', `/v1/in-mail/${threadId}/unread`, {})
+    const listedMarked = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedMarked).toMatchObject({unread: true, markedUnread: true})
+    const fetched = await authed(alpha, 'GET', `/v1/in-mail/${threadId}`)
+    expect(fetched.statusCode).toBe(200)
+    expect(fetched.json().data.thread).toMatchObject({unread: false, markedUnread: false})
+    const listedAfter = (await authed(alpha, 'GET', '/v1/in-mail?folder=inbox')).json().data.items.find(
+      (t: {id: string}) => t.id === threadId,
+    )
+    expect(listedAfter).toMatchObject({unread: false, markedUnread: false})
   })
 })

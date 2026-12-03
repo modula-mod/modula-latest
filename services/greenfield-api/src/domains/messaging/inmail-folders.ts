@@ -171,6 +171,7 @@ export class InMailFolderService extends MessagingService {
     const result = await sql<{folder: string; total: number; unread: number}>`
       select m.inmail_folder as folder,
         count(*)::int as total,
+        -- A12: a manually marked-unread thread counts as unread too.
         count(*) filter (where exists (
           select 1 from greenfield_conversation_messages msg
           where msg.conversation_id = m.conversation_id
@@ -179,7 +180,7 @@ export class InMailFolderService extends MessagingService {
             -- unread (migration 122).
             and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer})
             and (m.last_read_at is null or msg.created_at > m.last_read_at)
-        ))::int as unread
+        ) or m.marked_unread_at is not null)::int as unread
       from greenfield_conversation_members m
       inner join greenfield_conversations c on c.conversation_id = m.conversation_id
       where m.actor_id = ${viewer} and m.state = 'active' and c.kind = 'inmail'

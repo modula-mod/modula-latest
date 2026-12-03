@@ -781,6 +781,54 @@ export async function registerMessagingRoutes(
     }
   })
 
+  /**
+   * Mark an In-Mail thread read for the caller (A12). The generic
+   * POST /v1/conversations/:id/read stays chat-scoped — its membership
+   * check 404s for kind 'inmail' — so In-Mail gets its own route, next
+   * to move/important. Unlike chat, no read receipt is published to
+   * other members: GET /v1/in-mail/:id already marks read silently.
+   * Other devices of the reader clear their badge via the hub event.
+   */
+  app.post('/v1/in-mail/:id/read', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {id} = request.params as {id: string}
+    try {
+      await messaging.markRead(auth.actorId, id, 'inmail')
+      const readAt = new Date().toISOString()
+      hub.publish([auth.actorId], {type: 'read', conversationId: id, actorId: auth.actorId, readAt})
+      return reply.send(successEnvelope({ok: true}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to mark In-Mail thread read')
+    }
+  })
+
+  /**
+   * Mark an In-Mail thread unread for the caller only (capability
+   * `markUnread`, same gate as the chat route). last_read_at is
+   * untouched; POST /read, `{"unread": false}`, or opening the thread
+   * clears the marker.
+   */
+  app.post('/v1/in-mail/:id/unread', write(idParams), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!features.markUnread) {
+      return reply.code(statusForError('CAPABILITY_DISABLED')).send(failureEnvelope('CAPABILITY_DISABLED', 'Mark unread is not available', request.id))
+    }
+    const {id} = request.params as {id: string}
+    const body = (request.body ?? {}) as {unread?: unknown}
+    if (body.unread !== undefined && typeof body.unread !== 'boolean') {
+      return reply.code(statusForError('VALIDATION_FAILED')).send(failureEnvelope('VALIDATION_FAILED', 'unread must be a boolean', request.id))
+    }
+    try {
+      const result = await messaging.setMarkedUnread(auth.actorId, id, body.unread !== false, 'inmail')
+      hub.publish([auth.actorId], {type: 'conversation.unread', conversationId: id, actorId: auth.actorId, markedUnread: result.markedUnread, at: new Date().toISOString()})
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to mark In-Mail thread unread')
+    }
+  })
+
   app.get('/v1/in-mail/folders', read(), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth || inmailFoldersDisabled(reply, request)) return
