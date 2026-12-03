@@ -72,6 +72,20 @@ export const BUILT_IN_FEEDS: readonly GreenfieldModuleFeedContribution[] = [
     filters: {excludeBlockedMuted: true},
     ranking: 'chrono',
   },
+  {
+    id: 'week-summary',
+    title: 'Week Summary',
+    description: 'BBC headlines from the past week, newest first.',
+    kind: 'curated',
+    mode: 'builtIn',
+    feedId: 'week-summary',
+    sources: [{type: 'news'}],
+    // excludeBlockedMuted stays true per the feed invariant (manifest
+    // validation requires it on every feed); it is a no-op here because
+    // news items have no authors to block or mute.
+    filters: {excludeBlockedMuted: true, maxAgeHours: 168},
+    ranking: 'chrono',
+  },
 ]
 
 export const BUILT_IN_FEED_IDS = BUILT_IN_FEEDS.map(feed => feed.feedId)

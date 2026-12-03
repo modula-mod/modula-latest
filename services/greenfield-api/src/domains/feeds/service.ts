@@ -1,6 +1,8 @@
 import type {CursorPage, FeaturedModuleDto, ModulaProfileDto, PostMediaDto, ReelItemDto, SocialPostDto, TrendingTopicDto} from '@modula/api-contracts'
 import type {FeedFilter, GreenfieldModuleFeedContribution} from '@modula/greenfield-module-manifest'
+import type {Selectable} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
+import type {Database} from '../../database/types.js'
 import {moduleError} from '../../modules/module-errors.js'
 import {toCursorPage} from '../../transport/pagination.js'
 import {DiscoveryRepository} from '../discovery/repository.js'
@@ -9,7 +11,22 @@ import {PostRepository} from '../posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
 import {BUILT_IN_FEEDS, getBuiltInFeed} from './built-ins.js'
 
-export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media'
+export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media' | 'news'
+
+/**
+ * One Week Summary entry (fixed contract): the ingested headline, the
+ * plain-text one-line RSS description as `summary`, and the link-out.
+ * No publisher HTML, no article text — the client renders the headline
+ * and links out to `url`.
+ */
+export type NewsFeedItemDto = {
+  title: string
+  sourceName: string
+  url: string
+  imageUrl: string | null
+  publishedAt: string
+  summary: string
+}
 
 export type FeedItemPayload =
   | SocialPostDto
@@ -18,6 +35,7 @@ export type FeedItemPayload =
   | FeaturedModuleDto
   | ModulaProfileDto
   | PostMediaDto
+  | NewsFeedItemDto
 
 /**
  * One timeline entry (design §1.3). `rankScore` is the ranking-v1 score for
@@ -159,6 +177,8 @@ export class FeedService {
         return this.resolveVideoFeed(definition, {viewerActorId, limit, cursor: options.cursor ?? null})
       case 'discover':
         return this.resolveDiscoverFeed(definition, {viewerActorId, limit, cursor: options.cursor ?? null})
+      case 'week-summary':
+        return this.resolveNewsFeed(definition, {viewerActorId, limit, cursor: options.cursor ?? null})
       default:
         throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
     }
@@ -318,6 +338,89 @@ export class FeedService {
       feedId: definition.feedId,
       ranking: definition.ranking,
     }
+  }
+
+  /**
+   * Week Summary news feed: chronological headlines from
+   * `greenfield_news_items` (ingested by the worker, migration 132).
+   * Same collect → filter → rank shape as the other resolvers, with the
+   * existing `createdAt|id` cursor over (`published_at`, `news_item_id`).
+   * The feed window is the definition's `maxAgeHours` (168 = past 7
+   * days); a manifest `news` source may further restrict `source_id`.
+   *
+   * One story can be carried by several sources (e.g. Top Stories and
+   * Technology both run the same BBC article), so the feed dedupes by
+   * URL, keeping the newest occurrence. The collect scans upstream with
+   * the cursor until the page holds limit+1 unique items (same pattern
+   * as collectFilteredPosts), so a duplicate at a page boundary can
+   * never short-page or end the feed early.
+   */
+  private async resolveNewsFeed(
+    definition: GreenfieldModuleFeedContribution,
+    options: {viewerActorId: string | null; limit: number; cursor: string | null},
+  ): Promise<FeedPage> {
+    void options.viewerActorId
+    const maxAgeHours = definition.filters.maxAgeHours ?? 168
+    const ref = new Date()
+    const oldest = new Date(ref.getTime() - maxAgeHours * 3_600_000)
+    const allowedSources = definition.sources
+      .filter((source): source is {type: 'news'; sources?: string[]} => source.type === 'news')
+      .flatMap(source => source.sources ?? [])
+    let cursor = decodeNewsCursor(options.cursor)
+    const collected: NewsRow[] = []
+    const seenUrls = new Set<string>()
+    for (let round = 0; round < MAX_NEWS_SCAN_ROUNDS && collected.length <= options.limit; round += 1) {
+      const batch = await this.fetchNewsBatch(oldest, allowedSources, cursor, options.limit + 1)
+      if (batch.length === 0) break
+      for (const row of batch) {
+        if (seenUrls.has(row.url)) continue
+        seenUrls.add(row.url)
+        collected.push(row)
+      }
+      if (batch.length <= options.limit) break
+      const last = batch[batch.length - 1]!
+      const nextCursor = {publishedAt: last.published_at, id: last.news_item_id}
+      if (cursor && nextCursor.publishedAt.getTime() === cursor.publishedAt.getTime() && nextCursor.id === cursor.id) break
+      cursor = nextCursor
+    }
+    const items: FeedItem[] = collected.map(row => ({
+      kind: 'news' as const,
+      id: row.news_item_id,
+      rankScore: null,
+      rankedAt: row.published_at.toISOString(),
+      payload: {
+        title: row.title,
+        sourceName: newsSourceName(row.source_id),
+        url: row.url,
+        imageUrl: row.image_url,
+        publishedAt: row.published_at.toISOString(),
+        summary: row.description,
+      } satisfies NewsFeedItemDto,
+    }))
+    const page = toCursorPage(items, options.limit, item => `${item.rankedAt}|${item.id}`)
+    return {...page, feedId: definition.feedId, ranking: definition.ranking}
+  }
+
+  private async fetchNewsBatch(
+    oldest: Date,
+    allowedSources: string[],
+    cursor: {publishedAt: Date; id: string} | null,
+    limit: number,
+  ): Promise<NewsRow[]> {
+    let query = this.db
+      .selectFrom('greenfield_news_items')
+      .selectAll()
+      .where('published_at', '>=', oldest)
+    if (allowedSources.length > 0) query = query.where('source_id', 'in', allowedSources)
+    if (cursor) {
+      query = query.where(eb =>
+        eb.or([
+          eb('published_at', '<', cursor.publishedAt),
+          eb.and([eb('published_at', '=', cursor.publishedAt), eb('news_item_id', '<', cursor.id)]),
+        ]),
+      )
+    }
+    return query.orderBy('published_at', 'desc').orderBy('news_item_id', 'desc').limit(limit).execute()
   }
 
   /**
@@ -532,6 +635,40 @@ export class FeedService {
       .executeTakeFirst()
     return Number(deleted.numDeletedRows ?? 0n)
   }
+}
+
+type NewsRow = Selectable<Database['greenfield_news_items']>
+
+/** Upper bound on upstream scan rounds while deduping the news feed (see resolveNewsFeed). */
+const MAX_NEWS_SCAN_ROUNDS = 10
+
+/** Display name for a news source id (an RSS feed URL). Unknown feeds fall back to their hostname. */
+export function newsSourceName(sourceId: string): string {
+  const known: Record<string, string> = {
+    'https://feeds.bbci.co.uk/news/rss.xml': 'BBC News',
+    'https://feeds.bbci.co.uk/news/uk/rss.xml': 'BBC News UK',
+    'https://feeds.bbci.co.uk/news/technology/rss.xml': 'BBC Technology',
+  }
+  const name = known[sourceId]
+  if (name) return name
+  try {
+    return new URL(sourceId).hostname.replace(/^www\./, '')
+  } catch {
+    return sourceId
+  }
+}
+
+type NewsCursor = {publishedAt: Date; id: string}
+
+/** Decode the news feed's `createdAt|id` cursor; bogus cursors are a validation failure, like the post feeds. */
+function decodeNewsCursor(raw: string | null): NewsCursor | null {
+  if (!raw) return null
+  const separator = raw.lastIndexOf('|')
+  if (separator <= 0 || separator === raw.length - 1) throw moduleError('VALIDATION_FAILED', 'Invalid cursor')
+  const publishedAt = new Date(raw.slice(0, separator))
+  const id = raw.slice(separator + 1)
+  if (Number.isNaN(publishedAt.getTime()) || id.length === 0) throw moduleError('VALIDATION_FAILED', 'Invalid cursor')
+  return {publishedAt, id}
 }
 
 /**
