@@ -40,7 +40,7 @@ Status: **PASS**. The map is complete: 35 bounded anonymous probes, 95 authentic
 | Auth | 57 | 5 | 0 | 1 | 0 |
 | Account | 17 | 4 | 1 | 0 | 0 |
 | Profile | 9 | 4 | 1 | 1 | 0 |
-| Social | 10 | 0 | 0 | 0 | 0 |
+| Social | 12 | 0 | 0 | 0 | 0 |
 | Feed | 4 | 2 | 1 | 0 | 0 |
 | Posts | 7 | 11 | 0 | 2 | 0 |
 | Comments | 13 | 0 | 0 | 0 | 0 |
