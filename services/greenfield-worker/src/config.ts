@@ -2,6 +2,7 @@ import {resolve} from 'node:path'
 import {z} from 'zod'
 import {DEFAULT_ATTACHMENT_ORPHAN_RETENTION_MS} from './media/cleanup.js'
 import {DEFAULT_SESSION_EXPIRY_BATCH_SIZE, SESSION_EXPIRY_SWEEP_INTERVAL_MS} from './sessions/expiry.js'
+import {parseNewsSources} from './news/sources.js'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -29,6 +30,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  // Week Summary news feed: the RSS allowlist (fail closed — see
+  // news/sources.ts). Empty string disables ingestion entirely.
+  MODULA_NEWS_SOURCES: z.string().optional(),
+  MODULA_WORKER_NEWS_INGEST_INTERVAL_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -146,6 +151,8 @@ export type WorkerConfig = {
   shutdownTimeoutMs: number
   ingestIntervalMs: number
   ingestEnabled: boolean
+  newsSources: string[]
+  newsIngestIntervalMs: number
   mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
@@ -338,6 +345,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     shutdownTimeoutMs: raw.MODULA_WORKER_SHUTDOWN_TIMEOUT_MS,
     ingestIntervalMs: raw.MODULA_WORKER_INGEST_INTERVAL_MS,
     ingestEnabled: Boolean(raw.MODULA_WORKER_INGEST_ENABLED),
+    newsSources: parseNewsSources(raw.MODULA_NEWS_SOURCES),
+    newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
     mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,
