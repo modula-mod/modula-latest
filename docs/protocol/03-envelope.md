@@ -40,7 +40,7 @@ irrelevant: canonicalisation (below) defines the signed bytes.
 
 ## Digest
 
-    digest = SHA-256 hex of canonicalJson(envelope without signature)
+    digest = SHA-256 hex of canonicalJson(envelope without digest and signature)
 
 The digest covers the eight fields other than digest and signature.
 
@@ -48,7 +48,7 @@ The digest covers the eight fields other than digest and signature.
 
 - Algorithm (proposed): Ed25519.
 - Signed bytes: the UTF-8 bytes of the same canonical JSON used for
-  the digest (envelope without signature).
+  the digest (envelope without digest and signature).
 - Encoding: base64, standard alphabet with padding.
 - Verification: recompute the canonical JSON, recompute the digest and
   compare, then verify the Ed25519 signature against the origin node's

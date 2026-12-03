@@ -242,7 +242,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:55",
+        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:56",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -5346,7 +5346,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:54",
+        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:55",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -7379,7 +7379,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:53",
+        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:54",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -9434,6 +9434,31 @@
         ]
       }
     },
+    "/v1/creator/impressions": {
+      "post": {
+        "operationId": "post_v1_creator_impressions",
+        "summary": "Platform: POST /v1/creator/impressions",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:52",
+        "x-modula-auth": "greenfield bearer access session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/creator/insights": {
       "get": {
         "operationId": "get_v1_creator_insights",
@@ -9472,7 +9497,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:52",
+        "x-modula-source": "services/greenfield-api/src/settings-v2/routes.ts:53",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

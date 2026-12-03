@@ -57,7 +57,7 @@ TEST 1 vector for Ed25519 key derivation).
 - `src/delegation.ts` — delegation schema, signing, fail-closed verification
 - `src/handles.ts` — handle rules and relocation resolution
 - `src/contact-bindings.ts` — principal-bound email/phone bindings
-- `src/vectors.ts` — adversarial vector catalogue (21 vectors)
+- `src/vectors.ts` — adversarial vector catalogue (24 vectors)
 - `src/crypto.ts` — Ed25519 + canonical-JSON signing primitives
 - `DESIGN.md` — the full specification
 - `test/identity-vectors.test.mjs` — the executable vectors
