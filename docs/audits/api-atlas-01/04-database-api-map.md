@@ -1,15 +1,15 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 133 ordered up migrations, latest `133_trending_topics_score.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 134 ordered up migrations, latest `134_foundry_provenance.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 448
-- Tables with API/worker source references: 425
+- Production tables: 454
+- Tables with API/worker source references: 431
 - Orphan candidates requiring manual confirmation: 23
-- Write-only candidates: 41
+- Write-only candidates: 42
 - Read-only candidates: 34
 
 ## Table inventory
@@ -556,6 +556,108 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`
 - API/worker source reads: `services/greenfield-api/src/forge/service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `foundry_datasets`
+
+- Purpose: application state for foundry datasets
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: `POST /v1/admin/intelligence/nodus/foundry/datasets`, `GET /v1/admin/intelligence/nodus/foundry/datasets/:revision`, `POST /v1/admin/intelligence/nodus/foundry/runs`, `GET /v1/admin/intelligence/nodus/foundry/runs/:runId`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`
+- Routes writing: `POST /v1/admin/intelligence/nodus/foundry/datasets`
+- API/worker source reads: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `foundry_evaluations`
+
+- Purpose: application state for foundry evaluations
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: `GET /v1/admin/intelligence/nodus/foundry/runs/:runId`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version/sign-off`
+- Routes writing: `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations`
+- API/worker source reads: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `foundry_model_manifests`
+
+- Purpose: application state for foundry model manifests
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: `GET /v1/admin/intelligence/nodus/foundry/runs/:runId`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/manifests`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`
+- Routes writing: `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/manifests`
+- API/worker source reads: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `foundry_review_packs`
+
+- Purpose: application state for foundry review packs
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: `GET /v1/admin/intelligence/nodus/foundry/runs/:runId`, `GET /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`, `GET /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version/sign-off`
+- Routes writing: `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version/sign-off`
+- API/worker source reads: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `foundry_run_events`
+
+- Purpose: application state for foundry run events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- Disposition: WRITE-ONLY CANDIDATE
+
+### `foundry_runs`
+
+- Purpose: application state for foundry runs
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `134_foundry_provenance.sql`
+- Routes reading: `GET /v1/admin/intelligence/nodus/foundry/runs`, `POST /v1/admin/intelligence/nodus/foundry/runs`, `GET /v1/admin/intelligence/nodus/foundry/runs/:runId`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/manifests`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/seal`
+- Routes writing: `POST /v1/admin/intelligence/nodus/foundry/runs`, `POST /v1/admin/intelligence/nodus/foundry/runs/:runId/seal`
+- API/worker source reads: `services/greenfield-api/src/intelligence/foundry/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/foundry/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_account_app_preferences`
