@@ -7063,6 +7063,7 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseBool",
+      "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseSearch",
       "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveListFilter"
     ]
   },

@@ -7,6 +7,11 @@ import type {Database} from '../../database/types.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
+/** Escape LIKE wildcards so a user query matches literally. Mirrors the search repository's helper. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, ch => `\\${ch}`)
+}
+
 export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
 /** External mail sender (DESIGN.md §4.1): an address with no Modula profile. There is no actor id to point at, so `sender.id` is null for these messages. */
 export type ExternalSenderDto = {address: string; displayName: string | null}
@@ -901,6 +906,39 @@ export class MessagingService {
         // message after last_read_at, or the marker would be invisible
         // under ?unread=true.
         query = query.where(sql<boolean>`(exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (m.last_read_at is null or msg.created_at > m.last_read_at)) or m.marked_unread_at is not null)`)
+      }
+      if (inmail.q) {
+        // Server-side list search (?q=): subject, participant, and
+        // message body — the same match set the native local search
+        // uses, so the server can take over without changing results.
+        // Body matching mirrors searchMessages (full-text OR ILIKE on
+        // the stored body); the mail sidecar's full text is matched
+        // too, so words past the 20k excerpt still hit. Participants
+        // are other members by display name/handle, plus the external
+        // sender's address and display name from the message/sidecar.
+        const pattern = `%${escapeLike(inmail.q)}%`
+        query = query.where(eb => eb.or([
+          eb('c.subject', 'ilike', pattern),
+          sql<boolean>`exists (
+            select 1 from greenfield_conversation_messages msg
+            left join greenfield_mail_messages mm on mm.message_id = msg.message_id
+            where msg.conversation_id = c.conversation_id
+              and msg.deleted_at is null
+              and (msg.body ilike ${pattern}
+                or to_tsvector('simple', msg.body) @@ websearch_to_tsquery('simple', ${inmail.q})
+                or mm.text_body_full ilike ${pattern}
+                or msg.sender_mail_address ilike ${pattern}
+                or mm.from_display_name ilike ${pattern}
+                or mm.from_address ilike ${pattern})
+          )`,
+          sql<boolean>`exists (
+            select 1 from greenfield_conversation_members m2
+            inner join profiles p on p.actor_id = m2.actor_id
+            where m2.conversation_id = c.conversation_id
+              and m2.actor_id <> ${viewer}
+              and (p.display_name ilike ${pattern} or p.handle ilike ${pattern})
+          )`,
+        ]))
       }
     }
     if (cursor) {

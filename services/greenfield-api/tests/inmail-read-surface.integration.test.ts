@@ -794,4 +794,25 @@ describeIfDb('In-Mail read surface (API)', () => {
     )
     expect(listedAfter).toMatchObject({unread: false, markedUnread: false})
   })
+
+  it('searches external sender address and display name, and words past the excerpt', async () => {
+    const {alpha} = await users()
+    const token = `Q${runSuffix}`
+    const {threadId} = await seedInbound(alpha, identityId, {
+      from: 'searchable@example.com',
+      displayName: 'Searchable Sender',
+      subject: `External ${token}`,
+      fullBody: `The quick brown fox. ${'filler '.repeat(6000)}Hidden tail ${token}.`,
+    })
+    // Address fragment and display-name fragment both find the thread.
+    const byAddress = (await authed(alpha, 'GET', `/v1/in-mail?q=${encodeURIComponent('searchable@example')}`)).json().data
+    expect(byAddress.items.map((t: any) => t.id)).toContain(threadId)
+    const byName = (await authed(alpha, 'GET', `/v1/in-mail?q=${encodeURIComponent('Searchable Sender')}`)).json().data
+    expect(byName.items.map((t: any) => t.id)).toContain(threadId)
+    // The token sits past the 20k excerpt, so only the sidecar full text matches it.
+    const byTail = (await authed(alpha, 'GET', `/v1/in-mail?q=${encodeURIComponent(`tail ${token}`)}`)).json().data
+    expect(byTail.items.map((t: any) => t.id)).toContain(threadId)
+    // A token from no thread matches nothing here.
+    expect((await authed(alpha, 'GET', `/v1/in-mail?q=${encodeURIComponent(`nomatch ${token}`)}`)).json().data.items.map((t: any) => t.id)).not.toContain(threadId)
+  })
 })
