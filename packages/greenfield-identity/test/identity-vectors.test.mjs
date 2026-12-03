@@ -19,6 +19,7 @@ import {
   ed25519Sign,
   ed25519Verify,
   isAccountId,
+  isIsoDateString,
   isNodeId,
   isPrincipalId,
   keyMaySignDelegation,
@@ -522,6 +523,38 @@ test('VEC-19 broken hash chain rejects; an intact chain accepts', async () => {
 // Key lifecycle records
 // ---------------------------------------------------------------------------
 
+test('VEC-20 malformed delegation rejects; VEC-21 invalid epoch rejects; VEC-22 malformed contact bindings reject', () => {
+  const {delegationKey, directory} = makeWorld()
+  // VEC-20: wrong protocol version is MALFORMED, not a signature failure.
+  const malformed = signDelegation(
+    basePayload({protocol_version: 'greenfield-identity/0.9'}),
+    delegationKey,
+  )
+  assertReject(verify(malformed, directory), 'MALFORMED')
+  // VEC-21: epoch 0 is reserved and never valid.
+  const invalidEpoch = signDelegation(basePayload({epoch: 0}), delegationKey)
+  assertReject(verify(invalidEpoch, directory), 'EPOCH_INVALID')
+  // VEC-22: a malformed asserted contact binding rejects.
+  const badBinding = signDelegation(
+    basePayload({
+      contact_bindings: {
+        email: {address: 'not-an-email', verifiedAt: '2026-11-27T10:00:00.000Z'},
+      },
+    }),
+    delegationKey,
+  )
+  assertReject(verify(badBinding, directory), 'INVALID_CONTACT_BINDING')
+})
+
+test('isIsoDateString accepts only the canonical toISOString form', () => {
+  // The canonical form: UTC, milliseconds, trailing Z.
+  assert.equal(isIsoDateString('2026-12-03T19:00:00.000Z'), true)
+  // Same instant, non-canonical strings: no milliseconds, offset form.
+  assert.equal(isIsoDateString('2026-12-03T19:00:00Z'), false)
+  assert.equal(isIsoDateString('2026-12-03T19:00:00.000+00:00'), false)
+  assert.equal(isIsoDateString('not-a-date'), false)
+})
+
 test('rotation record: applies cleanly; bad signature and inactive-key rotations throw', () => {
   const world = makeWorld()
   const {nodeIdentityKey, delegationKey2, directory} = world
@@ -556,6 +589,55 @@ test('rotation record: applies cleanly; bad signature and inactive-key rotations
     () => applyKeyRotationRecord(directory, {...record, signature: 'AAAA'}, NOW),
     /signature/i,
   )
+})
+
+test('rotation record: replacement key window must cover the rotation instant', () => {
+  const {nodeIdentityKey, delegationKey2, directory} = makeWorld()
+  function recordWith(newKeyOverrides) {
+    const recordPayload = {
+      nodeId: NODE_A,
+      oldKeyId: 'del-01',
+      newKey: {
+        ...descriptorFor('del-02', 'IDENTITY_DELEGATION', delegationKey2),
+        ...newKeyOverrides,
+      },
+      rotatedAt: '2026-12-03T19:00:00.000Z',
+    }
+    return {
+      ...recordPayload,
+      signature: ed25519Sign(nodeIdentityKey, canonicalSignableBytes(recordPayload)),
+    }
+  }
+  // Replacement not yet valid at the rotation instant.
+  assert.throws(
+    () =>
+      applyKeyRotationRecord(
+        directory,
+        recordWith({validFrom: '2026-12-04T00:00:00.000Z'}),
+        NOW,
+      ),
+    /validFrom/i,
+  )
+  // Replacement already expired at the rotation instant.
+  assert.throws(
+    () =>
+      applyKeyRotationRecord(
+        directory,
+        recordWith({validUntil: '2026-12-03T18:00:00.000Z'}),
+        NOW,
+      ),
+    /validUntil/i,
+  )
+  // A window covering the rotation instant applies cleanly.
+  const applied = applyKeyRotationRecord(
+    directory,
+    recordWith({
+      validFrom: '2026-12-01T00:00:00.000Z',
+      validUntil: '2027-06-01T00:00:00.000Z',
+    }),
+    NOW,
+  )
+  assert.equal(applied.keys.find(key => key.keyId === 'del-02').state, 'ACTIVE')
 })
 
 test('revocation record: the node identity key itself cannot be revoked this way', () => {
@@ -690,7 +772,7 @@ test('delegation hash is stable and changes with the payload', async () => {
 })
 
 test('vector catalogue is complete and well-formed', () => {
-  assert.equal(GREENFIELD_IDENTITY_VECTORS.length, 21)
+  assert.equal(GREENFIELD_IDENTITY_VECTORS.length, 24)
   const ids = GREENFIELD_IDENTITY_VECTORS.map(vector => vector.id)
   assert.equal(new Set(ids).size, ids.length, 'vector IDs are unique')
   for (const vector of GREENFIELD_IDENTITY_VECTORS) {

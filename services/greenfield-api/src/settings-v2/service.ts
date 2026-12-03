@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {verifyPassword} from '../lib/password.js'
@@ -7,6 +8,16 @@ import {resolveAppPreferences, validateAppPreferencePatch, type AppPreferences} 
 
 export const INSIGHT_WINDOWS = [7, 28, 90] as const
 export type InsightWindow = (typeof INSIGHT_WINDOWS)[number]
+
+// Creator view tracking: at most 100 impression events per request and 600
+// per account per rolling 5 minutes. Impressions are high-volume by nature
+// (one feed scroll can emit dozens); the batch cap keeps a single request
+// small and the rolling cap keeps one client from flooding the tables.
+// Both limits are enforced before any row is written.
+export const IMPRESSION_BATCH_LIMIT = 100
+const IMPRESSION_RATE_LIMIT = 600
+const IMPRESSION_RATE_WINDOW_MS = 5 * 60_000
+
 type RelationRow = {profile_id: string; actor_id: string; handle: string; display_name: string; avatar_url: string | null; since: Date}
 
 const STEP_UP_ATTEMPTS = 5
@@ -14,6 +25,7 @@ const STEP_UP_WINDOW_MS = 15 * 60_000
 
 export class SettingsV2Service {
   private readonly attempts = new Map<string, number[]>()
+  private readonly impressionEvents = new Map<string, number[]>()
   private readonly credentials: CredentialRegistryService
 
   constructor(private readonly db: ModulaDb, private readonly sessions?: GreenfieldSessionService) {
@@ -109,7 +121,7 @@ export class SettingsV2Service {
   async insights(accountId: string, daysInput: unknown) {
     const days = Number(daysInput ?? 28) as InsightWindow
     if (!INSIGHT_WINDOWS.includes(days)) invalid('days must be 7, 28 or 90', 'days')
-    const series = await sql<{day: string; likes: string; reactions: string; comments: string; shares: string; saves: string; followers: string; posts: string; story_views: string}>`
+    const series = await sql<{day: string; likes: string; reactions: string; comments: string; shares: string; saves: string; followers: string; posts: string; story_views: string; post_views: string; profile_views: string; reach: string}>`
       WITH me AS (SELECT id FROM actors WHERE account_id = ${accountId}),
       my_posts AS (SELECT id FROM posts WHERE author_actor_id IN (SELECT id FROM me) AND deleted_at IS NULL),
       days AS (SELECT generate_series((now() AT TIME ZONE 'UTC')::date - (${days}::int - 1), (now() AT TIME ZONE 'UTC')::date, interval '1 day')::date AS day)
@@ -122,13 +134,24 @@ export class SettingsV2Service {
         (SELECT count(*) FROM follows f WHERE f.followed_actor_id IN (SELECT id FROM me) AND f.deleted_at IS NULL AND (f.created_at AT TIME ZONE 'UTC')::date = d.day) AS followers,
         (SELECT count(*) FROM posts p WHERE p.author_actor_id IN (SELECT id FROM me) AND p.deleted_at IS NULL AND (p.created_at AT TIME ZONE 'UTC')::date = d.day) AS posts,
         (SELECT count(*) FROM greenfield_story_views sv JOIN greenfield_story_items si ON si.item_id = sv.item_id JOIN greenfield_story_groups sg ON sg.group_id = si.group_id
-           WHERE sg.owner_actor_id IN (SELECT id FROM me) AND sv.viewer_actor_id NOT IN (SELECT id FROM me) AND (sv.viewed_at AT TIME ZONE 'UTC')::date = d.day) AS story_views
+           WHERE sg.owner_actor_id IN (SELECT id FROM me) AND sv.viewer_actor_id NOT IN (SELECT id FROM me) AND (sv.viewed_at AT TIME ZONE 'UTC')::date = d.day) AS story_views,
+        (SELECT count(*) FROM greenfield_creator_post_views pv JOIN posts p ON p.id = pv.post_id
+           WHERE p.author_actor_id IN (SELECT id FROM me) AND pv.viewed_date = d.day) AS post_views,
+        (SELECT count(*) FROM greenfield_creator_profile_views pv JOIN profiles pr ON pr.id = pv.profile_id
+           WHERE pr.actor_id IN (SELECT id FROM me) AND pv.viewed_date = d.day) AS profile_views,
+        (SELECT count(*) FROM (
+           SELECT pv.viewer_actor_id FROM greenfield_creator_post_views pv JOIN posts p ON p.id = pv.post_id
+             WHERE p.author_actor_id IN (SELECT id FROM me) AND pv.viewed_date = d.day
+           UNION
+           SELECT pv.viewer_actor_id FROM greenfield_creator_profile_views pv JOIN profiles pr ON pr.id = pv.profile_id
+             WHERE pr.actor_id IN (SELECT id FROM me) AND pv.viewed_date = d.day) reach_viewers) AS reach
       FROM days d ORDER BY d.day`.execute(this.db)
 
-    const top = await sql<{id: string; text: string | null; kind: string; created_at: Date; like_count: number; reaction_count: number; reply_count: number; repost_count: number; shares: string; saves: string}>`
+    const top = await sql<{id: string; text: string | null; kind: string; created_at: Date; like_count: number; reaction_count: number; reply_count: number; repost_count: number; shares: string; saves: string; views: string}>`
       SELECT p.id, p.text, p.kind, p.created_at, p.like_count, p.reaction_count, p.reply_count, p.repost_count,
         (SELECT count(*) FROM greenfield_post_shares s WHERE s.post_id = p.id) AS shares,
-        (SELECT count(*) FROM post_saves v WHERE v.post_id = p.id AND v.deleted_at IS NULL) AS saves
+        (SELECT count(*) FROM post_saves v WHERE v.post_id = p.id AND v.deleted_at IS NULL) AS saves,
+        (SELECT count(*) FROM greenfield_creator_post_views pv WHERE pv.post_id = p.id AND pv.viewed_date >= (now() AT TIME ZONE 'UTC')::date - (${days}::int - 1)) AS views
       FROM posts p
       WHERE p.author_actor_id IN (SELECT id FROM actors WHERE account_id = ${accountId}) AND p.deleted_at IS NULL
         AND p.created_at >= now() - make_interval(days => ${days}::int)
@@ -137,6 +160,17 @@ export class SettingsV2Service {
 
     const followerTotal = await sql<{count: string}>`
       SELECT count(*) FROM follows WHERE followed_actor_id IN (SELECT id FROM actors WHERE account_id = ${accountId}) AND deleted_at IS NULL`.execute(this.db)
+
+    // Views were never recorded before this feature shipped, so the earliest
+    // recorded day is the honest start of the view series. Days before it
+    // are zero because nothing was tracked, not because nobody looked.
+    const trackingSince = await sql<{day: string | null}>`
+      SELECT to_char(min(day), 'YYYY-MM-DD') AS day FROM (
+        SELECT min(pv.viewed_date) AS day FROM greenfield_creator_post_views pv JOIN posts p ON p.id = pv.post_id
+          WHERE p.author_actor_id IN (SELECT id FROM actors WHERE account_id = ${accountId})
+        UNION ALL
+        SELECT min(pv.viewed_date) AS day FROM greenfield_creator_profile_views pv JOIN profiles pr ON pr.id = pv.profile_id
+          WHERE pr.actor_id IN (SELECT id FROM actors WHERE account_id = ${accountId})) tracked`.execute(this.db)
 
     const points = series.rows.map(row => ({
       date: row.day,
@@ -148,6 +182,9 @@ export class SettingsV2Service {
       newFollowers: Number(row.followers),
       posts: Number(row.posts),
       storyViews: Number(row.story_views),
+      postViews: Number(row.post_views),
+      profileViews: Number(row.profile_views),
+      reach: Number(row.reach),
     }))
     const sum = (key: keyof (typeof points)[number]) => points.reduce((total, point) => total + Number(point[key]), 0)
     return {
@@ -162,8 +199,14 @@ export class SettingsV2Service {
         newFollowers: sum('newFollowers'),
         posts: sum('posts'),
         storyViews: sum('storyViews'),
+        postViews: sum('postViews'),
+        profileViews: sum('profileViews'),
+        reach: sum('reach'),
         followers: Number(followerTotal.rows[0]?.count ?? 0),
       },
+      // First day any view was recorded for this author. Null until the
+      // first view lands; series before this date are untracked, not zero.
+      viewTrackingSince: trackingSince.rows[0]?.day ?? null,
       series: points,
       topPosts: top.rows.map(row => ({
         postId: row.id,
@@ -176,10 +219,99 @@ export class SettingsV2Service {
         reposts: Number(row.repost_count),
         shares: Number(row.shares),
         saves: Number(row.saves),
+        views: Number(row.views),
       })),
-      // Modula doesn't record impressions or profile visits, so they are reported as untracked, never estimated.
-      notTracked: ['impressions', 'profileViews', 'reach'],
+      // Raw impressions (every serve / scroll-past, repeats included) are
+      // still not recorded anywhere, so they stay untracked, never estimated.
+      // Post views, profile views and reach are now tracked (deduped, one
+      // viewer per post/profile per day) and appear in the series above.
+      notTracked: ['impressions'],
     }
+  }
+
+  // MARK: Creator view tracking (ingestion)
+  //
+  // INGESTION CONTRACT — native clients emit against exactly this shape:
+  //   POST /v1/creator/impressions
+  //   { "events": [{ "kind": "post", "postId": "<post id>" },
+  //                { "kind": "profile", "profileId": "<profile id>" }] }
+  // - Batching: send up to 100 events per request; flush on app background,
+  //   every ~30 s while scrolling, or when the batch fills — never one
+  //   request per impression. At most 600 events per account per 5 minutes.
+  // - When to emit: a feed post that actually became visible on screen
+  //   (not merely loaded off-screen), and a profile screen that actually
+  //   opened. Emit at most once per (viewer, target) per session; the server
+  //   dedups again, but not spamming the wire is the client's job too.
+  // - No client timestamp is accepted: viewed_date is the UTC date the
+  //   server received the event, so a client clock can never backdate a view.
+  // - Dedup: one view per viewer per post per day, one per viewer per
+  //   profile per day (UNIQUE constraint; retries and double-sends insert
+  //   nothing). Own views are skipped, unknown/deleted targets are skipped
+  //   silently (no existence leak), and the response reports
+  //   {received, recorded, skipped, duplicates} so the client can see what
+  //   landed. recorded + skipped + duplicates always equals received.
+  // - Privacy: viewer_actor_id is stored only because dedup and reach
+  //   (distinct viewers) need it. No endpoint ever returns per-viewer rows.
+
+  async recordImpressions(accountId: string, body: unknown) {
+    // @atlas-reads actors posts profiles
+    // @atlas-writes greenfield_creator_post_views greenfield_creator_profile_views
+    const events = validateImpressionEvents(body)
+    const now = Date.now()
+    const recent = (this.impressionEvents.get(accountId) ?? []).filter(at => now - at < IMPRESSION_RATE_WINDOW_MS)
+    if (recent.length + events.length > IMPRESSION_RATE_LIMIT) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((recent[0]! + IMPRESSION_RATE_WINDOW_MS - now) / 1000))
+      throw Object.assign(new Error('Too many impression events. Try again in a few minutes.'), {code: 'RATE_LIMITED', retryAfterSeconds})
+    }
+    recent.push(...events.map(() => now))
+    this.impressionEvents.set(accountId, recent)
+    const viewer = await this.db.selectFrom('actors').select('id')
+      .where('account_id', '=', accountId).where('deleted_at', 'is', null)
+      .orderBy('created_at', 'asc').executeTakeFirst()
+    if (!viewer) throw Object.assign(new Error('This account has no profile to view from'), {code: 'CONFLICT'})
+    const viewerActorId = viewer.id
+    // One row per (viewer, target, day): collapse repeats inside the batch first.
+    const postIds = [...new Set(events.filter(event => event.kind === 'post').map(event => event.postId!))]
+    const profileIds = [...new Set(events.filter(event => event.kind === 'profile').map(event => event.profileId!))]
+    const viewedDate = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+    let recorded = 0
+    let skipped = 0
+    if (postIds.length > 0) {
+      const posts = await this.db.selectFrom('posts').select(['id', 'author_actor_id'])
+        .where('id', 'in', postIds).where('deleted_at', 'is', null).execute()
+      const byId = new Map(posts.map(post => [post.id, post]))
+      const targets = postIds.filter(id => {
+        const post = byId.get(id)
+        if (!post || post.author_actor_id === viewerActorId) { skipped += 1; return false }
+        return true
+      })
+      if (targets.length > 0) {
+        const inserted = await this.db.insertInto('greenfield_creator_post_views')
+          .values(targets.map(postId => ({view_id: randomUUID(), post_id: postId, viewer_actor_id: viewerActorId, viewed_date: viewedDate, created_at: new Date()})))
+          .onConflict(oc => oc.columns(['viewer_actor_id', 'post_id', 'viewed_date']).doNothing())
+          .returning('view_id').execute()
+        recorded += inserted.length
+      }
+    }
+    if (profileIds.length > 0) {
+      const profiles = await this.db.selectFrom('profiles').select(['id', 'actor_id'])
+        .where('id', 'in', profileIds).where('deleted_at', 'is', null).execute()
+      const byId = new Map(profiles.map(profile => [profile.id, profile]))
+      const targets = profileIds.filter(id => {
+        const profile = byId.get(id)
+        if (!profile || profile.actor_id === viewerActorId) { skipped += 1; return false }
+        return true
+      })
+      if (targets.length > 0) {
+        const inserted = await this.db.insertInto('greenfield_creator_profile_views')
+          .values(targets.map(profileId => ({view_id: randomUUID(), profile_id: profileId, viewer_actor_id: viewerActorId, viewed_date: viewedDate, created_at: new Date()})))
+          .onConflict(oc => oc.columns(['viewer_actor_id', 'profile_id', 'viewed_date']).doNothing())
+          .returning('view_id').execute()
+        recorded += inserted.length
+      }
+    }
+    const received = events.length
+    return {received, recorded, skipped, duplicates: received - skipped - recorded}
   }
 
   // MARK: Payouts ledger + invoices
@@ -276,6 +408,30 @@ export class SettingsV2Service {
       gracePeriodDays: 7,
     }
   }
+}
+
+export type ImpressionEventInput = {kind: 'post' | 'profile'; postId?: string; profileId?: string}
+
+export function validateImpressionEvents(body: unknown): ImpressionEventInput[] {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('Send an events list', 'events')
+  const input = body as Record<string, unknown>
+  const unknownField = Object.keys(input).find(key => key !== 'events')
+  if (unknownField) invalid(`Unknown field ${unknownField.slice(0, 60)}`, unknownField.slice(0, 60))
+  const events = input.events
+  if (!Array.isArray(events) || events.length === 0) invalid('Send at least one impression event', 'events')
+  if (events.length > IMPRESSION_BATCH_LIMIT) invalid(`Send at most ${IMPRESSION_BATCH_LIMIT} impression events per request`, 'events')
+  return events.map((event, index) => {
+    const field = `events[${index}]`
+    if (!event || typeof event !== 'object' || Array.isArray(event)) invalid('Each impression event needs a kind and a target', field)
+    const raw = event as Record<string, unknown>
+    if (raw.kind !== 'post' && raw.kind !== 'profile') invalid('Impression kind must be post or profile', field)
+    const idField = raw.kind === 'post' ? 'postId' : 'profileId'
+    const unknownEventField = Object.keys(raw).find(key => key !== 'kind' && key !== idField)
+    if (unknownEventField) invalid(`Unknown field ${unknownEventField.slice(0, 60)}`, field)
+    const targetId = raw[idField]
+    if (typeof targetId !== 'string' || targetId.length === 0 || targetId.length > 128) invalid(`Impression ${idField} must be a non-empty id`, field)
+    return raw.kind === 'post' ? {kind: 'post' as const, postId: targetId} : {kind: 'profile' as const, profileId: targetId}
+  })
 }
 
 export function maskEmail(email: string): string {
