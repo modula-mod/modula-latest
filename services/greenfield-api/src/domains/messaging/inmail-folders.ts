@@ -66,6 +66,8 @@ export type InMailListFilters = {
   category?: InMailCategory | null
   important?: boolean
   unread?: boolean
+  /** Server-side list search (?q=): normalised, trimmed; absent when not given. */
+  q?: string
 }
 
 export type InMailFolderDto = {
@@ -122,7 +124,7 @@ export class InMailFolderService extends MessagingService {
   }
 
   /**
-   * Validate the ?folder=/?category=/?important=/?unread= query params.
+   * Validate the ?folder=/?category=/?important=/?unread=/?q= query params.
    * A custom folder is addressed by its bare UUID; anything that is not
    * a system name, 'all', or one of the viewer's own folders is a 400.
    * Category is only accepted with folder=inbox; without it the inbox
@@ -130,7 +132,7 @@ export class InMailFolderService extends MessagingService {
    */
   async resolveListFilter(
     viewer: string,
-    query: {folder?: unknown; category?: unknown; important?: unknown; unread?: unknown},
+    query: {folder?: unknown; category?: unknown; important?: unknown; unread?: unknown; q?: unknown},
   ): Promise<InMailListFilters> {
     let folder: string | null = null
     if (query.folder !== undefined) {
@@ -161,7 +163,23 @@ export class InMailFolderService extends MessagingService {
       if (folder !== 'inbox') fail('VALIDATION_FAILED', 'category only applies to the inbox')
       category = query.category as InMailCategory
     }
-    return {folder, category, important: this.parseBool(query.important, 'important'), unread: this.parseBool(query.unread, 'unread')}
+    return {folder, category, important: this.parseBool(query.important, 'important'), unread: this.parseBool(query.unread, 'unread'), q: this.parseSearch(query.q)}
+  }
+
+  /**
+   * Normalise the ?q= list search. Same bounds as the full-history
+   * search (searchMessages): at least 2 characters so a one-letter
+   * query cannot scan the whole mailbox, at most 200. A blank query is
+   * rejected rather than read as "no filter", so the client can tell a
+   * typo from an empty mailbox.
+   */
+  private parseSearch(raw: unknown): string | undefined {
+    if (raw === undefined) return undefined
+    if (typeof raw !== 'string') fail('VALIDATION_FAILED', 'Search must be text')
+    const q = raw.trim()
+    if (q.length < 2) fail('VALIDATION_FAILED', 'Search needs at least 2 characters')
+    if (q.length > 200) fail('VALIDATION_FAILED', 'Search is too long')
+    return q
   }
 
   // ---- counts ----------------------------------------------------------------
