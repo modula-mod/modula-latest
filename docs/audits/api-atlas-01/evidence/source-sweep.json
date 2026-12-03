@@ -1892,6 +1892,13 @@
       "excerpt": "test('backend-free plugin does not bind fake infrastructure', () => {"
     },
     {
+      "file": "packages/greenfield-protocol/scripts/verify-d04-vectors.mjs",
+      "line": 188,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "const fail = (reason) => { throw new Error(reason) }"
+    },
+    {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
       "line": 20,
       "marker": "throw new Error",
@@ -4902,6 +4909,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"
+    },
+    {
+      "file": "packages/greenfield-protocol/scripts/verify-d04-vectors.mjs",
+      "line": 188,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "const fail = (reason) => { throw new Error(reason) }"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
