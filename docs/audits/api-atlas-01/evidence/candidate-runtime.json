@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T22:16:07.152Z",
+  "capturedAt": "2026-12-03T22:34:36.361Z",
   "source": {
-    "branch": "feature/moliboo-identity-runtime",
-    "headAtCapture": "5edfed92f25d1128ff828bf8bc634c63d0e11234",
+    "branch": "server/creator-view-tracking",
+    "headAtCapture": "980d66ed1e9491e7652750390d19e1cc00afd476",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "73a5a7bbed6ae42e60767a176ffe64cb4e574241ef96eaa130cc91ce3c7093b8"
+    "apiSourceSha256": "9080fa6f6fde436aeb12b00351a3b98c3e2370ebf2a5a56a68a392a8395bad3a"
   },
   "runtimeRoutes": [
     {
@@ -17551,6 +17551,15 @@
       "method": "HEAD",
       "url": "/v1/creator/insights",
       "path": "/v1/creator/insights",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/impressions",
+      "path": "/v1/creator/impressions",
       "prefix": "",
       "schema": null,
       "config": null,

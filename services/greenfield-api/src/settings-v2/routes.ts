@@ -49,6 +49,7 @@ export async function registerSettingsV2Routes(
   app.get('/v1/accounts/me/mutes', routeConfig.profileConfig, action(auth => service.mutes(auth.accountId)))
   app.get('/v1/accounts/me/blocks', routeConfig.profileConfig, action(auth => service.blocks(auth.accountId)))
   app.get('/v1/creator/insights', routeConfig.profileConfig, action((auth, request) => service.insights(auth.accountId, request.query?.days)))
+  app.post('/v1/creator/impressions', routeConfig.writeConfig, action((auth, request) => service.recordImpressions(auth.accountId, request.body), {mutation: true}))
   app.get('/v1/creator/payouts', routeConfig.profileConfig, action(auth => service.payouts(auth.accountId)))
   app.get('/v1/commerce/invoices', routeConfig.profileConfig, action(auth => service.invoices(auth.accountId)))
   app.post('/v1/auth/step-up/password', routeConfig.writeConfig, action((auth, request) => service.passwordStepUp(auth, request.body)))
