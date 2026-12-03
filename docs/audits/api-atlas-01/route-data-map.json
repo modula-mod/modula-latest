@@ -5406,11 +5406,30 @@
     "confidence": "unresolved",
     "evidence": []
   },
+  "POST /v1/creator/impressions": {
+    "reads": [
+      "actors",
+      "posts",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_creator_post_views",
+      "greenfield_creator_profile_views"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/settings-v2/service.ts#recordImpressions"
+    ]
+  },
   "GET /v1/creator/insights": {
     "reads": [
       "actors",
       "follows",
       "greenfield_comments",
+      "greenfield_creator_post_views",
+      "greenfield_creator_profile_views",
       "greenfield_post_shares",
       "greenfield_reactions",
       "greenfield_story_groups",
@@ -5418,7 +5437,8 @@
       "greenfield_story_views",
       "post_likes",
       "post_saves",
-      "posts"
+      "posts",
+      "profiles"
     ],
     "writes": [],
     "emits": [],

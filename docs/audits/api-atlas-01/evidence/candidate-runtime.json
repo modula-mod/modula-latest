@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T22:31:48.744Z",
+  "capturedAt": "2026-12-03T22:58:09.162Z",
   "source": {
     "branch": "server/foundry-stage0",
-    "headAtCapture": "ebef89ff55bcb8876a8cee75e84df3b5ba607f1c",
+    "headAtCapture": "4ca48d39d3350711c05b8da1026e088ab7d7aa3e",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "2175285fd308ecd68e1558c13900a8d3c9b3544fc1b3efd0e6ef340e08ae802a"
+    "apiSourceSha256": "ca892226941d0c71bc3e01f7b3fb9f0dd02e44b03399219be9feb5263f0691cd"
   },
   "runtimeRoutes": [
     {
@@ -18028,6 +18028,15 @@
       "method": "HEAD",
       "url": "/v1/creator/insights",
       "path": "/v1/creator/insights",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/impressions",
+      "path": "/v1/creator/impressions",
       "prefix": "",
       "schema": null,
       "config": null,

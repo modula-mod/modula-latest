@@ -12,7 +12,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/account/data-requests/:requestId/artifacts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:47` |
 | POST | `/v1/account/data-requests/:requestId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:52` |
 | POST | `/v1/account/deletion-requests` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:42` |
-| GET | `/v1/account/deletion-requests/current` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:55` |
+| GET | `/v1/account/deletion-requests/current` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:56` |
 | GET | `/v1/accounts/:accountId/handle-history` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:735` |
 | POST | `/v1/accounts/forgot-password` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:586` |
 | GET | `/v1/accounts/handles/:handle/availability` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:604` |
@@ -204,7 +204,7 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/auth/preview/session` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:426` |
 | GET | `/v1/auth/recovery-codes` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:949` |
 | POST | `/v1/auth/recovery-codes/regenerate` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:954` |
-| POST | `/v1/auth/step-up/password` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:54` |
+| POST | `/v1/auth/step-up/password` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:55` |
 | POST | `/v1/auth/step-up/totp` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:823` |
 | POST | `/v1/auth/totp/disable` | no | yes | yes | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:798` |
 | POST | `/v1/auth/totp/enroll` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:757` |
@@ -268,7 +268,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/commerce/billing-adapters` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/entitlements/routes.ts:32` |
 | GET | `/v1/commerce/entitlements` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/entitlements/routes.ts:30` |
 | POST | `/v1/commerce/entitlements/check` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/entitlements/routes.ts:31` |
-| GET | `/v1/commerce/invoices` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:53` |
+| GET | `/v1/commerce/invoices` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:54` |
 | GET | `/v1/communities` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-communities-routes.ts:95` |
 | POST | `/v1/communities` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-communities-routes.ts:122` |
 | GET | `/v1/communities/:communityId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-communities-routes.ts:150` |
@@ -333,8 +333,9 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/conversations/:id/typing` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:322` |
 | POST | `/v1/conversations/:id/unread` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:236` |
 | GET | `/v1/conversations/unread` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:154` |
+| POST | `/v1/creator/impressions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:52` |
 | GET | `/v1/creator/insights` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:51` |
-| GET | `/v1/creator/payouts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:52` |
+| GET | `/v1/creator/payouts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:53` |
 | POST | `/v1/developer/agreements/:agreementId/:version/accept` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:45` |
 | GET | `/v1/developer/board` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:38` |
 | PUT | `/v1/developer/gubic/games/:gameId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/developers/routes.ts:57` |
