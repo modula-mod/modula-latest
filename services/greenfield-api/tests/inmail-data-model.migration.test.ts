@@ -102,13 +102,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('132_greenfield_news_items')
+    expect((await migrateUp(url)).at(-1)).toBe('133_trending_topics_score')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('132')
+    expect(version.rows[0]?.value).toBe('133')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('132_greenfield_news_items')
+    expect(tip.rows[0]?.id).toBe('133_trending_topics_score')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -125,11 +125,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // Tip is 132 (reversible news items): the first migrateDown rolls
-    // it back to 131, the second rolls 131 back to 130, the third rolls
-    // 130 back to 129, the fourth rolls 129 back to 128, the fifth rolls
-    // 128 back to 127, the sixth rolls 127 back to 126, the seventh rolls
-    // 126 back to 125; 125 is forward-only, so the next one refuses.
+    // Tip is 133 (reversible trending topics): the first migrateDown rolls
+    // it back to 132, the second rolls 132 back to 131, the third rolls
+    // 131 back to 130, the fourth rolls 130 back to 129, the fifth rolls
+    // 129 back to 128, the sixth rolls 128 back to 127, the seventh rolls
+    // 127 back to 126, the eighth rolls 126 back to 125; 125 is
+    // forward-only, so the next one refuses.
+    expect(await migrateDown(url)).toBe('133_trending_topics_score')
     expect(await migrateDown(url)).toBe('132_greenfield_news_items')
     expect(await migrateDown(url)).toBe('131_developer_install_codes')
     expect(await migrateDown(url)).toBe('130_newsroom_contribution_type')
@@ -146,10 +148,10 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(hardenedVersion.rows[0]?.value).toBe('125')
     await hardened.end()
 
-    // 126, 127, 128, 129, 130, 131 and 132 re-apply after the rollback: the widened CHECK
+    // 126, 127, 128, 129, 130, 131, 132 and 133 re-apply after the rollback: the widened CHECK
     // still admits 'welcome' and 'inmail-send' (125 stays applied
     // throughout), and 126 adds 'newsroom-send' on top.
-    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
+    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items', '133_trending_topics_score'])
     const finalStatus = await migrateStatus(url)
     expect(finalStatus.pending).toEqual([])
     expect(finalStatus.unknown).toEqual([])
@@ -157,8 +159,8 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await finalClient.connect()
     const finalTip = await finalClient.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(finalTip.rows[0]?.id).toBe('132_greenfield_news_items')
-    expect(finalVersion.rows[0]?.value).toBe('132')
+    expect(finalTip.rows[0]?.id).toBe('133_trending_topics_score')
+    expect(finalVersion.rows[0]?.value).toBe('133')
     await finalClient.end()
   }, 180_000)
 
