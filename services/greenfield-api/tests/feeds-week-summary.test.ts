@@ -188,7 +188,10 @@ describeIfDb('Week Summary news feed', () => {
       title: 'Shared story',
       description: 'Tech version.',
       url,
-      publishedAt: hoursAgo(1),
+      // Strictly older than the TOP row: the resolver keeps the newest
+      // occurrence, so 'Top version.' must win (equal timestamps would
+      // make the winner depend on millisecond timing).
+      publishedAt: hoursAgo(2),
     })
     const page = await feed.resolveFeed('week-summary', {viewerActorId: null, limit: 20})
     expect(page.items).toHaveLength(1)

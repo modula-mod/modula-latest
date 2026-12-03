@@ -363,6 +363,10 @@ export class FeedService {
     const maxAgeHours = definition.filters.maxAgeHours ?? 168
     const ref = new Date()
     const oldest = new Date(ref.getTime() - maxAgeHours * 3_600_000)
+    // Manifest `news` sources match the stored `source_id` exactly;
+    // the worker stores the normalized `url.toString()` form, so a
+    // manifest entry must use the canonical feed URL — a non-normalized
+    // variant (trailing slash, default port) silently matches nothing.
     const allowedSources = definition.sources
       .filter((source): source is {type: 'news'; sources?: string[]} => source.type === 'news')
       .flatMap(source => source.sources ?? [])
