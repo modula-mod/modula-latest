@@ -1,9 +1,12 @@
 import {createPublicKey, randomUUID, verify} from 'node:crypto'
-import {readFile} from 'node:fs/promises'
+import fs, {readFile} from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import pg from 'pg'
 import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
-import {migrateDown, migrateUp} from '../src/database/migrate.js'
+import {listMigrationFiles, migrateDown, migrateUp} from '../src/database/migrate.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {
   approvalFactsSha256,
@@ -87,7 +90,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 133 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 134 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -861,28 +864,65 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 133, 132, 131, 130, 129, 128, 127 and 126 are reversible, so the first eight migrateDowns
-    // roll them back to 125; 125 is forward-only, so the next migrateDown
-    // refuses and the tip stays 125. The test re-applies 126, 127, 128, 129, 130, 131, 132 and 133
-    // at the end so the shared primary database is left at the tip the
-    // later workflow steps expect.
-    expect(await migrateDown(adminUrl!)).toBe('133_trending_topics_score')
-    expect(await migrateDown(adminUrl!)).toBe('132_greenfield_news_items')
-    expect(await migrateDown(adminUrl!)).toBe('131_developer_install_codes')
-    expect(await migrateDown(adminUrl!)).toBe('130_newsroom_contribution_type')
-    expect(await migrateDown(adminUrl!)).toBe('129_designer_organisation_role')
-    expect(await migrateDown(adminUrl!)).toBe('128_newsroom_runtime_role_grants')
-    expect(await migrateDown(adminUrl!)).toBe('127_newsroom_phase2_review')
-    expect(await migrateDown(adminUrl!)).toBe('126_newsroom_data_model')
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
-    const tip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(tip.rows[0]?.id).toBe('125_mail_welcome_template')
-    const version = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(version.rows[0]?.value).toBe('125')
-    expect(await migrateUp(adminUrl!)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items', '133_trending_topics_score'])
-    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('133_trending_topics_score')
-    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('133')
-  })
+    // 134 is forward-only (Foundry provenance + the R7 backfill must never
+    // be auto-discarded), so migrateDown on the shared primary database
+    // refuses at the tip and the ledger stays at 134.
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 134 is prohibited/i)
+    const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
+    expect(sharedTip.rows[0]?.id).toBe('134_foundry_provenance')
+    const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
+    expect(sharedVersion.rows[0]?.value).toBe('134')
+
+    // The 132..126 rollback coverage runs against a scratch database
+    // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
+    // and 126 are reversible, so the first seven migrateDowns roll them
+    // back to 125; 125 is forward-only, so the next migrateDown refuses
+    // and the tip stays 125. The scratch chain is re-applied to 132 at
+    // the end; the shared primary database is untouched throughout.
+    const scratchSuffix = randomUUID().replaceAll('-', '').slice(0, 12)
+    const scratchDatabase = `modula_r2_rollback132_${scratchSuffix}`
+    const scratchPool = new pg.Pool({connectionString: superuserUrl!})
+    const scratchDir = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-132-'))
+    try {
+      await scratchPool.query(`CREATE DATABASE "${scratchDatabase}" OWNER modula_migrator`)
+      const scratchTarget = new URL(adminUrl!)
+      scratchTarget.pathname = `/${scratchDatabase}`
+      const scratchUrl = scratchTarget.toString()
+      for (const migration of await listMigrationFiles()) {
+        if (Number(migration.id.slice(0, 3)) > 132) continue
+        await fs.copyFile(migration.file, path.join(scratchDir, migration.name))
+        const downName = migration.name.replace(/\.sql$/, '.down.sql')
+        await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(scratchDir, downName))
+      }
+      expect((await migrateUp(scratchUrl, scratchDir)).at(-1)).toBe('132_greenfield_news_items')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('132_greenfield_news_items')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('131_developer_install_codes')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('130_newsroom_contribution_type')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('129_designer_organisation_role')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('128_newsroom_runtime_role_grants')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('127_newsroom_phase2_review')
+      expect(await migrateDown(scratchUrl, scratchDir)).toBe('126_newsroom_data_model')
+      await expect(migrateDown(scratchUrl, scratchDir)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
+      const hardenedScratch = new pg.Client({connectionString: scratchUrl})
+      await hardenedScratch.connect()
+      const tip = await hardenedScratch.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+      const version = await hardenedScratch.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+      expect(tip.rows[0]?.id).toBe('125_mail_welcome_template')
+      expect(version.rows[0]?.value).toBe('125')
+      await hardenedScratch.end()
+      expect(await migrateUp(scratchUrl, scratchDir)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
+      const scratch = new pg.Client({connectionString: scratchUrl})
+      await scratch.connect()
+      const restoredTip = await scratch.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+      const restoredVersion = await scratch.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+      expect(restoredTip.rows[0]?.id).toBe('132_greenfield_news_items')
+      expect(restoredVersion.rows[0]?.value).toBe('132')
+      await scratch.end()
+    } finally {
+      await scratchPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [scratchDatabase])
+      await scratchPool.query(`DROP DATABASE IF EXISTS "${scratchDatabase}"`)
+      await scratchPool.end()
+      await fs.rm(scratchDir, {recursive: true, force: true})
+    }
+  }, 180_000)
 })

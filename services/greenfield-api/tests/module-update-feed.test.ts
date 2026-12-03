@@ -178,9 +178,9 @@ describeIfDb('Module update feed integration', () => {
     await db?.destroy()
   })
 
-  it('applies migration 119 (tip 133) and reports schema_version 133', async () => {
+  it('applies migration 119 (tip 134) and reports schema_version 134', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('133')
+    expect(version.value).toBe('134')
     expect(await feed.listFeed('no-such-account', {})).toEqual({items: [], nextCursor: null, hasMore: false, unreadCount: 0})
   })
 

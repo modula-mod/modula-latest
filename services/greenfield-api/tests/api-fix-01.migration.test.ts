@@ -26,14 +26,17 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
   const predecessorDatabase = `modula_api_fix_01_pre_${suffix}`
   const freshDatabase = `modula_api_fix_01_fresh_${suffix}`
   const rollbackDatabase = `modula_api_fix_01_rollback_${suffix}`
+  const rollback132Database = `modula_api_fix_01_rollback132_${suffix}`
   const qaDatabase = `modula_api_fix_01_qa_${suffix}`
   let adminPool: pg.Pool
   let predecessorUrl: string
   let freshUrl: string
   let rollbackUrl: string
+  let rollback132Url: string
   let qaUrl: string
   let predecessorMigrationsDir: string
   let migrationsThrough091: string
+  let migrationsThrough132: string
   let qaMigrationsDir: string
 
   beforeAll(async () => {
@@ -41,6 +44,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await adminPool.query(`CREATE DATABASE "${predecessorDatabase}" OWNER modula_migrator`)
     await adminPool.query(`CREATE DATABASE "${freshDatabase}" OWNER modula_migrator`)
     await adminPool.query(`CREATE DATABASE "${rollbackDatabase}" OWNER modula_migrator`)
+    await adminPool.query(`CREATE DATABASE "${rollback132Database}" OWNER modula_migrator`)
     await adminPool.query(`CREATE DATABASE "${qaDatabase}" OWNER modula_migrator`)
     const predecessor = new URL(databaseUrl!)
     predecessor.pathname = `/${predecessorDatabase}`
@@ -51,12 +55,16 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const rollback = new URL(databaseUrl!)
     rollback.pathname = `/${rollbackDatabase}`
     rollbackUrl = rollback.toString()
+    const rollback132 = new URL(databaseUrl!)
+    rollback132.pathname = `/${rollback132Database}`
+    rollback132Url = rollback132.toString()
     const qa = new URL(databaseUrl!)
     qa.pathname = `/${qaDatabase}`
     qaUrl = qa.toString()
 
     predecessorMigrationsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-065-'))
     migrationsThrough091 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-091-'))
+    migrationsThrough132 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-132-'))
     qaMigrationsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-qa-076-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 65) continue
@@ -72,6 +80,12 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       const downName = migration.name.replace(/\.sql$/, '.down.sql')
       await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(migrationsThrough091, downName))
     }
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 132) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough132, migration.name))
+      const downName = migration.name.replace(/\.sql$/, '.down.sql')
+      await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(migrationsThrough132, downName))
+    }
     const optionalMediaMigration = (await listMigrationFiles()).find(migration => migration.id === '077_optional_package_media')
     if (!optionalMediaMigration) throw new Error('Canonical optional-package migration is missing')
     const canonicalOptionalMedia = await fs.readFile(optionalMediaMigration.file, 'utf8')
@@ -83,7 +97,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   afterAll(async () => {
     if (adminPool) {
-      for (const database of [predecessorDatabase, freshDatabase, rollbackDatabase, qaDatabase]) {
+      for (const database of [predecessorDatabase, freshDatabase, rollbackDatabase, rollback132Database, qaDatabase]) {
         await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
         await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
       }
@@ -91,6 +105,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     }
     if (predecessorMigrationsDir) await fs.rm(predecessorMigrationsDir, {recursive: true, force: true})
     if (migrationsThrough091) await fs.rm(migrationsThrough091, {recursive: true, force: true})
+    if (migrationsThrough132) await fs.rm(migrationsThrough132, {recursive: true, force: true})
     if (qaMigrationsDir) await fs.rm(qaMigrationsDir, {recursive: true, force: true})
   }, 120_000)
 
@@ -160,6 +175,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '131_developer_install_codes',
       '132_greenfield_news_items',
       '133_trending_topics_score',
+      '134_foundry_provenance',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -167,7 +183,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('133')
+    expect(version.rows[0]?.value).toBe('134')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -176,7 +192,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('133_trending_topics_score')
+    expect(applied.at(-1)).toBe('134_foundry_provenance')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -210,21 +226,35 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 133, 132, 131, 130, 129, 128, 127 and 126 are reversible, so the first eight migrateDowns
-    // roll them back; 125 is forward-only, so the next migrateDown refuses
-    // and the chain stays at 125; the 098 CONCURRENTLY index stays valid.
-    expect(await migrateDown(freshUrl)).toBe('133_trending_topics_score')
-    expect(await migrateDown(freshUrl)).toBe('132_greenfield_news_items')
-    expect(await migrateDown(freshUrl)).toBe('131_developer_install_codes')
-    expect(await migrateDown(freshUrl)).toBe('130_newsroom_contribution_type')
-    expect(await migrateDown(freshUrl)).toBe('129_designer_organisation_role')
-    expect(await migrateDown(freshUrl)).toBe('128_newsroom_runtime_role_grants')
-    expect(await migrateDown(freshUrl)).toBe('127_newsroom_phase2_review')
-    expect(await migrateDown(freshUrl)).toBe('126_newsroom_data_model')
-    await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
+    // 134 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so migrateDown at the tip refuses and the
+    // chain stays at 134.
+    await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 134 is prohibited/i)
+    const hardened134 = new pg.Client({connectionString: freshUrl})
+    await hardened134.connect()
+    const hardened134Tip = await hardened134.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const hardened134Version = await hardened134.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(hardened134Tip.rows[0]?.id).toBe('134_foundry_provenance')
+    expect(hardened134Version.rows[0]?.value).toBe('134')
+    await hardened134.end()
+
+    // The 132..126 rollback coverage runs against a second database
+    // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
+    // and 126 are reversible, so the first seven migrateDowns roll them
+    // back; 125 is forward-only, so the next migrateDown refuses and the
+    // chain stays at 125; the 098 CONCURRENTLY index stays valid.
+    expect((await migrateUp(rollback132Url, migrationsThrough132)).at(-1)).toBe('132_greenfield_news_items')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('132_greenfield_news_items')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('131_developer_install_codes')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('130_newsroom_contribution_type')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('129_designer_organisation_role')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('128_newsroom_runtime_role_grants')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('127_newsroom_phase2_review')
+    expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('126_newsroom_data_model')
+    await expect(migrateDown(rollback132Url, migrationsThrough132)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
     // 099/100, 109, 111, 116, 117-122 and 125 are forward-only, so migrateDown at tip 125 refuses
     // and the chain stays at 125; the 098 CONCURRENTLY index stays valid.
-    const hardened = new pg.Client({connectionString: freshUrl})
+    const hardened = new pg.Client({connectionString: rollback132Url})
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
@@ -233,9 +263,9 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await hardened.end()
 
     // 125 is forward-only, so migrateDown at tip 125 refuses (asserted above)
-    // and the chain stays at 125; migrateUp re-applies 126, 127, 128, 129, 130, 131, 132 and 133.
-    expect(await migrateUp(freshUrl)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items', '133_trending_topics_score'])
-    const reappliedFresh = new pg.Client({connectionString: freshUrl})
+    // and the chain stays at 125; migrateUp re-applies 126, 127, 128, 129, 130, 131 and 132.
+    expect(await migrateUp(rollback132Url, migrationsThrough132)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
+    const reappliedFresh = new pg.Client({connectionString: rollback132Url})
     await reappliedFresh.connect()
     const restoredExpiryIndex = await reappliedFresh.query(`
       SELECT i.indisvalid FROM pg_index i
@@ -243,7 +273,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     `)
     const restoredVersion = await reappliedFresh.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(restoredExpiryIndex.rows[0]?.indisvalid).toBe(true)
-    expect(restoredVersion.rows[0]?.value).toBe('133')
+    expect(restoredVersion.rows[0]?.value).toBe('132')
     await reappliedFresh.end()
 
 
@@ -539,6 +569,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '131_developer_install_codes',
       '132_greenfield_news_items',
       '133_trending_topics_score',
+      '134_foundry_provenance',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -553,7 +584,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('133')
+    expect(version.rows[0]?.value).toBe('134')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()
