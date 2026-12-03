@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 131 ordered up migrations, latest `131_developer_install_codes.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 132 ordered up migrations, latest `132_greenfield_news_items.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 447
-- Tables with API/worker source references: 424
+- Production tables: 448
+- Tables with API/worker source references: 425
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 41
 - Read-only candidates: 35
@@ -4721,6 +4721,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `POST /v1/admin/product-standard/ingest`
 - API/worker source reads: `services/greenfield-api/src/domains/module-update-feed/service.ts`, `services/greenfield-api/src/modules/distribution-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/modules/install-descriptor-service.ts`, `services/greenfield-api/src/modules/registry-service.ts`, `services/greenfield-api/src/modules/registry-trust-service.ts`, `services/greenfield-api/src/modules/release-service.ts`, `services/greenfield-api/src/product-standard/frontend-service.ts`, `services/greenfield-api/src/product-standard/ingest-service.ts`, `services/greenfield-worker/src/modules/release-trust-guard.ts`
 - API/worker source writes: `services/greenfield-api/src/product-standard/ingest-service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_news_items`
+
+- Purpose: application state for greenfield news items
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `132_greenfield_news_items.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: `services/greenfield-worker/src/news/rss-ingest.ts`
+- API/worker source writes: `services/greenfield-worker/src/news/rss-ingest.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_newsroom_editions`

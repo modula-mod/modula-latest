@@ -976,21 +976,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 205,
+      "line": 212,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 223,
+      "line": 230,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 225,
+      "line": 232,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -1211,6 +1211,83 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 134,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Unparseable RSS from ${sourceId}: ${error instanceof Error ? error.message : String(error)}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 137,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!channel || typeof channel !== 'object') throw new Error(`No RSS channel in feed from ${sourceId}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 224,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (net.isIP(host) && isBlockedAddress(host)) throw new Error('Blocked address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 226,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Blocked address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 247,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!location) throw new Error(`Redirect without location from ${url.toString()}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 250,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`RSS redirect from ${url.hostname} to ${next.hostname} refused (allowlist is per-host)`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 255,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (status !== 200) throw new Error(`RSS fetch from ${url.toString()} failed with HTTP ${status}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 258,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Too many redirects fetching ${rawUrl}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 31,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (not a URL): ${entry}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 34,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (only http/https allowed): ${entry}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 37,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (credentials in URL): ${entry}`)"
     },
     {
       "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
@@ -3918,21 +3995,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 205,
+      "line": 212,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 223,
+      "line": 230,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 225,
+      "line": 232,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -4153,6 +4230,83 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (visiting.has(id)) throw new Error(`Standard 2 hook ordering cycle detected: ${[...path, id].join(' -> ')}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 134,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Unparseable RSS from ${sourceId}: ${error instanceof Error ? error.message : String(error)}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 137,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!channel || typeof channel !== 'object') throw new Error(`No RSS channel in feed from ${sourceId}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 224,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (net.isIP(host) && isBlockedAddress(host)) throw new Error('Blocked address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 226,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Blocked address')"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 247,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!location) throw new Error(`Redirect without location from ${url.toString()}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 250,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`RSS redirect from ${url.hostname} to ${next.hostname} refused (allowlist is per-host)`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 255,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (status !== 200) throw new Error(`RSS fetch from ${url.toString()} failed with HTTP ${status}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/rss-ingest.ts",
+      "line": 258,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Too many redirects fetching ${rawUrl}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 31,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (not a URL): ${entry}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 34,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (only http/https allowed): ${entry}`)"
+    },
+    {
+      "file": "services/greenfield-worker/src/news/sources.ts",
+      "line": 37,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Invalid MODULA_NEWS_SOURCES entry (credentials in URL): ${entry}`)"
     },
     {
       "file": "services/greenfield-worker/src/newsroom/inmail-send.ts",
