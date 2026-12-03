@@ -178,6 +178,19 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_news_items: {
+    news_item_id: string
+    source_id: string
+    guid: string
+    title: string
+    description: string
+    url: string
+    image_url: string | null
+    published_at: Date
+    fetched_at: Date
+    created_at: Date
+    updated_at: Date
+  }
   greenfield_reserved_identifiers: {
     identifier: string
     registry_version: string

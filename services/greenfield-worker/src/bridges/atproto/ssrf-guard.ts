@@ -1,5 +1,6 @@
+import dns from 'node:dns'
 import {lookup} from 'node:dns/promises'
-import {isIP} from 'node:net'
+import net, {isIP} from 'node:net'
 
 /**
  * SSRF protection for outbound calls the worker makes to PDS/AT Protocol
@@ -122,4 +123,53 @@ export function createSafeFetch(options: SafeFetchOptions = {}): typeof fetch {
       clearTimeout(timer)
     }
   }
+}
+
+/**
+ * SSRF-safe DNS lookup, ported verbatim from the API's link-previews
+ * `ssrf.ts` (`services/greenfield-api/src/domains/link-previews/ssrf.ts`).
+ * The worker is an independently deployable process and cannot import API
+ * code, so the lookup lives here as a self-contained copy (same rationale
+ * as the PDS guard above). Pass it as the `lookup` option of a
+ * `node:http`/`node:https` request and the IP that was checked is the IP
+ * that gets connected to — no rebinding gap between a pre-check and the
+ * fetch. Refuses blocked addresses, and refuses the whole lookup when ANY
+ * resolved address is blocked (so a hostname that resolves to both a
+ * public and a private address is never fetched).
+ */
+/** True for addresses an outbound fetcher must never reach (loopback, private, link-local, CGNAT, multicast, reserved). */
+export function isBlockedAddress(address: string): boolean {
+  let ip = address
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7)
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number) as [number, number]
+    return a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 100 && b >= 64 && b <= 127)
+      || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168)
+      || (a === 192 && b === 0)
+      || (a === 198 && (b === 18 || b === 19))
+  }
+  if (net.isIPv6(ip)) {
+    const v = ip.toLowerCase()
+    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd')
+      || v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb')
+      || v.startsWith('ff') || v.startsWith('64:ff9b') || v.startsWith('2001:db8')
+  }
+  return true
+}
+
+/** dns.lookup replacement that refuses blocked addresses, so the checked IP is the one connected to (no rebinding gap). */
+export const safeLookup: net.LookupFunction = (hostname, options, callback) => {
+  dns.lookup(hostname, {...(options as dns.LookupOptions), all: true}, (error, addresses) => {
+    if (error) return (callback as any)(error)
+    const list = addresses as dns.LookupAddress[]
+    const allowed = list.find(entry => !isBlockedAddress(entry.address))
+    if (!allowed || list.some(entry => isBlockedAddress(entry.address))) {
+      return (callback as any)(Object.assign(new Error('Blocked address'), {code: 'EBLOCKED'}))
+    }
+    if ((options as dns.LookupOptions)?.all) return (callback as any)(null, [allowed])
+    return (callback as any)(null, allowed.address, allowed.family)
+  })
 }

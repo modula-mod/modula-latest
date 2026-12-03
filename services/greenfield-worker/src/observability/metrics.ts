@@ -23,6 +23,8 @@ export interface MetricsSnapshot {
   sessionExpiryExpired: number
   mailRequestLeasesExpired: number
   mailJobLeasesExpired: number
+  newsIngestRuns: number
+  newsIngestErrors: number
 }
 
 class WorkerMetrics {
@@ -46,6 +48,8 @@ class WorkerMetrics {
     sessionExpiryExpired: 0,
     mailRequestLeasesExpired: 0,
     mailJobLeasesExpired: 0,
+    newsIngestRuns: 0,
+    newsIngestErrors: 0,
   }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {

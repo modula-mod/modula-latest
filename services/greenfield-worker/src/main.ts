@@ -10,6 +10,8 @@ import {reapExpiredMailIdentityRequestLeases, reapExpiredMailJobLeases} from './
 import {ingestAllConnections} from './bridges/atproto/ingest.js'
 import {isOperationalFlagSet} from './bridges/atproto/session.js'
 import {startHeartbeat} from './heartbeat/heartbeat.js'
+import {runNewsIngestPass} from './news/rss-ingest.js'
+import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
 import {metrics} from './observability/metrics.js'
@@ -113,6 +115,28 @@ async function main() {
     onFailure: () => log.warn({operation: 'worker.heartbeat'}, 'worker heartbeat write failed'),
   })
   log.info({heartbeatIntervalMs: config.heartbeatIntervalMs, leaseDurationMs: config.leaseDurationMs, leaseRenewIntervalMs: config.leaseRenewIntervalMs}, 'worker liveness timers')
+  // Week Summary news feed: RSS ingest on its own timer (GF-OPS-01(c)
+  // shape, like the heartbeat), so a slow feed can never stall the job
+  // loop. A failed pass is logged and counted, never fatal.
+  const newsIngest = startPeriodic(
+    async () => {
+      try {
+        const result = await runNewsIngestPass(db, config)
+        metrics.increment('newsIngestRuns')
+        const upserted = result.sources.reduce((sum, source) => sum + source.inserted + source.updated, 0)
+        const errors = result.sources.flatMap(source => source.errors)
+        if (errors.length > 0) metrics.increment('newsIngestErrors', errors.length)
+        if (upserted > 0 || result.pruned > 0 || errors.length > 0) {
+          log.info({operation: 'news.ingest', upserted, pruned: result.pruned, errors}, 'news ingest pass')
+        }
+      } catch (error) {
+        metrics.increment('newsIngestErrors')
+        log.error({operation: 'news.ingest', error}, 'news ingest pass failed')
+      }
+    },
+    config.newsIngestIntervalMs,
+    {runImmediately: true},
+  )
 
   while (!stopping) {
     try {
@@ -249,6 +273,7 @@ async function main() {
     }
   }
   await voipLoop
+  await newsIngest.stop()
   await heartbeat.stop()
   apns?.close()
   webpush?.close()

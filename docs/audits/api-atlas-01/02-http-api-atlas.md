@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-02T17:34:02.176Z for branch `server/inmail-reply-idempotency`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-03T15:41:52.996Z for branch `server/news-ingest`; this does not claim deployment.
 
 - Runtime method routes: 1173
 - Application routes: 822
