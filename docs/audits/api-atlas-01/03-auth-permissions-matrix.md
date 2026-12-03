@@ -438,11 +438,13 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/in-mail/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:730` |
 | POST | `/v1/in-mail/:id/important` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:771` |
 | POST | `/v1/in-mail/:id/move` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:758` |
+| POST | `/v1/in-mail/:id/read` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:792` |
 | POST | `/v1/in-mail/:id/replies` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:743` |
-| GET | `/v1/in-mail/folders` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:784` |
-| POST | `/v1/in-mail/folders` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:794` |
-| DELETE | `/v1/in-mail/folders/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:819` |
-| PATCH | `/v1/in-mail/folders/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:806` |
+| POST | `/v1/in-mail/:id/unread` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:812` |
+| GET | `/v1/in-mail/folders` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:832` |
+| POST | `/v1/in-mail/folders` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:842` |
+| DELETE | `/v1/in-mail/folders/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:867` |
+| PATCH | `/v1/in-mail/folders/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-messaging-routes.ts:854` |
 | GET | `/v1/intelligence/approvals` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/intelligence/routes.ts:44` |
 | GET | `/v1/intelligence/missions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/intelligence/routes.ts:25` |
 | POST | `/v1/intelligence/missions` | no | yes | no | yes | yes | none | no | no | no | `services/greenfield-api/src/intelligence/routes.ts:16` |
