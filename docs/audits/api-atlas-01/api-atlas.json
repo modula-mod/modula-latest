@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/trending-computation",
-      "sourceSha256": "ec5a3b8562debe7311b9c824fd040f847c548a5aae832f52e3388a73f8722f39",
-      "capturedAt": "2026-12-03T19:49:53.721Z",
+      "branch": "feature/moliboo-identity-runtime",
+      "sourceSha256": "73a5a7bbed6ae42e60767a176ffe64cb4e574241ef96eaa130cc91ce3c7093b8",
+      "capturedAt": "2026-12-03T22:16:07.152Z",
       "routeCount": 1175
     },
     "status": "PASS"

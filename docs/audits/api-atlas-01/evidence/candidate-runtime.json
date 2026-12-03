@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T19:49:53.721Z",
+  "capturedAt": "2026-12-03T22:16:07.152Z",
   "source": {
-    "branch": "server/trending-computation",
-    "headAtCapture": "2f07c6f097e9bf343476ac624a72a232088d752d",
+    "branch": "feature/moliboo-identity-runtime",
+    "headAtCapture": "5edfed92f25d1128ff828bf8bc634c63d0e11234",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "ec5a3b8562debe7311b9c824fd040f847c548a5aae832f52e3388a73f8722f39"
+    "apiSourceSha256": "73a5a7bbed6ae42e60767a176ffe64cb4e574241ef96eaa130cc91ce3c7093b8"
   },
   "runtimeRoutes": [
     {
