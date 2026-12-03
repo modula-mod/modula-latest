@@ -5,6 +5,10 @@ export type TrendingTopicDto = {
   id: string
   label: string
   postCount: number
+  /** Decayed ranking score; higher trends first. */
+  score?: number
+  /** What the score measures: 'engagement' until real post-view data exists, then 'views'. */
+  rankBasis?: 'engagement' | 'views'
 }
 
 export type FeaturedModuleDto = Record<string, unknown>

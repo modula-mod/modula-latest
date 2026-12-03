@@ -25,6 +25,8 @@ export interface MetricsSnapshot {
   mailJobLeasesExpired: number
   newsIngestRuns: number
   newsIngestErrors: number
+  trendingRuns: number
+  trendingErrors: number
 }
 
 class WorkerMetrics {
@@ -50,6 +52,8 @@ class WorkerMetrics {
     mailJobLeasesExpired: 0,
     newsIngestRuns: 0,
     newsIngestErrors: 0,
+    trendingRuns: 0,
+    trendingErrors: 0,
   }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {
