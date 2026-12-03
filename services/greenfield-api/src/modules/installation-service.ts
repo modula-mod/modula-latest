@@ -33,6 +33,10 @@ import {
 
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 
+function releaseProductKind(release: GreenfieldModuleReleaseRecord): string {
+  return ((release.manifest as any)?.extensionProduct?.kind as string | undefined) ?? 'module'
+}
+
 function assertTransitionOrConflict(from: GreenfieldModuleInstallationStatus, to: GreenfieldModuleInstallationStatus): void {
   try {
     assertInstallationTransition(from, to)
@@ -266,6 +270,7 @@ export class GreenfieldModuleInstallationService {
     if (trustBlock.compatibility.evaluated && trustBlock.compatibility.compatible === false) {
       throw moduleError('VALIDATION_FAILED', `Module is incompatible with this host: ${trustBlock.compatibility.reasons.map(reason => reason.code).join(', ')}`)
     }
+    if (releaseProductKind(release) === 'plugin') await this.assertPluginHostSubset(accountId, release)
     // Builder Programme step 6: install-time entitlement. Trust first, then
     // entitlement — a code never bypasses trust — before the plan transaction.
     await this.entitlement.assertInstallEntitled(accountId, release.releaseId)
@@ -407,9 +412,51 @@ export class GreenfieldModuleInstallationService {
     if (!installed) throw moduleError('NOT_FOUND', 'Module installation not found')
     if (installed.permissionReviewRequired) throw moduleError('PERMISSION_REVIEW_REQUIRED', 'Module permission review is required before enabling')
     const release = await this.registry.getVersion(installed.moduleId, installed.version)
+    if (releaseProductKind(release) === 'plugin') await this.assertPluginHostEnabled(accountId, release)
     this.assertExecutableTrust(await this.trust.forRelease(release))
     await this.runtime2.assertActivationAllowed(accountId, moduleId)
     return this.enqueueTransition(accountId, moduleId, 'enabling', 'module.enable.requested', 'module.enable', idempotencyKey)
+  }
+
+  /**
+   * D-PLUG-3 at install: a plugin can never exceed its host module's granted
+   * permissions. The host must be installed, and every permission/capability
+   * the plugin declares must already be granted to the host.
+   */
+  private async assertPluginHostSubset(accountId: string, release: GreenfieldModuleReleaseRecord): Promise<void> {
+    const target = (release.manifest as any).extensionProduct?.targets?.[0] as
+      | {productId: string; requiredCapabilities?: string[]}
+      | undefined
+    if (!target) throw moduleError('VALIDATION_FAILED', `Plugin ${release.moduleId} has no host target`)
+    const host = await this.getInstalled(accountId, target.productId)
+    if (!host || !isInstalledStatus(host.status)) {
+      throw moduleError('CONFLICT', `Plugin ${release.moduleId} requires its host ${target.productId} to be installed`)
+    }
+    const hostGranted = new Set(host.grantedPermissions ?? [])
+    const declared = new Set([
+      ...release.manifest.permissions.map(permission => permission.permission),
+      ...allRuntimePermissionKeys(release.manifest),
+      ...(target.requiredCapabilities ?? []),
+    ])
+    const excess = [...declared].filter(permission => !hostGranted.has(permission)).sort()
+    if (excess.length) {
+      throw moduleError(
+        'VALIDATION_FAILED',
+        `Plugin ${release.moduleId} requests permissions its host ${target.productId} has not been granted: ${excess.join(', ')}`,
+      )
+    }
+  }
+
+  /**
+   * D-PLUG-4: a plugin cannot be enabled when its host is disabled or uninstalled.
+   */
+  private async assertPluginHostEnabled(accountId: string, release: GreenfieldModuleReleaseRecord): Promise<void> {
+    const target = (release.manifest as any).extensionProduct?.targets?.[0] as {productId: string} | undefined
+    if (!target) throw moduleError('VALIDATION_FAILED', `Plugin ${release.moduleId} has no host target`)
+    const host = await this.getInstalled(accountId, target.productId)
+    if (!host || host.status !== 'enabled') {
+      throw moduleError('CONFLICT', `Plugin ${release.moduleId} cannot be enabled while its host ${target.productId} is not enabled`)
+    }
   }
 
   async disable(accountId: string, moduleId: string, idempotencyKey: string) {

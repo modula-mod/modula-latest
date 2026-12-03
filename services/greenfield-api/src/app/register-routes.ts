@@ -1440,7 +1440,58 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
   app.get('/v1/plugins', profileConfig, async (request, reply) => {
-    return reply.send(successEnvelope(await db.selectFrom('greenfield_plugins').selectAll().execute(), request.id))
+    const plugins = await db.selectFrom('greenfield_plugins').selectAll().execute()
+    let authed = null
+    if (request.headers.authorization?.startsWith('Bearer ')) {
+      authed = await requireGreenfieldAuth(request, reply)
+      if (!authed) return
+    }
+    const enriched = await Promise.all(plugins.map(async plugin => {
+      // greenfield_plugins.manifest is the plugin contribution itself
+      // ({pluginId, lifecycle, hooks, ...}).
+      const manifest = (plugin.manifest ?? {}) as Record<string, any>
+      const hooks = Array.isArray(manifest.hooks) ? manifest.hooks : []
+      const lifecycle = Array.isArray(manifest.lifecycle) ? manifest.lifecycle : []
+      const release = plugin.extension_version_id
+        ? await db
+          .selectFrom('greenfield_module_releases')
+          .select(['release_id', 'module_id', 'version', 'product_kind'])
+          .where('extension_version_id', '=', plugin.extension_version_id)
+          .executeTakeFirst()
+        : undefined
+      let host: {productId: string; versionRange: string | null} | null = null
+      if (release?.product_kind === 'plugin') {
+        const target = await db
+          .selectFrom('greenfield_extension_targets')
+          .select(['target_product_id', 'version_range'])
+          .where('release_id', '=', release.release_id)
+          .executeTakeFirst()
+        host = target ? {productId: target.target_product_id, versionRange: target.version_range} : null
+      } else if (release) {
+        // Bundled plugin: the host is the declaring module.
+        host = {productId: release.module_id, versionRange: null}
+      }
+      let installation: {installationId: string; status: string; projectionState: string | null} | null = null
+      if (authed && release) {
+        const installed = await db
+          .selectFrom('greenfield_extension_installations')
+          .innerJoin('greenfield_module_releases', 'greenfield_module_releases.extension_version_id', 'greenfield_extension_installations.extension_version_id')
+          .leftJoin('greenfield_extension_runtime_projection', 'greenfield_extension_runtime_projection.installation_id', 'greenfield_extension_installations.installation_id')
+          .select([
+            'greenfield_extension_installations.installation_id',
+            'greenfield_extension_installations.status',
+            'greenfield_extension_runtime_projection.state as projectionState',
+          ])
+          .where('greenfield_extension_installations.account_id', '=', authed.accountId)
+          .where('greenfield_module_releases.module_id', '=', plugin.plugin_id)
+          .executeTakeFirst()
+        installation = installed
+          ? {installationId: installed.installation_id, status: installed.status, projectionState: (installed as {projectionState?: string | null}).projectionState ?? null}
+          : null
+      }
+      return {...plugin, host, hooks, lifecycle, installation}
+    }))
+    return reply.send(successEnvelope(enriched, request.id))
   })
   app.get('/v1/connectors', profileConfig, async (request, reply) => {
     return reply.send(successEnvelope(connectorProviders.list(), request.id))

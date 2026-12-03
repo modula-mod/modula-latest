@@ -5,6 +5,7 @@ import {
   backendModeForManifest,
   dependencyRequestsFromManifest,
   manifestChecksum,
+  satisfiesSemverRange,
   type GreenfieldModuleContributions,
   type GreenfieldModuleManifest,
   type ModulaExtensionProduct,
@@ -117,6 +118,7 @@ export class GreenfieldModuleReleaseService {
     const sourceCommit = evidence?.releaseCommit ?? manifest.source.commit
     const backend = manifest.backend ?? {mode: 'greenfield-managed' as const}
     const productKind = productKindForManifest(manifest)
+    if (productKind === 'plugin') await this.assertPluginImportable(manifest)
     const signatureInput = releaseSignatureInput(manifest, evidence)
     const signing = new GreenfieldPublisherSigningKeyService(this.db)
     const signatureCheck = signatureInput
@@ -578,6 +580,38 @@ export class GreenfieldModuleReleaseService {
         alreadyAttached: false,
       }
     })
+  }
+
+  /**
+   * D-PLUG-5: a plugin product is only importable when its host exists as a
+   * published product, some published host version satisfies its range, and
+   * the plugin declares itself in `contributions.plugins`.
+   */
+  private async assertPluginImportable(manifest: GreenfieldModuleManifest): Promise<void> {
+    const product = extensionProductForManifest(manifest)
+    const selfDeclaration = (manifest.contributions?.plugins ?? []).find(plugin => plugin.pluginId === manifest.moduleId)
+    if (!selfDeclaration) {
+      throw moduleError('VALIDATION_FAILED', `Plugin ${manifest.moduleId} must declare itself in contributions.plugins`)
+    }
+    const target = product?.targets?.[0]
+    if (!target) {
+      throw moduleError('VALIDATION_FAILED', `Plugin ${manifest.moduleId} requires exactly one target`)
+    }
+    const published = await this.db
+      .selectFrom('greenfield_module_releases')
+      .select('version')
+      .where('module_id', '=', target.productId)
+      .where('release_state', '=', 'published')
+      .execute()
+    if (!published.length) {
+      throw moduleError('VALIDATION_FAILED', `Plugin target ${target.productId} has no published release`)
+    }
+    if (!published.some(row => satisfiesSemverRange(row.version, target.versionRange))) {
+      throw moduleError(
+        'VALIDATION_FAILED',
+        `No published version of ${target.productId} satisfies ${target.versionRange}`,
+      )
+    }
   }
 
   async verifyRelease(moduleId: string, version: string): Promise<GreenfieldModuleReleaseRecord> {

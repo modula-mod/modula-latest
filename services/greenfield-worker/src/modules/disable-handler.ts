@@ -2,6 +2,7 @@ import type {ModulaWorkerDb} from '../database.js'
 import {permanentModuleJob} from './module-job-errors.js'
 import {setStandard2RuntimeStatus} from './standard2-runtime-registration.js'
 import {projectExtensionLifecycle} from './extension-fabric-projection.js'
+import {cascadeHostLifecycle} from './plugin-host-cascade.js'
 
 export async function handleModuleDisable(db: ModulaWorkerDb, payload: unknown): Promise<void> {
   const p = payload as any
@@ -35,5 +36,8 @@ export async function handleModuleDisable(db: ModulaWorkerDb, payload: unknown):
       state: 'DISABLED',
     })
     await trx.updateTable('greenfield_extension_installations').set({status: 'disabled', updated_at: new Date()}).where('installation_id', '=', p.installationId).execute()
+    // D-PLUG-4: disabling the host disables its plugins (prior state recorded
+    // so a later host enable can restore them).
+    await cascadeHostLifecycle(trx as any, {accountId: p.accountId, hostModuleId: p.moduleId, action: 'disable'})
   })
 }

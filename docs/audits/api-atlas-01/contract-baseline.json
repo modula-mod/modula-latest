@@ -38768,34 +38768,34 @@
     {
       "id": "GET /v1/plugins",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
         "optionalSession": false,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
         "capabilities": [],
         "serviceOperations": [],
-        "moduleInstallationRequired": false,
+        "moduleInstallationRequired": true,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": false,
           "workspaceScoped": false,
           "parameterizedResource": false,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
-        "accountScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
         "actorScoped": false,
         "workspaceScoped": false,
         "parameterizedResource": false,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [],
@@ -38818,7 +38818,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "b0eb15356e1645aa23a7747111ccfca23de71187bdb5380413a7ab7d35087f03"
+      "sourceContractSha256": "a69471a149a2d15d2afff3974e40d7d73ec7128b36a0d78c475b51673f688a73"
     },
     {
       "id": "POST /v1/posts",

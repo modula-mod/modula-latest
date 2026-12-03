@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T22:34:36.361Z",
+  "capturedAt": "2026-12-03T23:58:26.751Z",
   "source": {
-    "branch": "server/creator-view-tracking",
-    "headAtCapture": "980d66ed1e9491e7652750390d19e1cc00afd476",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9080fa6f6fde436aeb12b00351a3b98c3e2370ebf2a5a56a68a392a8395bad3a"
+    "branch": "server/plugin-system",
+    "headAtCapture": "bdf24818411c685fc453ea2c2f0f61ef7c50c438",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "58da1edeabc748902479b71c9275a300fc55b67ee5fbe7e7215b4dc535df41ba"
   },
   "runtimeRoutes": [
     {

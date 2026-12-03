@@ -14,6 +14,7 @@ import {handleModuleDisable} from '../modules/disable-handler.js'
 import {handleModuleEnable} from '../modules/enable-handler.js'
 import {handleModuleInstall} from '../modules/installation-handler.js'
 import {handleModulePluginLifecycle} from '../modules/plugin-lifecycle-handler.js'
+import {handlePluginHookDispatch} from '../extensions/plugin-hook-dispatch.js'
 import {handleModuleGithubJob, handleModuleRegistrySync} from '../modules/registry-sync-handler.js'
 import {handleModuleReleasePublish, handleModuleReleaseVerify} from '../modules/release-verification-handler.js'
 import {registerModuleContributions, unregisterModuleContributions} from '../modules/contribution-registration-handler.js'
@@ -202,7 +203,10 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
       case 'module.plugin.enable':
       case 'module.plugin.disable':
       case 'module.plugin.uninstall':
-        await handleModulePluginLifecycle(db, config, job.payload)
+        await handleModulePluginLifecycle(db, config, {...(job.payload as any), jobType: job.job_type})
+        break
+      case 'plugin.hook':
+        await handlePluginHookDispatch(db, job.job_type, withBackgroundJobId(job.payload, job.id))
         break
       case 'extension.job.execute':
         await handleExtensionJob(db, job.payload)

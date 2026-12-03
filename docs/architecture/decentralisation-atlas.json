@@ -22,9 +22,9 @@
         "non-replicable": 253
       },
       "byWriter": {
-        "greenfield-api": 341,
+        "greenfield-api": 340,
         "greenfield-worker": 27,
-        "api+worker": 55,
+        "api+worker": 56,
         "system": 27
       },
       "byOwner": {
@@ -1995,7 +1995,7 @@
       "introducedIn": "018_phase7e_internal_events.sql",
       "source": "migration",
       "owner": "platform",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "internal",
       "replication": "non-replicable",

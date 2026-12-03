@@ -68,6 +68,21 @@ function runFunction(functionId: string, input: Record<string, unknown>) {
     return null
   }
   switch (functionId) {
+    // Local id: greenfield_functions keys module functions by their local
+    // manifest.functionId. Guard on the plugin id in the job input so a
+    // same-named function from any other module cannot hit this case.
+    case 'on-record-write': {
+      if (input.pluginId !== 'modula.plugin.hello-world') break
+      const collection = typeof input.collection === 'string' ? input.collection : null
+      const recordId = typeof input.recordId === 'string' ? input.recordId : null
+      return {
+        label: 'HelloWorld',
+        hook: typeof input.hook === 'string' ? input.hook : 'record.afterWrite',
+        pluginId: 'modula.plugin.hello-world',
+        collection,
+        recordId,
+      }
+    }
     case 'modula.function.linkPreview': {
       const url = typeof input.url === 'string' ? input.url : ''
       return {

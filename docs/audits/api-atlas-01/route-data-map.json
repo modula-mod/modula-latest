@@ -2271,6 +2271,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount",
+      "services/greenfield-api/src/modules/release-service.ts#assertPluginImportable",
       "services/greenfield-api/src/modules/release-service.ts#getRelease",
       "services/greenfield-api/src/modules/release-service.ts#importPendingReview",
       "services/greenfield-api/src/modules/release-service.ts#insertContributions"
@@ -9127,6 +9128,7 @@
       "services/greenfield-api/src/modules/gubic-service.ts#catalogueEntry",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
       "services/greenfield-api/src/modules/installation-service.ts#assertExecutableTrust",
+      "services/greenfield-api/src/modules/installation-service.ts#assertPluginHostEnabled",
       "services/greenfield-api/src/modules/installation-service.ts#developmentUntrustedAllowed",
       "services/greenfield-api/src/modules/installation-service.ts#enable",
       "services/greenfield-api/src/modules/installation-service.ts#enqueueTransition",
@@ -9366,6 +9368,7 @@
       "services/greenfield-api/src/modules/gubic-service.ts#catalogueEntry",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
       "services/greenfield-api/src/modules/installation-service.ts#assertExecutableTrust",
+      "services/greenfield-api/src/modules/installation-service.ts#assertPluginHostSubset",
       "services/greenfield-api/src/modules/installation-service.ts#developmentUntrustedAllowed",
       "services/greenfield-api/src/modules/installation-service.ts#getInstallDescriptor",
       "services/greenfield-api/src/modules/installation-service.ts#getInstalled",
@@ -11295,6 +11298,10 @@
   },
   "GET /v1/plugins": {
     "reads": [
+      "greenfield_extension_installations",
+      "greenfield_extension_runtime_projection",
+      "greenfield_extension_targets",
+      "greenfield_module_releases",
       "greenfield_plugins"
     ],
     "writes": [],
