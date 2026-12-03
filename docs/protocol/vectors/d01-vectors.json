@@ -1,0 +1,134 @@
+{
+  "generated_by": "packages/greenfield-protocol/scripts/generate-d01-vectors.mjs",
+  "note": "TEST-ONLY Ed25519 keypair. The private key was never written to disk. Do not use these keys anywhere real.",
+  "test_public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfngUHR21ycLWvlW1fTO8qm0q/yom4agew5cQqP+5b1c=\n-----END PUBLIC KEY-----\n",
+  "vectors": [
+    {
+      "name": "envelope-minimal",
+      "expected": "valid",
+      "value": {
+        "protocol_version": "gf-fed-1.0",
+        "event_id": "0196a1b2-0000-7000-8000-000000000001",
+        "origin_node_id": "test-node-a",
+        "principal_id": "principal-test-0001",
+        "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+        "sequence_or_clock": 1,
+        "expiry": "2030-01-01T00:00:00.000Z",
+        "privacy_classification": "public",
+        "digest": "f2ecdb9786d66ac3f399c913b2d3c1dc700ecf6b3706c4578939c13b8969cadd",
+        "signature": "gBMzKDSOXtTLBAeDiWix60tvYLw0LB4FNFOWSHYpTSHjBTgMi8U059g51yT825skoCMNcBDDCY3oor80a9P/Cg==",
+        "canonicalJson": "{\"aggregate_id\":\"0196a1b2-0000-7000-8000-000000000002\",\"event_id\":\"0196a1b2-0000-7000-8000-000000000001\",\"expiry\":\"2030-01-01T00:00:00.000Z\",\"origin_node_id\":\"test-node-a\",\"principal_id\":\"principal-test-0001\",\"privacy_classification\":\"public\",\"protocol_version\":\"gf-fed-1.0\",\"sequence_or_clock\":1}"
+      }
+    },
+    {
+      "name": "envelope-key-order",
+      "expected": "valid",
+      "value": {
+        "privacy_classification": "public",
+        "expiry": "2030-01-01T00:00:00.000Z",
+        "sequence_or_clock": 1,
+        "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+        "principal_id": "principal-test-0001",
+        "origin_node_id": "test-node-a",
+        "event_id": "0196a1b2-0000-7000-8000-000000000001",
+        "protocol_version": "gf-fed-1.0",
+        "digest": "f2ecdb9786d66ac3f399c913b2d3c1dc700ecf6b3706c4578939c13b8969cadd",
+        "signature": "gBMzKDSOXtTLBAeDiWix60tvYLw0LB4FNFOWSHYpTSHjBTgMi8U059g51yT825skoCMNcBDDCY3oor80a9P/Cg==",
+        "canonicalJson": "{\"aggregate_id\":\"0196a1b2-0000-7000-8000-000000000002\",\"event_id\":\"0196a1b2-0000-7000-8000-000000000001\",\"expiry\":\"2030-01-01T00:00:00.000Z\",\"origin_node_id\":\"test-node-a\",\"principal_id\":\"principal-test-0001\",\"privacy_classification\":\"public\",\"protocol_version\":\"gf-fed-1.0\",\"sequence_or_clock\":1}"
+      }
+    },
+    {
+      "name": "envelope-private",
+      "expected": "valid-private",
+      "value": {
+        "protocol_version": "gf-fed-1.0",
+        "event_id": "0196a1b2-0000-7000-8000-000000000001",
+        "origin_node_id": "test-node-a",
+        "principal_id": "principal-test-0001",
+        "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+        "sequence_or_clock": 2,
+        "expiry": "2030-01-01T00:00:00.000Z",
+        "privacy_classification": "private",
+        "digest": "734c7d92dd29c99654dadcde1363262b5ee679db7fdb9e949d074d78ec3235e3",
+        "signature": "RU7s8jbVbfmjKJnvBMyU7WDTmlX13sDqV82a+vkjdYg0DmaAPav7PcExtiTyTlnd7rtH8MOQLyy7c6uuWTE1DQ==",
+        "canonicalJson": "{\"aggregate_id\":\"0196a1b2-0000-7000-8000-000000000002\",\"event_id\":\"0196a1b2-0000-7000-8000-000000000001\",\"expiry\":\"2030-01-01T00:00:00.000Z\",\"origin_node_id\":\"test-node-a\",\"principal_id\":\"principal-test-0001\",\"privacy_classification\":\"private\",\"protocol_version\":\"gf-fed-1.0\",\"sequence_or_clock\":2}"
+      }
+    },
+    {
+      "name": "transfer-contract-minimal",
+      "expected": "valid-digest",
+      "value": {
+        "migration_id": "mig-test-0001",
+        "principal_id": "principal-test-0001",
+        "source_node_id": "test-node-a",
+        "destination_node_id": "test-node-b",
+        "authority_epoch": 7,
+        "protocol_version": "gf-fed-1.0",
+        "selected_domains": [
+          "profile",
+          "friends",
+          "module_data"
+        ],
+        "excluded_domains": [
+          "module_licences",
+          "mailbox_credentials"
+        ],
+        "manifest_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "consent_proof_ref": "consent-test-0001",
+        "state": "DRAFT",
+        "checkpoint_ref": null,
+        "receipt_ref": null,
+        "created_at": "2026-12-03T20:00:00.000Z",
+        "updated_at": "2026-12-03T20:00:00.000Z",
+        "module_reinstall_candidates": [
+          {
+            "catalogue_id": "digital.modula.vault-notes",
+            "version_preference": ">=2.0.0"
+          }
+        ],
+        "eligible_module_data_manifest_refs": [
+          "manifest-test-0001"
+        ],
+        "mailbox_plan_ref": null,
+        "module_reinstall_result_ref": null,
+        "mailbox_result_ref": null
+      },
+      "canonicalJson": "{\"authority_epoch\":7,\"checkpoint_ref\":null,\"consent_proof_ref\":\"consent-test-0001\",\"created_at\":\"2026-12-03T20:00:00.000Z\",\"destination_node_id\":\"test-node-b\",\"eligible_module_data_manifest_refs\":[\"manifest-test-0001\"],\"excluded_domains\":[\"module_licences\",\"mailbox_credentials\"],\"mailbox_plan_ref\":null,\"mailbox_result_ref\":null,\"manifest_digest\":\"sha256:0000000000000000000000000000000000000000000000000000000000000000\",\"migration_id\":\"mig-test-0001\",\"module_reinstall_candidates\":[{\"catalogue_id\":\"digital.modula.vault-notes\",\"version_preference\":\">=2.0.0\"}],\"module_reinstall_result_ref\":null,\"principal_id\":\"principal-test-0001\",\"protocol_version\":\"gf-fed-1.0\",\"receipt_ref\":null,\"selected_domains\":[\"profile\",\"friends\",\"module_data\"],\"source_node_id\":\"test-node-a\",\"state\":\"DRAFT\",\"updated_at\":\"2026-12-03T20:00:00.000Z\"}",
+      "sha256Hex": "dac2084d900b99ad9b8a173dfc23619b08dd49daa3ec136b36b6ac15f9c4cb87"
+    },
+    {
+      "name": "envelope-expired",
+      "expected": "expired",
+      "value": {
+        "protocol_version": "gf-fed-1.0",
+        "event_id": "0196a1b2-0000-7000-8000-000000000001",
+        "origin_node_id": "test-node-a",
+        "principal_id": "principal-test-0001",
+        "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+        "sequence_or_clock": 3,
+        "expiry": "2020-01-01T00:00:00.000Z",
+        "privacy_classification": "public",
+        "digest": "7477f1e50faa1be324328eff5c7f83143a083dff4e50849d324913211f91702d",
+        "signature": "ooT7aCAUF0sQpFPOWJ1vGcWZ9Y2Iug68DVst83eHyUX4vuXFkdF0nKTTK4yZOVQC6JG+v5E8lPSvRdBLwyN6DQ==",
+        "canonicalJson": "{\"aggregate_id\":\"0196a1b2-0000-7000-8000-000000000002\",\"event_id\":\"0196a1b2-0000-7000-8000-000000000001\",\"expiry\":\"2020-01-01T00:00:00.000Z\",\"origin_node_id\":\"test-node-a\",\"principal_id\":\"principal-test-0001\",\"privacy_classification\":\"public\",\"protocol_version\":\"gf-fed-1.0\",\"sequence_or_clock\":3}"
+      }
+    },
+    {
+      "name": "envelope-tampered",
+      "expected": "mismatch",
+      "value": {
+        "protocol_version": "gf-fed-1.0",
+        "event_id": "0196a1b2-0000-7000-8000-000000000001",
+        "origin_node_id": "test-node-a",
+        "principal_id": "principal-test-0001",
+        "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+        "sequence_or_clock": 99,
+        "expiry": "2030-01-01T00:00:00.000Z",
+        "privacy_classification": "public",
+        "digest": "f2ecdb9786d66ac3f399c913b2d3c1dc700ecf6b3706c4578939c13b8969cadd",
+        "signature": "gBMzKDSOXtTLBAeDiWix60tvYLw0LB4FNFOWSHYpTSHjBTgMi8U059g51yT825skoCMNcBDDCY3oor80a9P/Cg==",
+        "canonicalJson": "{\"aggregate_id\":\"0196a1b2-0000-7000-8000-000000000002\",\"event_id\":\"0196a1b2-0000-7000-8000-000000000001\",\"expiry\":\"2030-01-01T00:00:00.000Z\",\"origin_node_id\":\"test-node-a\",\"principal_id\":\"principal-test-0001\",\"privacy_classification\":\"public\",\"protocol_version\":\"gf-fed-1.0\",\"sequence_or_clock\":1}"
+      }
+    }
+  ]
+}

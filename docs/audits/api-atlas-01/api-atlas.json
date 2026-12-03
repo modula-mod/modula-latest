@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/inmail-read-unread",
-      "sourceSha256": "ccf3678c44af14a743709f16287ef8c36d40d075fe862c2ba014b5b5ce49e27c",
-      "capturedAt": "2026-12-03T17:47:00.704Z",
+      "branch": "server/trending-computation",
+      "sourceSha256": "ec5a3b8562debe7311b9c824fd040f847c548a5aae832f52e3388a73f8722f39",
+      "capturedAt": "2026-12-03T19:49:53.721Z",
       "routeCount": 1175
     },
     "status": "PASS"
@@ -131480,12 +131480,15 @@
       "migrationIntroduced": "046_greenfield_backend_v1_social_completion.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/shares/service.ts",
-        "services/greenfield-api/src/settings-v2/service.ts"
+        "services/greenfield-api/src/settings-v2/service.ts",
+        "services/greenfield-worker/src/trending/compute.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/shares/service.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/trending/compute.ts"
+      ],
       "jobWrites": [],
       "routeReads": [
         "GET /v1/creator/insights",
@@ -143184,12 +143187,15 @@
         "services/greenfield-api/src/domains/collections/service.ts",
         "services/greenfield-api/src/domains/posts/repository.ts",
         "services/greenfield-api/src/domains/saves/service.ts",
-        "services/greenfield-api/src/settings-v2/service.ts"
+        "services/greenfield-api/src/settings-v2/service.ts",
+        "services/greenfield-worker/src/trending/compute.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/saves/service.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/trending/compute.ts"
+      ],
       "jobWrites": [],
       "routeReads": [
         "GET /v1/creator/insights",
@@ -143442,7 +143448,8 @@
         "services/greenfield-api/src/settings-v2/service.ts",
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/search/index.ts",
-        "services/greenfield-worker/src/search/post-projector.ts"
+        "services/greenfield-worker/src/search/post-projector.ts",
+        "services/greenfield-worker/src/trending/compute.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/account-data/service.ts",
@@ -143455,7 +143462,8 @@
       "jobReads": [
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/search/index.ts",
-        "services/greenfield-worker/src/search/post-projector.ts"
+        "services/greenfield-worker/src/search/post-projector.ts",
+        "services/greenfield-worker/src/trending/compute.ts"
       ],
       "jobWrites": [],
       "routeReads": [
@@ -145909,16 +145917,20 @@
       "sourceReads": [
         "services/greenfield-api/src/domains/discovery/repository.ts"
       ],
-      "sourceWrites": [],
+      "sourceWrites": [
+        "services/greenfield-worker/src/trending/compute.ts"
+      ],
       "jobReads": [],
-      "jobWrites": [],
+      "jobWrites": [
+        "services/greenfield-worker/src/trending/compute.ts"
+      ],
       "routeReads": [
         "GET /v1/discover"
       ],
       "routeWrites": [],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
-      "readOnlyCandidate": true
+      "readOnlyCandidate": false
     },
     {
       "name": "web_push_subscriptions",

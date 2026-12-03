@@ -3,6 +3,7 @@ import {z} from 'zod'
 import {DEFAULT_ATTACHMENT_ORPHAN_RETENTION_MS} from './media/cleanup.js'
 import {DEFAULT_SESSION_EXPIRY_BATCH_SIZE, SESSION_EXPIRY_SWEEP_INTERVAL_MS} from './sessions/expiry.js'
 import {parseNewsSources} from './news/sources.js'
+import {TRENDING_REFRESH_INTERVAL_MS} from './trending/compute.js'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -34,6 +35,9 @@ const envSchema = z.object({
   // news/sources.ts). Empty string disables ingestion entirely.
   MODULA_NEWS_SOURCES: z.string().optional(),
   MODULA_WORKER_NEWS_INGEST_INTERVAL_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+  // Creator Studio foundations (b): how often the trending-topics pass
+  // recomputes `trending_topics` from real post activity.
+  MODULA_WORKER_TRENDING_INTERVAL_MS: z.coerce.number().int().positive().default(TRENDING_REFRESH_INTERVAL_MS),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -153,6 +157,7 @@ export type WorkerConfig = {
   ingestEnabled: boolean
   newsSources: string[]
   newsIngestIntervalMs: number
+  trendingIntervalMs: number
   mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
@@ -347,6 +352,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     ingestEnabled: Boolean(raw.MODULA_WORKER_INGEST_ENABLED),
     newsSources: parseNewsSources(raw.MODULA_NEWS_SOURCES),
     newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
+    trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
     mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,
