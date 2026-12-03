@@ -231,6 +231,19 @@ importers:
         specifier: ~5.9.2
         version: 5.9.3
 
+  packages/greenfield-identity:
+    dependencies:
+      '@modula/greenfield-protocol':
+        specifier: workspace:*
+        version: link:../greenfield-protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.10
+        version: 24.13.3
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
   packages/greenfield-mcp:
     devDependencies:
       typescript:
