@@ -219,6 +219,11 @@ Further rules:
   redirect alias pointing at the principal for a bounded period (proposed
   90 days), so old links keep working; after expiry, old links stop
   resolving.
+- The destination's reserved set is the **merge of two tables**: the
+  `greenfield_reserved_identifiers` table (rows with `applies_to`
+  `handle`) AND the legacy `greenfield_reserved_handles` table. A handle
+  reserved in either source is reserved on the destination; callers of
+  `resolveHandleOnRelocation` must merge both.
 - Node qualification (`handle@node-short-name`) is a **display form** for
   disambiguating two principals with the same handle on different nodes in
   cross-node contexts. It is not a claim and not a new handle. The node
@@ -284,6 +289,11 @@ Lifecycle:
   valid signature. A revocation record is signed by the node's
   `NODE_IDENTITY` key. The `NODE_IDENTITY` key itself cannot be revoked by
   a record it signs; node decommissioning is a D04/D06 concern.
+- **NODE_IDENTITY rotation is unmodeled here** (flag, not a build): there
+  is no rotation function for the node identity key and revocation
+  explicitly refuses it. Its lifecycle — rotation procedure, and what
+  happens to the directory and resident delegations when it changes —
+  belongs to D04 (second node bootstrap) and D06 (authority directory).
 - Key descriptors carry `keyId`, `purpose`, `algorithm` (`Ed25519`),
   SPKI DER public key (base64), validity window, state, and rotation
   lineage. Rotation/revocation application is a pure function over the key
@@ -291,7 +301,7 @@ Lifecycle:
 
 ## 9. Threat model and vectors
 
-The catalogue in `src/vectors.ts` (21 vectors) is the executable form of
+The catalogue in `src/vectors.ts` (24 vectors) is the executable form of
 this section; `test/identity-vectors.test.mjs` runs every vector. Summary:
 
 | Vector | Threat | Expected |
@@ -312,6 +322,9 @@ this section; `test/identity-vectors.test.mjs` runs every vector. Summary:
 | VEC-15/16 | Handle preserved / handle reserved | accept / reject (reserved outcome) |
 | VEC-17 | Revocation immediate, inside TTL | reject `KEY_REVOKED` |
 | VEC-19 | Broken hash chain | reject `BROKEN_CHAIN` |
+| VEC-20 | Malformed delegation | reject `MALFORMED` |
+| VEC-21 | Invalid epoch (0) | reject `EPOCH_INVALID` |
+| VEC-22 | Malformed contact binding | reject `INVALID_CONTACT_BINDING` |
 
 Out of scope for these vectors (owned by later missions): network attacks
 on discovery (D01/D05), the Master authority directory itself (D06),

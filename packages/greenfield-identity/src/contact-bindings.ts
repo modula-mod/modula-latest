@@ -59,6 +59,15 @@ export class ContactBindingError extends Error {
 const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 const PHONE_E164_PATTERN = /^\+[1-9]\d{7,14}$/
 
+/**
+ * True only for the exact `Date.prototype.toISOString()` form: UTC, three
+ * millisecond digits, trailing `Z` (e.g. `2026-12-03T19:00:00.000Z`).
+ * This strictness is deliberate, not an accident: canonical JSON signing
+ * needs exactly one string per instant, so `2026-12-03T19:00:00Z` (no
+ * milliseconds) and `2026-12-03T19:00:00.000+00:00` (offset form) reject
+ * as MALFORMED even though they name the same instant. Callers holding a
+ * non-canonical timestamp must normalise it with `new Date(x).toISOString()`.
+ */
 export function isIsoDateString(value: string): boolean {
   const parsed = new Date(value)
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString() === value
