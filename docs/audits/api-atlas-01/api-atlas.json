@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/creator-view-tracking",
-      "sourceSha256": "9080fa6f6fde436aeb12b00351a3b98c3e2370ebf2a5a56a68a392a8395bad3a",
-      "capturedAt": "2026-12-03T22:34:36.361Z",
+      "branch": "server/moliboo-nits",
+      "sourceSha256": "c81ed92f5b27cc74332308223faf2fe0feacccaa181731776d7d06f1eb234cdf",
+      "capturedAt": "2026-12-03T22:58:52.743Z",
       "routeCount": 1176
     },
     "status": "PASS"
