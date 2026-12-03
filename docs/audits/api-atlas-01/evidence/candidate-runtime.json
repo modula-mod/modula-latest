@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T15:41:52.996Z",
+  "capturedAt": "2026-12-03T16:23:09.590Z",
   "source": {
-    "branch": "server/news-ingest",
-    "headAtCapture": "fea9edcfaca5bf49f34e14e9acd84bd7785cda22",
+    "branch": "server/inmail-search-q",
+    "headAtCapture": "0baaaf287842d5cb4bc330a5082d2a6a3599830c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2f559f36c65fb275e44d4f2e89cf82e792ffca64de3eebe140def1d32bea714d"
+    "apiSourceSha256": "258f39108c22f274296c2c7af8e382769f9b47bcd466489b770ec6a8e0878f78"
   },
   "runtimeRoutes": [
     {

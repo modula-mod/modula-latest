@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/news-ingest",
-      "sourceSha256": "2f559f36c65fb275e44d4f2e89cf82e792ffca64de3eebe140def1d32bea714d",
-      "capturedAt": "2026-12-03T15:41:52.996Z",
+      "branch": "server/inmail-search-q",
+      "sourceSha256": "258f39108c22f274296c2c7af8e382769f9b47bcd466489b770ec6a8e0878f78",
+      "capturedAt": "2026-12-03T16:23:09.590Z",
       "routeCount": 1173
     },
     "status": "PASS"
@@ -49645,6 +49645,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseBool",
+          "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseSearch",
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveListFilter"
         ],
         "confidence": "partial-static"
