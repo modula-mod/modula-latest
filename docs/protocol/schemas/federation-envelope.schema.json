@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modula.digital/schemas/gf-fed-1.0/federation-envelope.json",
+  "title": "GreenField Federation Event Envelope (GF-FED-1.0)",
+  "description": "Proposed schema. See docs/protocol/03-envelope.md. The digest and signature are verified by recomputation, not by this schema alone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "event_id",
+    "origin_node_id",
+    "principal_id",
+    "aggregate_id",
+    "sequence_or_clock",
+    "digest",
+    "signature",
+    "expiry",
+    "privacy_classification"
+  ],
+  "properties": {
+    "protocol_version": { "const": "gf-fed-1.0" },
+    "event_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "origin_node_id": { "type": "string", "minLength": 1 },
+    "principal_id": { "type": "string", "minLength": 1 },
+    "aggregate_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "sequence_or_clock": { "type": "integer", "minimum": 1 },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$" },
+    "expiry": { "type": "string", "format": "date-time" },
+    "privacy_classification": {
+      "type": "string",
+      "enum": ["public", "followers", "teams", "private", "system"]
+    }
+  }
+}

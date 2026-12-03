@@ -3,35 +3,35 @@
   "findings": [
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
-      "line": 83,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
-    },
-    {
-      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 84,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
-      "line": 106,
+      "line": 85,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 107,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 108,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
       "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1108,
+      "line": 1116,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
@@ -3036,35 +3036,35 @@
   "productionReview": [
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
-      "line": 83,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
-    },
-    {
-      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 84,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
-      "line": 106,
+      "line": 85,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+      "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 107,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isNonEmpty(companion.registryId)) throw new Error('Moliboo companion registry id is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
+      "line": 108,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
       "excerpt": "if (!isNonEmpty(companion.name)) throw new Error('Moliboo companion name is required')"
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1108,
+      "line": 1116,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"

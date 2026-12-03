@@ -10,10 +10,11 @@
  * Source of truth: the Genesis companion row
  * (`greenfield_moliboo_genesis_instances` + `greenfield_moliboo_genesis_dna`,
  * migrations 099–100, PR #211). This module takes the companion as plain
- * data: no Genesis tables exist on main yet, so the loader that maps a
- * Genesis row to {@link MolibooCompanionIdentity} is a follow-up once #211
- * merges. Callers pass nothing when the account has no companion — the
- * honest `notBorn` state — and Nodus runs with its generic prompt.
+ * data. The loader that maps a Genesis row to {@link MolibooCompanionIdentity}
+ * lives in `moliboo-companion-loader.ts` (`loadMolibooIdentityFragment`); the
+ * AI gateway resolves it server-side, so callers never supply identity.
+ * Callers pass nothing when the account has no companion — the honest
+ * `notBorn` state — and Nodus runs with its generic prompt.
  *
  * There is no `setPersona`: persona is a per-conversation string
  * (`NodusConversation.persona`, 400-character cap). The server-side

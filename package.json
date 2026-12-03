@@ -73,6 +73,8 @@
     "api:atlas:lineage": "node tools/api-atlas/release-lineage.mjs",
     "api:atlas:capture": "node tools/api-atlas/capture.mjs && node tools/api-atlas/generate.mjs",
     "api:atlas:probe": "node tools/api-atlas/probe.mjs && node tools/api-atlas/generate.mjs",
+    "decentralisation:atlas": "node tools/decentralisation-atlas/generate.mjs",
+    "decentralisation:atlas:verify": "node tools/decentralisation-atlas/generate.mjs --check",
     "api:functional-parity:reconcile": "node tools/api-atlas/reconcile-functional-parity.mjs",
     "verify:module-distribution-nginx": "node scripts/verify-module-distribution-nginx.mjs",
     "verify:greenfield-v1-offhost-backup": "node --test scripts/greenfield-v1-offhost.test.mjs",
