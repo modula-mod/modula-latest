@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modula.digital/schemas/gf-fed-1.0/transfer-contract.json",
+  "title": "GreenField Transfer Contract (GF-FED-1.0, proposed)",
+  "description": "Proposed schema. See docs/protocol/05-transfer-contract.md. Licences, installation instances and mailbox credentials are never transferred.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "migration_id",
+    "principal_id",
+    "source_node_id",
+    "destination_node_id",
+    "authority_epoch",
+    "protocol_version",
+    "selected_domains",
+    "excluded_domains",
+    "manifest_digest",
+    "consent_proof_ref",
+    "state",
+    "checkpoint_ref",
+    "receipt_ref",
+    "created_at",
+    "updated_at",
+    "module_reinstall_candidates",
+    "eligible_module_data_manifest_refs",
+    "mailbox_plan_ref",
+    "module_reinstall_result_ref",
+    "mailbox_result_ref"
+  ],
+  "properties": {
+    "migration_id": { "type": "string", "minLength": 1 },
+    "principal_id": { "type": "string", "minLength": 1 },
+    "source_node_id": { "type": "string", "minLength": 1 },
+    "destination_node_id": { "type": "string", "minLength": 1 },
+    "authority_epoch": { "type": "integer", "minimum": 0 },
+    "protocol_version": { "const": "gf-fed-1.0" },
+    "selected_domains": { "type": "array", "items": { "type": "string" } },
+    "excluded_domains": { "type": "array", "items": { "type": "string" } },
+    "manifest_digest": { "type": "string", "minLength": 1 },
+    "consent_proof_ref": { "type": "string", "minLength": 1 },
+    "state": {
+      "type": "string",
+      "enum": [
+        "DRAFT", "PREFLIGHTING", "READY", "APPROVED", "SNAPSHOTTING",
+        "TRANSFERRING", "IMPORTING", "REPLAYING_DELTA", "VERIFYING",
+        "FENCING_SOURCE", "SWITCHING_AUTHORITY", "FINALISING", "COMPLETED",
+        "PAUSED", "FAILED", "ROLLING_BACK", "ROLLED_BACK",
+        "MANUAL_RECOVERY_REQUIRED"
+      ]
+    },
+    "checkpoint_ref": { "type": ["string", "null"] },
+    "receipt_ref": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "module_reinstall_candidates": {
+      "type": "array",
+      "description": "Catalogue identifiers and compatible version preferences. Informational only - no licence objects.",
+      "items": {
+        "type": "object",
+        "required": ["catalogue_id"],
+        "properties": {
+          "catalogue_id": { "type": "string" },
+          "version_preference": { "type": "string" }
+        }
+      }
+    },
+    "eligible_module_data_manifest_refs": { "type": "array", "items": { "type": "string" } },
+    "mailbox_plan_ref": { "type": ["string", "null"] },
+    "module_reinstall_result_ref": { "type": ["string", "null"] },
+    "mailbox_result_ref": { "type": ["string", "null"] }
+  }
+}
