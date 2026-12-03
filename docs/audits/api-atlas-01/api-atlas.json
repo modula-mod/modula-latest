@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/inmail-read-unread",
-      "sourceSha256": "0992e6ad77048548fd8428478ddba1f4cb07359df6022eb244b40682563fa4da",
-      "capturedAt": "2026-12-03T16:38:27.940Z",
+      "sourceSha256": "ccf3678c44af14a743709f16287ef8c36d40d075fe862c2ba014b5b5ce49e27c",
+      "capturedAt": "2026-12-03T17:47:00.704Z",
       "routeCount": 1175
     },
     "status": "PASS"
@@ -49754,6 +49754,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseBool",
+          "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseSearch",
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveListFilter"
         ],
         "confidence": "partial-static"

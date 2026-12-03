@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-03T16:38:27.940Z for branch `server/inmail-read-unread`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-03T17:47:00.704Z for branch `server/inmail-read-unread`; this does not claim deployment.
 
 - Runtime method routes: 1175
 - Application routes: 824

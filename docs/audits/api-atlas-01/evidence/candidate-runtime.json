@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T16:38:27.940Z",
+  "capturedAt": "2026-12-03T17:47:00.704Z",
   "source": {
     "branch": "server/inmail-read-unread",
-    "headAtCapture": "4d726ccb17d59b25f98be261846d708daa8e76d3",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "0992e6ad77048548fd8428478ddba1f4cb07359df6022eb244b40682563fa4da"
+    "headAtCapture": "d9886c0089a22933927a095904d8814202e2b3cd",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "ccf3678c44af14a743709f16287ef8c36d40d075fe862c2ba014b5b5ce49e27c"
   },
   "runtimeRoutes": [
     {
