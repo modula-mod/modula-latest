@@ -153,11 +153,11 @@ describeIfDb('Feeds Phase 1 routes', () => {
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
 
-  it('GET /v1/feeds lists the five built-ins unpinned for anonymous callers', async () => {
+  it('GET /v1/feeds lists the six built-ins unpinned for anonymous callers', async () => {
     const res = await anon('GET', '/v1/feeds')
     expect(res.statusCode).toBe(200)
     const feeds = res.json().data
-    expect(feeds.map((feed: {id: string}) => feed.id)).toEqual(['discover', 'following', 'for-you', 'video', 'modules'])
+    expect(feeds.map((feed: {id: string}) => feed.id)).toEqual(['discover', 'following', 'for-you', 'video', 'modules', 'week-summary'])
     for (const feed of feeds) {
       expect(feed).toMatchObject({
         author: 'Modula',
@@ -184,11 +184,11 @@ describeIfDb('Feeds Phase 1 routes', () => {
     const res = await authed(user, 'GET', '/v1/feeds')
     expect(res.statusCode).toBe(200)
     const feeds = res.json().data
-    expect(feeds.map((feed: {id: string}) => feed.id)).toEqual(['video', 'for-you', 'discover', 'following', 'modules'])
-    expect(feeds.map((feed: {pinned: boolean}) => feed.pinned)).toEqual([true, true, false, false, false])
+    expect(feeds.map((feed: {id: string}) => feed.id)).toEqual(['video', 'for-you', 'discover', 'following', 'modules', 'week-summary'])
+    expect(feeds.map((feed: {pinned: boolean}) => feed.pinned)).toEqual([true, true, false, false, false, false])
     // Anonymous callers still see the canonical order, nothing pinned.
     const anonRes = await anon('GET', '/v1/feeds')
-    expect(anonRes.json().data.map((feed: {id: string}) => feed.id)).toEqual(['discover', 'following', 'for-you', 'video', 'modules'])
+    expect(anonRes.json().data.map((feed: {id: string}) => feed.id)).toEqual(['discover', 'following', 'for-you', 'video', 'modules', 'week-summary'])
   })
 
   it('pin/unpin round-trips over HTTP; unknown feeds 404; anon gets 401', async () => {
