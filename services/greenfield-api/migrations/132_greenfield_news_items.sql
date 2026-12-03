@@ -27,7 +27,7 @@ CREATE TABLE greenfield_news_items (
 CREATE INDEX greenfield_news_items_source_published_idx ON greenfield_news_items(source_id, published_at DESC);
 CREATE INDEX greenfield_news_items_published_idx ON greenfield_news_items(published_at DESC);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_news_items TO modula_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_news_items TO modula_api, modula_worker;
 
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '132')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

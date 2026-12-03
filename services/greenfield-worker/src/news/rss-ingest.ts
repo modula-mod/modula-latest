@@ -69,7 +69,10 @@ const stripTags = (value: string): string =>
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n) % 0x110000))
+    .replace(/&#(\d+);/g, (match, n: string) => {
+      const code = Number(n) % 0x110000
+      return code >= 0xd800 && code <= 0xdfff ? match : String.fromCodePoint(code)
+    })
     .replace(/\s+/g, ' ')
     .trim()
 
