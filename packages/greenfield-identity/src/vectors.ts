@@ -7,9 +7,12 @@
  * so D03 (signed federation outbox), D05 (two-node delivery) and the MX-02
  * testnet can reuse the same vectors without copying prose.
  *
- * Expected outcomes are `accept` or `reject` with a reason code from
- * delegation.ts (GreenfieldDelegationRejectionReason). A vector passes only
- * when the implementation returns exactly the expected outcome and reason.
+ * Expected outcomes are `accept` or `reject`. Delegation vectors carry a
+ * reason code from delegation.ts (GreenfieldDelegationRejectionReason) and
+ * pass only when the implementation returns exactly the expected outcome
+ * and reason. Handle-resolution vectors (VEC-05/15/16) carry an outcome
+ * (`preserved` / `collision` / `reserved`) instead of a reason code, so
+ * their `expectedReason` is omitted.
  */
 
 import type {GreenfieldDelegationRejectionReason} from './delegation.js'
@@ -229,6 +232,36 @@ export const GREENFIELD_IDENTITY_VECTORS: readonly GreenfieldIdentityVector[] = 
       'Delegation links to a hash the verifier does not have on file.',
     expected: 'reject',
     expectedReason: 'BROKEN_CHAIN',
+  },
+  {
+    id: 'VEC-20',
+    name: 'malformed-delegation',
+    threat:
+      'A delegation that is not a well-formed greenfield-identity/1.0 document must reject as MALFORMED before any key or signature work happens — a wrong protocol version is not a signature failure.',
+    setup:
+      'Valid delegation payload with protocol_version changed to greenfield-identity/0.9 after signing.',
+    expected: 'reject',
+    expectedReason: 'MALFORMED',
+  },
+  {
+    id: 'VEC-21',
+    name: 'invalid-epoch',
+    threat:
+      'An authority epoch below 1 is reserved and never valid; a delegation carrying it must reject as EPOCH_INVALID rather than verifying against the epoch chain.',
+    setup:
+      'Validly signed delegation with epoch 0; verifier knownEpoch is null.',
+    expected: 'reject',
+    expectedReason: 'EPOCH_INVALID',
+  },
+  {
+    id: 'VEC-22',
+    name: 'invalid-contact-binding',
+    threat:
+      'A delegation whose asserted contact bindings are malformed must reject as INVALID_CONTACT_BINDING — a home node must not be able to smuggle an unverified address into a delegation.',
+    setup:
+      'Validly signed delegation whose contact_bindings email address fails the binding rule.',
+    expected: 'reject',
+    expectedReason: 'INVALID_CONTACT_BINDING',
   },
 ]
 export * from './principal.js'
