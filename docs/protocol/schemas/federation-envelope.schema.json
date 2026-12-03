@@ -19,10 +19,10 @@
   ],
   "properties": {
     "protocol_version": { "const": "gf-fed-1.0" },
-    "event_id": { "type": "string", "format": "uuid" },
+    "event_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
     "origin_node_id": { "type": "string", "minLength": 1 },
     "principal_id": { "type": "string", "minLength": 1 },
-    "aggregate_id": { "type": "string", "format": "uuid" },
+    "aggregate_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
     "sequence_or_clock": { "type": "integer", "minimum": 1 },
     "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$" },

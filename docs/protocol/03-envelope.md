@@ -42,8 +42,7 @@ irrelevant: canonicalisation (below) defines the signed bytes.
 
     digest = SHA-256 hex of canonicalJson(envelope without signature)
 
-The digest covers all nine other fields, including digest's own
-siblings. It does not cover signature.
+The digest covers the eight fields other than digest and signature.
 
 ## Signature
 
@@ -76,19 +75,19 @@ siblings. It does not cover signature.
 Unsigned envelope (field order as written is irrelevant):
 
     {
-      protocol_version: gf-fed-1.0,
-      event_id: 0196a1b2-0000-7000-8000-000000000001,
-      origin_node_id: test-node-a,
-      principal_id: principal-test-0001,
-      aggregate_id: 0196a1b2-0000-7000-8000-000000000002,
-      sequence_or_clock: 1,
-      expiry: 2030-01-01T00:00:00.000Z,
-      privacy_classification: public
+      "protocol_version": "gf-fed-1.0",
+      "event_id": "0196a1b2-0000-7000-8000-000000000001",
+      "origin_node_id": "test-node-a",
+      "principal_id": "principal-test-0001",
+      "aggregate_id": "0196a1b2-0000-7000-8000-000000000002",
+      "sequence_or_clock": 1,
+      "expiry": "2030-01-01T00:00:00.000Z",
+      "privacy_classification": "public"
     }
 
 Canonical JSON (sorted keys, no whitespace):
 
-    {aggregate_id:0196a1b2-0000-7000-8000-000000000002,event_id:0196a1b2-0000-7000-8000-000000000001,expiry:2030-01-01T00:00:00.000Z,origin_node_id:test-node-a,principal_id:principal-test-0001,privacy_classification:public,protocol_version:gf-fed-1.0,sequence_or_clock:1}
+    {"aggregate_id":"0196a1b2-0000-7000-8000-000000000002","event_id":"0196a1b2-0000-7000-8000-000000000001","expiry":"2030-01-01T00:00:00.000Z","origin_node_id":"test-node-a","principal_id":"principal-test-0001","privacy_classification":"public","protocol_version":"gf-fed-1.0","sequence_or_clock":1}
 
 SHA-256 digest:
 

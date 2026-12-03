@@ -7,7 +7,7 @@ itself is not built by this spec.
 
 ## Transfer contract
 
-One contract per migration. Fields (all required unless stated):
+One contract per migration. Fields (all required unless stated). The five ref fields (checkpoint_ref, receipt_ref, mailbox_plan_ref, module_reinstall_result_ref, mailbox_result_ref) are required but nullable: they must be present and are null until the referenced artifact exists.
 
 | Field | Type | Notes |
 |---|---|---|
