@@ -68,10 +68,10 @@ platform, registry, search, social, support, system.
 ## Distribution (generated 2026-12-03, base 3a74fa19)
 
 - Privacy: public 79, account-private 195, secret 28, internal 146.
-- Replication: replicable 111, metadata-only 86, non-replicable 251.
+- Replication: replicable 110, metadata-only 87, non-replicable 251.
 - Writers: greenfield-api 339, greenfield-worker 26, api+worker 55,
   system 28 (27 migration/seed/DB-function tables + the runner ledger).
-- 28 tables carry a `rowLevel` condition; 9 tables carry a `needsDecision`.
+- 29 tables carry a `rowLevel` condition; 9 tables carry a `needsDecision`.
 
 ## Acceptance test
 
@@ -111,11 +111,12 @@ suite (`tools/decentralisation-atlas/generate.test.mjs`):
   changing email address or telephone number (founder decision 2026-12-03
   20:01, V3 EXT-024). The move / re-provision / leave-behind mechanics are
   still open.
-- **Module licences** (`greenfield_module_licences`): categorically
-  non-transferable (V2). Fresh install on the destination from verified
-  releases, with a fresh permission review. Repurchase vs free reissue is
-  NOT established. Installations are non-replicable; entitlements are
-  non-replicable (re-issued at the destination).
+- **Module licences**: categorically non-transferable (V2). Fresh install
+  on the destination from verified releases, with a fresh permission
+  review. Repurchase vs free reissue is NOT established. Installations are
+  non-replicable; entitlements are non-replicable (re-issued at the
+  destination). Licence evidence (`greenfield_module_license_evidence`) is
+  metadata-only — verification evidence, not a licence grant.
 - **Module record shares / references**: `metadata-only`. Authorised
   references are preserved (V3 EXT-020); the underlying records do not
   move unless their own class allows.
@@ -192,7 +193,11 @@ committed atlas differs from a regeneration, or when any test fails.
 - **Five open decisions** are recorded in `needsDecisions` in the JSON
   (mailbox, moliboo-certificate, moliboo-identity, creator-ledger,
   principal-format). The atlas takes a conservative position on each
-  (non-replicable / no continuity claimed) until the decision lands.
+  (non-replicable / no continuity claimed) until the decision lands —
+  with one deliberate exception: `greenfield_moliboo_genesis_instances`
+  is `replicable`, because Moliboo identity moves with the account (V3
+  EXT-040); the `moliboo-identity` flag marks the portability contract
+  itself as still open.
 
 ## Evidence summary
 

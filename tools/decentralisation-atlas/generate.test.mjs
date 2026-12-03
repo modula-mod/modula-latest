@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {migrationIntroductions, scanAllTableUsage} from "../api-atlas/lib.mjs";
@@ -27,17 +27,57 @@ function loadAtlas() {
   return JSON.parse(readFileSync(atlasPath, "utf8"));
 }
 
+// Live tables, derived independently of the generator: replay the up
+// migrations in order, applying CREATE / DROP / ALTER TABLE RENAME — the
+// same semantics as tools/decentralisation-atlas/generate.mjs. Building the
+// expected set from migrationIntroductions() alone (CREATEs only) would
+// false-fail on the first future DROP/RENAME.
+function liveMigrationTables() {
+  const migrationsDir = join(repoRoot, "services/greenfield-api/migrations");
+  const files = readdirSync(migrationsDir)
+    .filter((name) => /^\d{3}_.+\.sql$/.test(name) && !name.endsWith(".down.sql"))
+    .sort();
+  const live = new Map(); // table -> introducedIn file
+  const created = new Set();
+  for (const file of files) {
+    const text = readFileSync(join(migrationsDir, file), "utf8");
+    // Drop full-line SQL comments so commented-out DDL cannot create tables.
+    const clean = text.split("\n").filter((line) => !line.trimStart().startsWith("--")).join("\n");
+    for (const match of clean.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-zA-Z][a-zA-Z0-9_]*)"?/gi)) {
+      const name = match[1].toLowerCase();
+      created.add(name);
+      if (!live.has(name)) live.set(name, file);
+    }
+    for (const match of clean.matchAll(/DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?([a-zA-Z][a-zA-Z0-9_]*)"?/gi)) {
+      live.delete(match[1].toLowerCase());
+    }
+    for (const match of clean.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?([a-zA-Z][a-zA-Z0-9_]*)"?\s+RENAME\s+TO\s+"?([a-zA-Z][a-zA-Z0-9_]*)"?/gi)) {
+      const from = match[1].toLowerCase();
+      const to = match[2].toLowerCase();
+      if (live.has(from)) {
+        const introducedIn = live.get(from);
+        live.delete(from);
+        if (!live.has(to)) live.set(to, introducedIn);
+      }
+    }
+  }
+  // Cross-check the CREATE set against the api-atlas enumeration.
+  const {introduced} = migrationIntroductions();
+  const atlasCreates = new Set(Object.keys(introduced).map((name) => name.toLowerCase()));
+  assert.deepEqual([...created].sort(), [...atlasCreates].sort(), "migration CREATE set disagrees with migrationIntroductions()");
+  return live;
+}
+
 test("every migration table is classified and no atlas entry is stale", () => {
   const atlas = loadAtlas();
-  const {introduced} = migrationIntroductions();
-  const migrationTables = new Set(Object.keys(introduced).map((name) => name.toLowerCase()));
+  const live = liveMigrationTables();
   const atlasTables = new Set(atlas.tables.map((entry) => entry.table));
-  const expected = new Set([...migrationTables, ...Object.keys(RUNNER_TABLES)]);
+  const expected = new Set([...live.keys(), ...Object.keys(RUNNER_TABLES)]);
   const missing = [...expected].filter((name) => !atlasTables.has(name)).sort();
   const stale = [...atlasTables].filter((name) => !expected.has(name)).sort();
   assert.deepEqual(missing, [], "tables in migrations with no atlas classification: " + missing.join(", "));
   assert.deepEqual(stale, [], "atlas entries with no migration table: " + stale.join(", "));
-  assert.equal(atlas.tables.length, 448, "expected 448 atlas entries (447 migration + 1 runner)");
+  assert.equal(atlas.tables.length, expected.size, "atlas entry count should equal live migration tables + runner tables");
 });
 
 test("no unknown classes in any atlas entry", () => {

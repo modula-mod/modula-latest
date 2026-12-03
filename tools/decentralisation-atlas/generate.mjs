@@ -189,9 +189,6 @@ function classify(table) {
   if (entry.privacy === "secret" && entry.replication !== "non-replicable") {
     fail("invariant violated for " + table + ": secret tables must be non-replicable.");
   }
-  if (entry.replication === "replicable" && entry.privacy === "secret") {
-    fail("invariant violated for " + table + ": secret tables must never be replicable.");
-  }
   const needsDecision = override.needsDecision ?? rule.needsDecision ?? null;
   if (needsDecision !== null && !(needsDecision in NEEDS_DECISIONS)) {
     fail("unknown needsDecision for " + table + ": " + needsDecision);

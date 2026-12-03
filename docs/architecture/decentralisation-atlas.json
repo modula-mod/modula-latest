@@ -17,8 +17,8 @@
         "internal": 146
       },
       "byReplication": {
-        "replicable": 111,
-        "metadata-only": 86,
+        "replicable": 110,
+        "metadata-only": 87,
         "non-replicable": 251
       },
       "byWriter": {
@@ -54,7 +54,7 @@
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 28,
+      "withRowLevel": 29,
       "withNeedsDecision": 9,
       "writerFromFallback": 58
     },
@@ -3710,6 +3710,7 @@
       "replication": "replicable",
       "classificationRule": "R-newsroom-editions",
       "classificationSource": "rule",
+      "rowLevel": "only rows with status 'sent' replicate",
       "notes": "Only sent editions replicate; drafts are operator working state."
     },
     {
@@ -4488,10 +4489,10 @@
       "writer": "greenfield-api",
       "writerSource": "api-atlas-usage",
       "privacy": "public",
-      "replication": "replicable",
+      "replication": "metadata-only",
       "classificationRule": "R-release-blobs",
       "classificationSource": "rule",
-      "notes": "Public release asset bytes; move only via the release distribution path, not row replication."
+      "notes": "Content-addressed release asset bytes (sha256). Only the hash, media type and byte size move as metadata; bytes are fetched via the release distribution path, not row replication."
     },
     {
       "table": "greenfield_release_frontends",
