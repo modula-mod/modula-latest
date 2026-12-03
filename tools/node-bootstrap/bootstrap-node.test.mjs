@@ -15,9 +15,9 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash, verify } from 'node:crypto'
+import { createHash, createPrivateKey, generateKeyPairSync, sign, verify } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,6 +75,67 @@ function verifyManifest(manifest) {
 function sha256Hex(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex')
 }
+
+function loadNodeIdentityPrivateKey(out) {
+  return createPrivateKey(readFileSync(join(out, 'keys', 'node-identity.pem'), 'utf8'))
+}
+
+function resignManifest(manifest, privateKey) {
+  const payload = { ...manifest }
+  delete payload.digest
+  delete payload.signature
+  const canonical = canonicalJsonStringify(payload)
+  return {
+    ...payload,
+    digest: sha256Hex(canonical),
+    signature: sign(null, Buffer.from(canonical, 'utf8'), privateKey).toString('base64'),
+  }
+}
+
+function writeManifest(root, name, manifest) {
+  const path = join(root, name)
+  writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n')
+  return path
+}
+
+function verifyFailsWith(manifestPath, expectedFailure) {
+  let thrown = null
+  try {
+    runCli(['verify', manifestPath])
+  } catch (error) {
+    thrown = error
+  }
+  assert.ok(thrown, `verify must reject ${manifestPath}`)
+  assert.match(String(thrown.stderr), new RegExp(expectedFailure), `expected ${expectedFailure} in: ${thrown.stderr}`)
+}
+
+// A key directory in which node-identity-01 is ROTATED at rotatedAt and a
+// fresh node-identity-02 is ACTIVE (as the D06 directory would hold after
+// applying a NodeIdentityRotationRecord).
+function rotatedDirectory(manifest, { rotatedAt, validFromOld, newKeyPair }) {
+  const oldKey = manifest.key_directory.keys.find(item => item.keyId === 'node-identity-01')
+  const newKey = {
+    keyId: 'node-identity-02',
+    purpose: 'NODE_IDENTITY',
+    algorithm: 'Ed25519',
+    publicKeyDerBase64: newKeyPair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+    validFrom: rotatedAt,
+    validUntil: null,
+    state: 'ACTIVE',
+    rotatedFromKeyId: 'node-identity-01',
+    rotatedAt: null,
+  }
+  return {
+    nodeId: manifest.key_directory.nodeId,
+    keys: [
+      { ...oldKey, validFrom: validFromOld, state: 'ROTATED', rotatedAt },
+      newKey,
+      ...manifest.key_directory.keys.filter(item => item.keyId !== 'node-identity-01'),
+    ],
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 test('two bootstraps produce independent nodes', () => {
   const root = mkdtempSync(join(tmpdir(), 'gf-d04-test-'))
@@ -215,4 +276,86 @@ test('CLI refuses to overwrite a non-empty out dir without --force', () => {
   runCli(args)
   assert.throws(() => runCli(args))
   runCli([...args, '--force'])
+})
+
+test('verify rejects a manifest signed by a rotated key after rotation', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gf-d04-test-superseded-'))
+  const { out } = bootstrap('proof-a', 'modula-proof-a', 4120, 5433, root)
+  const manifest = readManifest(out)
+  const privateKey = loadNodeIdentityPrivateKey(out)
+  const issuedAt = new Date(manifest.issued_at)
+  const rotatedAt = new Date(issuedAt.getTime() - 2 * DAY_MS).toISOString()
+  const newIssuedAt = new Date(issuedAt.getTime() - 1 * DAY_MS).toISOString()
+  const newExpiresAt = new Date(new Date(newIssuedAt).getTime() + 7 * DAY_MS).toISOString()
+  const rotated = {
+    ...manifest,
+    key_directory: rotatedDirectory(manifest, {
+      rotatedAt,
+      validFromOld: new Date(issuedAt.getTime() - 3 * DAY_MS).toISOString(),
+      newKeyPair: generateKeyPairSync('ed25519'),
+    }),
+    issued_at: newIssuedAt,
+    expires_at: newExpiresAt,
+  }
+  const signed = resignManifest(rotated, privateKey)
+  verifyFailsWith(writeManifest(root, 'superseded.json', signed), 'KEY_SUPERSEDED')
+})
+
+test('verify rejects a manifest observed past the rotation grace window', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gf-d04-test-rotated-expired-'))
+  const { out } = bootstrap('proof-a', 'modula-proof-a', 4120, 5433, root)
+  const manifest = readManifest(out)
+  const privateKey = loadNodeIdentityPrivateKey(out)
+  const issuedAt = new Date(manifest.issued_at)
+  const rotatedAt = new Date(issuedAt.getTime() - 8 * DAY_MS).toISOString()
+  const oldIssuedAt = new Date(issuedAt.getTime() - 9 * DAY_MS).toISOString()
+  const oldExpiresAt = new Date(new Date(oldIssuedAt).getTime() + 7 * DAY_MS).toISOString()
+  const rotated = {
+    ...manifest,
+    key_directory: rotatedDirectory(manifest, {
+      rotatedAt,
+      validFromOld: new Date(issuedAt.getTime() - 10 * DAY_MS).toISOString(),
+      newKeyPair: generateKeyPairSync('ed25519'),
+    }),
+    issued_at: oldIssuedAt,
+    expires_at: oldExpiresAt,
+  }
+  const signed = resignManifest(rotated, privateKey)
+  // EXPIRED co-fires by construction (the 7-day lifetime bound); the
+  // assertion is that KEY_ROTATED_EXPIRED is reported.
+  verifyFailsWith(writeManifest(root, 'rotated-expired.json', signed), 'KEY_ROTATED_EXPIRED')
+})
+
+test('verify rejects shape violations', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gf-d04-test-shape-'))
+  // Production-style manifest (https URL + TLS fingerprint) so the URL and
+  // fingerprint rules have something to check.
+  const out = join(root, 'out')
+  runCli([
+    '--name', 'proof-a',
+    '--project', 'modula-proof-a',
+    '--api-port', '4120',
+    '--pg-port', '5433',
+    '--media-dir', join(root, 'media'),
+    '--out', out,
+    '--expected-migration', MIGRATION,
+    '--release-sha', RELEASE_SHA,
+    '--api-base-url', 'https://proof-a.test.modula',
+    '--tls-fingerprint', 'a'.repeat(64),
+  ])
+  const manifest = readManifest(out)
+  const privateKey = loadNodeIdentityPrivateKey(out)
+
+  const cases = [
+    ['short_name violates the handle rule', { short_name: 'Bad Name' }, 'short_name malformed'],
+    ['production manifest with an http URL', { api_base_url: 'http://proof-a.test.modula' }, 'api_base_url malformed'],
+    ['production manifest with a null TLS fingerprint', { tls_fingerprint: null }, 'tls_fingerprint malformed'],
+    ['previous_manifest_hash is not hex', { previous_manifest_hash: 'not-a-hash' }, 'previous_manifest_hash malformed'],
+  ]
+  for (const [, mutation, expected] of cases) {
+    const signed = resignManifest({ ...manifest, ...mutation }, privateKey)
+    verifyFailsWith(writeManifest(root, 'shape.json', signed), expected)
+  }
+  // Empty signature (no re-sign: the manifest is unsigned by construction).
+  verifyFailsWith(writeManifest(root, 'shape.json', { ...manifest, signature: '' }), 'signature missing')
 })

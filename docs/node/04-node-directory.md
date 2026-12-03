@@ -100,7 +100,12 @@ Verification: version → shape → digest recompute → signature against the
 published Master trust roots → expiry → `home_node_id` matches the
 directory record for the principal's home node (when the verifier can
 check the directory) → `node_manifest_digest` matches the directory
-record's manifest digest. Any failure rejects.
+record's manifest digest. Any failure rejects. (Ordering note: this
+procedure checks digest before signature; the manifest procedure in
+03-node-manifest.md §5 checks signature (step 6) before digest (step 7).
+The difference is intentional and outcome-equivalent — the two checks are
+independent, so the accept/reject decision is the same either way; only
+which reason is reported first differs when both fail.)
 
 Lifetime ≤ 24h (proposed): the record is a short-lived routing answer.
 If the Master is unreachable, requesters use the last cached record within

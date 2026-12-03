@@ -146,7 +146,7 @@
         "home_node_id": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
         "authority_epoch": 7,
         "node_api_base_url": "https://proof-a.test.modula",
-        "node_manifest_digest": "sha256:c0fbec94d4b514b6f107745d743a3b69dd1119f707a61ab07dd056e289c63aa0",
+        "node_manifest_digest": "sha256:0bac0c66e480856a7c24de0d954052ffed0c2190387ac1e4c8ecad9aae846afd",
         "capabilities": {
           "protocol_versions": [
             "gf-fed-1.0"
@@ -163,10 +163,10 @@
         },
         "issued_at": "2026-12-03T22:38:05.995Z",
         "expires_at": "2026-12-04T22:38:05.995Z",
-        "digest": "a5e6dc44649e3762628e63e245cc98f62090f3d674267a914591fc0a3a558a04",
-        "signature": "9f5Q++VCLTpSq2j9jYVCvB+mnMKbAolQpQ3S4Bt46sHUcMlINGbtG8W+dpbG5Gt5WxMbVQYrIiFpzpavu19uDA=="
+        "digest": "e77303c6c9b66f8f7a330d48e1a3f5a6e4fdaa83e01ce70f5556c32207d77c5d",
+        "signature": "15PsX7IuHKqYSuX4n28C72SUzB4AQ45w9UceoFokoP8YHkDzmYLNyATmspOrvWK0C0hkvshIxYfAg9jdTJtGBg=="
       },
-      "canonicalJson": "{\"authority_epoch\":7,\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-04T22:38:05.995Z\",\"home_node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"issued_at\":\"2026-12-03T22:38:05.995Z\",\"node_api_base_url\":\"https://proof-a.test.modula\",\"node_manifest_digest\":\"sha256:c0fbec94d4b514b6f107745d743a3b69dd1119f707a61ab07dd056e289c63aa0\",\"principal_id\":\"gf-principal:0196a1b2-0000-7000-8000-0000000000b1\",\"protocol_version\":\"greenfield-discovery-record/1.0\"}"
+      "canonicalJson": "{\"authority_epoch\":7,\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-04T22:38:05.995Z\",\"home_node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"issued_at\":\"2026-12-03T22:38:05.995Z\",\"node_api_base_url\":\"https://proof-a.test.modula\",\"node_manifest_digest\":\"sha256:0bac0c66e480856a7c24de0d954052ffed0c2190387ac1e4c8ecad9aae846afd\",\"principal_id\":\"gf-principal:0196a1b2-0000-7000-8000-0000000000b1\",\"protocol_version\":\"greenfield-discovery-record/1.0\"}"
     },
     {
       "name": "manifest-tampered",
@@ -493,6 +493,310 @@
         "signature": "ShL1v3HcKdWMT5vyC3/1sMia/XggdvVFd3OjairnlAFUfJ5MDQ87fpnItE31PnHfA/utK5oqIT2S5CNzKEHGCQ=="
       },
       "canonicalJson": "{\"api_base_url\":\"http://127.0.0.1:4120\",\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-10T22:38:05.995Z\",\"issued_at\":\"2026-12-03T22:38:05.995Z\",\"key_directory\":{\"keys\":[{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"del-2026-12-03-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=\",\"purpose\":\"IDENTITY_DELEGATION\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null}],\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\"},\"key_id\":\"node-identity-01\",\"local_proof\":true,\"node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"operator\":{\"contact\":\"operator@test.modula\",\"name\":\"Test Operator\"},\"previous_manifest_hash\":null,\"protocol_version\":\"greenfield-node-manifest/1.0\",\"release_sha\":\"0000000000000000000000000000000000000000\",\"short_name\":\"proof-a\",\"tls_fingerprint\":null}"
+    },
+    {
+      "name": "manifest-chain-ok",
+      "expected": "valid-chain",
+      "value": {
+        "protocol_version": "greenfield-node-manifest/1.0",
+        "node_id": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+        "short_name": "proof-a",
+        "key_id": "node-identity-01",
+        "operator": {
+          "name": "Test Operator",
+          "contact": "operator@test.modula"
+        },
+        "api_base_url": "https://proof-a.test.modula",
+        "tls_fingerprint": "0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861",
+        "key_directory": {
+          "nodeId": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+          "keys": [
+            {
+              "keyId": "node-identity-01",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            },
+            {
+              "keyId": "del-2026-12-03-01",
+              "purpose": "IDENTITY_DELEGATION",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            }
+          ]
+        },
+        "capabilities": {
+          "protocol_versions": [
+            "gf-fed-1.0"
+          ],
+          "domains": [
+            "profile",
+            "posts",
+            "follows"
+          ],
+          "max_envelope_bytes": 1048576,
+          "relay_supported": false,
+          "mailbox": false,
+          "live_streaming": false
+        },
+        "release_sha": "0000000000000000000000000000000000000000",
+        "issued_at": "2026-12-03T22:38:05.995Z",
+        "expires_at": "2026-12-10T22:38:05.995Z",
+        "previous_manifest_hash": "0bac0c66e480856a7c24de0d954052ffed0c2190387ac1e4c8ecad9aae846afd",
+        "local_proof": false,
+        "digest": "f4f7f9147db171da9cb284b17a2fc7f06784f1c9fee48866c2fd431559593a5f",
+        "signature": "OrZ3ZppwKwImA3xVlqerZb0xnsfYEasL3ODJYpb++7Cq+06/YrhavdNE9yMZvMZXDOGz7itxrYu/04k547toDQ=="
+      },
+      "canonicalJson": "{\"api_base_url\":\"https://proof-a.test.modula\",\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-10T22:38:05.995Z\",\"issued_at\":\"2026-12-03T22:38:05.995Z\",\"key_directory\":{\"keys\":[{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"del-2026-12-03-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=\",\"purpose\":\"IDENTITY_DELEGATION\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null}],\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\"},\"key_id\":\"node-identity-01\",\"local_proof\":false,\"node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"operator\":{\"contact\":\"operator@test.modula\",\"name\":\"Test Operator\"},\"previous_manifest_hash\":\"0bac0c66e480856a7c24de0d954052ffed0c2190387ac1e4c8ecad9aae846afd\",\"protocol_version\":\"greenfield-node-manifest/1.0\",\"release_sha\":\"0000000000000000000000000000000000000000\",\"short_name\":\"proof-a\",\"tls_fingerprint\":\"0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861\"}"
+    },
+    {
+      "name": "manifest-broken-chain",
+      "expected": "broken-chain",
+      "value": {
+        "protocol_version": "greenfield-node-manifest/1.0",
+        "node_id": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+        "short_name": "proof-a",
+        "key_id": "node-identity-01",
+        "operator": {
+          "name": "Test Operator",
+          "contact": "operator@test.modula"
+        },
+        "api_base_url": "https://proof-a.test.modula",
+        "tls_fingerprint": "0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861",
+        "key_directory": {
+          "nodeId": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+          "keys": [
+            {
+              "keyId": "node-identity-01",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            },
+            {
+              "keyId": "del-2026-12-03-01",
+              "purpose": "IDENTITY_DELEGATION",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            }
+          ]
+        },
+        "capabilities": {
+          "protocol_versions": [
+            "gf-fed-1.0"
+          ],
+          "domains": [
+            "profile",
+            "posts",
+            "follows"
+          ],
+          "max_envelope_bytes": 1048576,
+          "relay_supported": false,
+          "mailbox": false,
+          "live_streaming": false
+        },
+        "release_sha": "0000000000000000000000000000000000000000",
+        "issued_at": "2026-12-03T22:38:05.995Z",
+        "expires_at": "2026-12-10T22:38:05.995Z",
+        "previous_manifest_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "local_proof": false,
+        "digest": "4faf5dcc448ff9418ab4b55ffe804f954c84e67db92103252391eeef3ee8d70c",
+        "signature": "cBSlh4zVnUsbSEIQdLDv2ncs2CcF9JwRcEz29iCGGbQTYofiJ23bhKndzg3FRZlXm/Zjxl3YcEbWyV56F2z/Dg=="
+      },
+      "canonicalJson": "{\"api_base_url\":\"https://proof-a.test.modula\",\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-10T22:38:05.995Z\",\"issued_at\":\"2026-12-03T22:38:05.995Z\",\"key_directory\":{\"keys\":[{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"del-2026-12-03-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=\",\"purpose\":\"IDENTITY_DELEGATION\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null}],\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\"},\"key_id\":\"node-identity-01\",\"local_proof\":false,\"node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"operator\":{\"contact\":\"operator@test.modula\",\"name\":\"Test Operator\"},\"previous_manifest_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"protocol_version\":\"greenfield-node-manifest/1.0\",\"release_sha\":\"0000000000000000000000000000000000000000\",\"short_name\":\"proof-a\",\"tls_fingerprint\":\"0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861\"}"
+    },
+    {
+      "name": "manifest-key-superseded",
+      "expected": "key-superseded",
+      "value": {
+        "protocol_version": "greenfield-node-manifest/1.0",
+        "node_id": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+        "short_name": "proof-a",
+        "key_id": "node-identity-01",
+        "operator": {
+          "name": "Test Operator",
+          "contact": "operator@test.modula"
+        },
+        "api_base_url": "https://proof-a.test.modula",
+        "tls_fingerprint": "0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861",
+        "key_directory": {
+          "nodeId": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+          "keys": [
+            {
+              "keyId": "node-identity-01",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=",
+              "validFrom": "2026-11-30T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ROTATED",
+              "rotatedFromKeyId": null,
+              "rotatedAt": "2026-12-01T22:38:05.995Z"
+            },
+            {
+              "keyId": "node-identity-02",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=",
+              "validFrom": "2026-12-01T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": "node-identity-01",
+              "rotatedAt": null
+            },
+            {
+              "keyId": "del-2026-12-03-01",
+              "purpose": "IDENTITY_DELEGATION",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            }
+          ]
+        },
+        "capabilities": {
+          "protocol_versions": [
+            "gf-fed-1.0"
+          ],
+          "domains": [
+            "profile",
+            "posts",
+            "follows"
+          ],
+          "max_envelope_bytes": 1048576,
+          "relay_supported": false,
+          "mailbox": false,
+          "live_streaming": false
+        },
+        "release_sha": "0000000000000000000000000000000000000000",
+        "issued_at": "2026-12-02T22:38:05.995Z",
+        "expires_at": "2026-12-09T22:38:05.995Z",
+        "previous_manifest_hash": null,
+        "local_proof": false,
+        "digest": "bcd64d0e32970860ba49de19caaf1a06d60f0a30fd79a33ef330632102c3367d",
+        "signature": "e9rsw1TS20izirZkRtTy9wmq6wv/3Y41efWbTtcahL/JBvZvJWTXLclcG3n2N7uDo7XxlxoQWuiv9Kn5vSycDA=="
+      },
+      "canonicalJson": "{\"api_base_url\":\"https://proof-a.test.modula\",\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-09T22:38:05.995Z\",\"issued_at\":\"2026-12-02T22:38:05.995Z\",\"key_directory\":{\"keys\":[{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":\"2026-12-01T22:38:05.995Z\",\"rotatedFromKeyId\":null,\"state\":\"ROTATED\",\"validFrom\":\"2026-11-30T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-02\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":\"node-identity-01\",\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-01T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"del-2026-12-03-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=\",\"purpose\":\"IDENTITY_DELEGATION\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null}],\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\"},\"key_id\":\"node-identity-01\",\"local_proof\":false,\"node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"operator\":{\"contact\":\"operator@test.modula\",\"name\":\"Test Operator\"},\"previous_manifest_hash\":null,\"protocol_version\":\"greenfield-node-manifest/1.0\",\"release_sha\":\"0000000000000000000000000000000000000000\",\"short_name\":\"proof-a\",\"tls_fingerprint\":\"0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861\"}"
+    },
+    {
+      "name": "manifest-key-rotated-expired",
+      "expected": "key-rotated-expired",
+      "value": {
+        "protocol_version": "greenfield-node-manifest/1.0",
+        "node_id": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+        "short_name": "proof-a",
+        "key_id": "node-identity-01",
+        "operator": {
+          "name": "Test Operator",
+          "contact": "operator@test.modula"
+        },
+        "api_base_url": "https://proof-a.test.modula",
+        "tls_fingerprint": "0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861",
+        "key_directory": {
+          "nodeId": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+          "keys": [
+            {
+              "keyId": "node-identity-01",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=",
+              "validFrom": "2026-11-23T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ROTATED",
+              "rotatedFromKeyId": null,
+              "rotatedAt": "2026-11-25T22:38:05.995Z"
+            },
+            {
+              "keyId": "node-identity-02",
+              "purpose": "NODE_IDENTITY",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=",
+              "validFrom": "2026-11-25T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": "node-identity-01",
+              "rotatedAt": null
+            },
+            {
+              "keyId": "del-2026-12-03-01",
+              "purpose": "IDENTITY_DELEGATION",
+              "algorithm": "Ed25519",
+              "publicKeyDerBase64": "MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=",
+              "validFrom": "2026-12-03T22:38:05.995Z",
+              "validUntil": null,
+              "state": "ACTIVE",
+              "rotatedFromKeyId": null,
+              "rotatedAt": null
+            }
+          ]
+        },
+        "capabilities": {
+          "protocol_versions": [
+            "gf-fed-1.0"
+          ],
+          "domains": [
+            "profile",
+            "posts",
+            "follows"
+          ],
+          "max_envelope_bytes": 1048576,
+          "relay_supported": false,
+          "mailbox": false,
+          "live_streaming": false
+        },
+        "release_sha": "0000000000000000000000000000000000000000",
+        "issued_at": "2026-11-24T22:38:05.995Z",
+        "expires_at": "2026-12-01T22:38:05.995Z",
+        "previous_manifest_hash": null,
+        "local_proof": false,
+        "digest": "1f166288b2508e5c0b1eadc0367679180fbb4e60bca4fc0dc433c868a8c46732",
+        "signature": "nBVfHOpw5D38MgLD2vi0Oz2ZuIHWfIg6QSRd3Zz2oFykDilc8VnkmOd2kS1tbCFSYPhS1pfurwyBTqVG+u52AA=="
+      },
+      "canonicalJson": "{\"api_base_url\":\"https://proof-a.test.modula\",\"capabilities\":{\"domains\":[\"profile\",\"posts\",\"follows\"],\"live_streaming\":false,\"mailbox\":false,\"max_envelope_bytes\":1048576,\"protocol_versions\":[\"gf-fed-1.0\"],\"relay_supported\":false},\"expires_at\":\"2026-12-01T22:38:05.995Z\",\"issued_at\":\"2026-11-24T22:38:05.995Z\",\"key_directory\":{\"keys\":[{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAmXUuHmlXnB8EIvt+HFCrpm6E5ex7uM8wP0q+qztVBlQ=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":\"2026-11-25T22:38:05.995Z\",\"rotatedFromKeyId\":null,\"state\":\"ROTATED\",\"validFrom\":\"2026-11-23T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-02\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":\"node-identity-01\",\"state\":\"ACTIVE\",\"validFrom\":\"2026-11-25T22:38:05.995Z\",\"validUntil\":null},{\"algorithm\":\"Ed25519\",\"keyId\":\"del-2026-12-03-01\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAYT83781BTZTzoQscWCVfo5Pk/E48tLMLrblSC6twung=\",\"purpose\":\"IDENTITY_DELEGATION\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null}],\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\"},\"key_id\":\"node-identity-01\",\"local_proof\":false,\"node_id\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"operator\":{\"contact\":\"operator@test.modula\",\"name\":\"Test Operator\"},\"previous_manifest_hash\":null,\"protocol_version\":\"greenfield-node-manifest/1.0\",\"release_sha\":\"0000000000000000000000000000000000000000\",\"short_name\":\"proof-a\",\"tls_fingerprint\":\"0c47cff5419f84122fdbedd8b4bceea4adb25a4c1471ac9bfea4192844910861\"}"
+    },
+    {
+      "name": "node-identity-rotation-record",
+      "expected": "valid-rotation-record",
+      "value": {
+        "nodeId": "gf-node:0196a1b2-0000-7000-8000-0000000000a1",
+        "oldKeyId": "node-identity-01",
+        "newKey": {
+          "keyId": "node-identity-02",
+          "purpose": "NODE_IDENTITY",
+          "algorithm": "Ed25519",
+          "publicKeyDerBase64": "MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=",
+          "validFrom": "2026-12-03T22:38:05.995Z",
+          "validUntil": null,
+          "state": "ACTIVE",
+          "rotatedFromKeyId": null,
+          "rotatedAt": null
+        },
+        "rotatedAt": "2026-12-03T22:38:05.995Z",
+        "signature": "2MQDyQJiJ9+mkn3kdt5+Rm8tGLtYG5QYizQ02TyQwaDckhAvnqj+vSY030UL3E8atMtfE6oI7jqOiaJ2mQ3yBw=="
+      },
+      "canonicalJson": "{\"newKey\":{\"algorithm\":\"Ed25519\",\"keyId\":\"node-identity-02\",\"publicKeyDerBase64\":\"MCowBQYDK2VwAyEAr/KzIo7LYne1VvcBz2z8bSvXQK6HaiXCpXvTRCvIcFI=\",\"purpose\":\"NODE_IDENTITY\",\"rotatedAt\":null,\"rotatedFromKeyId\":null,\"state\":\"ACTIVE\",\"validFrom\":\"2026-12-03T22:38:05.995Z\",\"validUntil\":null},\"nodeId\":\"gf-node:0196a1b2-0000-7000-8000-0000000000a1\",\"oldKeyId\":\"node-identity-01\",\"rotatedAt\":\"2026-12-03T22:38:05.995Z\"}"
     }
   ]
 }

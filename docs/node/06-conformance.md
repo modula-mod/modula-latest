@@ -91,7 +91,13 @@ visible on the other node.
    `manifest-expired` is detected as expired; `manifest-wrong-purpose`
    rejects on purpose before signature; `manifest-unknown-key` rejects as
    unknown key; `manifest-local-proof` verifies cryptographically and is
-   flagged certification-ineligible.
+   flagged certification-ineligible; `manifest-chain-ok` links to
+   manifest-minimal's hash; `manifest-broken-chain` rejects as
+   BROKEN_CHAIN; `manifest-key-superseded` rejects a manifest issued
+   after rotation; `manifest-key-rotated-expired` rejects a manifest
+   observed past the rotation grace window; `node-identity-rotation-
+   record` applies a NODE_IDENTITY rotation (old key ROTATED, new key
+   ACTIVE).
 2. The verifier cross-checks against the REAL canonicaliser
    (`packages/greenfield-protocol/src/canonical-json.ts`, imported
    directly — Node >= 22.18 type stripping, no build step) and node:crypto
@@ -99,8 +105,9 @@ visible on the other node.
    mirror them.
 3. Additionally, verify a manifest the CLI actually produced:
    `node tools/node-bootstrap/bootstrap-node.mjs verify <manifest.json>`
-   (or the CLI's built-in self-verification, which runs the same
-   checks at bootstrap time).
+   (or the CLI's built-in self-verification, which runs the core peer
+   checks at bootstrap time — the hash-chain check lives in the
+   directory verifier, D06).
 
 ## Out of scope for GF-D04-01 conformance
 

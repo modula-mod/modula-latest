@@ -35,12 +35,17 @@ D02 uses. Pass `--now <ISO-8601>` to evaluate at a different time.
 |---|---|---|
 | manifest-minimal | valid | Minimal valid production manifest; canonical JSON, digest and signature must recompute exactly. |
 | manifest-key-order | valid-key-order | Same logical manifest, object keys in a different order; canonical JSON, digest and signature must be byte-identical to manifest-minimal. |
-| manifest-discovery-record | valid-discovery | Master-signed discovery record; canonical JSON and digest must recompute exactly, and its node_manifest_digest must name manifest-minimal's digest. |
+| manifest-discovery-record | valid-discovery | Master-signed discovery record; canonical JSON and digest must recompute exactly, and its node_manifest_digest must name the hash of the full manifest-minimal (canonical JSON including digest and signature — the same hash `previous_manifest_hash` links). |
 | manifest-tampered | mismatch | Capabilities were changed after signing; verifiers must detect the digest/signature mismatch. |
 | manifest-expired | expired | Digest and signature are valid, but expiry is in the past; verifiers must detect it. |
 | manifest-wrong-purpose | wrong-purpose | Signed with an IDENTITY_DELEGATION key; the signature is cryptographically valid, but verifiers must reject on purpose BEFORE the signature. |
 | manifest-unknown-key | unknown-key | Signed with a key that is not in the key directory; verifiers must reject as unknown key (the signature verifies against the recorded unknown public key, proving the failure is directory membership, not bad crypto). |
 | manifest-local-proof | local-proof | Verifies cryptographically, but carries local_proof: true with a loopback URL and a null TLS fingerprint; verifiers must flag it certification-ineligible. |
+| manifest-chain-ok | valid-chain | Links to the previous manifest: previous_manifest_hash names the hash of the full manifest-minimal; verifies otherwise clean. |
+| manifest-broken-chain | broken-chain | previous_manifest_hash does not match the previous manifest; verifiers must reject as BROKEN_CHAIN. |
+| manifest-key-superseded | key-superseded | Signing key is ROTATED and the manifest was issued after the rotation; verifiers must reject as KEY_SUPERSEDED. |
+| manifest-key-rotated-expired | key-rotated-expired | Signing key is ROTATED, the manifest was issued before the rotation, but it is observed past the 7-day grace window; verifiers must reject as KEY_ROTATED_EXPIRED (EXPIRED co-fires by construction — the 7-day lifetime bound means a manifest observed past the grace window is necessarily also past its own expiry). |
+| node-identity-rotation-record | valid-rotation-record | A NodeIdentityRotationRecord signed by the old NODE_IDENTITY key; applying it must leave the old key ROTATED with rotatedAt set and the new key ACTIVE with rotatedFromKeyId set to the old key. |
 
 ## Verifying
 

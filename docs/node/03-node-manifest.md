@@ -81,7 +81,7 @@ warning.
 
 ## Lifetime
 
-Maximum 7 days (proposed, tunable by operator policy). A manifest is a
+Maximum 7 days (normative in v1.0: a manifest with a longer lifetime rejects as `TTL_EXCEEDED` in step 8. The bound is tunable only by spec revision, not by operator policy or configuration). A manifest is a
 short-lived presentation document; long-lived authority stays in the
 directory record. The bound keeps a stolen manifest useful for at most a
 week, and only until the next manifest re-issue or key revocation.
@@ -116,6 +116,12 @@ manifests.
    → `BAD_SIGNATURE`.
 7. **Digest** — recompute the canonical JSON and the SHA-256 digest;
    reject on mismatch. → `DIGEST_MISMATCH`.
+   (Ordering note: this procedure checks signature (step 6) before digest
+   (step 7); the discovery-record procedure in 04-node-directory.md §3
+   checks digest before signature. The difference is intentional and
+   outcome-equivalent — the two checks are independent, so the
+   accept/reject decision is the same either way; only which reason is
+   reported first differs when both fail.)
 8. **Time** — `issued_at` in the future → `NOT_YET_VALID`; `expires_at`
    passed → `EXPIRED`; lifetime over 7 days → `TTL_EXCEEDED`.
 9. **Hash chain** — link mismatch → `BROKEN_CHAIN`.
@@ -144,13 +150,12 @@ the NODE_IDENTITY key itself cannot be revoked by a record it signs, and
 defers node decommissioning to D04/D06. This is the D04 answer:
 
 - **Rotation (re-key event).** The node generates a new NODE_IDENTITY key
-  and issues a rotation record signed by the OLD NODE_IDENTITY key, naming
-  the new key descriptor (same record shape as D02's
-  `KeyRotationRecord`, with `purpose: NODE_IDENTITY`). The directory
-  carries both descriptors during a 7-day overlap; manifests signed by the
-  old key verify inside the overlap, manifests signed by the new key verify
-  after it. After the overlap the old key becomes `ROTATED` and stops
-  verifying new manifests.
+  and issues a `NodeIdentityRotationRecord` signed by the OLD NODE_IDENTITY
+  key (defined below — it is NOT D02's `KeyRotationRecord`, which is
+  delegation-only). The directory carries both descriptors during a 7-day
+  overlap; manifests signed by the old key verify inside the overlap,
+  manifests signed by the new key verify after it. After the overlap the
+  old key becomes `ROTATED` and stops verifying new manifests.
 - **Compromise.** If the NODE_IDENTITY private key is stolen, there is no
   in-place recovery: the trust anchor itself is untrusted. The node is
   DECOMMISSIONED (05-lifecycle.md): the directory marks it `revoked`,
@@ -160,3 +165,44 @@ defers node decommissioning to D04/D06. This is the D04 answer:
   a compromised NODE_IDENTITY key — the same backdating hole D02 §8 names
   for delegation keys applies here with worse consequences, because the
   attacker could sign a fresh manifest and a rotation record.
+
+### NodeIdentityRotationRecord
+
+D02's `KeyRotationRecord` cannot carry a NODE_IDENTITY rotation: its type
+documents `newKey` as IDENTITY_DELEGATION-only, and
+`applyKeyRotationRecord` throws unless old and new keys are both ACTIVE
+IDENTITY_DELEGATION (`packages/greenfield-identity/src/keys.ts`). D02's
+rotation machinery is delegation-only and MUST NOT be reused for
+NODE_IDENTITY rotation. The NODE_IDENTITY rotation record is a distinct
+shape, defined here (this closes the D02 §8 deferral, which assigned the
+NODE_IDENTITY rotation lifecycle to D04):
+
+```json
+{
+  "nodeId": "gf-node:<uuidv7>",
+  "oldKeyId": "node-identity-01",
+  "newKey": { "keyId": "node-identity-02", "purpose": "NODE_IDENTITY",
+    "algorithm": "Ed25519", "publicKeyDerBase64": "<SPKI DER base64>",
+    "validFrom": "<ISO 8601>", "validUntil": "<ISO 8601 or null>",
+    "state": "ACTIVE", "rotatedFromKeyId": null, "rotatedAt": null },
+  "rotatedAt": "<ISO 8601>",
+  "signature": "<base64 Ed25519 over the canonical JSON of this record without `signature`, by the OLD NODE_IDENTITY key>"
+}
+```
+
+Apply rules (the D06 directory runtime implements these; the reference
+vector `node-identity-rotation-record` pins them):
+
+1. `nodeId` matches the directory's node. 2. `rotatedAt` is not in the
+   future (against the verifier's observation time). 3. The old key exists
+   and is an ACTIVE NODE_IDENTITY key. 4. The new key has a fresh `keyId`
+   (not already in the directory), purpose `NODE_IDENTITY`, state ACTIVE.
+   5. The new key's validity window covers `rotatedAt`
+   (`validFrom <= rotatedAt <= validUntil`, or `validUntil` null) — negated
+   comparisons, so an unparseable date fails too, as in D02. 6. The
+   signature verifies under the OLD NODE_IDENTITY key's public key. On
+   success the directory returns a NEW directory: the old key becomes
+   `ROTATED` with `rotatedAt` set, the new key is appended ACTIVE with
+   `rotatedFromKeyId` set to the old key's ID. Any failure throws and the
+   directory is unchanged — a bad rotation record must never partially
+   apply.

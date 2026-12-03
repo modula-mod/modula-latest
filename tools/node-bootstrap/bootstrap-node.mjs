@@ -11,7 +11,8 @@
  *    volumes, network, media directory — no shared state with any other
  *    node, and no reference to /etc/modula production files),
  *  - the signed node manifest (docs/node/03-node-manifest.md), self-verified
- *    with the same checks a peer uses before the CLI finishes.
+ *    with the core peer checks before the CLI finishes (the hash-chain
+ *    check lives in the directory verifier, D06).
  *
  * The CLI never starts Docker, never writes into the repo checkout or into
  * /etc/modula, never touches production, and never provisions a host. The
@@ -29,7 +30,7 @@
  *     [--api-base-url <url>] [--tls-fingerprint <hex>] [--force]
  *
  *   node tools/node-bootstrap/bootstrap-node.mjs verify <manifest.json>
- *     Verifies a manifest file with the peer checks (docs/node/03-node-manifest.md §5)
+ *     Verifies a manifest file with the core peer checks (docs/node/03-node-manifest.md §5)
  *     and exits 0 only if it verifies (cryptographically) — reporting
  *     LOCAL_PROOF separately when the manifest is a local proof.
  *
@@ -116,20 +117,90 @@ function gitHeadSha() {
   }
 }
 
+// The rotation grace window (docs/node/03-node-manifest.md §5 step 5): a
+// manifest signed by a ROTATED key verifies only inside it.
+const MAX_ROTATION_GRACE_MS = 7 * 24 * 60 * 60 * 1000
+
+function isValidApiBaseUrl(url, localProof) {
+  try {
+    const parsed = new URL(url)
+    if (localProof) {
+      return parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')
+    }
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+// checkManifest runs the core peer checks (docs/node/03-node-manifest.md
+// §5) — everything except the hash-chain check (step 9), which needs the
+// previous manifest and lives in the directory verifier (D06). Unlike a
+// peer it reports ALL failures at once rather than first-failure-wins, so
+// a bad manifest shows everything wrong with it in one run. The key
+// directory is the one embedded in the manifest; a peer checks against
+// the directory record instead.
 function checkManifest(manifest, now = new Date()) {
   const failures = []
   const payload = { ...manifest }
   delete payload.digest
   delete payload.signature
+  const localProof = manifest.local_proof === true
+  // 1. Shape.
   if (manifest.protocol_version !== 'greenfield-node-manifest/1.0') failures.push('protocol_version mismatch')
   if (typeof manifest.node_id !== 'string' || !NODE_ID_RE.test(manifest.node_id)) failures.push('node_id malformed')
+  if (
+    typeof manifest.short_name !== 'string' ||
+    manifest.short_name.length < 3 ||
+    manifest.short_name.length > 30 ||
+    !SHORT_NAME_RE.test(manifest.short_name) ||
+    RESERVED_SHORT_NAMES.has(manifest.short_name)
+  ) {
+    failures.push('short_name malformed')
+  }
+  if (!isValidApiBaseUrl(manifest.api_base_url, localProof)) failures.push('api_base_url malformed')
+  if (localProof) {
+    if (manifest.tls_fingerprint !== null) failures.push('tls_fingerprint malformed')
+  } else if (typeof manifest.tls_fingerprint !== 'string' || !SHA256_HEX_RE.test(manifest.tls_fingerprint)) {
+    failures.push('tls_fingerprint malformed')
+  }
+  if (
+    manifest.previous_manifest_hash !== null &&
+    (typeof manifest.previous_manifest_hash !== 'string' || !SHA256_HEX_RE.test(manifest.previous_manifest_hash))
+  ) {
+    failures.push('previous_manifest_hash malformed')
+  }
+  if (typeof manifest.signature !== 'string' || manifest.signature.length === 0) failures.push('signature missing')
+  if (typeof manifest.key_id !== 'string' || manifest.key_id.length === 0) failures.push('key_id malformed')
+  // 2. Node match.
   if (manifest.key_directory?.nodeId !== manifest.node_id) failures.push('key directory nodeId mismatch')
+  // 3. Key resolution.
   const key = (manifest.key_directory?.keys ?? []).find(item => item.keyId === manifest.key_id) ?? null
   if (key === null) failures.push('UNKNOWN_KEY')
+  // 4. Purpose — checked BEFORE the signature.
   if (key !== null && key.purpose !== 'NODE_IDENTITY') failures.push('WRONG_KEY_PURPOSE')
+  // 5. Key state — REVOKED never verifies; ROTATED verifies only inside the
+  // 7-day grace window (issued before the rotation, observed within 7 days
+  // after it). Issued after the rotation -> KEY_SUPERSEDED; observed past
+  // the window -> KEY_ROTATED_EXPIRED. A ROTATED key with a missing or
+  // unparseable rotatedAt fails closed as KEY_ROTATED_EXPIRED: no grace
+  // window can be established.
+  const issuedAt = new Date(manifest.issued_at).getTime()
+  const expiresAt = new Date(manifest.expires_at).getTime()
+  if (Number.isNaN(issuedAt) || Number.isNaN(expiresAt)) failures.push('issued_at/expires_at malformed')
   if (key !== null && key.state === 'REVOKED') failures.push('KEY_REVOKED')
+  if (key !== null && key.state === 'ROTATED') {
+    const rotatedMs = key.rotatedAt ? new Date(key.rotatedAt).getTime() : Number.NaN
+    if (Number.isNaN(rotatedMs) || Number.isNaN(issuedAt)) {
+      failures.push('KEY_ROTATED_EXPIRED')
+    } else if (issuedAt >= rotatedMs) {
+      failures.push('KEY_SUPERSEDED')
+    } else if (now.getTime() > rotatedMs + MAX_ROTATION_GRACE_MS) {
+      failures.push('KEY_ROTATED_EXPIRED')
+    }
+  }
+  // 6. Signature (spec order: signature before digest).
   const canonical = canonicalJsonStringify(payload)
-  if (sha256Hex(canonical) !== manifest.digest) failures.push('digest mismatch')
   if (key !== null && key.purpose === 'NODE_IDENTITY') {
     try {
       const publicKey = { key: Buffer.from(key.publicKeyDerBase64, 'base64'), format: 'der', type: 'spki' }
@@ -139,13 +210,15 @@ function checkManifest(manifest, now = new Date()) {
       failures.push('signature verification threw')
     }
   }
-  const issuedAt = new Date(manifest.issued_at).getTime()
-  const expiresAt = new Date(manifest.expires_at).getTime()
-  if (Number.isNaN(issuedAt) || Number.isNaN(expiresAt)) failures.push('issued_at/expires_at malformed')
+  // 7. Digest.
+  if (sha256Hex(canonical) !== manifest.digest) failures.push('digest mismatch')
+  // 8. Time.
   if (!Number.isNaN(issuedAt) && issuedAt > now.getTime()) failures.push('NOT_YET_VALID')
   if (!Number.isNaN(expiresAt) && expiresAt <= now.getTime()) failures.push('EXPIRED')
   if (!Number.isNaN(issuedAt) && !Number.isNaN(expiresAt) && expiresAt - issuedAt > MAX_MANIFEST_LIFETIME_MS) failures.push('TTL_EXCEEDED')
-  return { failures, localProof: manifest.local_proof === true }
+  // 9. Hash chain — NOT run here: it needs the previous manifest, which the
+  // CLI does not have. Lives in the directory verifier (D06).
+  return { failures, localProof }
 }
 
 function verifyCommand(manifestPath) {
@@ -270,7 +343,8 @@ function bootstrapCommand(args) {
     signature: sign(null, Buffer.from(canonical, 'utf8'), nodeIdentity.privateKey).toString('base64'),
   }
 
-  // Self-verification with the peer checks. Refuse to finish on any failure.
+  // Self-verification with the core peer checks (no hash-chain check: the
+  // CLI has no previous manifest; D06). Refuse to finish on any failure.
   const check = checkManifest(manifest)
   if (check.failures.length > 0) {
     fail('self-verification of the generated manifest failed: ' + check.failures.join('; '))

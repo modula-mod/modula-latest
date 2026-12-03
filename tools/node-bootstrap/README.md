@@ -15,8 +15,9 @@ its keys, write its node-scoped config, and emit its signed manifest.
 - a node env file and a Docker Compose override (own project, ports, volumes,
   network, media directory — no shared state with any other node, and no
   reference to `/etc/modula` production files),
-- the signed node manifest, self-verified with the peer checks before the
-  CLI finishes.
+- the signed node manifest, self-verified with the core peer checks
+  before the CLI finishes (the hash-chain check lives in the directory
+  verifier, D06).
 
 It never starts Docker, never writes into the repo checkout or into
 `/etc/modula`, never touches production, and never provisions a host.
@@ -40,9 +41,10 @@ the TLS leaf SPKI DER). `--release-sha` defaults to the checkout's HEAD.
 `--expected-migration` is required: the API refuses to start if the DB tip
 does not match it (see `ops/deploy/greenfield-production.sh`).
 
-Verify a manifest file with the peer checks (docs/node/03-node-manifest.md
-§5); exits 0 only if it verifies cryptographically, reporting `LOCAL_PROOF`
-separately when the manifest is a local proof.
+Verify a manifest file with the core peer checks (docs/node/03-node-
+manifest.md §5 — the hash-chain check lives in the directory verifier,
+D06); exits 0 only if it verifies cryptographically, reporting
+`LOCAL_PROOF` separately when the manifest is a local proof.
 
 ## The local proof (acceptance test 1)
 

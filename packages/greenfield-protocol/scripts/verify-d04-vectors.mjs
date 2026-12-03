@@ -24,7 +24,21 @@
  *    must not matter).
  *  - valid-discovery: the Master-signed discovery record recomputes
  *    exactly; lifetime <= 24h; not expired; its node_manifest_digest names
- *    manifest-minimal's digest.
+ *    the hash of the full manifest-minimal (canonical JSON including
+ *    digest and signature — the same hash previous_manifest_hash links).
+ *  - valid-chain: the manifest links to the previous manifest by its full
+ *    hash; the chain verifies and the manifest is otherwise valid.
+ *  - broken-chain: previous_manifest_hash does not name the previous
+ *    manifest's full hash; the verifier must reject as BROKEN_CHAIN.
+ *  - key-superseded: the signing key is ROTATED and the manifest was issued
+ *    after the rotation; the verifier must reject as KEY_SUPERSEDED.
+ *  - key-rotated-expired: the signing key is ROTATED, the manifest was
+ *    issued before the rotation, but it is observed past the 7-day grace
+ *    window; the verifier must reject as KEY_ROTATED_EXPIRED (EXPIRED
+ *    co-fires by construction — the 7-day lifetime bound).
+ *  - valid-rotation-record: applying the NodeIdentityRotationRecord leaves
+ *    the old key ROTATED with rotatedAt set and the new key ACTIVE with
+ *    rotatedFromKeyId set to the old key; the input directory is unchanged.
  *  - mismatch: recomputed digest/signature differ from the recorded ones;
  *    the verifier must detect it.
  *  - expired: digest and signature recompute, but expiry is in the past at
@@ -43,7 +57,7 @@
  * Exit 0 only if every vector behaves exactly as its expected outcome
  * demands. Exit 1 otherwise.
  */
-import { createHash, verify } from 'node:crypto'
+import { createHash, createPublicKey, verify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -57,6 +71,7 @@ const NODE_ID_UUIDV7 = /^gf-node:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9
 const PRINCIPAL_UUIDV7 = /^gf-principal:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const MAX_MANIFEST_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 const MAX_RECORD_LIFETIME_MS = 24 * 60 * 60 * 1000
+const MAX_ROTATION_GRACE_MS = 7 * 24 * 60 * 60 * 1000
 
 function sha256Hex(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex')
@@ -87,7 +102,7 @@ function verifySignature(canonical, signatureBase64, publicKeyPem) {
  * returning the list of failures and the local-proof flag. The caller decides
  * which failures are expected for a given vector.
  */
-function checkManifest(value, recordedCanonicalJson, publicKeyByKeyId, now) {
+function checkManifest(value, recordedCanonicalJson, publicKeyByKeyId, now, expectedPreviousHash = null) {
   const failures = []
   const payload = unsignedPayload(value)
 
@@ -111,9 +126,24 @@ function checkManifest(value, recordedCanonicalJson, publicKeyByKeyId, now) {
   // 4. Purpose — checked BEFORE the signature.
   if (key !== null && key.purpose !== 'NODE_IDENTITY') failures.push('WRONG_KEY_PURPOSE')
 
-  // 5. Key state (vectors only carry ACTIVE keys; a REVOKED/ROTATED key is
-  // a directory-level concern exercised by the D02 vectors).
+  // 5. Key state. REVOKED never verifies. ROTATED verifies only inside the
+  // 7-day grace window: issued before the rotation and observed within 7
+  // days after it. Issued after the rotation -> KEY_SUPERSEDED; observed
+  // past the window -> KEY_ROTATED_EXPIRED. A ROTATED key with a missing or
+  // unparseable rotatedAt fails closed as KEY_ROTATED_EXPIRED (no grace
+  // window can be established). (D02's vectors exercise delegation-key
+  // rotation; these vectors exercise NODE_IDENTITY rotation.)
   if (key !== null && key.state === 'REVOKED') failures.push('KEY_REVOKED')
+  if (key !== null && key.state === 'ROTATED') {
+    const rotatedMs = key.rotatedAt ? new Date(key.rotatedAt).getTime() : Number.NaN
+    if (Number.isNaN(rotatedMs) || Number.isNaN(issuedAt)) {
+      failures.push('KEY_ROTATED_EXPIRED')
+    } else if (issuedAt >= rotatedMs) {
+      failures.push('KEY_SUPERSEDED')
+    } else if (now.getTime() > rotatedMs + MAX_ROTATION_GRACE_MS) {
+      failures.push('KEY_ROTATED_EXPIRED')
+    }
+  }
 
   // Canonical JSON + digest + signature (steps 6-7 in the spec order are
   // signature-then-digest; both are recomputed here and reported together).
@@ -131,20 +161,65 @@ function checkManifest(value, recordedCanonicalJson, publicKeyByKeyId, now) {
   if (!Number.isNaN(expiresAt) && expiresAt <= now.getTime()) failures.push('EXPIRED')
   if (!Number.isNaN(issuedAt) && !Number.isNaN(expiresAt) && expiresAt - issuedAt > MAX_MANIFEST_LIFETIME_MS) failures.push('TTL_EXCEEDED')
 
+  // 9. Hash chain — only when the manifest links to a previous manifest.
+  // The link must name the full hash of the known previous manifest
+  // (canonical JSON including digest and signature).
+  if (value.previous_manifest_hash !== null && value.previous_manifest_hash !== undefined) {
+    if (value.previous_manifest_hash !== expectedPreviousHash) failures.push('BROKEN_CHAIN')
+  }
+
   // 10. Local proof (reported separately; it is not a cryptographic failure).
   const localProof = value.local_proof === true
 
   return { failures, localProof, canonical, digest }
 }
 
-function checkDiscoveryRecord(value, recordedCanonicalJson, masterPublicKeyPem, manifestDigest, now) {
+
+/**
+ * Reference implementation of the D04 NodeIdentityRotationRecord apply
+ * rules (docs/node/03-node-manifest.md §6). Returns a NEW directory (the
+ * input is never mutated): the old key becomes ROTATED with rotatedAt set,
+ * the new key is appended ACTIVE with rotatedFromKeyId set to the old key.
+ * Throws on any inconsistency — a bad rotation record must never partially
+ * apply. Distinct from D02's applyKeyRotationRecord, which is
+ * IDENTITY_DELEGATION-only and throws for NODE_IDENTITY keys.
+ */
+function applyNodeIdentityRotationRecord(directory, record, now) {
+  const fail = (reason) => { throw new Error(reason) }
+  if (record.nodeId !== directory.nodeId) fail('NODE_MISMATCH')
+  const rotatedMs = new Date(record.rotatedAt).getTime()
+  if (Number.isNaN(rotatedMs) || rotatedMs > now.getTime()) fail('BAD_ROTATION_RECORD')
+  const oldKey = findKey(directory, record.oldKeyId)
+  if (oldKey === null || oldKey.purpose !== 'NODE_IDENTITY' || oldKey.state !== 'ACTIVE') fail('KEY_NOT_ACTIVE')
+  const newKey = record.newKey
+  if (!newKey || typeof newKey.keyId !== 'string' || newKey.keyId === record.oldKeyId) fail('BAD_ROTATION_RECORD')
+  if (findKey(directory, newKey.keyId) !== null) fail('BAD_ROTATION_RECORD')
+  if (newKey.purpose !== 'NODE_IDENTITY' || newKey.state !== 'ACTIVE') fail('BAD_ROTATION_RECORD')
+  const validFromMs = new Date(newKey.validFrom).getTime()
+  const validUntilMs = newKey.validUntil === null ? null : new Date(newKey.validUntil).getTime()
+  if (!(validFromMs <= rotatedMs)) fail('BAD_ROTATION_RECORD')
+  if (validUntilMs !== null && !(rotatedMs <= validUntilMs)) fail('BAD_ROTATION_RECORD')
+  const recordWithoutSignature = { ...record }
+  delete recordWithoutSignature.signature
+  const canonical = canonicalJsonStringify(recordWithoutSignature)
+  const oldPublicKey = createPublicKey({ key: Buffer.from(oldKey.publicKeyDerBase64, 'base64'), format: 'der', type: 'spki' })
+  if (!verifySignature(canonical, record.signature, oldPublicKey)) fail('BAD_SIGNATURE')
+  const next = JSON.parse(JSON.stringify(directory))
+  const nextOld = next.keys.find(key => key.keyId === record.oldKeyId)
+  nextOld.state = 'ROTATED'
+  nextOld.rotatedAt = record.rotatedAt
+  next.keys.push({ ...newKey, rotatedFromKeyId: record.oldKeyId })
+  return next
+}
+
+function checkDiscoveryRecord(value, recordedCanonicalJson, masterPublicKeyPem, manifestFullHash, now) {
   const failures = []
   const payload = unsignedPayload(value)
   if (value.protocol_version !== 'greenfield-discovery-record/1.0') failures.push('protocol_version mismatch')
   if (typeof value.principal_id !== 'string' || !PRINCIPAL_UUIDV7.test(value.principal_id)) failures.push('principal_id malformed')
   if (typeof value.home_node_id !== 'string' || !NODE_ID_UUIDV7.test(value.home_node_id)) failures.push('home_node_id malformed')
   if (!Number.isSafeInteger(value.authority_epoch) || value.authority_epoch < 1) failures.push('authority_epoch invalid')
-  if (value.node_manifest_digest !== 'sha256:' + manifestDigest) failures.push('node_manifest_digest mismatch')
+  if (value.node_manifest_digest !== 'sha256:' + manifestFullHash) failures.push('node_manifest_digest mismatch')
 
   const canonical = canonicalJsonStringify(payload)
   if (canonical !== recordedCanonicalJson) failures.push('canonical JSON mismatch')
@@ -175,7 +250,10 @@ function main() {
     'del-2026-12-03-01': doc.test_delegation_public_key_pem,
   }
   const minimal = doc.vectors.find(vector => vector.name === 'manifest-minimal')
-  const minimalDigest = minimal?.value?.digest
+  // The chain link / discovery digest: SHA-256 of the canonical JSON of the
+  // FULL minimal manifest value (digest and signature included) — not the
+  // manifest's own `digest` field, which covers the payload without them.
+  const minimalFullHash = minimal ? sha256Hex(canonicalJsonStringify(minimal.value)) : null
 
   let failed = 0
   for (const vector of doc.vectors) {
@@ -186,13 +264,13 @@ function main() {
     }
 
     if (vector.expected === 'valid-discovery') {
-      const result = checkDiscoveryRecord(vector.value, vector.canonicalJson, doc.test_master_public_key_pem, minimalDigest, now)
+      const result = checkDiscoveryRecord(vector.value, vector.canonicalJson, doc.test_master_public_key_pem, minimalFullHash, now)
       if (result.failures.length > 0) fail(result.failures)
       else console.log('PASS ' + vector.name)
       continue
     }
 
-    const result = checkManifest(vector.value, vector.canonicalJson, publicKeyByKeyId, now)
+    const result = checkManifest(vector.value, vector.canonicalJson, publicKeyByKeyId, now, minimalFullHash)
 
     if (vector.expected === 'valid' || vector.expected === 'valid-key-order') {
       if (result.failures.length > 0) { fail(result.failures); continue }
@@ -245,6 +323,51 @@ function main() {
         fail(['local-proof manifest must use a loopback URL and a null TLS fingerprint']); continue
       }
       console.log('PASS ' + vector.name + ' (verifies cryptographically; flagged certification-ineligible)')
+      continue
+    }
+
+
+    if (vector.expected === 'valid-chain') {
+      if (result.failures.length > 0) { fail(result.failures); continue }
+      if (result.localProof) { fail(['manifest unexpectedly flagged local_proof']); continue }
+      if (vector.value.previous_manifest_hash !== minimalFullHash) { fail(['previous_manifest_hash does not name the full hash of manifest-minimal']); continue }
+      console.log('PASS ' + vector.name + ' (chain links to manifest-minimal)')
+      continue
+    }
+
+    if (vector.expected === 'broken-chain') {
+      if (!result.failures.includes('BROKEN_CHAIN')) { fail(['expected BROKEN_CHAIN, got: ' + result.failures.join('; ')]); continue }
+      console.log('PASS ' + vector.name + ' (broken chain rejected)')
+      continue
+    }
+
+    if (vector.expected === 'key-superseded') {
+      if (!result.failures.includes('KEY_SUPERSEDED')) { fail(['expected KEY_SUPERSEDED, got: ' + result.failures.join('; ')]); continue }
+      console.log('PASS ' + vector.name + ' (manifest issued after rotation rejected)')
+      continue
+    }
+
+    if (vector.expected === 'key-rotated-expired') {
+      if (!result.failures.includes('KEY_ROTATED_EXPIRED')) { fail(['expected KEY_ROTATED_EXPIRED, got: ' + result.failures.join('; ')]); continue }
+      console.log('PASS ' + vector.name + ' (manifest observed past the grace window rejected; failures: ' + result.failures.join('; ') + ')')
+      continue
+    }
+
+    if (vector.expected === 'valid-rotation-record') {
+      if (canonicalJsonStringify(unsignedPayload(vector.value)) !== vector.canonicalJson) { fail(['rotation record canonical JSON does not recompute']); continue }
+      const directoryBefore = JSON.stringify(minimal.value.key_directory)
+      let next
+      try {
+        next = applyNodeIdentityRotationRecord(minimal.value.key_directory, vector.value, now)
+      } catch (error) {
+        fail(['rotation record rejected: ' + error.message]); continue
+      }
+      if (JSON.stringify(minimal.value.key_directory) !== directoryBefore) { fail(['apply mutated the input directory']); continue }
+      const oldKey = findKey(next, vector.value.oldKeyId)
+      const newKey = findKey(next, vector.value.newKey.keyId)
+      if (!oldKey || oldKey.state !== 'ROTATED' || oldKey.rotatedAt !== vector.value.rotatedAt) { fail(['old key is not ROTATED with rotatedAt set']); continue }
+      if (!newKey || newKey.state !== 'ACTIVE' || newKey.rotatedFromKeyId !== vector.value.oldKeyId) { fail(['new key is not ACTIVE with rotatedFromKeyId set']); continue }
+      console.log('PASS ' + vector.name + ' (old key ROTATED, new key ACTIVE)')
       continue
     }
 

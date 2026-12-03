@@ -83,6 +83,14 @@ function withSignature(payload, signed) {
   return { value, canonicalJson: canonical }
 }
 
+function fullManifestHash(value) {
+  // The chain link (03-node-manifest.md §2): SHA-256 of the canonical JSON
+  // of the full manifest value, digest and signature included. Distinct
+  // from the manifest's own `digest` field, which covers the payload
+  // WITHOUT digest and signature.
+  return sha256Hex(canonicalJsonStringify(value))
+}
+
 function main() {
   const force = process.argv.includes('--force')
   if (existsSync(VECTORS_PATH) && !force) {
@@ -98,6 +106,7 @@ function main() {
   // Deterministic test keys (Ed25519). The TLS leaf stand-in is a fresh P-256
   // keypair; only its SPKI fingerprint is recorded.
   const nodeIdentityPrivate = privateKeyFromSeedHex(seedFor('node-identity-01'))
+  const nodeIdentity02Private = privateKeyFromSeedHex(seedFor('node-identity-02'))
   const delegationPrivate = privateKeyFromSeedHex(seedFor('del-2026-12-03-01'))
   const masterPrivate = privateKeyFromSeedHex(seedFor('master-01'))
   const unknownPrivate = privateKeyFromSeedHex(seedFor('unknown-01'))
@@ -173,14 +182,16 @@ function main() {
   const keyOrder = withSignature(reordered, signPayload(reordered, nodeIdentityPrivate))
 
   // Vector 3: discovery record, signed by the MASTER key (not the node).
-  // node_manifest_digest names the minimal manifest's digest.
+  // node_manifest_digest names the hash of the full minimal manifest
+  // (canonical JSON including digest and signature — the same hash
+  // previous_manifest_hash links, 04-node-directory.md §2).
   const recordBase = {
     protocol_version: 'greenfield-discovery-record/1.0',
     principal_id: principalId,
     home_node_id: nodeId,
     authority_epoch: 7,
     node_api_base_url: 'https://proof-a.test.modula',
-    node_manifest_digest: 'sha256:' + minimal.value.digest,
+    node_manifest_digest: 'sha256:' + fullManifestHash(minimal.value),
     capabilities,
     issued_at: issuedAt,
     expires_at: recordExpiresAt,
@@ -227,6 +238,94 @@ function main() {
   }
   const localProof = withSignature(localProofBase, signPayload(localProofBase, nodeIdentityPrivate))
 
+
+  // Vector 9: re-issued manifest linking to manifest-minimal by its full
+  // hash (canonical JSON including digest and signature — the chain link
+  // 03-node-manifest.md §2 defines). Verifiers must accept the chain.
+  const chainOkBase = { ...manifestBase, previous_manifest_hash: fullManifestHash(minimal.value) }
+  const chainOk = withSignature(chainOkBase, signPayload(chainOkBase, nodeIdentityPrivate))
+
+  // Vector 10: same re-issue, but the chain link names a hash that is not
+  // the previous manifest. Verifiers must reject as BROKEN_CHAIN.
+  const brokenChainBase = { ...manifestBase, previous_manifest_hash: '0'.repeat(64) }
+  const brokenChain = withSignature(brokenChainBase, signPayload(brokenChainBase, nodeIdentityPrivate))
+
+  // Vector 11: the signing key is ROTATED and the manifest was issued AFTER
+  // the rotation. The signature is cryptographically valid; the key-state
+  // check must reject as KEY_SUPERSEDED.
+  const supersededRotatedAt = new Date(referenceNow.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString()
+  const supersededIssuedAt = new Date(referenceNow.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString()
+  const supersededExpiresAt = new Date(new Date(supersededIssuedAt).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const supersededDirectory = {
+    nodeId,
+    keys: [
+      {
+        ...descriptorFor('node-identity-01', 'NODE_IDENTITY', nodeIdentityPrivate, new Date(referenceNow.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString()),
+        state: 'ROTATED',
+        rotatedAt: supersededRotatedAt,
+      },
+      {
+        ...descriptorFor('node-identity-02', 'NODE_IDENTITY', nodeIdentity02Private, supersededRotatedAt),
+        rotatedFromKeyId: 'node-identity-01',
+      },
+      descriptorFor('del-2026-12-03-01', 'IDENTITY_DELEGATION', delegationPrivate, issuedAt),
+    ],
+  }
+  const supersededBase = {
+    ...manifestBase,
+    key_directory: supersededDirectory,
+    issued_at: supersededIssuedAt,
+    expires_at: supersededExpiresAt,
+  }
+  const superseded = withSignature(supersededBase, signPayload(supersededBase, nodeIdentityPrivate))
+
+  // Vector 12: the signing key is ROTATED, the manifest was issued BEFORE
+  // the rotation, but it is observed past the 7-day grace window. Verifiers
+  // must reject as KEY_ROTATED_EXPIRED. EXPIRED co-fires by construction:
+  // a manifest observed past the grace window is necessarily past its own
+  // 7-day lifetime too.
+  const rotatedExpiredRotatedAt = new Date(referenceNow.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString()
+  const rotatedExpiredIssuedAt = new Date(referenceNow.getTime() - 9 * 24 * 60 * 60 * 1000).toISOString()
+  const rotatedExpiredExpiresAt = new Date(new Date(rotatedExpiredIssuedAt).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const rotatedExpiredDirectory = {
+    nodeId,
+    keys: [
+      {
+        ...descriptorFor('node-identity-01', 'NODE_IDENTITY', nodeIdentityPrivate, new Date(referenceNow.getTime() - 10 * 24 * 60 * 60 * 1000).toISOString()),
+        state: 'ROTATED',
+        rotatedAt: rotatedExpiredRotatedAt,
+      },
+      {
+        ...descriptorFor('node-identity-02', 'NODE_IDENTITY', nodeIdentity02Private, rotatedExpiredRotatedAt),
+        rotatedFromKeyId: 'node-identity-01',
+      },
+      descriptorFor('del-2026-12-03-01', 'IDENTITY_DELEGATION', delegationPrivate, issuedAt),
+    ],
+  }
+  const rotatedExpiredBase = {
+    ...manifestBase,
+    key_directory: rotatedExpiredDirectory,
+    issued_at: rotatedExpiredIssuedAt,
+    expires_at: rotatedExpiredExpiresAt,
+  }
+  const rotatedExpired = withSignature(rotatedExpiredBase, signPayload(rotatedExpiredBase, nodeIdentityPrivate))
+
+  // Vector 13: a NodeIdentityRotationRecord (docs/node/03-node-manifest.md
+  // §6) — a NODE_IDENTITY re-key, signed by the OLD NODE_IDENTITY key over
+  // the canonical JSON of the record without `signature`. Applying it must
+  // leave the old key ROTATED with rotatedAt set and the new key ACTIVE
+  // with rotatedFromKeyId set to the old key. This is NOT D02's
+  // KeyRotationRecord (delegation-only).
+  const rotationRotatedAt = issuedAt
+  const rotationRecordBase = {
+    nodeId,
+    oldKeyId: 'node-identity-01',
+    newKey: descriptorFor('node-identity-02', 'NODE_IDENTITY', nodeIdentity02Private, rotationRotatedAt),
+    rotatedAt: rotationRotatedAt,
+  }
+  const rotationSignature = sign(null, Buffer.from(canonicalJsonStringify(rotationRecordBase), 'utf8'), nodeIdentityPrivate).toString('base64')
+  const rotationRecord = { ...rotationRecordBase, signature: rotationSignature }
+
   const vectors = {
     generated_by: 'packages/greenfield-protocol/scripts/generate-d04-vectors.mjs',
     note: 'TEST-ONLY Ed25519 keypairs, derived from fixed seeds (see generator). The private keys were never written to disk. Do not use these keys anywhere real. The TLS leaf fingerprint is the SHA-256 of a fresh P-256 SPKI DER generated at generation time; only the fingerprint is recorded.',
@@ -244,6 +343,11 @@ function main() {
       { name: 'manifest-wrong-purpose', expected: 'wrong-purpose', value: wrongPurpose.value, canonicalJson: wrongPurpose.canonicalJson },
       { name: 'manifest-unknown-key', expected: 'unknown-key', value: unknown.value, canonicalJson: unknown.canonicalJson },
       { name: 'manifest-local-proof', expected: 'local-proof', value: localProof.value, canonicalJson: localProof.canonicalJson },
+      { name: 'manifest-chain-ok', expected: 'valid-chain', value: chainOk.value, canonicalJson: chainOk.canonicalJson },
+      { name: 'manifest-broken-chain', expected: 'broken-chain', value: brokenChain.value, canonicalJson: brokenChain.canonicalJson },
+      { name: 'manifest-key-superseded', expected: 'key-superseded', value: superseded.value, canonicalJson: superseded.canonicalJson },
+      { name: 'manifest-key-rotated-expired', expected: 'key-rotated-expired', value: rotatedExpired.value, canonicalJson: rotatedExpired.canonicalJson },
+      { name: 'node-identity-rotation-record', expected: 'valid-rotation-record', value: rotationRecord, canonicalJson: canonicalJsonStringify(rotationRecordBase) },
     ],
   }
 

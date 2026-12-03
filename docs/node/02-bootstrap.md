@@ -82,9 +82,14 @@ checkout or into `/etc/modula/` production files).
    values), `<out>/docker-compose.node.yml` (the override: project name,
    ports, volumes, networks, media path, no Vault mount), and
    `<out>/node-manifest.json` (the signed manifest, 03-node-manifest.md).
-4. **Verify the manifest.** The CLI verifies its own output with the same
-   steps a peer uses (03-node-manifest.md §5) and refuses to finish on any
-   failure. It prints the verification result and the manifest digest.
+4. **Verify the manifest.** The CLI verifies its own output with the core
+   peer checks (03-node-manifest.md §5: shape, key resolution, purpose,
+   key state including the ROTATED grace window, signature, digest, time)
+   and refuses to finish on any failure; it reports all failures at once
+   rather than first-failure-wins. The hash-chain check (step 9) is NOT
+   run here — it needs the previous manifest, which the CLI does not
+   have — and lives in the directory verifier (D06). It prints the
+   verification result and the manifest digest.
 5. **Apply migrations.** From the repo checkout, run the same command the
    deploy uses (`node dist/scripts/db-migrate.js`, see
    `ops/deploy/greenfield-production.sh`) against the node's database,
