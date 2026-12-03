@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {defaultAppPreferences, isValidTimeZone, resolveAppPreferences, validateAppPreferencePatch} from '../src/settings-v2/preferences.js'
-import {maskEmail} from '../src/settings-v2/service.js'
+import {maskEmail, validateImpressionEvents} from '../src/settings-v2/service.js'
 import {duePeriod, inQuietHours, isoWeekKey, isQuiet, localClock} from '../../greenfield-worker/src/digests/digests.js'
 import {renderDigestPaper} from '../../greenfield-worker/src/newsroom/paper.js'
 
@@ -82,5 +82,28 @@ describe('digest schedule', () => {
     expect(inQuietHours({enabled: false, start: '00:00', end: '23:59', timezone: 'Europe/London'}, at)).toBe(false)
     expect(inQuietHours({enabled: true, start: '07:00', end: '08:00', timezone: 'Bad/Zone'}, at)).toBe(true)
     expect(inQuietHours(null, at)).toBe(false)
+  })
+})
+
+describe('creator impression events', () => {
+  it('accepts post and profile events', () => {
+    expect(validateImpressionEvents({events: [{kind: 'post', postId: 'post-1'}, {kind: 'profile', profileId: 'profile-1'}]})).toEqual([
+      {kind: 'post', postId: 'post-1'},
+      {kind: 'profile', profileId: 'profile-1'},
+    ])
+  })
+
+  it('rejects empty, oversized and malformed batches', () => {
+    expect(() => validateImpressionEvents({})).toThrow(/at least one/)
+    expect(() => validateImpressionEvents({events: []})).toThrow(/at least one/)
+    expect(() => validateImpressionEvents({events: 'nope'})).toThrow(/at least one/)
+    expect(() => validateImpressionEvents({events: Array.from({length: 101}, (_, i) => ({kind: 'post', postId: `p${i}`}))})).toThrow(/at most 100/)
+    expect(() => validateImpressionEvents({events: [{kind: 'story', postId: 'x'}]})).toThrow(/post or profile/)
+    expect(() => validateImpressionEvents({events: [{kind: 'post', profileId: 'x'}]})).toThrow(/Unknown field profileId/)
+    expect(() => validateImpressionEvents({events: [{kind: 'post', postId: ''}]})).toThrow(/non-empty/)
+    expect(() => validateImpressionEvents({events: [{kind: 'profile'}]})).toThrow(/non-empty/)
+    // No client timestamp is accepted: the server dates every view itself.
+    expect(() => validateImpressionEvents({events: [{kind: 'post', postId: 'x', viewedAt: '2026-01-01'}]})).toThrow(/Unknown field viewedAt/)
+    expect(() => validateImpressionEvents({events: [{kind: 'post', postId: 'x'}], accountId: 'other'})).toThrow(/Unknown field accountId/)
   })
 })

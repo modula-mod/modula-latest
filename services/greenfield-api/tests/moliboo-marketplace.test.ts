@@ -829,7 +829,7 @@ describeIfDb('Moliboo Marketplace integration', () => {
 
   it('migrated to schema 133', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('133')
+    expect(version.value).toBe('134')
     const tables = await db
       .selectFrom('information_schema.tables')
       .select('table_name')

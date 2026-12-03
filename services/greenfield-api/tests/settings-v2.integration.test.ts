@@ -129,13 +129,14 @@ describeIfDb('settings backend v2 (database)', () => {
     expect((await service.preferences(accountId)).digests.recent.length).toBe(2)
   })
 
-  it('registers all nine authenticated routes and rejects target-account injection', async () => {
+  it('registers all ten authenticated routes and rejects target-account injection', async () => {
     const routes = [
       ['GET', '/v1/accounts/me/app-preferences'],
       ['PATCH', '/v1/accounts/me/app-preferences'],
       ['GET', '/v1/accounts/me/mutes'],
       ['GET', '/v1/accounts/me/blocks'],
       ['GET', '/v1/creator/insights'],
+      ['POST', '/v1/creator/impressions'],
       ['GET', '/v1/creator/payouts'],
       ['GET', '/v1/commerce/invoices'],
       ['POST', '/v1/auth/step-up/password'],
@@ -192,6 +193,64 @@ describeIfDb('settings backend v2 (database)', () => {
     expect((await service.mutes(fanAccountId)).items).toEqual([])
     expect((await service.blocks(fanAccountId)).items.map(item => item.actorId)).toEqual([actorId])
     expect((await service.blocks(accountId)).items).toEqual([])
+  })
+
+  it('records creator impressions with per-viewer-per-day dedup and reports them in insights', async () => {
+    const postId = `post-${suffix}`
+    await db.insertInto('posts').values({
+      id: postId,
+      author_actor_id: actorId,
+      kind: 'text',
+      text: 'Creator view tracking post',
+      feed: 'following',
+      audience: 'public',
+      reply_permission: 'everyone',
+    }).execute()
+    const issuedA = await sessions.issue(accountId, {authenticationStrength: 'low', recentAuthenticationAt: new Date(0)} as any)
+    const issuedB = await sessions.issue(fanAccountId, {authenticationStrength: 'low', recentAuthenticationAt: new Date(0)} as any)
+    const authA = {authorization: `Bearer ${issuedA.accessToken}`}
+    const authB = {authorization: `Bearer ${issuedB.accessToken}`}
+    const today = new Date().toISOString().slice(0, 10)
+
+    // Fan views A's post and profile, twice each across two requests: dedup keeps one of each.
+    const first = await app.inject({method: 'POST', url: '/v1/creator/impressions', headers: authB, payload: {events: [
+      {kind: 'post', postId}, {kind: 'post', postId}, {kind: 'profile', profileId: `profile-a-${suffix}`},
+    ]}})
+    expect(first.statusCode).toBe(200)
+    expect(first.json().data).toEqual({received: 3, recorded: 2, skipped: 0, duplicates: 1})
+    const second = await app.inject({method: 'POST', url: '/v1/creator/impressions', headers: authB, payload: {events: [
+      {kind: 'post', postId}, {kind: 'profile', profileId: `profile-a-${suffix}`},
+    ]}})
+    expect(second.statusCode).toBe(200)
+    expect(second.json().data).toEqual({received: 2, recorded: 0, skipped: 0, duplicates: 2})
+
+    // Own views and unknown targets are skipped, never recorded.
+    const own = await app.inject({method: 'POST', url: '/v1/creator/impressions', headers: authA, payload: {events: [
+      {kind: 'post', postId}, {kind: 'profile', profileId: `profile-a-${suffix}`}, {kind: 'post', postId: 'no-such-post'},
+    ]}})
+    expect(own.statusCode).toBe(200)
+    expect(own.json().data).toEqual({received: 3, recorded: 0, skipped: 3, duplicates: 0})
+
+    // Batch and payload validation, and authentication.
+    const tooMany = await app.inject({method: 'POST', url: '/v1/creator/impressions', headers: authB, payload: {events: Array.from({length: 101}, (_, i) => ({kind: 'post', postId: `p${i}`}))}})
+    expect(tooMany.statusCode).toBe(400)
+    expect(tooMany.json().error.code).toBe('VALIDATION_FAILED')
+    const unauthenticated = await app.inject({method: 'POST', url: '/v1/creator/impressions', payload: {events: [{kind: 'post', postId}]}})
+    expect(unauthenticated.statusCode).toBe(401)
+
+    // Insights: one post view + one profile view from one viewer today, so reach is 1, not 2.
+    const insights = await service.insights(accountId, '7')
+    expect(insights.series).toHaveLength(7)
+    const point = insights.series.find(item => item.date === today)
+    expect(point).toMatchObject({postViews: 1, profileViews: 1, reach: 1})
+    expect(insights.totals).toMatchObject({postViews: 1, profileViews: 1, reach: 1})
+    expect(insights.viewTrackingSince).toBe(today)
+    expect(insights.notTracked).toEqual(['impressions'])
+    expect(insights.topPosts.find(post => post.postId === postId)?.views).toBe(1)
+    // The fan's own insights stay empty: views count for the author, not the viewer.
+    const fanInsights = await service.insights(fanAccountId, '7')
+    expect(fanInsights.totals).toMatchObject({postViews: 0, profileViews: 0, reach: 0})
+    expect(fanInsights.viewTrackingSince).toBeNull()
   })
 
   it('steps up with the account password and rate limits guesses', async () => {
