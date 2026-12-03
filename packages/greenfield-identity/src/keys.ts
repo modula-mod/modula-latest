@@ -15,6 +15,14 @@ import {canonicalSignableBytes, ed25519Verify} from './crypto.js'
  * grace window. A revoked key verifies nothing, regardless of dates — a
  * compromised key must be revoked, not merely rotated, because an attacker
  * holding the old key could backdate a delegation's issued_at.
+ *
+ * NODE_IDENTITY rotation is unmodeled in this package: there is no rotation
+ * function for the node identity key, and revocation explicitly refuses it
+ * (a key cannot revoke itself — see applyKeyRevocationRecord). The node
+ * identity key's lifecycle — rotation procedure, and what happens to the
+ * directory and resident delegations when it changes — belongs to D04
+ * (second node bootstrap) and D06 (authority directory). Flagged here so
+ * it is not lost before D04.
  */
 
 export type GreenfieldKeyPurpose =
@@ -201,6 +209,27 @@ export function applyKeyRotationRecord(
       'BAD_ROTATION_RECORD',
       'Replacement key must be an ACTIVE IDENTITY_DELEGATION key',
     )
+  }
+  // The replacement key must be valid at the moment of rotation: its
+  // validity window must cover rotatedAt. A key that is not yet valid, or
+  // already expired, at the rotation instant must never become the ACTIVE
+  // delegation key. (Negated comparisons, so an unparseable date fails too.)
+  const rotatedAtMs = new Date(record.rotatedAt).getTime()
+  const newKeyValidFromMs = new Date(record.newKey.validFrom).getTime()
+  if (!(newKeyValidFromMs <= rotatedAtMs)) {
+    throw new KeyDirectoryError(
+      'BAD_ROTATION_RECORD',
+      'Replacement key validFrom is after the rotation instant',
+    )
+  }
+  if (record.newKey.validUntil !== null) {
+    const newKeyValidUntilMs = new Date(record.newKey.validUntil).getTime()
+    if (!(rotatedAtMs <= newKeyValidUntilMs)) {
+      throw new KeyDirectoryError(
+        'BAD_ROTATION_RECORD',
+        'Replacement key validUntil is before the rotation instant',
+      )
+    }
   }
   if (directory.keys.some(key => key.keyId === record.newKey.keyId)) {
     throw new KeyDirectoryError('BAD_ROTATION_RECORD', 'Replacement key ID already exists')

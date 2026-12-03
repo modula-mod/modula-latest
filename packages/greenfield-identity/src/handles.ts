@@ -105,8 +105,12 @@ export type HandleRelocationOutcome =
 
 /**
  * Resolve a mover's handle against the destination's taken and reserved
- * handles. Pure function: the caller supplies the destination's handle sets
- * (from its greenfield_handles / reserved tables). No database access here.
+ * handles. Pure function: the caller supplies the destination's handle sets.
+ * No database access here. The caller must build `destinationReservedHandles`
+ * by merging BOTH reserved sources the API checks:
+ * `greenfield_reserved_identifiers` (rows with applies_to `handle`) AND the
+ * legacy `greenfield_reserved_handles` table — a handle reserved in either
+ * source is reserved on the destination.
  */
 export function resolveHandleOnRelocation(input: {
   handle: string
