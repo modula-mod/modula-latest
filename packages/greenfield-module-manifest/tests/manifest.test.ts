@@ -555,10 +555,36 @@ describe('Greenfield Module Manifest feeds contribution group (Standard 2.1)', (
           {type: 'reels'},
           {type: 'moliboos', kind: 'moments'},
           {type: 'games'},
+          {type: 'news'},
+          {type: 'news', sources: ['https://feeds.bbci.co.uk/news/rss.xml']},
         ],
       }),
     )
     expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts a news source with an allowlisted feed list and rejects bad news sources', () => {
+    const news = validateGreenfieldModuleManifest(
+      validFeedManifest({sources: [{type: 'news', sources: ['https://feeds.bbci.co.uk/news/rss.xml']}]}),
+    )
+    expect(news.valid, news.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validFeedManifest({sources: [{type: 'news', sources: ['ftp://example.com/feed.xml']}]}),
+        ),
+      ),
+    ).toContain('INVALID_FEED_SOURCE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validFeedManifest({sources: [{type: 'news', sources: 'https://feeds.bbci.co.uk/news/rss.xml'}]}),
+        ),
+      ),
+    ).toContain('INVALID_FEED_SOURCE')
+    expect(
+      codes(validateGreenfieldModuleManifest(validFeedManifest({sources: [{type: 'news', bogus: 1}]}))),
+    ).toContain('UNKNOWN_FEED_FIELD')
   })
 
   it('wires feeds through the shared contribution helpers', () => {

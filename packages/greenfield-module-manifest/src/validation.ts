@@ -323,7 +323,7 @@ function validateContributions(
 const FEED_KINDS = new Set(['algorithmic', 'curated', 'topic', 'following', 'video'])
 const FEED_MODES = new Set(['declarative', 'builtIn'])
 const FEED_RANKINGS = new Set(['chrono', 'ranking-v1', 'ranking-v2'])
-const FEED_SOURCE_TYPES = new Set(['posts', 'modules', 'reels', 'moliboos', 'games'])
+const FEED_SOURCE_TYPES = new Set(['posts', 'modules', 'reels', 'moliboos', 'games', 'news'])
 const FEED_ID_PATTERN = /^[a-z][a-z0-9-]*$/
 const FEED_FIELDS = [
   'id',
@@ -418,7 +418,7 @@ function validateFeedSource(source: any, path: string, add: (path: string, code:
     return
   }
   if (!FEED_SOURCE_TYPES.has(source.type)) {
-    add(`${path}.type`, 'INVALID_FEED_SOURCE_TYPE', 'Feed source type must be posts, modules, reels, moliboos or games')
+    add(`${path}.type`, 'INVALID_FEED_SOURCE_TYPE', 'Feed source type must be posts, modules, reels, moliboos, games or news')
     return
   }
   if (source.type === 'posts') {
@@ -452,6 +452,33 @@ function validateFeedSource(source: any, path: string, add: (path: string, code:
     rejectUnknownFeedFields(source, path, ['type', 'kind'], add)
     if (source.kind !== undefined && !['moments', 'new'].includes(source.kind)) {
       add(`${path}.kind`, 'INVALID_FEED_SOURCE', 'moliboos source kind must be moments or new')
+    }
+    return
+  }
+  if (source.type === 'news') {
+    // An ingested-RSS source: `sources` is the optional allowlist of feed
+    // URLs (absent = every ingested source). Each entry must be an
+    // http(s) URL — a news feed may only ever read the ingest table, so
+    // there is no author/topic selector to validate here.
+    rejectUnknownFeedFields(source, path, ['type', 'sources'], add)
+    if (source.sources !== undefined) {
+      if (!Array.isArray(source.sources)) {
+        add(`${path}.sources`, 'INVALID_FEED_SOURCE', 'news source sources must be an array of feed URLs')
+      } else {
+        validateStringArray(source.sources, `${path}.sources`, 100, add)
+        for (const [index, entry] of source.sources.entries()) {
+          if (typeof entry !== 'string') continue
+          let url: URL | null = null
+          try {
+            url = new URL(entry)
+          } catch {
+            // stays null: reported below
+          }
+          if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
+            add(`${path}.sources[${index}]`, 'INVALID_FEED_SOURCE', 'news source sources must be http(s) feed URLs')
+          }
+        }
+      }
     }
     return
   }

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/inmail-search-q",
-      "sourceSha256": "258f39108c22f274296c2c7af8e382769f9b47bcd466489b770ec6a8e0878f78",
-      "capturedAt": "2026-12-03T16:23:09.590Z",
+      "branch": "server/week-summary-feed",
+      "sourceSha256": "07da5c5c863280befbedf3de4533e2089a9a9ae7634eff6d7f3ff63c6ac52206",
+      "capturedAt": "2026-12-03T15:57:33.401Z",
       "routeCount": 1173
     },
     "status": "PASS"
@@ -42843,7 +42843,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -42928,14 +42929,18 @@
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "greenfield_news_items"
+        ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/feeds/service.ts#applyPostFilters",
           "services/greenfield-api/src/domains/feeds/service.ts#collectFilteredPosts",
           "services/greenfield-api/src/domains/feeds/service.ts#excludedActorIds",
+          "services/greenfield-api/src/domains/feeds/service.ts#fetchNewsBatch",
           "services/greenfield-api/src/domains/feeds/service.ts#resolveDiscoverFeed",
           "services/greenfield-api/src/domains/feeds/service.ts#resolveFeed",
+          "services/greenfield-api/src/domains/feeds/service.ts#resolveNewsFeed",
           "services/greenfield-api/src/domains/feeds/service.ts#resolvePostFeed",
           "services/greenfield-api/src/domains/feeds/service.ts#resolveVideoFeed"
         ],
@@ -42951,7 +42956,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -43061,7 +43067,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -43171,7 +43178,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -43276,7 +43284,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -43385,7 +43394,8 @@
           "services/greenfield-api/src/domains/feeds/service.ts"
         ],
         "tests": [
-          "services/greenfield-api/tests/feeds-routes.test.ts"
+          "services/greenfield-api/tests/feeds-routes.test.ts",
+          "services/greenfield-api/tests/feeds-week-summary.test.ts"
         ]
       },
       "automatedTest": true,
@@ -49645,7 +49655,6 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseBool",
-          "services/greenfield-api/src/domains/messaging/inmail-folders.ts#parseSearch",
           "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveListFilter"
         ],
         "confidence": "partial-static"
@@ -129875,6 +129884,7 @@
       "timestamps": [],
       "migrationIntroduced": "132_greenfield_news_items.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/feeds/service.ts",
         "services/greenfield-worker/src/news/rss-ingest.ts"
       ],
       "sourceWrites": [
@@ -129886,7 +129896,9 @@
       "jobWrites": [
         "services/greenfield-worker/src/news/rss-ingest.ts"
       ],
-      "routeReads": [],
+      "routeReads": [
+        "GET /v1/feeds/:feedId/items"
+      ],
       "routeWrites": [],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,

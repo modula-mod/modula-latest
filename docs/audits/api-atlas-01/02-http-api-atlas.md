@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-03T16:23:09.590Z for branch `server/inmail-search-q`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-03T15:57:33.401Z for branch `server/week-summary-feed`; this does not claim deployment.
 
 - Runtime method routes: 1173
 - Application routes: 822
@@ -18775,7 +18775,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18817,14 +18817,14 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: none observed
+- Database reads: `greenfield_news_items`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18873,7 +18873,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18922,7 +18922,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -18971,7 +18971,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -19020,7 +19020,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`
+- Tests: `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-week-summary.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

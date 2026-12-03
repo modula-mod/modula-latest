@@ -4734,9 +4734,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `132_greenfield_news_items.sql`
-- Routes reading: none observed
+- Routes reading: `GET /v1/feeds/:feedId/items`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-worker/src/news/rss-ingest.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/feeds/service.ts`, `services/greenfield-worker/src/news/rss-ingest.ts`
 - API/worker source writes: `services/greenfield-worker/src/news/rss-ingest.ts`
 - Disposition: active read/write or ledger/schema table
 

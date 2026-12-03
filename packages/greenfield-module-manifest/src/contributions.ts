@@ -117,6 +117,7 @@ export type FeedSource =
   | {type: 'reels'}
   | {type: 'moliboos'; kind?: 'moments' | 'new'}
   | {type: 'games'}
+  | {type: 'news'; sources?: string[]}
 
 export type FeedFilter = {
   excludeBlockedMuted: boolean

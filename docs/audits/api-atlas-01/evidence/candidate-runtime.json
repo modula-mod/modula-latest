@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T16:23:09.590Z",
+  "capturedAt": "2026-12-03T15:57:33.401Z",
   "source": {
-    "branch": "server/inmail-search-q",
-    "headAtCapture": "0baaaf287842d5cb4bc330a5082d2a6a3599830c",
+    "branch": "server/week-summary-feed",
+    "headAtCapture": "4205296213dbc39213cc6174a67a9e5c1ef5b7d7",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "258f39108c22f274296c2c7af8e382769f9b47bcd466489b770ec6a8e0878f78"
+    "apiSourceSha256": "07da5c5c863280befbedf3de4533e2089a9a9ae7634eff6d7f3ff63c6ac52206"
   },
   "runtimeRoutes": [
     {

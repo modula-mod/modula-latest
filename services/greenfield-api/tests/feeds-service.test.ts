@@ -170,8 +170,8 @@ describeIfDb('Feeds Phase 1 service', () => {
     expect(check.rows[0]?.definition).toContain("'feed'")
   })
 
-  it('lists the five phase-1 built-ins and no popular-with-friends (D7)', () => {
-    expect(feed.listBuiltInFeeds().map(definition => definition.feedId)).toEqual(['discover', 'following', 'for-you', 'video', 'modules'])
+  it('lists the five phase-1 built-ins plus week-summary and no popular-with-friends (D7)', () => {
+    expect(feed.listBuiltInFeeds().map(definition => definition.feedId)).toEqual(['discover', 'following', 'for-you', 'video', 'modules', 'week-summary'])
     expect(feed.getFeedDefinition('popular-with-friends')).toBeNull()
     expect(feed.getFeedDefinition('for-you')?.ranking).toBe('ranking-v1')
     expect(feed.getFeedDefinition('video')?.sources).toEqual([{type: 'reels'}])
