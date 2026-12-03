@@ -90,7 +90,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 134 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 135 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -864,14 +864,14 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 134 is forward-only (Foundry provenance + the R7 backfill must never
+    // 135 is forward-only (Foundry provenance + the R7 backfill must never
     // be auto-discarded), so migrateDown on the shared primary database
-    // refuses at the tip and the ledger stays at 134.
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 134 is prohibited/i)
+    // refuses at the tip and the ledger stays at 135.
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('134_foundry_provenance')
+    expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('134')
+    expect(sharedVersion.rows[0]?.value).toBe('135')
 
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127

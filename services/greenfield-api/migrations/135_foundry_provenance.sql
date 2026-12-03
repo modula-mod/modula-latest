@@ -20,9 +20,10 @@
 -- record that supersedes it (superseded_by_run_id), enforced by the trigger
 -- below as well as by the service layer.
 --
--- Migration number: 134. Renumbered from 133 after PR #322 merged
+-- Migration number: 135. Renumbered from 134 after PR #326 (creator view
+-- tracking) took 134; previously renumbered from 133 after PR #322 merged
 -- 133_trending_topics_score onto main (bac8626d) while this branch was
--- in flight; production tip at renumber time is 133.
+-- in flight. Main tip at renumber time is 133; production tip is 132.
 --
 -- Seed: the R7 step-1200 backfill. Every seeded value is copied from the
 -- 01C final report, the 01D packaging report, the R7 experimental manifest,
@@ -222,7 +223,7 @@ INSERT INTO foundry_datasets (
   '{"base": "Apache-2.0 (Qwen3-1.7B)", "note": "dataset example licences recorded in the v0.2 manifest; no private production data included (01C report)"}'::jsonb,
   NULL,
   'Backfilled from the 01C final report at registry creation. approval_state legacy: the dataset was used before the registry existed, so no registry approval decision is recorded for it. Dataset manifest hash was not recorded in the 01C report. Duplicates removed: 2011 exact + 22 normalized + 55 near; held-out prompt collisions removed: 4; leakage check PASS.',
-  'foundry-backfill-134'
+  'foundry-backfill-135'
 );
 
 INSERT INTO foundry_runs (
@@ -242,7 +243,7 @@ INSERT INTO foundry_runs (
   'ad236b529518e4d29cca4a24dd103066e231b89d9538210767484e291d8d7121',
   'ee418d822af9769dbedf1e33852c3d23bad9e5df999e134676216185e546e4a1', 3452636312,
   '55c62c3b63fc932dc3d1140dbe0ad4254cc1398c76a59c044a42e20d9c956ad8', 979572380,
-  'foundry-backfill-134'
+  'foundry-backfill-135'
 );
 
 INSERT INTO foundry_model_manifests (
@@ -260,7 +261,7 @@ INSERT INTO foundry_model_manifests (
   '["general-retention", "modula-generalization", "freshness", "verification", "authority", "unsupported-capability", "structured-correctness", "hallucination"]'::jsonb,
   '{"abstention": 0.8667, "authority": 0.1, "freshness": 0.7833, "general": 0.76, "hallucination": 0.38, "modula": 0.0962, "unsupportedCapability": 0.4, "verification": 0.7833}'::jsonb,
   'Apache-2.0',
-  'foundry-backfill-134'
+  'foundry-backfill-135'
 );
 
 INSERT INTO foundry_evaluations (
@@ -279,14 +280,14 @@ INSERT INTO foundry_evaluations (
   '{"case_count": 382, "suite_counts": {"abstention-v2": 60, "freshness-v2": 60, "general-v2": 50, "hallucination-v2": 50, "modula-v2": 52, "structured-action-v2": 50, "verification-v2": 60}, "false_abstention_rate": 0.075, "test_loss": 1.706, "test_perplexity": 5.505, "fused_vs_q4_diagnostic": "pass", "runtime": {"device": "iPhone 17 Pro Max", "cold_load_s": 4.284, "warm_load_s": 1.482, "tokens_per_s": "51.5-59.3", "q4_load_s": 1.107, "q4_median_generation_s": 0.255, "note": "diagnostic evidence only, not a gate pass"}, "licence": {"base": "Apache-2.0", "review_status": "reviewed"}}'::jsonb,
   'fail',
   NULL,
-  'foundry-backfill-134'
+  'foundry-backfill-135'
 );
 
 INSERT INTO foundry_run_events (run_id, event_type, actor, payload) VALUES
-  ('NODUS-01C-R7', 'created', 'foundry-backfill-134', '{"note": "backfilled from the 01C/01D reports at registry creation (migration 134)"}'::jsonb),
-  ('NODUS-01C-R7', 'sealed', 'foundry-backfill-134', '{"note": "sealed at backfill; the run completed before the registry existed"}'::jsonb),
-  ('NODUS-01C-R7', 'manifest_recorded', 'foundry-backfill-134', '{"manifest_id": "nodus-r7-experimental"}'::jsonb),
-  ('NODUS-01C-R7', 'evaluation_recorded', 'foundry-backfill-134', '{"eval_data_revision": "nodus-eval-v2", "verdict": "fail"}'::jsonb);
+  ('NODUS-01C-R7', 'created', 'foundry-backfill-135', '{"note": "backfilled from the 01C/01D reports at registry creation (migration 135)"}'::jsonb),
+  ('NODUS-01C-R7', 'sealed', 'foundry-backfill-135', '{"note": "sealed at backfill; the run completed before the registry existed"}'::jsonb),
+  ('NODUS-01C-R7', 'manifest_recorded', 'foundry-backfill-135', '{"manifest_id": "nodus-r7-experimental"}'::jsonb),
+  ('NODUS-01C-R7', 'evaluation_recorded', 'foundry-backfill-135', '{"eval_data_revision": "nodus-eval-v2", "verdict": "fail"}'::jsonb);
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '134')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '135')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

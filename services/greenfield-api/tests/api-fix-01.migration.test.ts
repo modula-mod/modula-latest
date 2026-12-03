@@ -175,7 +175,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '131_developer_install_codes',
       '132_greenfield_news_items',
       '133_trending_topics_score',
-      '134_foundry_provenance',
+      '135_foundry_provenance',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -183,7 +183,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('134')
+    expect(version.rows[0]?.value).toBe('135')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -192,7 +192,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('134_foundry_provenance')
+    expect(applied.at(-1)).toBe('135_foundry_provenance')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -226,17 +226,17 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 134 is forward-only (Foundry provenance + the R7 backfill must
+    // 135 is forward-only (Foundry provenance + the R7 backfill must
     // never be auto-discarded), so migrateDown at the tip refuses and the
-    // chain stays at 134.
-    await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 134 is prohibited/i)
-    const hardened134 = new pg.Client({connectionString: freshUrl})
-    await hardened134.connect()
-    const hardened134Tip = await hardened134.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    const hardened134Version = await hardened134.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(hardened134Tip.rows[0]?.id).toBe('134_foundry_provenance')
-    expect(hardened134Version.rows[0]?.value).toBe('134')
-    await hardened134.end()
+    // chain stays at 135.
+    await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+    const hardened135 = new pg.Client({connectionString: freshUrl})
+    await hardened135.connect()
+    const hardened135Tip = await hardened135.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const hardened135Version = await hardened135.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(hardened135Tip.rows[0]?.id).toBe('135_foundry_provenance')
+    expect(hardened135Version.rows[0]?.value).toBe('135')
+    await hardened135.end()
 
     // The 132..126 rollback coverage runs against a second database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
@@ -569,7 +569,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '131_developer_install_codes',
       '132_greenfield_news_items',
       '133_trending_topics_score',
-      '134_foundry_provenance',
+      '135_foundry_provenance',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -584,7 +584,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('134')
+    expect(version.rows[0]?.value).toBe('135')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

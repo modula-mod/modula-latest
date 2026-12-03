@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('134_foundry_provenance')
+    expect((await migrateUp(url)).at(-1)).toBe('135_foundry_provenance')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('134')
+    expect(version.rows[0]?.value).toBe('135')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('134_foundry_provenance')
+    expect(tip.rows[0]?.id).toBe('135_foundry_provenance')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -142,17 +142,17 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 134 is forward-only (Foundry provenance + the R7 backfill must
+    // 135 is forward-only (Foundry provenance + the R7 backfill must
     // never be auto-discarded), so migrateDown at the tip refuses and the
-    // chain stays at 134.
-    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 134 is prohibited/i)
-    const hardened134 = new pg.Client({connectionString: url})
-    await hardened134.connect()
-    const hardened134Tip = await hardened134.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    const hardened134Version = await hardened134.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(hardened134Tip.rows[0]?.id).toBe('134_foundry_provenance')
-    expect(hardened134Version.rows[0]?.value).toBe('134')
-    await hardened134.end()
+    // chain stays at 135.
+    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+    const hardened135 = new pg.Client({connectionString: url})
+    await hardened135.connect()
+    const hardened135Tip = await hardened135.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const hardened135Version = await hardened135.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(hardened135Tip.rows[0]?.id).toBe('135_foundry_provenance')
+    expect(hardened135Version.rows[0]?.value).toBe('135')
+    await hardened135.end()
 
     // The 132..126 rollback coverage runs against a second database
     // migrated with the chain capped at 132: the first migrateDown rolls

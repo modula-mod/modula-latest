@@ -209,9 +209,9 @@ describeIfDb('Foundry Stage 0 — registry, packs, and guards (integration)', ()
     await db?.destroy()
   })
 
-  it('runs the migration chain to tip 134 with the Foundry tables', async () => {
+  it('runs the migration chain to tip 135 with the Foundry tables', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('134')
+    expect(version.value).toBe('135')
     const client = new pg.Client({connectionString: databaseUrl!})
     await client.connect()
     const tables = await client.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE 'foundry_%' ORDER BY table_name`)

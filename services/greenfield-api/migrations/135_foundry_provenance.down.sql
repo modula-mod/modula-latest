@@ -4,7 +4,7 @@
 -- (backup/restore) instead of an automated downgrade.
 DO $$
 BEGIN
-  RAISE EXCEPTION 'unsafe automated downgrade of 134 is prohibited; use an explicitly reviewed fail-closed procedure'
+  RAISE EXCEPTION 'unsafe automated downgrade of 135 is prohibited; use an explicitly reviewed fail-closed procedure'
     USING ERRCODE = '42501';
 END;
 $$;

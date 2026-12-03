@@ -6,7 +6,7 @@
  * service: inputs carrying weight bytes are rejected outright, and the
  * tables hold hashes, sizes, and evaluation evidence only.
  *
- * Governance enforced here (and by the sealed-run trigger in migration 134):
+ * Governance enforced here (and by the sealed-run trigger in migration 135):
  *   * A run record is never edited after sealing; a correction is a new
  *     run that supersedes it.
  *   * Thresholds are the frozen Stage 0 config (gates.ts). The two open

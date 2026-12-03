@@ -1,6 +1,6 @@
 # Foundry Stage 0 — provenance, review packs, evaluation gates
 
-**Status:** Stage 0 server registry implemented (migration 134). The Mac-side
+**Status:** Stage 0 server registry implemented (migration 135). The Mac-side
 evaluation harness (Tools/Nodus) is scaffolded in the native repo; its
 full-suite run against the R7 candidate is still pending the Mac coming back
 online.
@@ -10,7 +10,7 @@ online.
 gates exist." Nothing in this document, in the registry, or in the harness
 trains a model. Stage 0 only.
 
-## 1. The provenance registry (migration 134)
+## 1. The provenance registry (migration 135)
 
 The server is the registry of record. Model **bytes** never live in the
 database or the repo — only metadata, hashes, and evaluation evidence,
@@ -90,7 +90,7 @@ in `foundry_review_packs` as pack v1 for run `NODUS-01C-R7`).
 
 ### R7 backfill — what is recorded, what is not
 
-Seeded by migration 134 from the 01C final report, the 01D packaging
+Seeded by migration 135 from the 01C final report, the 01D packaging
 report, the R7 experimental manifest, the v2 eval manifest, and the 01C R7
 training config. Values are as recorded; nothing was re-verified against
 artifact bytes (the artifact lives only on the Mac).
@@ -137,7 +137,7 @@ false premise no score, verdict FAIL — see `tests/nodus-foundry.test.ts`.
 ## 5. Stage 0 exit criteria — status
 
 - [x] Provenance registry tables + run/dataset/model manifest shapes
-  implemented and reviewed (migration 134 + `src/intelligence/foundry/`).
+  implemented and reviewed (migration 135 + `src/intelligence/foundry/`).
 - [x] Review-pack generator produces a complete pack from a past run's
   records (R7 step 1200 backfilled as the first pack).
 - [x] Gate evaluator reproduces the Task A gate table from the recorded R7
