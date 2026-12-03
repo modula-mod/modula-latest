@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T16:28:20.216Z",
+  "capturedAt": "2026-12-03T17:47:00.704Z",
   "source": {
-    "branch": "server/inmail-search-q",
-    "headAtCapture": "09e500242a9b92eeaecc68d9a20c1db872492572",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4f6bb1b2db475cae7be503a48bfae7eba579733abbbaa4dbbd53a9f53f212bf3"
+    "branch": "server/inmail-read-unread",
+    "headAtCapture": "d9886c0089a22933927a095904d8814202e2b3cd",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "ccf3678c44af14a743709f16287ef8c36d40d075fe862c2ba014b5b5ce49e27c"
   },
   "runtimeRoutes": [
     {
@@ -10168,6 +10168,54 @@
       "method": "POST",
       "url": "/v1/in-mail/:id/important",
       "path": "/v1/in-mail/:id/important",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/in-mail/:id/read",
+      "path": "/v1/in-mail/:id/read",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/in-mail/:id/unread",
+      "path": "/v1/in-mail/:id/unread",
       "prefix": "",
       "schema": {
         "params": {

@@ -108,6 +108,11 @@ export type InMailThreadDto = {
   preview: string
   unread: boolean
   /**
+   * Manually marked unread by the viewer (capability `markUnread`).
+   * Chat threads carry the same field; list + thread DTOs always set it.
+   */
+  markedUnread?: boolean
+  /**
    * External sender of the thread's most recent external message (B1):
    * the thread keeps its external party even when the latest message is
    * the owner's own send-as reply. Null for internal threads and for
@@ -897,7 +902,10 @@ export class MessagingService {
       if (inmail.unread === true) {
         // As in unreadCounts: a NULL sender is an inbound external message
         // and must count as unread; `<>` alone would never match it.
-        query = query.where(sql<boolean>`exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (m.last_read_at is null or msg.created_at > m.last_read_at))`)
+        // A manually marked-unread thread (A12) matches even with no
+        // message after last_read_at, or the marker would be invisible
+        // under ?unread=true.
+        query = query.where(sql<boolean>`(exists (select 1 from greenfield_conversation_messages msg where msg.conversation_id = c.conversation_id and (msg.sender_actor_id is null or msg.sender_actor_id <> ${viewer}) and (m.last_read_at is null or msg.created_at > m.last_read_at)) or m.marked_unread_at is not null)`)
       }
       if (inmail.q) {
         // Server-side list search (?q=): subject, participant, and
@@ -1733,8 +1741,15 @@ export class MessagingService {
     return {archived}
   }
 
-  async markRead(viewer: string, conversationId: string): Promise<void> {
-    await this.membership(conversationId, viewer, 'chat')
+  /**
+   * Mark a conversation read for the viewer: stamps last_read_at and
+   * clears any manual unread marker. `kind` is 'chat' for direct/group
+   * conversations and 'inmail' for In-Mail threads (A12): the generic
+   * /v1/conversations/:id/read route stays chat-scoped and the In-Mail
+   * routes call this with 'inmail', so chat read receipts are untouched.
+   */
+  async markRead(viewer: string, conversationId: string, kind: 'chat' | 'inmail' = 'chat'): Promise<void> {
+    await this.membership(conversationId, viewer, kind)
     const now = new Date()
     await this.db
       .updateTable('greenfield_conversation_members')
@@ -1745,11 +1760,12 @@ export class MessagingService {
   }
 
   /**
-   * Per-member manual unread marker. Only active members of a direct or group
-   * conversation may set it; it never touches last_read_at.
+   * Per-member manual unread marker. Only active members of a direct, group
+   * or In-Mail conversation may set it; it never touches last_read_at.
+   * `kind` is 'chat' unless the In-Mail route passes 'inmail' (A12).
    */
-  async setMarkedUnread(viewer: string, conversationId: string, unread: boolean): Promise<{markedUnread: boolean}> {
-    const member = await this.membership(conversationId, viewer, 'chat')
+  async setMarkedUnread(viewer: string, conversationId: string, unread: boolean, kind: 'chat' | 'inmail' = 'chat'): Promise<{markedUnread: boolean}> {
+    const member = await this.membership(conversationId, viewer, kind)
     if (member.state !== 'active') throw Object.assign(new Error('Conversation not found'), {code: 'NOT_FOUND'})
     const now = new Date()
     await this.db
@@ -2385,7 +2401,10 @@ export class MessagingService {
         subject: row.subject ?? '(No subject)',
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         preview: (last?.body ?? '').slice(0, 280),
-        unread: (unread.get(row.conversation_id) ?? 0) > 0,
+        // A12: a manual mark counts as unread even with no message after
+        // last_read_at, and the DTO exposes the mark itself (as chat does).
+        unread: (unread.get(row.conversation_id) ?? 0) > 0 || Boolean(row.marked_unread_at),
+        markedUnread: Boolean(row.marked_unread_at),
         externalSender: externalSenders.get(row.conversation_id) ?? null,
         ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
         hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
@@ -2432,6 +2451,7 @@ export class MessagingService {
       participants: (others.get(threadId) ?? []).map(id => people.get(id)!),
       preview: (last?.body ?? '').slice(0, 280),
       unread,
+      markedUnread: Boolean(member.marked_unread_at),
       externalSender,
       ...(last?.send_status ? {sendStatus: last.send_status, sendError: last.send_error ?? null} : {}),
       hasFullBody: last ? (mail.get(last.message_id)?.hasFullBody ?? false) : false,
@@ -2636,9 +2656,12 @@ export class MessagingService {
       .execute()
     const people = await this.participants(rows.map(r => r.sender_actor_id).filter((id): id is string => id !== null))
     const now = new Date()
+    // Opening the thread reads it: stamp last_read_at and clear any
+    // manual unread marker (A12), exactly as POST /read does — otherwise
+    // a marked thread would stay unread in the list after being opened.
     await this.db
       .updateTable('greenfield_conversation_members')
-      .set({last_read_at: now, updated_at: now})
+      .set({last_read_at: now, marked_unread_at: null, updated_at: now})
       .where('conversation_id', '=', threadId)
       .where('actor_id', '=', viewer)
       .execute()

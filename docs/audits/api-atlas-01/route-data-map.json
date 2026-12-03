@@ -7115,7 +7115,23 @@
       "services/greenfield-api/src/domains/messaging/inmail-folders.ts#resolveTarget"
     ]
   },
+  "POST /v1/in-mail/:id/read": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
   "POST /v1/in-mail/:id/replies": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/in-mail/:id/unread": {
     "reads": [],
     "writes": [],
     "emits": [],

@@ -25,6 +25,7 @@ describeIfDb('In-Mail folders (migration 106)', () => {
     process.env.MODULA_PREVIEW_WRITES_ENABLED = 'true'
     process.env.MODULA_INVITE_ONLY = 'true'
     process.env.MODULA_REGISTRATION_INVITE_CODES = 'test-invite'
+    process.env.MODULA_TEST_INBAND_AUTH_TOKENS = '1' // #194: suite reads in-band verification tokens
     process.env.MODULA_ATPROTO_ENABLED = 'false'
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MESSAGING_INMAIL_FOLDERS_ENABLED = 'true'
