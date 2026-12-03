@@ -57,8 +57,8 @@ describeIfDb('In-Mail folders (migration 106)', () => {
     return pool
   }
 
-  async function sendThread(from: {accessToken: string; handle: string}, toHandle: string, subject = 'Folders subject') {
-    const sent = await authed(from.accessToken, 'POST', '/v1/in-mail', {to: toHandle, subject, body: 'Hello folders'})
+  async function sendThread(from: {accessToken: string; handle: string}, toHandle: string, subject = 'Folders subject', body = 'Hello folders') {
+    const sent = await authed(from.accessToken, 'POST', '/v1/in-mail', {to: toHandle, subject, body})
     expect(sent.statusCode).toBe(201)
     return sent.json().data.thread as {id: string}
   }
@@ -144,7 +144,7 @@ describeIfDb('In-Mail folders (migration 106)', () => {
     }
   })
 
-  it('rejects unknown folders, categories and flags with 400', async () => {
+  it('rejects unknown folders, categories, flags and bad search queries with 400', async () => {
     const {alpha} = await users()
     for (const url of [
       '/v1/in-mail?folder=nope',
@@ -155,11 +155,43 @@ describeIfDb('In-Mail folders (migration 106)', () => {
       '/v1/in-mail?important=maybe',
       '/v1/in-mail?unread=1',
       '/v1/in-mail?folder=550e8400-e29b-41d4-a716-446655440000',
+      '/v1/in-mail?q=',
+      '/v1/in-mail?q=x',
+      '/v1/in-mail?q=%20%20',
+      `/v1/in-mail?q=${'y'.repeat(201)}`,
     ]) {
       const res = await authed(alpha.accessToken, 'GET', url)
       expect(res.statusCode).toBe(400)
       expect(res.json().error?.code).toBe('VALIDATION_FAILED')
     }
+  })
+
+  it('searches subject, body and participant with ?q= and composes with folder filters', async () => {
+    const {alpha, beta, gamma} = await users()
+    const token = `Q${runSuffix}` // unique per run, so earlier suites' threads never match
+    const subjectThread = await sendThread(alpha, beta.handle, `Search subject ${token}`, 'Ordinary body')
+    const bodyThread = await sendThread(alpha, beta.handle, 'Ordinary subject', `Search body ${token} with 100% certainty`)
+    const gammaThread = await sendThread(beta, gamma.handle, `Unrelated ${token}`, 'Nothing to see here')
+    // Subject match (case-insensitive): only the subject thread.
+    const bySubject = (await authed(beta.accessToken, 'GET', `/v1/in-mail?q=${encodeURIComponent(`search subject ${token}`.toLowerCase())}`)).json().data
+    expect(bySubject.items.map((t: any) => t.id)).toEqual([subjectThread.id])
+    // Body match: only the body thread — and '%' is a literal, not a wildcard.
+    const byBody = (await authed(beta.accessToken, 'GET', `/v1/in-mail?q=${encodeURIComponent(`search body ${token}`)}`)).json().data
+    expect(byBody.items.map((t: any) => t.id)).toEqual([bodyThread.id])
+    const byPercent = (await authed(beta.accessToken, 'GET', '/v1/in-mail?q=100%25')).json().data
+    expect(byPercent.items.map((t: any) => t.id)).toEqual([bodyThread.id])
+    // Participant match: beta searching for alpha's display name finds the
+    // alpha threads, but not the thread whose other party is gamma.
+    const byParticipant = (await authed(beta.accessToken, 'GET', `/v1/in-mail?q=${encodeURIComponent('Folders Alpha')}`)).json().data
+    expect(byParticipant.items.map((t: any) => t.id)).toContain(subjectThread.id)
+    expect(byParticipant.items.map((t: any) => t.id)).toContain(bodyThread.id)
+    expect(byParticipant.items.map((t: any) => t.id)).not.toContain(gammaThread.id)
+    // A query matching nothing returns an empty page, not an error.
+    expect((await authed(beta.accessToken, 'GET', `/v1/in-mail?q=${encodeURIComponent(`nomatch ${token}`)}`)).json().data.items).toEqual([])
+    // ?q= composes with the folder filter: the subject thread is in beta's
+    // inbox, not in Sent.
+    expect((await authed(beta.accessToken, 'GET', `/v1/in-mail?folder=inbox&q=${encodeURIComponent(`search subject ${token}`)}`)).json().data.items.map((t: any) => t.id)).toEqual([subjectThread.id])
+    expect((await authed(beta.accessToken, 'GET', `/v1/in-mail?folder=sent&q=${encodeURIComponent(`search subject ${token}`)}`)).json().data.items).toEqual([])
   })
 
   it('moves threads, files category tabs, and flags Important', async () => {
@@ -349,6 +381,9 @@ describeIfDb('In-Mail folders (migration 106)', () => {
       // No folder params: the plain list still works with the flag off.
       const plain = await off.app.inject({method: 'GET', url: '/v1/in-mail', headers: {authorization: `Bearer ${token}`}})
       expect(plain.statusCode).toBe(200)
+      // ?q= is not a folder param: search still works with the flag off.
+      const searched = await off.app.inject({method: 'GET', url: '/v1/in-mail?q=search', headers: {authorization: `Bearer ${token}`}})
+      expect(searched.statusCode).toBe(200)
     } finally {
       process.env.MODULA_MESSAGING_INMAIL_FOLDERS_ENABLED = 'true'
       await off.app.close()

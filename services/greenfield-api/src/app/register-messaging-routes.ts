@@ -702,7 +702,7 @@ export async function registerMessagingRoutes(
   app.get('/v1/in-mail', read(), async (request, reply) => {
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
-    const q = request.query as {cursor?: string; limit?: string; folder?: unknown; category?: unknown; important?: unknown; unread?: unknown}
+    const q = request.query as {cursor?: string; limit?: string; folder?: unknown; category?: unknown; important?: unknown; unread?: unknown; q?: unknown}
     const folderParams = q.folder !== undefined || q.category !== undefined || q.important !== undefined || q.unread !== undefined
     if (folderParams && inmailFoldersDisabled(reply, request)) return
     try {

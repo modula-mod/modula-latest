@@ -24587,7 +24587,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "26fb7d7958d772e5a68ffd74f81d00dca0953f7d402f177da43be9bec4297c56"
+      "sourceContractSha256": "248b4e2ab553b5d17144deb190367e1931b0164b3c5af1530c6dee41860892ab"
     },
     {
       "id": "POST /v1/in-mail",
