@@ -13,9 +13,9 @@ This matrix compares product capabilities, not assumed literal URLs, against cur
 | Home | `/home/following` | **COMPLETE** | GET /v1/feed/home?mode=following uses the follow graph and visibility policy. |
 | Home | `/home/for-you` | **PARTIAL** | Backend ranking exists, but it is deterministic and an invalid mode silently falls into the modules label. |
 | Home | `/home/modules` | **COMPLETE** | GET /v1/feed/home?mode=modules filters module-feed posts. |
-| Discover | `/discover/trending` | **PARTIAL** | The single /v1/discover aggregate reads seeded/materialized trending_topics; no calculation job was found. |
+| Discover | `/discover/trending` | **PARTIAL** | The /v1/discover aggregate reads trending_topics, recomputed by the worker every 15 minutes from hashtags in public posts with decayed engagement scoring (rank basis engagement until post-view data exists); the table holds the top 10 with no pagination. |
 | Discover | `/discover/people` | **COMPLETE** | The aggregate returns privacy-filtered public suggested profiles. |
-| Discover | `/discover/topics` | **PARTIAL** | Topics are returned from a table without pagination or a discovered trend producer. |
+| Discover | `/discover/topics` | **PARTIAL** | Topics are returned from trending_topics, written by the worker trending pass (services/greenfield-worker/src/trending/compute.ts) and ordered by computed score; no pagination. |
 | Discover | `/discover/posts` | **PARTIAL** | Media and reels are returned, not a general paginated post discovery collection. |
 | Discover | `/discover/modules` | **PARTIAL** | Featured module payloads are returned from featured_modules without a live ranking producer. |
 | Search | `/search` | **COMPLETE** | Universal search, sanitation, ranking and visibility filters share GET /v1/search. |
