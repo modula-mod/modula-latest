@@ -11,6 +11,7 @@ import {ingestAllConnections} from './bridges/atproto/ingest.js'
 import {isOperationalFlagSet} from './bridges/atproto/session.js'
 import {startHeartbeat} from './heartbeat/heartbeat.js'
 import {runNewsIngestPass} from './news/rss-ingest.js'
+import {NO_VIEW_SOURCE, runTrendingPass} from './trending/compute.js'
 import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
@@ -135,6 +136,32 @@ async function main() {
       }
     },
     config.newsIngestIntervalMs,
+    {runImmediately: true},
+  )
+
+  // Creator Studio foundations (b): live trending topics on their own
+  // timer (GF-OPS-01(c) shape, like the news ingest), so a slow
+  // recompute can never stall the job loop. A failed pass is logged
+  // and counted, never fatal. The pass writes `trending_topics` from
+  // real post activity; the view source is NO_VIEW_SOURCE until
+  // foundation (a)'s post-view tracking deploys and its reader is
+  // passed here instead (see trending/compute.ts header).
+  const trending = startPeriodic(
+    async () => {
+      try {
+        const result = await runTrendingPass(db, {viewSource: NO_VIEW_SOURCE})
+        metrics.increment('trendingRuns')
+        if (result.skippedEmpty) {
+          log.info({operation: 'trending.refresh'}, 'trending refresh skipped (no hashtagged posts in the window)')
+        } else if (result.written > 0 || result.pruned > 0) {
+          log.info({operation: 'trending.refresh', written: result.written, pruned: result.pruned, rankBasis: result.rankBasis}, 'trending refresh pass')
+        }
+      } catch (error) {
+        metrics.increment('trendingErrors')
+        log.error({operation: 'trending.refresh', error}, 'trending refresh pass failed')
+      }
+    },
+    config.trendingIntervalMs,
     {runImmediately: true},
   )
 
@@ -274,6 +301,7 @@ async function main() {
   }
   await voipLoop
   await newsIngest.stop()
+  await trending.stop()
   await heartbeat.stop()
   apns?.close()
   webpush?.close()

@@ -16,10 +16,14 @@ export class DiscoveryRepository {
     // treated the mere presence of a claim as verification; only the
     // server-authoritative publicIdentity/isVerified fields may drive a mark.
     const suggestedProfiles = (await this.profiles.listPublic(viewerActorId, excluded)).map(profile => ({...profile, identityClaims: []}))
+    // Trending topics are served in the worker-computed ranking order
+    // (decayed engagement score, then post count as the tiebreak) —
+    // not in raw post-count order. The shape is unchanged.
     const trendingTopics = await this.db
       .selectFrom('trending_topics')
       .selectAll()
       .where('deleted_at', 'is', null)
+      .orderBy('score', 'desc')
       .orderBy('post_count', 'desc')
       .execute()
     const featuredModules = await this.db
@@ -46,6 +50,8 @@ export class DiscoveryRepository {
         id: t.id,
         label: t.label,
         postCount: t.post_count,
+        score: t.score,
+        rankBasis: t.rank_basis,
       })),
       featuredModules: featuredModules.map(m => m.payload as Record<string, unknown>),
       media: media.map(item => ({
