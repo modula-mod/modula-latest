@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "operation": "restore-drill",
+  "backupSetId": "gbv1-recovery-20261203T181240245Z",
+  "target": "local:/var/backups/modula/greenfield-v1/gbv1-recovery-20261203T181240245Z",
+  "source": "local-set",
+  "sourceRevision": "59cea38a2eaaf1b9582b2b9ee73044637f1d0095",
+  "sourceRevisionBasis": "59cea38a2eaaf1b9582b2b9ee73044637f1d0095",
+  "forwardDeltaVsCheckout": {
+    "checkoutTip": "133_trending_topics_score",
+    "pending": [
+      "133_trending_topics_score"
+    ]
+  },
+  "startedAt": "2026-12-03T22:48:08.445Z",
+  "completedAt": "2026-12-03T22:48:17.589Z",
+  "checks": [
+    {
+      "name": "local set staged and matches signed manifest",
+      "ok": true,
+      "detail": "6 files, signature valid"
+    },
+    {
+      "name": "recovery verify (decrypt + pg_restore --list + archive listing)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "recovery restore into isolated targets",
+      "ok": true,
+      "detail": "greenfield-core,greenfield-media,production-configuration"
+    },
+    {
+      "name": "schema_version equals signed manifest coverage",
+      "ok": true,
+      "detail": "132 vs 132"
+    },
+    {
+      "name": "inventory count accounts equals manifest",
+      "ok": true,
+      "detail": "117 vs 117"
+    },
+    {
+      "name": "inventory count registry equals manifest",
+      "ok": true,
+      "detail": "17 vs 17"
+    },
+    {
+      "name": "inventory count installations equals manifest",
+      "ok": true,
+      "detail": "31 vs 31"
+    },
+    {
+      "name": "inventory count events equals manifest",
+      "ok": true,
+      "detail": "3228 vs 3228"
+    },
+    {
+      "name": "inventory count jobs equals manifest",
+      "ok": true,
+      "detail": "5687 vs 5687"
+    },
+    {
+      "name": "inventory count entitlements equals manifest",
+      "ok": true,
+      "detail": "0 vs 0"
+    },
+    {
+      "name": "inventory count builds equals manifest",
+      "ok": true,
+      "detail": "0 vs 0"
+    },
+    {
+      "name": "inventory count accountDataRequests equals manifest",
+      "ok": true,
+      "detail": "1 vs 1"
+    },
+    {
+      "name": "restored migration ledger: zero pending and unknown vs source revision 59cea38a",
+      "ok": true,
+      "detail": "applied=132 source=132 pending=0 unknown=0"
+    },
+    {
+      "name": "restored migration tip equals source revision 59cea38a tip",
+      "ok": true,
+      "detail": "132_greenfield_news_items vs 132_greenfield_news_items"
+    }
+  ]
+}
