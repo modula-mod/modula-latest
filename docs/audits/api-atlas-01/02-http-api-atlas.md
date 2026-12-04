@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T00:32:44.370Z for branch `gf-d04-01`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T00:58:16.644Z for branch `server/moliboo-nits`; this does not claim deployment.
 
 - Runtime method routes: 1193
 - Application routes: 837
