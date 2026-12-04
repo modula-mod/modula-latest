@@ -32,6 +32,7 @@
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
+import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
   classifyPermissionRisk,
@@ -52,8 +53,13 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * before it can validate or publish.
  * v3: Forge emits the optional newsroom contribution group and honours a
  * per-draft sourceRepository (Builder Programme step 9, Route A).
+ * v4: Forge emits the MPS 1.0 frontend artifact shape (schema /
+ * frontendSchemaVersion / mpsVersion / mode / entry / hostRuntime /
+ * routes / kinded views / accessibility baseline) so a Forge-published
+ * module passes MPS ingest and is installable; Forge publish also runs
+ * MPS ingest for the published release.
  */
-export const FORGE_TEMPLATE_PIN = `v3:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v4:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
@@ -399,14 +405,38 @@ export function generateForgeModule(
   const sourceRepository = input.sourceRepository ?? FORGE_SOURCE_REPOSITORY
   const releaseTag = `${moduleId}-v${version}`
 
+  // MPS 1.0 frontend shape (packages/greenfield-product-standard/src/
+  // frontend.ts): the validator allows only the documented root keys and
+  // requires schema 'modula.frontend.1.0', frontendSchemaVersion '1.0.0',
+  // mpsVersion '1.0-RC' | '1.0', a declarative entry view, a host runtime
+  // range, and the complete host accessibility baseline. The previous shape
+  // (schemaVersion/entryView keys, views without kind/root, no routes) was
+  // rejected with MPS-FRONTEND-100, which made every Forge-published
+  // module un-installable: install trust compares the signed statement
+  // against the MPS ingestion + frontend rows, which never existed.
+  // The route uses the module slug: a full module id contains dots, which
+  // the MPS route grammar does not allow.
+  const frontendSlug = moduleId.split('.').at(-1) ?? moduleId
   const frontendArtifact: Record<string, unknown> = {
     $schema: 'https://modula.digital/schemas/product-standard/1.0-rc/frontend.schema.json',
+    schema: 'modula.frontend.1.0',
+    frontendSchemaVersion: FORGE_FRONTEND_SCHEMA_VERSION,
+    mpsVersion: FORGE_PRODUCT_STANDARD,
     productId: moduleId,
     releaseVersion: version,
-    schemaVersion: FORGE_FRONTEND_SCHEMA_VERSION,
-    entryView: 'home',
-    views: [{id: 'home', route: `/module/${moduleId}`, title: name}],
+    mode: 'declarative',
+    entry: 'home',
+    hostRuntime: {versionRange: '>=1.0.0'},
+    routes: [{path: `/module/${frontendSlug}`, viewId: 'home'}],
+    views: [{id: 'home', kind: 'collection', title: name, root: {type: 'recordList'}}],
     actions: [],
+    accessibility: {
+      declaration: 'host-baseline-with-product-semantics',
+      screenReader: true,
+      scalableText: true,
+      keyboardNavigation: true,
+      reduceMotion: true,
+    },
   }
   const frontendBytes = Buffer.from(`${canonicalJsonStringify(frontendArtifact)}\n`, 'utf8')
   const frontendSha256 = sha256Hex(frontendBytes)
@@ -630,9 +660,35 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     if (product.schema !== FORGE_PRODUCT_SCHEMA) {
       failures.push(`product schema must be ${FORGE_PRODUCT_SCHEMA}, got ${String(product.schema)}`)
     }
-    const artifact = (product.frontend as {artifact?: {schemaVersion?: unknown} | undefined} | undefined)?.artifact
+    const artifact = (product.frontend as {artifact?: {path?: unknown; mediaType?: unknown; sha256?: unknown; schemaVersion?: unknown; entryView?: unknown} | undefined} | undefined)?.artifact
     if (artifact?.schemaVersion !== FORGE_FRONTEND_SCHEMA_VERSION) {
       failures.push(`frontend artifact schemaVersion must be ${FORGE_FRONTEND_SCHEMA_VERSION}, got ${String(artifact?.schemaVersion)}`)
+    }
+    // The generated frontend artifact must pass the MPS 1.0 frontend
+    // validator itself: a skew here used to ship (MPS-FRONTEND-100) and
+    // made every Forge-published module un-installable, because install
+    // trust compares the signed statement against the MPS ingestion +
+    // frontend rows. Validating here catches that class of defect at
+    // Forge validate time instead of at install time.
+    if (artifact) {
+      const frontendResult = validateMpsFrontendArtifact({
+        bytes: generated.frontendBytes,
+        metadata: {
+          path: String(artifact.path ?? ''),
+          mediaType: 'application/vnd.modula.frontend+json',
+          sha256: String(artifact.sha256 ?? ''),
+          schemaVersion: String(artifact.schemaVersion ?? ''),
+          entryView: artifact.entryView ? String(artifact.entryView) : undefined,
+        },
+        productId: input.moduleId,
+        version: input.version,
+        mode: 'declarative',
+      })
+      for (const diagnostic of frontendResult.diagnostics) {
+        failures.push(`frontend artifact: ${diagnostic.code}: ${diagnostic.message}`)
+      }
+    } else {
+      failures.push('frontend artifact is missing from the product manifest')
     }
     check('module-standard', 'Module Standard 2.1.0 + MPS 1.0 product contract', failures)
   }

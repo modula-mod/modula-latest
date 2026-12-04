@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:09:20.207Z",
+  "capturedAt": "2026-12-04T02:48:31.178Z",
   "source": {
-    "branch": "server/mps-vault-compat",
-    "headAtCapture": "47518819fc5a898c2568aef21740ed63b0b1efc2",
+    "branch": "server/forge-install-fix",
+    "headAtCapture": "5ffdd72a5b4ce7f0f67ba8e095e5793775d9869c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "db8faff138a3580cbea4d246f4ac1591b320e5a6adb6f2574203f2340d759bcf"
+    "apiSourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175"
   },
   "runtimeRoutes": [
     {

@@ -250,6 +250,28 @@ importers:
         specifier: ~5.9.2
         version: 5.9.3
 
+  packages/greenfield-federation-delivery:
+    dependencies:
+      '@modula/greenfield-contracts':
+        specifier: workspace:*
+        version: link:../greenfield-contracts
+      '@modula/greenfield-federation':
+        specifier: workspace:*
+        version: link:../greenfield-federation
+      '@modula/greenfield-identity':
+        specifier: workspace:*
+        version: link:../greenfield-identity
+      '@modula/greenfield-protocol':
+        specifier: workspace:*
+        version: link:../greenfield-protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.10
+        version: 24.13.3
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
   packages/greenfield-identity:
     dependencies:
       '@modula/greenfield-protocol':
@@ -490,6 +512,9 @@ importers:
       '@modula/greenfield-federation':
         specifier: workspace:*
         version: link:../../packages/greenfield-federation
+      '@modula/greenfield-federation-delivery':
+        specifier: workspace:*
+        version: link:../../packages/greenfield-federation-delivery
       '@modula/greenfield-identity':
         specifier: workspace:*
         version: link:../../packages/greenfield-identity
