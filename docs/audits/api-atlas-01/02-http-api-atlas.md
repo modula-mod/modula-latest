@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T10:07:30.971Z for branch `gf-d06-01`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T11:16:41.638Z for branch `server/dockerfile-delivery-package`; this does not claim deployment.
 
 - Runtime method routes: 1227
 - Application routes: 864

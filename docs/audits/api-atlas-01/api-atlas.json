@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "gf-d06-01",
+      "branch": "server/dockerfile-delivery-package",
       "sourceSha256": "8f02e7ce10b2391f4b5fa9abf49787abb3684b4ec55346a2f9784f4cb7304e3c",
-      "capturedAt": "2026-12-04T10:07:30.971Z",
+      "capturedAt": "2026-12-04T11:16:41.638Z",
       "routeCount": 1227
     },
     "status": "PASS"
