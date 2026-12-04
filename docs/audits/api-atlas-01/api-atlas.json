@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/plugin-system",
       "sourceSha256": "41595eb9da4fe8dec58a9c9e74e3d41489e3289246cb36ed278b670e89637620",
-      "capturedAt": "2026-12-04T09:03:36.137Z",
+      "capturedAt": "2026-12-04T09:17:29.650Z",
       "routeCount": 1200
     },
     "status": "PASS"
