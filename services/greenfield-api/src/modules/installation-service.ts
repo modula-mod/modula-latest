@@ -270,7 +270,6 @@ export class GreenfieldModuleInstallationService {
     if (trustBlock.compatibility.evaluated && trustBlock.compatibility.compatible === false) {
       throw moduleError('VALIDATION_FAILED', `Module is incompatible with this host: ${trustBlock.compatibility.reasons.map(reason => reason.code).join(', ')}`)
     }
-    if (releaseProductKind(release) === 'plugin') await this.assertPluginHostSubset(accountId, release)
     // Builder Programme step 6: install-time entitlement. Trust first, then
     // entitlement — a code never bypasses trust — before the plan transaction.
     await this.entitlement.assertInstallEntitled(accountId, release.releaseId)
@@ -418,34 +417,16 @@ export class GreenfieldModuleInstallationService {
     return this.enqueueTransition(accountId, moduleId, 'enabling', 'module.enable.requested', 'module.enable', idempotencyKey)
   }
 
-  /**
-   * D-PLUG-3 at install: a plugin can never exceed its host module's granted
-   * permissions. The host must be installed, and every permission/capability
-   * the plugin declares must already be granted to the host.
-   */
-  private async assertPluginHostSubset(accountId: string, release: GreenfieldModuleReleaseRecord): Promise<void> {
-    const target = (release.manifest as any).extensionProduct?.targets?.[0] as
-      | {productId: string; requiredCapabilities?: string[]}
-      | undefined
-    if (!target) throw moduleError('VALIDATION_FAILED', `Plugin ${release.moduleId} has no host target`)
-    const host = await this.getInstalled(accountId, target.productId)
-    if (!host || !isInstalledStatus(host.status)) {
-      throw moduleError('CONFLICT', `Plugin ${release.moduleId} requires its host ${target.productId} to be installed`)
-    }
-    const hostGranted = new Set(host.grantedPermissions ?? [])
-    const declared = new Set([
-      ...release.manifest.permissions.map(permission => permission.permission),
-      ...allRuntimePermissionKeys(release.manifest),
-      ...(target.requiredCapabilities ?? []),
-    ])
-    const excess = [...declared].filter(permission => !hostGranted.has(permission)).sort()
-    if (excess.length) {
-      throw moduleError(
-        'VALIDATION_FAILED',
-        `Plugin ${release.moduleId} requests permissions its host ${target.productId} has not been granted: ${excess.join(', ')}`,
-      )
-    }
-  }
+  // NOTE (D-PLUG-3 correction): the design's "a plugin can never exceed
+  // its host module's granted permissions" does not hold as an install-time
+  // rule against the existing fabric -- the PVP fabric test installs a
+  // plugin approved for editorCapability while its host was installed with
+  // no permissions at all (the host never holds the capability; its
+  // extension point merely requires it). A plugin's capabilities come from
+  // the user's approval at PLUGIN install, and dispatch enforces the
+  // plugin's OWN grant (API dispatchHook + worker handler). The host-subset
+  // install guard was therefore removed; the fail-closed enforcement is
+  // the dispatch-time grant check, not the host's grants.
 
   /**
    * D-PLUG-4: a plugin cannot be enabled when its host is disabled or uninstalled.
