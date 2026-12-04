@@ -28,6 +28,15 @@ import {Client} from 'pg'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {buildPublisherReleaseStatement, parsePublisherPublicKey, statementBytes} from '../src/modules/release-signing.js'
+import {
+  GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
+  createDefaultModuleSectionVersions,
+  manifestChecksum,
+  validateGreenfieldModuleManifest,
+  type GreenfieldModuleManifest,
+} from '@modula/greenfield-module-manifest'
+import {browserExtensionsCapabilities, listBrowserExtensions} from '../src/extensions/browser-extensions.js'
+import {ExtensionLifecycleService} from '../src/extensions/lifecycle-service.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {ForgeCodegenError, generateForgeModule, parseForgeDraftInput, validateGeneratedModule} from '../src/forge/codegen.js'
 import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
@@ -226,6 +235,9 @@ describeIfDb('forge codegen + publish', () => {
         .execute()
     }
     await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'digital.modula')
+    // The reference browser-extension draft lives under modula.reference
+    // (test 14 below); authorise that namespace for publisher `modula` too.
+    await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'modula.reference')
     await grantTestReleaseAuthorities(db, adminId)
     keys = (() => {
       const pair = generateKeyPairSync('ed25519')
@@ -687,4 +699,231 @@ describeIfDb('forge codegen + publish', () => {
     const noReason = await app.inject({method: 'POST', url: `/v1/admin/forge/reviews/${draftId}/reject`, headers: admin(), payload: {}})
     expect(noReason.statusCode).toBe(400)
   })
+
+  it('browserExtensions draft: reference tracker-block emits the group + browser section and approves', async () => {
+    // Design §3.6 + §3.7 reference extension: `modula.reference.tracker-block`
+    // ("Tracker Block (Reference)") — a declarative content ruleset blocking
+    // known tracker hosts, no CSS, no page actions, no reader tweaks. The
+    // draft goes through generate → validate → submit-for-review → approve;
+    // the signed publish is the gated follow-up (D2), not faked here.
+    const input = draftInput({
+      moduleId: 'modula.reference.tracker-block',
+      name: 'Tracker Block (Reference)',
+      description: 'Reference browser extension: blocks known tracker hosts with a declarative content ruleset.',
+      permissions: [],
+      collections: undefined,
+      functions: undefined,
+      browserExtensions: [
+        {
+          extensionId: 'tracker-block',
+          title: 'Tracker Block',
+          description: 'Blocks known tracker hosts.',
+          platforms: ['ios'],
+          matches: ['*.tracker.example.com', '*.analytics.example.com'],
+          blockRules: [
+            {trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}},
+            {trigger: {'url-filter': '.*analytics\\.example\\.com.*'}, action: {type: 'block'}},
+          ],
+        },
+      ],
+    })
+    // Pure codegen first: the group is emitted with the derived id and the
+    // top-level browser section carries the same declaration.
+    const parsed = parseForgeDraftInput(input)
+    const first = generateForgeModule(parsed)
+    expect(first.manifest.contributions?.browserExtensions).toHaveLength(1)
+    expect(first.manifest.contributions?.browserExtensions?.[0]?.id).toBe('modula.reference.tracker-block.browser.tracker-block')
+    expect(first.manifest.contributions?.browserExtensions?.[0]?.matches).toEqual(['*.tracker.example.com', '*.analytics.example.com'])
+    expect(first.manifest.browser?.matches).toEqual(['*.tracker.example.com', '*.analytics.example.com'])
+    expect(first.manifest.browser?.publisherName).toBe('Modula')
+    expect(first.manifest.browser?.summary).toBe('Blocks known tracker hosts.')
+    expect(first.manifest.standardVersion).toBe('2.1.0')
+    expect(first.templatePin).toBe(`v4:${first.templateSourceCommit}`)
+    expect(validateGeneratedModule(parsed, first).passed).toBe(true)
+    const second = generateForgeModule(parsed)
+    expect(second.packageSha256).toBe(first.packageSha256)
+
+    // HTTP drive to approved: the stored manifest still contains the group
+    // and the browser section.
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const {approve} = await driveToApproved(draftId, input)
+    expect(approve.status).toBe('approved')
+    const stored = approve.generatedManifest as {
+      contributions?: {browserExtensions?: Array<{id: string; extensionId: string; matches: string[]}>}
+      browser?: {matches?: string[]; publisherName?: string; summary?: string}
+      standardVersion?: string
+    }
+    expect(stored.contributions?.browserExtensions).toHaveLength(1)
+    expect(stored.contributions?.browserExtensions?.[0]?.extensionId).toBe('tracker-block')
+    expect(stored.browser?.matches).toEqual(['*.tracker.example.com', '*.analytics.example.com'])
+    expect(stored.standardVersion).toBe('2.1.0')
+  })
+
+  it('verifiedPublisher browser extension: publish → catalogue emits reviewStatus + signature → install + enable admitted', async () => {
+    // Design §3.3 + §3.4 G1, end to end through the real registry path (no
+    // direct catalogue-row inserts): a verified-publisher browser extension
+    // is imported with a valid Ed25519 signature, verified, published, and
+    // then the catalogue projection emits reviewStatus "approved" + the
+    // verified signature — the two fields the native decoder requires — and
+    // install + enable admit it even though the catalogue row is not
+    // `executable` (a browser extension executes nothing server-side; the
+    // native host compiles declarative rules as data). Before the G1
+    // carve-out both lifecycle calls threw FORBIDDEN.
+    const publisherId = 'test-verified-publisher'
+    const namespace = 'verified.example'
+    const moduleId = 'verified.example.tracker-block'
+    const version = '1.0.0'
+    const keyId = `verified-test-${suffix}`
+    const pair = generateKeyPairSync('ed25519')
+    const publicKeyPem = pair.publicKey.export({format: 'pem', type: 'spki'}).toString()
+    const now = new Date()
+    await db.insertInto('greenfield_publishers').values({
+      publisher_id: publisherId,
+      display_name: 'Verified Publisher',
+      website: null,
+      status: 'verified',
+      trust_level: 'verifiedPublisher',
+      created_at: now,
+      updated_at: now,
+      verified_at: now,
+      suspended_at: null,
+      revoked_at: null,
+    }).onConflict(oc => oc.column('publisher_id').doNothing()).execute()
+    await db.insertInto('greenfield_publisher_namespaces').values({
+      namespace,
+      publisher_id: publisherId,
+      verification_method: 'testFixturePolicy',
+      verification_evidence: {fixture: 'browser-extension-verified-publisher'},
+      verified_at: now,
+      revoked_at: null,
+      created_at: now,
+    }).onConflict(oc => oc.column('namespace').doNothing()).execute()
+    await registerTestSigningKey(db, publisherId, keyId, publicKeyPem, adminId)
+
+    const manifest = browserExtensionManifest(moduleId, version)
+    const validation = validateGreenfieldModuleManifest(manifest)
+    expect(validation.issues, JSON.stringify(validation.issues)).toEqual([])
+    const artifactSha256 = manifestChecksum(manifest)
+    const statement = buildPublisherReleaseStatement({
+      manifest,
+      sourceSha: manifest.source.commit,
+      artifactSha256,
+      productManifestSha256: null,
+      frontendSha256: null,
+      signingKeyId: keyId,
+    })
+    const signatureValue = sign(null, statementBytes(statement), pair.privateKey).toString('base64url')
+    const evidence = {
+      repository: manifest.source.repository,
+      releaseTag: `${moduleId}-v${version}`,
+      releaseCommit: manifest.source.commit,
+      artifactSha256,
+      signature: {algorithm: 'Ed25519', keyId, value: signatureValue},
+    }
+    const releases = new GreenfieldModuleReleaseService(db)
+    const imported = await releases.importPendingReview(manifest, evidence)
+    expect(imported.releaseState).toBe('pendingReview')
+    const verified = await releases.verifyRelease(moduleId, version)
+    expect(verified.releaseState).toBe('verified')
+    const published = await releases.publishRelease(moduleId, version)
+    expect(published.releaseState).toBe('published')
+
+    const catalogueRow = await db
+      .selectFrom('greenfield_extension_catalogue')
+      .select(['slug', 'trust', 'executable', 'catalogue_status'])
+      .where('slug', '=', moduleId)
+      .executeTakeFirstOrThrow()
+    expect(catalogueRow.trust).toBe('verifiedPublisher')
+    expect(catalogueRow.executable).toBe(false)
+    expect(catalogueRow.catalogue_status).toBe('active')
+
+    const items = await listBrowserExtensions(db)
+    const item = items.find(entry => entry.id === moduleId)
+    expect(item).toBeDefined()
+    expect(item?.matches).toEqual(['*.tracker.example.com'])
+    expect(item?.blockRules).toEqual([{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}])
+    expect(item?.reviewStatus).toBe('approved')
+    expect(item?.signature).toBe(signatureValue)
+    expect(item?.trusted).toBe(true)
+    expect(browserExtensionsCapabilities(items).enabled).toBe(true)
+
+    const lifecycle = new ExtensionLifecycleService(db)
+    await expect(lifecycle.install(ownerId, moduleId)).resolves.toMatchObject({status: 'installed'})
+    await expect(lifecycle.enable(ownerId, moduleId)).resolves.toEqual({enabled: true})
+  })
 })
+
+/**
+ * Hand-built Standard 2.1.0 module carrying a browser extension, mirroring
+ * `newsroomManifest` in newsroom-contribution-group.test.ts. No
+ * extensionProduct (validateReleaseEvidence is skipped), trust
+ * verifiedPublisher, license verified — the verified-publisher publish
+ * path the projection test drives. manifestSha256 is bound after the
+ * manifest is assembled; releaseSha256 stays a fixed placeholder (the
+ * release row's artifact hash comes from the evidence, not the manifest).
+ */
+function browserExtensionManifest(moduleId: string, version: string): GreenfieldModuleManifest {
+  const manifest = {
+    manifestVersion: GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
+    moduleId,
+    name: 'Tracker Block',
+    description: 'Verified-publisher tracker-block browser extension fixture.',
+    version,
+    standardVersion: '2.1.0',
+    sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+    publisher: {publisherId: 'test-verified-publisher', displayName: 'Verified Publisher'},
+    source: {
+      provider: 'github',
+      repository: 'verified-example/tracker-block',
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      manifestPath: 'dist/greenfield.manifest.json',
+      releaseTag: `${moduleId}-v${version}`,
+    },
+    license: {status: 'verified', evidenceIds: ['verified-publisher-fixture']},
+    trust: {requestedLevel: 'verifiedPublisher'},
+    compatibility: {
+      minimumGreenfieldVersion: '0.1.0',
+      minimumModulaHostVersion: '0.1.0',
+      protocolVersions: ['greenfield.v1'],
+      platforms: ['server', 'web', 'ios'],
+    },
+    permissions: [],
+    dependencies: [],
+    browser: {
+      matches: ['*.tracker.example.com'],
+      blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+      publisherName: 'Verified Publisher',
+      summary: 'Blocks known tracker hosts.',
+    },
+    contributions: {
+      browserExtensions: [
+        {
+          id: `${moduleId}.browser.tracker-block`,
+          title: 'Tracker Block',
+          description: 'Blocks known tracker hosts.',
+          extensionId: 'tracker-block',
+          platforms: ['ios'],
+          matches: ['*.tracker.example.com'],
+          blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+        },
+      ],
+    },
+    dependencyGraph: {version: '2.0.0', requires: [], optional: [], recommended: [], conflicts: [], replaces: [], provides: []},
+    capabilityDiscovery: {version: '2.0.0'},
+    serviceRegistry: {version: '2.0.0', items: []},
+    apiRegistry: {version: '2.0.0', items: []},
+    hookRegistry: {version: '2.0.0', items: []},
+    permissionModel: {version: '2.0.0', categories: {}},
+    jobRegistry: {version: '2.0.0', items: []},
+    storageModel: {version: '2.0.0', items: []},
+    widgetRegistry: {version: '2.0.0', items: []},
+    navigationRegistry: {version: '2.0.0', items: []},
+    uiContributions: {version: '2.0.0', items: []},
+    eventBus: {version: '2.0.0', items: []},
+    integrity: {manifestSha256: 'a'.repeat(64), releaseSha256: 'c'.repeat(64)},
+  } as GreenfieldModuleManifest
+  manifest.integrity.manifestSha256 = manifestChecksum({...manifest, integrity: {...manifest.integrity, manifestSha256: ''}})
+  return manifest
+}

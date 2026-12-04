@@ -54,23 +54,29 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
     slug: string,
     manifest: Record<string, unknown>,
     catalogue: 'seed' | 'untrusted' | null,
+    version = '1.0.0',
   ) {
     const now = new Date()
     const extensionId = `bext-${slug}`
     await db
       .insertInto('greenfield_extensions')
       .values({extension_id: extensionId, slug, publisher_account_id: null, status: 'published', created_at: now, updated_at: now})
+      .onConflict(oc => oc.column('extension_id').doNothing())
       .execute()
     await db
       .insertInto('greenfield_extension_versions')
       .values({
-        extension_version_id: `bext-version-${slug}`,
+        extension_version_id: `bext-version-${slug}-${version}`,
         extension_id: extensionId,
-        version: '1.0.0',
+        version,
         manifest,
         status: 'published',
         created_at: now,
       })
+      // Fixed slugs (modula.core.composerTools) collide on a re-run against
+      // the same disposable DB; the seeded rows are deterministic, so a
+      // re-run is a no-op. (CI gets a fresh Postgres per run.)
+      .onConflict(oc => oc.column('extension_version_id').doNothing())
       .execute()
     if (catalogue === 'untrusted') {
       await db
@@ -132,6 +138,10 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
       name: 'Composer Tools',
       version: '1.0.0',
       schemaVersion: 1,
+      // Legacy fields project through to the native shape: hostPermissions
+      // become matches, declarativeNetRequest becomes blockRules (B1/B3).
+      matches: ['https://*/*'],
+      blockRules: [{id: 1, action: {type: 'block'}}],
       declarativeNetRequest: [{id: 1, action: {type: 'block'}}],
       hostPermissions: ['https://*/*'],
       trusted: true,
@@ -140,6 +150,59 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
     const probe = await app.inject({method: 'GET', url: '/v1/browser-extensions/capabilities'})
     expect(probe.statusCode).toBe(200)
     expect(probe.json().data).toEqual({enabled: true, schemaVersion: 1})
+  })
+
+  it('catalogue projects the native manifest shape from a browser section (B1–B3)', async () => {
+    // A published version carrying a `browser` section projects the exact
+    // shape the native decoder requires (matches, blockRules, css,
+    // pageActions, reader, publisherName, summary). Without a release row
+    // there is no verified signature, so reviewStatus / signature stay
+    // absent and the native would drop the item (fail closed) even though
+    // the server-side trust flag is true.
+    const slug = 'modula.core.composerTools'
+    await seedPublished(
+      slug,
+      {
+        name: 'Composer Tools',
+        version: '1.1.0',
+        description: 'Composer tools with a tracker-block browser extension.',
+        publisher: {displayName: 'Modula'},
+        browser: {
+          matches: ['*.example.com', 'example.org'],
+          blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+          css: 'body { font-family: serif; }',
+          pageActions: [{id: 'open-reader', title: 'Open in Reader', kind: 'share_to_modula'}],
+          reader: {hideImages: true, font: 'serif'},
+          publisherName: 'Modula',
+          summary: 'Blocks known tracker hosts.',
+        },
+      },
+      'seed',
+      '1.1.0',
+    )
+
+    const catalogue = await app.inject({method: 'GET', url: '/v1/browser-extensions'})
+    expect(catalogue.statusCode).toBe(200)
+    const items = catalogue.json().data.items as BrowserExtensionCatalogueItem[]
+    const item = items.find(entry => entry.id === slug && entry.version === '1.1.0')
+    expect(item).toEqual({
+      id: slug,
+      name: 'Composer Tools',
+      version: '1.1.0',
+      schemaVersion: 1,
+      matches: ['*.example.com', 'example.org'],
+      blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+      css: 'body { font-family: serif; }',
+      pageActions: [{id: 'open-reader', title: 'Open in Reader', kind: 'share_to_modula'}],
+      reader: {hideImages: true, font: 'serif'},
+      publisherName: 'Modula',
+      summary: 'Blocks known tracker hosts.',
+      declarativeNetRequest: [],
+      hostPermissions: [],
+      trusted: true,
+    })
+    expect(item?.reviewStatus).toBeUndefined()
+    expect(item?.signature).toBeUndefined()
   })
 
   it('untrusted and catalogue-less published versions are present but not trusted', async () => {
@@ -174,6 +237,8 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
       name: 'X',
       version: '1.0.0',
       schemaVersion: 1,
+      matches: [],
+      blockRules: [],
       declarativeNetRequest: [],
       hostPermissions: [],
       trusted: false,
@@ -185,6 +250,8 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
       name: 'N',
       version: '1.0.0',
       schemaVersion: 1,
+      matches: [],
+      blockRules: [],
       declarativeNetRequest: [],
       hostPermissions: [],
       trusted: false,

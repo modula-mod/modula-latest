@@ -533,13 +533,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 137
+      - name: Primary CI database remains at schema 138
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 137_post_polls
-
+          scripts/verify-migration-tip.ts 138_browser_extension_contribution_type
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1043,6 +1042,30 @@ jobs:
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           tests/post-polls.test.ts
+      # Browser extensions (#336): the route suite is DB-gated and would
+      # silently skip in the blanket api:test step, so it is named here
+      # against its own fresh database, and the report check proves
+      # every test ran (none skipped). The projection suite is a pure
+      # unit suite and runs in the same invocation for one report. A
+      # fresh database is required (not the shared migration-validation
+      # one): earlier steps already publish extensions there, and the
+      # probe test asserts the empty-catalogue behaviour of a fresh
+      # install.
+      - name: Browser extensions database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test_browser_extensions
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test_browser_extensions
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+          MODULA_TRUST_VERIFIER_DATABASE_URL: postgresql://r2_trust_verifier:modula_ci_trust_verifier@127.0.0.1:5432/modula_test
+          MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: postgresql://r2_publication_authority:modula_ci_publication_authority@127.0.0.1:5432/modula_test
+          MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: postgresql://r3a2_signing_identity_authority:modula_ci_signing_identity@127.0.0.1:5432/modula_test
+          MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: postgresql://r3a2_quarantine_authority:modula_ci_quarantine@127.0.0.1:5432/modula_test
+          MODULA_REVOCATION_AUTHORITY_DATABASE_URL: postgresql://r3a3_revocation_authority:modula_ci_revocation@127.0.0.1:5432/modula_test
+        run: |
+          psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname "postgresql://postgres:postgres@127.0.0.1:5432/postgres" -c "CREATE DATABASE modula_test_browser_extensions OWNER modula_migrator"
+          CI=true pnpm --filter @modula/greenfield-api exec tsx -e "import {migrateUp} from './src/database/migrate.ts'; void migrateUp(process.env.MODULA_TEST_DATABASE_URL).then(applied => console.log(JSON.stringify({applied: applied.length, tip: applied.at(-1) ?? 'already-current'})))"
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run tests/browser-extensions.test.ts tests/browser-extensions-projection.test.ts --maxWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile.json=/tmp/browser-extensions-vitest.json && node scripts/assert-vitest-db-suites-ran.mjs /tmp/browser-extensions-vitest.json tests/browser-extensions.test.ts tests/browser-extensions-projection.test.ts && node -e "const report=require('/tmp/browser-extensions-vitest.json'); if(report.numTotalTests!==15||report.numPassedTests!==15||report.numPendingTests!==0||report.numFailedTests!==0) {console.error('Expected browser extensions result 15 passed, 0 skipped, 0 failed');process.exit(1)}"
       # Builder Programme step 8: the newsroom contribution group import
       # proof (migration 130 CHECK + release-service map + DB type) is
       # DB-gated and would silently skip in the blanket pnpm api:test step
@@ -1075,7 +1098,7 @@ jobs:
       # is no Postgres service. Naming it here runs it against the
       # migration-validation Postgres, and the report check proves every
       # test ran (none skipped).
-      - name: Forge codegen publish database integration (13 tests, zero skips)
+      - name: Forge codegen publish database integration (16 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -1095,12 +1118,11 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-codegen-publish-vitest.json
           tests/forge-codegen-publish.test.ts
           && node -e "const report=require('/tmp/forge-codegen-publish-vitest.json');
-          if(report.numTotalTests!==14||report.numPassedTests!==14||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected Forge codegen publish result 14 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==16||report.numPassedTests!==16||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected Forge codegen publish result 16 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 137_post_polls
-
+          scripts/verify-migration-tip.ts 138_browser_extension_contribution_type
