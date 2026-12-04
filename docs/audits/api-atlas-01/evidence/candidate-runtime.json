@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:48:31.178Z",
+  "capturedAt": "2026-12-04T03:34:46.355Z",
   "source": {
-    "branch": "server/forge-install-fix",
-    "headAtCapture": "5ffdd72a5b4ce7f0f67ba8e095e5793775d9869c",
+    "branch": "server/panel-extensions",
+    "headAtCapture": "5412a58214aef766816948f90d971ed9b365688d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175"
+    "apiSourceSha256": "cc271b1221bea1c5f595d5cf28af28423c8987c81ad4e0acb97dc471506fefc3"
   },
   "runtimeRoutes": [
     {
@@ -3666,6 +3666,24 @@
       "method": "HEAD",
       "url": "/v1/modules/contributions",
       "path": "/v1/modules/contributions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "path": "/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/:moduleId/contributions/:contributionKey/disable",
+      "path": "/v1/modules/:moduleId/contributions/:contributionKey/disable",
       "prefix": "",
       "schema": null,
       "config": null,
