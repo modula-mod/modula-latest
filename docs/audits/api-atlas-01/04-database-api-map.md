@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 135 ordered up migrations, latest `135_foundry_provenance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 136 ordered up migrations, latest `136_custom_feeds.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 456
-- Tables with API/worker source references: 433
+- Production tables: 458
+- Tables with API/worker source references: 435
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 42
 - Read-only candidates: 34
