@@ -1,4 +1,4 @@
--- 136_browser_extension_contribution_type
+-- 138_browser_extension_contribution_type
 --
 -- Browser extensions (framework PR): admit 'browserExtension' as a module
 -- contribution type. The manifest package now declares a `browserExtensions`
@@ -25,5 +25,5 @@ ALTER TABLE greenfield_module_contributions
   ADD CONSTRAINT greenfield_module_contributions_contribution_type_check
   CHECK (contribution_type IN ('route','profileTab','boardSurface','setting','schema','tool','function','interModuleAction','widget','plugin','connector','job','event','feed','newsroom','browserExtension'));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '136')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '138')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

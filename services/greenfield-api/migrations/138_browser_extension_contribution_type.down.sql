@@ -1,9 +1,13 @@
--- 136_browser_extension_contribution_type (down)
+-- 138_browser_extension_contribution_type (down)
 --
 -- Restores the migration-135 CHECK (without 'browserExtension') and schema version
--- 135. Any 'browserExtension' contributions stored while 136 was applied are
+-- 135. Any 'browserExtension' contributions stored while 138 was applied are
 -- deleted first (following the 070/123/130 down pattern) so the narrowed CHECK
 -- can be re-added.
+--
+-- NOTE: restores 135 because 136 (feeds, PR #334) and 137 (polls, PR #338)
+-- have not merged yet; once 137 lands, flip the schema_version below to
+-- '137' (and the rollback-test expectations) at rebase time.
 
 DELETE FROM greenfield_module_contributions WHERE contribution_type = 'browserExtension';
 

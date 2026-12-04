@@ -50,7 +50,7 @@ describeIfDb('Newsroom contribution group (Standard 2.1)', () => {
 
   it('applies migration 130 (tip 135) and admits newsroom contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('136')
+    expect(version.value).toBe('138')
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
     expect(check.rows[0]?.definition).toContain("'newsroom'")
     expect(check.rows[0]?.definition).toContain("'feed'")

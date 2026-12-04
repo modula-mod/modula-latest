@@ -6,7 +6,7 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "9a08d7c7249c6a65bbe72599e2ca17a04e5eae7f",
-    "migrationTip": "136_browser_extension_contribution_type",
+    "migrationTip": "138_browser_extension_contribution_type",
     "migrationCount": 136,
     "counts": {
       "tables": 456,
