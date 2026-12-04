@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T02:23:27.342Z for branch `gf-d05-01`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T03:05:38.310Z for branch `server/mps-record-union-projection`; this does not claim deployment.
 
 - Runtime method routes: 1200
 - Application routes: 843

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:23:27.342Z",
+  "capturedAt": "2026-12-04T03:05:38.310Z",
   "source": {
-    "branch": "gf-d05-01",
-    "headAtCapture": "7b57be487906aa63a3e5ee779784616bbc589a57",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5"
+    "branch": "server/mps-record-union-projection",
+    "headAtCapture": "76729253fa05c55c1328aa48983163fec9e32675",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "20968450974f57d747415c002e8c35378d4bf64625930dace8c2f48a5e84fdcc"
   },
   "runtimeRoutes": [
     {
