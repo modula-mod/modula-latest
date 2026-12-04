@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/post-polls-p6",
-      "sourceSha256": "3fcb3cb22ec5f0aa1743f6b5d1a6ea2946951de2eecca508048eb8c07dc57d4e",
-      "capturedAt": "2026-12-04T09:19:50.374Z",
+      "branch": "server/browser-extensions",
+      "sourceSha256": "8d104305c7a621485bd14380ff72b98415c266b91c0e6fda16326fc39e2f6fe8",
+      "capturedAt": "2026-12-04T09:34:03.230Z",
       "routeCount": 1205
     },
     "status": "PASS"
@@ -8400,7 +8400,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 234
+        "line": 294
       },
       "handler": "inline",
       "controllerServices": [
@@ -8506,7 +8506,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 244
+        "line": 304
       },
       "handler": "inline",
       "controllerServices": [
@@ -8622,7 +8622,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 254
+        "line": 314
       },
       "handler": "inline",
       "controllerServices": [
@@ -42219,7 +42219,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42333,7 +42332,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42456,7 +42454,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42582,7 +42579,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42690,6 +42686,7 @@
         "evidence": [
           "services/greenfield-api/src/extensions/lifecycle-service.ts#enable",
           "services/greenfield-api/src/extensions/lifecycle-service.ts#enqueuePlugin",
+          "services/greenfield-api/src/extensions/lifecycle-service.ts#executionAllowed",
           "services/greenfield-api/src/extensions/lifecycle-service.ts#getCatalogueItem",
           "services/greenfield-api/src/extensions/lifecycle-service.ts#recordEvent",
           "services/greenfield-api/src/extensions/lifecycle-service.ts#requireCatalogueItem",
@@ -42708,7 +42705,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42827,7 +42823,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -42936,7 +42931,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43058,7 +43052,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43173,7 +43166,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43299,7 +43291,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43419,7 +43410,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43557,7 +43547,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43675,7 +43664,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -43800,7 +43788,6 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/src/extensions/browser-extensions.ts",
           "services/greenfield-api/src/extensions/extension-router.ts"
         ],
         "tests": [
@@ -46005,7 +45992,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 173
+        "line": 233
       },
       "handler": "inline",
       "controllerServices": [
@@ -46114,7 +46101,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 184
+        "line": 244
       },
       "handler": "inline",
       "controllerServices": [
@@ -46219,7 +46206,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 194
+        "line": 254
       },
       "handler": "inline",
       "controllerServices": [
@@ -46331,7 +46318,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 204
+        "line": 264
       },
       "handler": "inline",
       "controllerServices": [
@@ -46442,7 +46429,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 264
+        "line": 324
       },
       "handler": "inline",
       "controllerServices": [
@@ -46559,7 +46546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 274
+        "line": 334
       },
       "handler": "inline",
       "controllerServices": [
@@ -46664,7 +46651,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 224
+        "line": 284
       },
       "handler": "inline",
       "controllerServices": [
@@ -46776,7 +46763,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 214
+        "line": 274
       },
       "handler": "inline",
       "controllerServices": [
@@ -129527,6 +129514,7 @@
       "sourceReads": [
         "services/greenfield-api/src/domains/comments/sticker-service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts",
+        "services/greenfield-api/src/extensions/browser-extensions.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
         "services/greenfield-api/src/modules/registry-authority-service.ts",
         "services/greenfield-api/src/modules/registry-trust-service.ts",
@@ -129845,6 +129833,7 @@
         "services/greenfield-api/src/domains/moliboos/service.ts",
         "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/domains/saved-items/service.ts",
+        "services/greenfield-api/src/extensions/browser-extensions.ts",
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
         "services/greenfield-api/src/modules/contribution-service.ts",
