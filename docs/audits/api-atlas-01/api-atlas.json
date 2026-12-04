@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/panel-extensions",
       "sourceSha256": "dc6858388976261b6a3e1cd2937dc925bfaf9ca33b2ca9bb1d8faafc3544a63d",
-      "capturedAt": "2026-12-04T02:15:16.011Z",
+      "capturedAt": "2026-12-04T02:34:55.189Z",
       "routeCount": 1202
     },
     "status": "PASS"
