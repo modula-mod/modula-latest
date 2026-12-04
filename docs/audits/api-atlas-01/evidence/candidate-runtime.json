@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T10:43:42.231Z",
+  "capturedAt": "2026-12-04T14:21:00.265Z",
   "source": {
-    "branch": "server/panel-extensions",
-    "headAtCapture": "7f076dad7fd1d75cc53f00b03570464c35d8a88c",
+    "branch": "server/atlas-refresh-e0be4470",
+    "headAtCapture": "e0be447018ccd3df3744d0d8468c740b42fa1583",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9b2512f9d76f83094e18ca1435da9f74aed8b3af20e41a1721f1f6c2a14465b0"
+    "apiSourceSha256": "3f4a5f8821d587f3e8a2cb6edbefbb97a92a12a87bb30410612e68dd24976e85"
   },
   "runtimeRoutes": [
     {
