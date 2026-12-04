@@ -1,5 +1,6 @@
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
+import {RELEASE_JOB_DISPATCH_MODE} from '../../publisher/release-job-core.js'
 
 /**
  * Public service status. Every value is measured from this deployment at request
@@ -10,7 +11,7 @@ import type {ModulaDb} from '../../database/client.js'
 export type ComponentState = 'operational' | 'degraded' | 'outage' | 'unknown'
 
 export type StatusComponent = {
-  id: 'api' | 'database' | 'worker' | 'jobs' | 'mail'
+  id: 'api' | 'database' | 'worker' | 'jobs' | 'mail' | 'publisher'
   name: string
   state: ComponentState
   latencyMs: number | null
@@ -88,7 +89,7 @@ export async function collectPublicStatus(
   }
 
   if (databaseOk) {
-    const [heartbeat, jobs, mail] = await Promise.all([
+    const [heartbeat, jobs, mail, publisher] = await Promise.all([
       db.selectFrom('greenfield_worker_heartbeats').select(sql<Date | null>`max(last_seen_at)`.as('lastSeenAt')).executeTakeFirst().catch(() => null),
       db
         .selectFrom('background_jobs')
@@ -104,11 +105,28 @@ export async function collectPublicStatus(
         .where('available_at', '<=', checkedAt)
         .executeTakeFirst()
         .catch(() => null),
+      // Publisher pipeline liveness, measured the same way as the job queue:
+      // unclaimed validate/sign/publish work. The publisher processes never
+      // serve HTTP and write no heartbeat, so queue age is the honest
+      // proxy — when they are dead, work piles up here. Release jobs
+      // waiting on a human (awaiting approval, ready for signing/review)
+      // hold no queue row while they wait, so they cannot false-positive
+      // this component. Publisher rows are already counted by the jobs
+      // component with the same thresholds, so this adds attribution, not
+      // a new overall-status coupling.
+      db
+        .selectFrom('background_jobs')
+        .select([sql<string>`count(*)`.as('pending'), sql<Date | null>`min(available_at)`.as('oldest')])
+        .where('dispatch_mode', '=', RELEASE_JOB_DISPATCH_MODE)
+        .where('status', 'in', ['QUEUED', 'RETRYING'])
+        .where('available_at', '<=', checkedAt)
+        .executeTakeFirst()
+        .catch(() => null),
     ])
     const seen = heartbeat?.lastSeenAt ? new Date(heartbeat.lastSeenAt) : null
     const worker = heartbeat ? workerState(seen, checkedAt) : {state: 'unknown' as const, ageSeconds: null}
     components.push({id: 'worker', name: 'Background worker', state: worker.state, latencyMs: null, lastSeenAt: seen?.toISOString() ?? null, ageSeconds: worker.ageSeconds, pending: null})
-    for (const [id, name, row] of [['jobs', 'Job queue', jobs], ['mail', 'Email delivery', mail]] as const) {
+    for (const [id, name, row] of [['jobs', 'Job queue', jobs], ['mail', 'Email delivery', mail], ['publisher', 'Publisher pipeline', publisher]] as const) {
       if (!row) {
         components.push({id, name, state: 'unknown', latencyMs: null, lastSeenAt: null, ageSeconds: null, pending: null})
         continue
@@ -118,7 +136,7 @@ export async function collectPublicStatus(
       components.push({id, name, state: queue.state, latencyMs: null, lastSeenAt: null, ageSeconds: queue.ageSeconds, pending})
     }
   } else {
-    for (const [id, name] of [['worker', 'Background worker'], ['jobs', 'Job queue'], ['mail', 'Email delivery']] as const) {
+    for (const [id, name] of [['worker', 'Background worker'], ['jobs', 'Job queue'], ['mail', 'Email delivery'], ['publisher', 'Publisher pipeline']] as const) {
       components.push({id, name, state: 'unknown', latencyMs: null, lastSeenAt: null, ageSeconds: null, pending: null})
     }
   }
