@@ -421,6 +421,30 @@ jobs:
           && node -e "const report=require('/tmp/publisher-forward-only-migrations-vitest.json');
           if(report.numTotalTests!==3||report.numPassedTests!==3||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected forward-only migration result 3 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # GF-D03-01: the signed federation outbox proof is
+      # database-backed (MODULA_TEST_DATABASE_URL) and skipped
+      # without one, so in CI it only ran in the blanket
+      # pnpm api:test step (repository-validation), where there
+      # is no Postgres service and its DB-gated describe silently
+      # skips. Naming it here runs it against the
+      # migration-validation Postgres, with the zero-skip guard
+      # and an exact-count check, so a describe.skip in CI fails
+      # the job instead of passing silently.
+      - name: GF-D03-01 signed federation outbox proof (6 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/gf-d03-outbox-proof.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/gf-d03-outbox-proof-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs
+          /tmp/gf-d03-outbox-proof-vitest.json
+          tests/gf-d03-outbox-proof.integration.test.ts
+          && node -e "const report=require('/tmp/gf-d03-outbox-proof-vitest.json');
+          if(report.numTotalTests!==6||report.numPassedTests!==6||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected GF-D03-01 outbox proof result 6 passed, 0 skipped, 0 failed');process.exit(1)}"
       # GF-D05-01: the two-node delivery proof runs on two disposable
       # databases (gubic-play pattern) with a loopback receiver, so it
       # runs here — not in `pnpm api:test`, which has no database — with
@@ -539,12 +563,13 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 136
+      - name: Primary CI database remains at schema 137
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 137_post_polls
+
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1035,6 +1060,7 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1044,6 +1070,7 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
       # Builder Programme step 8: the newsroom contribution group import
       # proof (migration 130 CHECK + release-service map + DB type) is
       # DB-gated and would silently skip in the blanket pnpm api:test step
@@ -1103,4 +1130,5 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 137_post_polls
+

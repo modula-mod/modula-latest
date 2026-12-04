@@ -6887,10 +6887,12 @@
   "GET /v1/gubic/categories": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6904,10 +6906,12 @@
   "GET /v1/gubic/featured": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6921,10 +6925,12 @@
   "GET /v1/gubic/games": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6937,10 +6943,12 @@
   "GET /v1/gubic/games/:gameId": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6969,11 +6977,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6990,11 +7000,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7076,10 +7088,12 @@
   "GET /v1/gubic/games/:gameId/versions": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7288,11 +7302,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7309,10 +7325,12 @@
   "GET /v1/gubic/new-releases": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7326,11 +7344,13 @@
   "GET /v1/gubic/publishers/:publisherId": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_publishers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -11835,6 +11855,93 @@
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
       "services/greenfield-api/src/domains/reactions/service.ts#setReaction"
+    ]
+  },
+  "GET /v1/posts/:postId/poll": {
+    "reads": [
+      "greenfield_post_poll_options",
+      "greenfield_post_poll_votes",
+      "greenfield_post_polls"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/polls.ts#getPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDto",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDtos"
+    ]
+  },
+  "PATCH /v1/posts/:postId/poll": {
+    "reads": [
+      "actors",
+      "greenfield_post_poll_options",
+      "greenfield_post_poll_votes",
+      "greenfield_post_polls",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_post_polls"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/polls.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/posts/polls.ts#cancelPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#getPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#loadOwnedPost",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDto",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDtos",
+      "services/greenfield-api/src/domains/posts/polls.ts#publish"
+    ]
+  },
+  "POST /v1/posts/:postId/poll": {
+    "reads": [
+      "actors",
+      "greenfield_post_poll_options",
+      "greenfield_post_poll_votes",
+      "greenfield_post_polls",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_post_poll_options",
+      "greenfield_post_polls"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/polls.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/posts/polls.ts#createPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#getPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#loadOwnedPost",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDto",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDtos",
+      "services/greenfield-api/src/domains/posts/polls.ts#publish"
+    ]
+  },
+  "POST /v1/posts/:postId/poll/vote": {
+    "reads": [
+      "actors",
+      "greenfield_post_poll_options",
+      "greenfield_post_poll_votes",
+      "greenfield_post_polls"
+    ],
+    "writes": [
+      "greenfield_post_poll_votes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/polls.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/posts/polls.ts#getPoll",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDto",
+      "services/greenfield-api/src/domains/posts/polls.ts#pollDtos",
+      "services/greenfield-api/src/domains/posts/polls.ts#publish",
+      "services/greenfield-api/src/domains/posts/polls.ts#vote"
     ]
   },
   "POST /v1/posts/:postId/quote": {

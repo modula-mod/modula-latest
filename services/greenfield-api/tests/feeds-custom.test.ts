@@ -153,7 +153,9 @@ describeIfDb('Feeds P3 custom feeds', () => {
 
   it('applies migration 136 and creates the custom-feed tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('136')
+    // 136 is the feeds migration; the tip has since moved on (137 post
+    // polls), so this asserts 136 applied rather than pinning the tip.
+    expect(Number(version.value)).toBeGreaterThanOrEqual(136)
     for (const table of ['greenfield_custom_feeds', 'greenfield_custom_feed_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)
