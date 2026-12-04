@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:35:42.891Z",
+  "capturedAt": "2026-12-04T02:00:57.524Z",
   "source": {
     "branch": "server/forge-install-fix",
-    "headAtCapture": "5d541f69bd3675346e4e36871c211d8f500c4126",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b12ec6f3659e4349cd5fea4f53efc9598005bcdc29c93743121241636aaaaf1f"
+    "headAtCapture": "3a814a63bb9d3c5b52a29e30ab9d972672823b66",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "2207f2a4a8f7dae775ded44ebeaa40f7c6ddb18ed9b52176eb6be213ccb35d4c"
   },
   "runtimeRoutes": [
     {
@@ -7009,6 +7009,69 @@
       "method": "HEAD",
       "url": "/v1/feeds",
       "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds",
+      "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds/:feedId/follow",
+      "path": "/v1/feeds/:feedId/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId/follow",
+      "path": "/v1/feeds/:feedId/follow",
       "prefix": "",
       "schema": null,
       "config": null,

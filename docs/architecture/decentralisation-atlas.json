@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "36a2561de1ab62824187af1004f34f554e2701ac",
-    "migrationTip": "135_foundry_provenance",
-    "migrationCount": 135,
+    "migrationTip": "136_custom_feeds",
+    "migrationCount": 136,
     "counts": {
-      "tables": 456,
+      "tables": 458,
       "byPrivacy": {
         "public": 79,
-        "account-private": 197,
+        "account-private": 199,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 110,
+        "replicable": 112,
         "metadata-only": 87,
         "non-replicable": 259
       },
       "byWriter": {
-        "greenfield-api": 347,
+        "greenfield-api": 349,
         "greenfield-worker": 27,
         "api+worker": 55,
         "system": 27
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 46,
+        "social": 48,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 29,
+      "withRowLevel": 30,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -1576,6 +1576,33 @@
       "classificationRule": "R-creator-general",
       "classificationSource": "rule",
       "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
+      "table": "greenfield_custom_feed_follows",
+      "introducedIn": "136_custom_feeds.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-custom-feed-follows",
+      "classificationSource": "rule",
+      "notes": "Follows move as the account-owned edges; counts are re-derived at the destination."
+    },
+    {
+      "table": "greenfield_custom_feeds",
+      "introducedIn": "136_custom_feeds.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-custom-feeds",
+      "classificationSource": "rule",
+      "rowLevel": "public feed content (title, description, definition) replicates; the owner edge is re-attached at the destination",
+      "notes": "User-created custom feeds (P3): the definition is public content, the row is account-owned."
     },
     {
       "table": "greenfield_data_backup_policies",

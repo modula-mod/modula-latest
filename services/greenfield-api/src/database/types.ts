@@ -1321,6 +1321,8 @@ export interface Database {
   greenfield_module_update_feed_reads: {account_id: string; release_id: string; read_at: Generated<Date>}
   greenfield_feed_pins: {account_id: string; feed_id: string; module_id: string | null; position: number; pinned_at: Generated<Date>}
   greenfield_feed_likes: {actor_id: string; feed_id: string; liked_at: Generated<Date>}
+  greenfield_custom_feeds: {id: string; owner_account_id: string; title: string; description: string; icon: string | null; definition: unknown; ranking: string; created_at: Date; updated_at: Date}
+  greenfield_custom_feed_follows: {feed_id: string; follower_account_id: string; followed_at: Generated<Date>}
   greenfield_news_items: {news_item_id: string; source_id: string; guid: string; title: string; description: string; url: string; image_url: string | null; published_at: Date; fetched_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_module_ratings: {rating_id: string; module_id: string; account_id: string; rating: number; created_at: Date; updated_at: Date}
   greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; hidden_at: Date | null; hidden_by_account_id: string | null; hidden_reason: string | null; created_at: Date; updated_at: Date}
