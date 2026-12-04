@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T22:58:09.162Z",
+  "capturedAt": "2026-12-04T00:15:21.663Z",
   "source": {
-    "branch": "server/foundry-stage0",
-    "headAtCapture": "4ca48d39d3350711c05b8da1026e088ab7d7aa3e",
+    "branch": "gf-d03-01",
+    "headAtCapture": "c2c3a3ecc994525fbaed5ec2626324143f0a70fe",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ca892226941d0c71bc3e01f7b3fb9f0dd02e44b03399219be9feb5263f0691cd"
+    "apiSourceSha256": "0f66bc1645af87d50bfeec63200168951f00726055ded6d7269013be20dccf11"
   },
   "runtimeRoutes": [
     {
