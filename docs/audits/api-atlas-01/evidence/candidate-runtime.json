@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:06:08.242Z",
+  "capturedAt": "2026-12-04T02:08:30.138Z",
   "source": {
     "branch": "server/plugin-system",
-    "headAtCapture": "b27708f9a1caa84e51cebad808a68ac307210f9a",
+    "headAtCapture": "d93d4b6e059945800179744adca850155fe62b8c",
     "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "8932d1439b64a77635b77e47583bc455524ffa3767555ceae19fdc7b6335dfa3"
   },
