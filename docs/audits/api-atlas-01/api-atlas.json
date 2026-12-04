@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "gf-d05-01",
-      "sourceSha256": "38f35efd710081222b27a53231a4f10838a04696a371e854fd169b8be9780c3e",
-      "capturedAt": "2026-12-04T00:53:27.084Z",
+      "sourceSha256": "9c4fd4a91e304d09ac079ac70f10019f7aa4666111a085387b1f5cd96c53bcab",
+      "capturedAt": "2026-12-04T01:43:35.853Z",
       "routeCount": 1193
     },
     "status": "PASS"

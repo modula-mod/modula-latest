@@ -31,7 +31,7 @@
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1116,
+      "line": 1124,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
@@ -1934,6 +1934,13 @@
       "excerpt": "test('backend-free plugin does not bind fake infrastructure', () => {"
     },
     {
+      "file": "packages/greenfield-protocol/scripts/verify-d04-vectors.mjs",
+      "line": 188,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "const fail = (reason) => { throw new Error(reason) }"
+    },
+    {
       "file": "packages/greenfield-protocol/src/record-uri.ts",
       "line": 20,
       "marker": "throw new Error",
@@ -3092,7 +3099,7 @@
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1116,
+      "line": 1124,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
@@ -4986,6 +4993,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"
+    },
+    {
+      "file": "packages/greenfield-protocol/scripts/verify-d04-vectors.mjs",
+      "line": 188,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "const fail = (reason) => { throw new Error(reason) }"
     },
     {
       "file": "packages/greenfield-protocol/src/record-uri.ts",

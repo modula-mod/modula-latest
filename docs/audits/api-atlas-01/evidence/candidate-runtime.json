@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T00:53:27.084Z",
+  "capturedAt": "2026-12-04T01:43:35.853Z",
   "source": {
     "branch": "gf-d05-01",
-    "headAtCapture": "142eb30d7d76d2d7d431235bd97b69b20078359f",
+    "headAtCapture": "7c7e72d1f4f41886b614f707be98c4c5c3ba77af",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "38f35efd710081222b27a53231a4f10838a04696a371e854fd169b8be9780c3e"
+    "apiSourceSha256": "9c4fd4a91e304d09ac079ac70f10019f7aa4666111a085387b1f5cd96c53bcab"
   },
   "runtimeRoutes": [
     {

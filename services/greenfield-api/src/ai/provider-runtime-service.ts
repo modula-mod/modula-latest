@@ -209,7 +209,15 @@ export class GreenfieldAIProviderRuntimeService {
     let molibooIdentityFragment: string | undefined
     try {
       molibooIdentityFragment = await loadMolibooIdentityFragment(this.db, input.accountId)
-    } catch {
+    } catch (error) {
+      // Loader failures degrade silently by design (the request must not
+      // fail for an unrelated identity lookup), but they must not be
+      // invisible: the only other signal is `molibooIdentityAttached:
+      // false` in the ledger.
+      console.error(
+        'moliboo companion identity load failed; continuing without identity',
+        (error as Error).message,
+      )
       molibooIdentityFragment = undefined
     }
 

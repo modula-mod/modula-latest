@@ -166,6 +166,10 @@ function findNodeIdentityKey(directory: GreenfieldKeyDirectory): GreenfieldKeyDe
   return found
 }
 
+// NOTE (D04): this record and applyKeyRotationRecord below are
+// IDENTITY_DELEGATION-only by design. A NODE_IDENTITY rotation MUST NOT
+// reuse this shape — D04 (docs/node/03-node-manifest.md §6) defines a
+// distinct NodeIdentityRotationRecord for node-identity re-keying.
 /** A rotation record: signed by the node's NODE_IDENTITY key. */
 export type KeyRotationRecord = {
   nodeId: string
@@ -191,6 +195,10 @@ export type KeyRevocationRecord = {
 
 export type KeyRevocationRecordPayload = Omit<KeyRevocationRecord, 'signature'>
 
+// NOTE (D04): delegation-only. Throws unless old and new keys are both
+// ACTIVE IDENTITY_DELEGATION. A NODE_IDENTITY rotation must use D04's
+// NodeIdentityRotationRecord (docs/node/03-node-manifest.md §6), not this
+// function — reusing it for NODE_IDENTITY would throw on every rotation.
 /**
  * Apply a signed rotation record to a key directory. Returns a NEW directory
  * (the input is never mutated): the old key becomes ROTATED with rotatedAt

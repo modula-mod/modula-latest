@@ -15,7 +15,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:vectors": "node scripts/verify-hashing-vectors.mjs",
-    "test:vectors:d01": "node scripts/verify-d01-vectors.mjs"
+    "test:vectors:d01": "node scripts/verify-d01-vectors.mjs",
+    "test:vectors:d04": "node scripts/verify-d04-vectors.mjs"
   },
   "dependencies": {
     "@modula/greenfield-contracts": "workspace:*"

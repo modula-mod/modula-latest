@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modula.digital/schemas/greenfield-discovery-record/1.0/node-discovery-record.json",
+  "title": "GreenField Signed Discovery Record (greenfield-discovery-record/1.0)",
+  "description": "Proposed schema. See docs/node/04-node-directory.md §3. The digest and signature are verified by recomputation, not by this schema alone. The signature is the MASTER key's, not the node's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "principal_id",
+    "home_node_id",
+    "authority_epoch",
+    "node_api_base_url",
+    "node_manifest_digest",
+    "capabilities",
+    "issued_at",
+    "expires_at",
+    "digest",
+    "signature"
+  ],
+  "properties": {
+    "protocol_version": { "const": "greenfield-discovery-record/1.0" },
+    "principal_id": { "type": "string", "pattern": "^gf-principal:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "home_node_id": { "type": "string", "pattern": "^gf-node:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "authority_epoch": { "type": "integer", "minimum": 1 },
+    "node_api_base_url": { "type": "string", "format": "uri" },
+    "node_manifest_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol_versions", "domains", "max_envelope_bytes", "relay_supported", "mailbox", "live_streaming"],
+      "properties": {
+        "protocol_versions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "domains": { "type": "array", "items": { "enum": ["profile", "posts", "follows", "communities", "modules", "mailbox", "calls", "media"] } },
+        "max_envelope_bytes": { "type": "integer", "minimum": 1 },
+        "relay_supported": { "type": "boolean" },
+        "mailbox": { "type": "boolean" },
+        "live_streaming": { "type": "boolean" }
+      }
+    },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "minLength": 1 }
+  }
+}
