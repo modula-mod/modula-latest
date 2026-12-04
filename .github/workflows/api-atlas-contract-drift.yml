@@ -783,6 +783,7 @@ jobs:
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
+          tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
           --maxWorkers=1 --no-file-parallelism
@@ -810,6 +811,7 @@ jobs:
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
+          tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
 

@@ -12,7 +12,8 @@ import {
   MODULE_STANDARD_20_PERMISSION_CATEGORIES,
   MODULE_STANDARD_20_SECTION_NAMES,
 } from '@modula/module-standard'
-import {CONTRIBUTION_GROUPS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
+import {GREENFIELD_PLUGIN_HOOKS} from '@modula/greenfield-contracts'
+import {CONTRIBUTION_GROUPS, GREENFIELD_PLUGIN_LIFECYCLE_EVENTS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
 import {BROWSER_EXTENSION_CONTRIBUTION_FIELDS, validateBrowserExtensionDeclaration} from './browser.js'
 import {validateGreenfieldModuleBackend} from './backend.js'
 import {validateGreenfieldModuleAi} from './ai.js'
@@ -329,9 +330,83 @@ function validateContributions(
     }
     if (typeof action.mutating !== 'boolean') add(`${path}.mutating`, 'INVALID_BOOLEAN', 'mutating must be boolean')
   }
+  validatePlugins(contributions.plugins, contributions.functions ?? [], contributions.interModuleActions ?? [], moduleId, add)
   validateFeeds(contributions.feeds, standardVersion, add)
   validateNewsroom(contributions.newsroom, standardVersion, add)
   validateBrowserExtensions(contributions.browserExtensions, moduleId, standardVersion, add)
+}
+
+const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)
+const PLUGIN_LIFECYCLE_EVENTS = new Set<string>(GREENFIELD_PLUGIN_LIFECYCLE_EVENTS)
+
+function validatePlugins(
+  plugins: unknown,
+  functions: Array<{functionId?: unknown; id?: unknown}>,
+  actions: Array<{actionId?: unknown; id?: unknown}>,
+  moduleId: string,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (plugins === undefined) return
+  if (!Array.isArray(plugins)) return
+  const declaredFunctions = new Set<string>()
+  for (const fn of functions) {
+    if (typeof fn.functionId === 'string') declaredFunctions.add(`${moduleId}.${fn.functionId}`)
+    if (typeof fn.id === 'string') declaredFunctions.add(fn.id)
+  }
+  const declaredActions = new Set<string>()
+  for (const action of actions) {
+    if (typeof action.actionId === 'string') declaredActions.add(`${moduleId}.${action.actionId}`)
+    if (typeof action.id === 'string') declaredActions.add(action.id)
+  }
+  for (const [index, plugin] of plugins.entries()) {
+    const path = `$.contributions.plugins[${index}]`
+    if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin)) {
+      add(path, 'INVALID_PLUGIN', 'Plugin contributions must be objects')
+      continue
+    }
+    const entry = plugin as Record<string, unknown>
+    if (typeof entry.pluginId !== 'string' || (entry.pluginId !== moduleId && !entry.pluginId.startsWith(`${moduleId}.`))) {
+      add(`${path}.pluginId`, 'INVALID_PLUGIN_ID', 'pluginId must be the product id or namespaced under it')
+    }
+    if (!Array.isArray(entry.lifecycle)) {
+      add(`${path}.lifecycle`, 'INVALID_PLUGIN_LIFECYCLE', 'Plugin lifecycle must be an array')
+    } else {
+      for (const event of entry.lifecycle) {
+        if (!PLUGIN_LIFECYCLE_EVENTS.has(String(event))) {
+          add(`${path}.lifecycle`, 'INVALID_PLUGIN_LIFECYCLE_EVENT', `Unknown plugin lifecycle event ${String(event)}`)
+        }
+      }
+    }
+    if (!Array.isArray(entry.hooks)) {
+      add(`${path}.hooks`, 'INVALID_PLUGIN_HOOKS', 'Plugin hooks must be an array')
+      continue
+    }
+    for (const [hookIndex, binding] of (entry.hooks as unknown[]).entries()) {
+      const hookPath = `${path}.hooks[${hookIndex}]`
+      if (!binding || typeof binding !== 'object' || Array.isArray(binding)) {
+        add(hookPath, 'INVALID_PLUGIN_HOOK_BINDING', 'Plugin hook bindings must be objects')
+        continue
+      }
+      const bound = binding as Record<string, unknown>
+      if (typeof bound.hook !== 'string' || !PLUGIN_HOOKS.has(bound.hook)) {
+        add(`${hookPath}.hook`, 'INVALID_PLUGIN_HOOK', `Unknown plugin hook ${String(bound.hook)}`)
+      }
+      const hasFunction = typeof bound.functionId === 'string'
+      const hasAction = typeof bound.actionId === 'string'
+      if (hasFunction === hasAction) {
+        add(hookPath, 'INVALID_PLUGIN_HOOK_BINDING', 'A hook binding names exactly one functionId or actionId')
+      }
+      if (hasFunction && !declaredFunctions.has(bound.functionId as string)) {
+        add(`${hookPath}.functionId`, 'UNKNOWN_PLUGIN_HOOK_FUNCTION', `Hook binding names a function the plugin does not declare: ${bound.functionId}`)
+      }
+      if (hasAction && !declaredActions.has(bound.actionId as string)) {
+        add(`${hookPath}.actionId`, 'UNKNOWN_PLUGIN_HOOK_ACTION', `Hook binding names an action the plugin does not declare: ${bound.actionId}`)
+      }
+      if (bound.requiredCapability !== undefined && typeof bound.requiredCapability !== 'string') {
+        add(`${hookPath}.requiredCapability`, 'INVALID_PLUGIN_HOOK_CAPABILITY', 'requiredCapability must be a string')
+      }
+    }
+  }
 }
 
 const FEED_KINDS = new Set(['algorithmic', 'curated', 'topic', 'following', 'video'])
@@ -936,6 +1011,7 @@ function validateExtensionProduct(
     add('$.extensionProduct.targets', 'INVALID_EXTENSION_TARGETS', 'targets must be a bounded array')
   } else {
     if (TARGET_REQUIRED_PRODUCT_KINDS.has(kind) && value.targets.length === 0) add('$.extensionProduct.targets', 'MISSING_EXTENSION_TARGET', `${kind} products require a target`)
+    if (kind === 'plugin' && value.targets.length !== 1) add('$.extensionProduct.targets', 'PLUGIN_REQUIRES_SINGLE_TARGET', 'Plugin products target exactly one host product')
     if (kind === 'module' && value.targets.length > 0) add('$.extensionProduct.targets', 'MODULE_TARGETS_PRODUCT', 'Modules must remain independently usable')
     value.targets.forEach((target: any, index: number) => {
       const path = `$.extensionProduct.targets[${index}]`
