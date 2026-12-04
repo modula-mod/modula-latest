@@ -466,6 +466,36 @@ jobs:
           && node -e "const report=require('/tmp/gf-d05-delivery-proof-vitest.json');
           if(report.numTotalTests!==9||report.numPassedTests!==9||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected GF-D05-01 delivery proof result 9 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # GF-D06-01 (Child B: quotas + verification + outage; wiring:
+      # directory HTTP proof): the durable quota store, the measurement
+      # harness, the verification / Master-outage / pull re-check proofs,
+      # and the directory registration/certify/lifecycle proof run on
+      # disposable databases
+      # (same pattern as GF-D05-01) with the zero-skip guard and an
+      # exact-count check, so a describe.skip in CI fails the job instead
+      # of passing silently. The D05 step above is untouched (still 9).
+      - name: GF-D06-01 quota, verification, outage and directory proof (29 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/gf-d06-quota-store.integration.test.ts
+          tests/gf-d06-quota-measurement.integration.test.ts
+          tests/gf-d06-verify-outage.integration.test.ts
+          tests/gf-d06-directory.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/gf-d06-proof-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs
+          /tmp/gf-d06-proof-vitest.json
+          tests/gf-d06-quota-store.integration.test.ts
+          tests/gf-d06-quota-measurement.integration.test.ts
+          tests/gf-d06-verify-outage.integration.test.ts
+          tests/gf-d06-directory.integration.test.ts
+          && node -e "const report=require('/tmp/gf-d06-proof-vitest.json');
+          if(report.numTotalTests!==29||report.numPassedTests!==29||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected GF-D06-01 proof result 29 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: API-FIX-01 worker database regressions
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
