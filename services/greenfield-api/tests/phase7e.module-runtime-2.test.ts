@@ -328,7 +328,7 @@ describeIfDb('Phase 7E Standard 2 dependency, capability, service, lifecycle, st
     isolatedUrl.pathname = `/${databaseName}`
     const admin = new pg.Pool({connectionString: adminDatabaseUrl!})
     try {
-      await admin.query(`CREATE DATABASE "${databaseName}"`)
+      await admin.query(`CREATE DATABASE "${databaseName}" OWNER modula_migrator`)
       await migrateUp(isolatedUrl.toString())
       const rolledDown: string[] = []
       while (!rolledDown.includes('027_phase7e_module_runtime_2')) {
