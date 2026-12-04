@@ -10169,7 +10169,7 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-service.ts#create",
       "services/greenfield-api/src/modules/record-service.ts#executeMutation",
@@ -10253,7 +10253,7 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/modules/record-service.ts#executeMutation",
       "services/greenfield-api/src/modules/record-service.ts#findRecord",

@@ -36086,7 +36086,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "6ac6a732ffee2211173ff305ce00e959d2b7215c345bad4b4964ae5b3a77d929"
+      "sourceContractSha256": "f382a13e523c7b1cef556072a4b1ad1b0e0cc2d74ecd19452a21ba08c31969cd"
     },
     {
       "id": "DELETE /v1/modules/:moduleId/records/:collection/:recordId",
@@ -36261,7 +36261,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "9064f794814a45a75d3a96f003c5bbb109a5f2c6d01f04b5983eda7bb51a2cf8"
+      "sourceContractSha256": "42cc525bcffac468c196e03c825fc7b927f180419993b7dd125d3ed22c970ff8"
     },
     {
       "id": "GET /v1/modules/:moduleId/records/:collection/:recordId/media",
