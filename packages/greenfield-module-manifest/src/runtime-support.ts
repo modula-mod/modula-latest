@@ -61,7 +61,7 @@ export const MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0: ModuleStandardRuntimeSupport
     accessibility: 'DECLARATIVE_ONLY',
     localization: 'DECLARATIVE_ONLY',
     appearance: 'PARTIALLY_SUPPORTED',
-    onboarding: 'DECLARATIVE_ONLY',
+    onboarding: 'PARTIALLY_SUPPORTED',
     migrations: 'PARTIALLY_SUPPORTED',
     capabilities: 'PARTIALLY_SUPPORTED',
     services: 'DECLARATIVE_ONLY',
@@ -108,7 +108,7 @@ export const MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0: ModuleStandardRuntimeSupport
     accessibility: 'Accessibility declarations are metadata only.',
     localization: 'Localization declarations are metadata only.',
     appearance: 'Host UI inherits Modula theme surfaces; module-specific appearance declarations remain partial.',
-    onboarding: 'Onboarding declarations are metadata only.',
+    onboarding: 'Opening/onboarding declarations are validated and typed (Standard 2.1.0); the host does not render the 11 opening elements yet — rendering lands with the native Phase B, until then declarations are metadata the host ignores.',
     migrations: 'Host schema/data migrations exist; arbitrary module-declared migrations are not executed.',
     capabilities: 'Versioned host capability descriptors and required/optional negotiation are available; capability-specific executors and renderers remain partial.',
     services: 'Service declarations validate; the Block 13 service fabric is not complete.',
@@ -208,6 +208,8 @@ function sectionDeclared(manifest: Record<string, unknown>, section: ModuleStand
       return hasVersionedItems(manifest.diagnosticsModel)
     case 'metrics':
       return hasVersionedItems(manifest.metrics)
+    case 'onboarding':
+      return 'opening' in manifest
     default:
       return false
   }

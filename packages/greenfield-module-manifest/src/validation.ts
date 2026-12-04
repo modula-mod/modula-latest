@@ -15,6 +15,7 @@ import {
 import {GREENFIELD_PLUGIN_HOOKS} from '@modula/greenfield-contracts'
 import {CONTRIBUTION_GROUPS, GREENFIELD_PLUGIN_LIFECYCLE_EVENTS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
 import {BROWSER_EXTENSION_CONTRIBUTION_FIELDS, validateBrowserExtensionDeclaration} from './browser.js'
+import {hasTypedOnboardingItems, openingItemsFromGrouped, validateOnboardingItems, validateOpening} from './opening.js'
 import {validateGreenfieldModuleBackend} from './backend.js'
 import {validateGreenfieldModuleAi} from './ai.js'
 import {canPublisherUseNamespace, isGreenfieldModuleId} from './identity.js'
@@ -55,6 +56,7 @@ const ROOT_KEYS = new Set([
   'integrity',
   'extensions',
   'browser',
+  'opening',
   'declarativeNetRequest',
   'hostPermissions',
   'standardVersion',
@@ -161,6 +163,32 @@ export function validateGreenfieldModuleManifest(
   validateBrowserExtensionDeclaration(manifest.browser, '$.browser', add)
   if (manifest.browser !== undefined && manifest.standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
     add('$.browser', 'BROWSER_REQUIRE_STANDARD_2_1', `browser require Standard ${MODULA_MODULE_STANDARD_VERSION}`)
+  }
+  // The v1 grouped `opening` and the Standard 2 typed `onboarding.items[]`
+  // are two serialisations of one element model (opening.ts is the single
+  // source of truth for the §6 rules). Typed onboarding is a Standard 2.1
+  // feature, like the `browser` section above.
+  const declaredPermissions = (Array.isArray(manifest.permissions) ? manifest.permissions : [])
+    .map((entry: any) => entry?.permission)
+    .filter((permission: unknown): permission is string => typeof permission === 'string')
+  const openingOptions = {
+    manifestVersion: manifest.version,
+    declaredPermissions,
+    sectionVersion: manifest.sectionVersions?.onboarding,
+  }
+  validateOpening(manifest.opening, '$.opening', add, openingOptions)
+  validateOnboardingItems(manifest.onboarding, '$.onboarding', add, openingOptions)
+  if (manifest.onboarding !== undefined && hasTypedOnboardingItems(manifest.onboarding) && manifest.standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add('$.onboarding', 'OPENING_REQUIRE_STANDARD_2_1', `onboarding require Standard ${MODULA_MODULE_STANDARD_VERSION}`)
+  }
+  // When a manifest carries both serialisations they must agree: the typed
+  // items must be exactly the grouped blocks in canonical order.
+  if (manifest.opening !== undefined && manifest.onboarding !== undefined && hasTypedOnboardingItems(manifest.onboarding)) {
+    const groupedItems = openingItemsFromGrouped(manifest.opening)
+    const typedItems = (manifest.onboarding as any).items as unknown[]
+    if (stableJson(groupedItems) !== stableJson(typedItems)) {
+      add('$.onboarding', 'OPENING_SERIALISATION_MISMATCH', 'onboarding items must match the opening blocks (same elements, same content)')
+    }
   }
   validateBrowserLegacyAliases(manifest, add)
   validateLifecycle(manifest.lifecycle, add)
