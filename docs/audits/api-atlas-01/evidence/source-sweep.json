@@ -1773,6 +1773,13 @@
       "excerpt": "if (!left || !right) throw new Error('Invalid semantic version')"
     },
     {
+      "file": "packages/greenfield-module-manifest/src/contributions.ts",
+      "line": 183,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Pickable items the host renders. May be empty (empty grid, never fake items). */"
+    },
+    {
       "file": "packages/greenfield-module-manifest/src/identity.ts",
       "line": 37,
       "marker": "throw new Error",
@@ -4818,6 +4825,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!left || !right) throw new Error('Invalid semantic version')"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/contributions.ts",
+      "line": 183,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Pickable items the host renders. May be empty (empty grid, never fake items). */"
     },
     {
       "file": "packages/greenfield-module-manifest/src/identity.ts",

@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "gf-d04-01",
-      "sourceSha256": "0f66bc1645af87d50bfeec63200168951f00726055ded6d7269013be20dccf11",
-      "capturedAt": "2026-12-04T00:32:44.370Z",
-      "routeCount": 1193
+      "branch": "server/panel-extensions",
+      "sourceSha256": "4990f10a056c073bacc58136e54e68cc7eda4b7f266e56053a082b4099ef2896",
+      "capturedAt": "2026-12-04T01:05:34.073Z",
+      "routeCount": 1195
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1193,
-    "applicationRuntimeRoutes": 837,
-    "mappedApplicationRoutes": 837,
+    "runtimeMethodRoutes": 1195,
+    "applicationRuntimeRoutes": 839,
+    "mappedApplicationRoutes": 839,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 837,
+    "sourceRoutes": 839,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 356,
     "frameworkRoutes": [
@@ -1806,7 +1806,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1193 = 837 application + 356 framework-derived"
+    "equation": "1195 = 839 application + 356 framework-derived"
   },
   "routes": [
     {
@@ -18299,7 +18299,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1792
+        "line": 1836
       },
       "handler": "inline",
       "controllerServices": [
@@ -18424,7 +18424,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1894
+        "line": 1938
       },
       "handler": "inline",
       "controllerServices": [
@@ -18530,7 +18530,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1899
+        "line": 1943
       },
       "handler": "inline",
       "controllerServices": [
@@ -18642,7 +18642,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1910
+        "line": 1954
       },
       "handler": "inline",
       "controllerServices": [
@@ -18755,7 +18755,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1891
+        "line": 1935
       },
       "handler": "inline",
       "controllerServices": [
@@ -18860,7 +18860,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1888
+        "line": 1932
       },
       "handler": "inline",
       "controllerServices": [
@@ -18965,7 +18965,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1878
+        "line": 1922
       },
       "handler": "inline",
       "controllerServices": [
@@ -19072,7 +19072,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1881
+        "line": 1925
       },
       "handler": "inline",
       "controllerServices": [
@@ -19185,7 +19185,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1884
+        "line": 1928
       },
       "handler": "inline",
       "controllerServices": [
@@ -19294,7 +19294,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1839
+        "line": 1883
       },
       "handler": "inline",
       "controllerServices": [
@@ -19427,7 +19427,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1836
+        "line": 1880
       },
       "handler": "inline",
       "controllerServices": [
@@ -19549,7 +19549,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1805
+        "line": 1849
       },
       "handler": "inline",
       "controllerServices": [
@@ -19669,7 +19669,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1825
+        "line": 1869
       },
       "handler": "inline",
       "controllerServices": [
@@ -64016,7 +64016,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1692
+        "line": 1736
       },
       "handler": "inline",
       "controllerServices": [
@@ -64231,6 +64231,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -64277,7 +64278,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1566
+        "line": 1610
       },
       "handler": "inline",
       "controllerServices": [
@@ -64392,6 +64393,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -64558,6 +64560,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -64725,6 +64728,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -64893,6 +64897,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -64939,7 +64944,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1730
+        "line": 1774
       },
       "handler": "inline",
       "controllerServices": [
@@ -65044,6 +65049,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65090,7 +65096,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1763
+        "line": 1807
       },
       "handler": "inline",
       "controllerServices": [
@@ -65198,6 +65204,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65244,7 +65251,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1741
+        "line": 1785
       },
       "handler": "inline",
       "controllerServices": [
@@ -65355,6 +65362,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65401,7 +65409,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1774
+        "line": 1818
       },
       "handler": "inline",
       "controllerServices": [
@@ -65502,6 +65510,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65548,7 +65557,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1752
+        "line": 1796
       },
       "handler": "inline",
       "controllerServices": [
@@ -65655,6 +65664,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65701,7 +65711,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1783
+        "line": 1827
       },
       "handler": "inline",
       "controllerServices": [
@@ -65802,6 +65812,319 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-platform-02.records.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
+          "services/greenfield-api/tests/module-settings-permissions.test.ts",
+          "services/greenfield-api/tests/module-update-feed.test.ts",
+          "services/greenfield-api/tests/module-version-switch.test.ts",
+          "services/greenfield-api/tests/permission-reconciliation.test.ts",
+          "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
+          "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
+          "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
+          "services/greenfield-api/tests/registry-trust.install-descriptor.test.ts",
+          "services/greenfield-api/tests/registry-trust.installed-state.test.ts",
+          "services/greenfield-api/tests/registry-trust.signing.test.ts",
+          "services/greenfield-api/tests/registry-trust.trust-block.test.ts",
+          "tests/konsta-web-presentation.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
+      "domain": "Modules",
+      "method": "POST",
+      "effectiveRoute": "/v1/modules/:moduleId/contributions/:contributionKey/disable",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/modules/:moduleId/contributions/:contributionKey/disable",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/modules/routes/index.ts",
+        "line": 1216
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "contributions.setEnabled"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{contributionKey?: string}).contributionKey ?? ''),"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        202
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_extension_installations",
+          "greenfield_module_contributions",
+          "greenfield_module_releases"
+        ],
+        "writes": [
+          "greenfield_module_contribution_states"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/modules/contribution-service.ts#setEnabled"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/data/repositories/api/ApiModuleRepository.ts",
+          "src/data/repositories/api/ApiToolsRepository.ts"
+        ],
+        "server": [
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
+          "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
+          "services/greenfield-api/src/extensions/extension-router.ts",
+          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+        ],
+        "tests": [
+          "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
+          "scripts/verify-greenfield-mps-v1.mjs",
+          "scripts/verify-phase7b-module-runtime.mjs",
+          "scripts/verify-phase7e-ai-product-actions.mjs",
+          "scripts/verify-phase7e-ai-provider-runtime.mjs",
+          "scripts/verify-phase7e-ai-security.mjs",
+          "scripts/verify-phase7e-module-backend-auth.mjs",
+          "scripts/verify-phase7e-module-backend-discovery.mjs",
+          "scripts/verify-phase7e-module-backend-health.mjs",
+          "scripts/verify-phase7e-vault-notes-ai-integration.mjs",
+          "scripts/verify-phase7e-vault-notes-host.mjs",
+          "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
+          "scripts/verify-phase7i-f5-auth-foundation.mjs",
+          "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-platform-02.records.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
+          "services/greenfield-api/tests/module-settings-permissions.test.ts",
+          "services/greenfield-api/tests/module-update-feed.test.ts",
+          "services/greenfield-api/tests/module-version-switch.test.ts",
+          "services/greenfield-api/tests/permission-reconciliation.test.ts",
+          "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
+          "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
+          "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
+          "services/greenfield-api/tests/registry-trust.install-descriptor.test.ts",
+          "services/greenfield-api/tests/registry-trust.installed-state.test.ts",
+          "services/greenfield-api/tests/registry-trust.signing.test.ts",
+          "services/greenfield-api/tests/registry-trust.trust-block.test.ts",
+          "tests/konsta-web-presentation.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "domain": "Modules",
+      "method": "POST",
+      "effectiveRoute": "/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/modules/routes/index.ts",
+        "line": 1196
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "contributions.setEnabled"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{contributionKey?: string}).contributionKey ?? ''),"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        202
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_extension_installations",
+          "greenfield_module_contributions",
+          "greenfield_module_releases"
+        ],
+        "writes": [
+          "greenfield_module_contribution_states"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/modules/contribution-service.ts#setEnabled"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/data/repositories/api/ApiModuleRepository.ts",
+          "src/data/repositories/api/ApiToolsRepository.ts"
+        ],
+        "server": [
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
+          "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
+          "services/greenfield-api/src/extensions/extension-router.ts",
+          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+        ],
+        "tests": [
+          "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
+          "scripts/verify-greenfield-mps-v1.mjs",
+          "scripts/verify-phase7b-module-runtime.mjs",
+          "scripts/verify-phase7e-ai-product-actions.mjs",
+          "scripts/verify-phase7e-ai-provider-runtime.mjs",
+          "scripts/verify-phase7e-ai-security.mjs",
+          "scripts/verify-phase7e-module-backend-auth.mjs",
+          "scripts/verify-phase7e-module-backend-discovery.mjs",
+          "scripts/verify-phase7e-module-backend-health.mjs",
+          "scripts/verify-phase7e-vault-notes-ai-integration.mjs",
+          "scripts/verify-phase7e-vault-notes-host.mjs",
+          "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
+          "scripts/verify-phase7i-f5-auth-foundation.mjs",
+          "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -65957,6 +66280,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66116,6 +66440,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66270,6 +66595,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66434,6 +66760,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66595,6 +66922,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66755,6 +67083,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66925,6 +67254,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -66971,7 +67301,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1709
+        "line": 1753
       },
       "handler": "inline",
       "controllerServices": [
@@ -67080,6 +67410,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67126,7 +67457,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1202
+        "line": 1246
       },
       "handler": "inline",
       "controllerServices": [
@@ -67228,6 +67559,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67274,7 +67606,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1587
+        "line": 1631
       },
       "handler": "inline",
       "controllerServices": [
@@ -67401,6 +67733,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67447,7 +67780,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1720
+        "line": 1764
       },
       "handler": "inline",
       "controllerServices": [
@@ -67558,6 +67891,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67604,7 +67938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1606
+        "line": 1650
       },
       "handler": "inline",
       "controllerServices": [
@@ -67711,6 +68045,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67757,7 +68092,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1619
+        "line": 1663
       },
       "handler": "inline",
       "controllerServices": [
@@ -67867,6 +68202,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -67913,7 +68249,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1630
+        "line": 1674
       },
       "handler": "inline",
       "controllerServices": [
@@ -68023,6 +68359,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -68069,7 +68406,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1654
+        "line": 1698
       },
       "handler": "inline",
       "controllerServices": [
@@ -68180,6 +68517,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -68226,7 +68564,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1641
+        "line": 1685
       },
       "handler": "inline",
       "controllerServices": [
@@ -68345,6 +68683,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -68500,6 +68839,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -68694,6 +69034,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -68849,6 +69190,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69018,6 +69360,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69180,6 +69523,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69337,6 +69681,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69504,6 +69849,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69665,6 +70011,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69711,7 +70058,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1289
+        "line": 1333
       },
       "handler": "inline",
       "controllerServices": [
@@ -69824,6 +70171,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -69870,7 +70218,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1244
+        "line": 1288
       },
       "handler": "inline",
       "controllerServices": [
@@ -69975,6 +70323,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70021,7 +70370,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1278
+        "line": 1322
       },
       "handler": "inline",
       "controllerServices": [
@@ -70137,6 +70486,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70183,7 +70533,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1267
+        "line": 1311
       },
       "handler": "inline",
       "controllerServices": [
@@ -70293,6 +70643,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70339,7 +70690,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1255
+        "line": 1299
       },
       "handler": "inline",
       "controllerServices": [
@@ -70447,6 +70798,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70493,7 +70845,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1315
+        "line": 1359
       },
       "handler": "inline",
       "controllerServices": [
@@ -70599,6 +70951,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70645,7 +70998,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1326
+        "line": 1370
       },
       "handler": "inline",
       "controllerServices": [
@@ -70776,6 +71129,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70822,7 +71176,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1517
+        "line": 1561
       },
       "handler": "inline",
       "controllerServices": [
@@ -70950,6 +71304,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -70996,7 +71351,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1344
+        "line": 1388
       },
       "handler": "inline",
       "controllerServices": [
@@ -71101,6 +71456,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71147,7 +71503,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1498
+        "line": 1542
       },
       "handler": "inline",
       "controllerServices": [
@@ -71279,6 +71635,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71325,7 +71682,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1366
+        "line": 1410
       },
       "handler": "inline",
       "controllerServices": [
@@ -71432,6 +71789,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71478,7 +71836,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1377
+        "line": 1421
       },
       "handler": "inline",
       "controllerServices": [
@@ -71600,6 +71958,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71646,7 +72005,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1410
+        "line": 1454
       },
       "handler": "inline",
       "controllerServices": [
@@ -71763,6 +72122,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71809,7 +72169,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1399
+        "line": 1443
       },
       "handler": "inline",
       "controllerServices": [
@@ -71928,6 +72288,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -71974,7 +72335,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1388
+        "line": 1432
       },
       "handler": "inline",
       "controllerServices": [
@@ -72093,6 +72454,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72139,7 +72501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1555
+        "line": 1599
       },
       "handler": "inline",
       "controllerServices": [
@@ -72258,6 +72620,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72304,7 +72667,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1463
+        "line": 1507
       },
       "handler": "inline",
       "controllerServices": [
@@ -72414,6 +72777,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72460,7 +72824,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1536
+        "line": 1580
       },
       "handler": "inline",
       "controllerServices": [
@@ -72592,6 +72956,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72638,7 +73003,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1481
+        "line": 1525
       },
       "handler": "inline",
       "controllerServices": [
@@ -72748,6 +73113,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72794,7 +73160,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1421
+        "line": 1465
       },
       "handler": "inline",
       "controllerServices": [
@@ -72903,6 +73269,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -72949,7 +73316,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1446
+        "line": 1490
       },
       "handler": "inline",
       "controllerServices": [
@@ -73056,6 +73423,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -73102,7 +73470,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1435
+        "line": 1479
       },
       "handler": "inline",
       "controllerServices": [
@@ -73208,6 +73576,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -73254,7 +73623,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1355
+        "line": 1399
       },
       "handler": "inline",
       "controllerServices": [
@@ -73371,6 +73740,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -73417,7 +73787,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1233
+        "line": 1277
       },
       "handler": "inline",
       "controllerServices": [
@@ -73521,6 +73891,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -73567,7 +73938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1223
+        "line": 1267
       },
       "handler": "inline",
       "controllerServices": [
@@ -73669,6 +74040,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -73715,7 +74087,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1300
+        "line": 1344
       },
       "handler": "inline",
       "controllerServices": [
@@ -73829,6 +74201,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74013,6 +74386,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74171,6 +74545,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74217,7 +74592,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1665
+        "line": 1709
       },
       "handler": "inline",
       "controllerServices": [
@@ -74324,6 +74699,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74370,7 +74746,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1679
+        "line": 1723
       },
       "handler": "inline",
       "controllerServices": [
@@ -74475,6 +74851,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74641,6 +75018,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74789,6 +75167,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -74946,6 +75325,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75093,6 +75473,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75245,6 +75626,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75427,6 +75809,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75593,6 +75976,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75745,6 +76129,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75890,6 +76275,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -75936,7 +76322,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1192
+        "line": 1236
       },
       "handler": "inline",
       "controllerServices": [
@@ -76041,6 +76427,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -76087,7 +76474,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1212
+        "line": 1256
       },
       "handler": "inline",
       "controllerServices": [
@@ -76194,6 +76581,7 @@
           "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
           "services/greenfield-api/tests/developer-install-codes.test.ts",
           "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
@@ -76303,6 +76691,7 @@
       "data": {
         "reads": [
           "greenfield_extension_installations",
+          "greenfield_module_contribution_states",
           "greenfield_module_contributions",
           "greenfield_module_releases"
         ],
@@ -76324,9 +76713,11 @@
           "src/data/repositories/api/ApiToolsRepository.ts"
         ],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -118236,6 +118627,8 @@
         "POST /v1/modules/:moduleId/backend/disable",
         "POST /v1/modules/:moduleId/backend/discover",
         "POST /v1/modules/:moduleId/backend/health",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
         "POST /v1/modules/:moduleId/disable",
         "POST /v1/modules/:moduleId/enable",
         "POST /v1/modules/:moduleId/install",
@@ -123582,6 +123975,38 @@
       "readOnlyCandidate": false
     },
     {
+      "name": "greenfield_module_contribution_states",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "module registry/runtime state",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "136_composer_panel_contributions.sql",
+      "sourceReads": [
+        "services/greenfield-api/src/modules/contribution-service.ts"
+      ],
+      "sourceWrites": [
+        "services/greenfield-api/src/modules/contribution-service.ts"
+      ],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [
+        "GET /v1/modules/contributions"
+      ],
+      "routeWrites": [
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/enable"
+      ],
+      "orphanCandidate": false,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
       "name": "greenfield_module_contributions",
       "columns": [
         {
@@ -123713,6 +124138,8 @@
       ],
       "routeReads": [
         "POST /v1/module-runtime/actions/:targetModuleId/:actionId/:version",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
         "POST /v1/modules/:moduleId/functions/:functionId/:version/invoke",
         "POST /v1/modules/:moduleId/host-function-requests/:requestId/complete",
         "DELETE /v1/modules/:moduleId/install",
@@ -128285,6 +128712,8 @@
         "POST /v1/modules/:moduleId/backend/disable",
         "POST /v1/modules/:moduleId/backend/discover",
         "POST /v1/modules/:moduleId/backend/health",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
+        "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
         "POST /v1/modules/:moduleId/disable",
         "POST /v1/modules/:moduleId/enable",
         "DELETE /v1/modules/:moduleId/install",
