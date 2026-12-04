@@ -53,6 +53,23 @@ describe('GUBIC web game CSP gate', () => {
       .toThrow(/must not allow 'unsafe-eval'/)
   })
 
+  it("(a) admits 'wasm-unsafe-eval' in script-src only, for a retro-emulation archive", () => {
+    const wasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    const gameJson = Buffer.from(JSON.stringify({schema: 'modula.gubic.game-runtime.v1', engine: 'retro-emulation', core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}))
+    const html = doc(meta("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'none'"))
+    const members = {'mgba.wasm': wasm, 'game.json': gameJson}
+    expect(() => verifyWebGameArchive(gameArchive(html, members), 'retro-emulation')).not.toThrow()
+    // 'unsafe-eval' (JS eval) is still refused for retro archives.
+    const evalHtml = doc(meta("default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'"))
+    expect(() => verifyWebGameArchive(gameArchive(evalHtml, members), 'retro-emulation')).toThrow(/must not allow 'unsafe-eval'/)
+  })
+
+  it("(a) still refuses 'wasm-unsafe-eval' outside script-src, even for retro-emulation", () => {
+    const gameJson = Buffer.from(JSON.stringify({schema: 'modula.gubic.game-runtime.v1', engine: 'retro-emulation', core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}))
+    const html = doc(meta("default-src 'none'; script-src 'self'; style-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"))
+    expect(() => verifyWebGameArchive(gameArchive(html, {'game.json': gameJson}), 'retro-emulation')).toThrow(/must not allow 'wasm-unsafe-eval'/)
+  })
+
   it("(a) rejects 'unsafe-inline', including outside script-src", () => {
     expect(() => verifyWebGameArchive(gameArchive(doc(meta("default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'none'")))))
       .toThrow(/must not allow 'unsafe-inline'/)

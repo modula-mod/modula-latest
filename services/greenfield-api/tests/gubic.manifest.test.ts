@@ -44,8 +44,8 @@ describe('GUBIC game manifest', () => {
     expect(gubicManifestDigest(a)).toMatch(/^[0-9a-f]{64}$/)
   })
 
-  it('refuses later-phase engines such as retro emulation', () => {
-    expect(issues({...base(), runtime: {engine: 'retro-emulation'}}).join()).toContain('later phase')
+  it('refuses later-phase engines such as mmorpg-client', () => {
+    expect(issues({...base(), runtime: {engine: 'mmorpg-client'}}).join()).toContain('later phase')
     expect(issues({...base(), runtime: {engine: 'unity-native'}}).join()).toContain('runtime.engine must be one of')
   })
 

@@ -56,7 +56,7 @@ flowchart TD
 ## Versions and migration truth
 
 - Applied migrations: 73; latest `073_backup_sequence_acl_defaults` at 2026-10-14T01:27:28.538373+00:00.
-- Git up migrations: 139; latest `139_composer_panel_contributions.sql`. No missing, extra, duplicate-numbered or out-of-order production migration was found.
+- Git up migrations: 140; latest `140_gubic_retro_emulation_runtime_category.sql`. No missing, extra, duplicate-numbered or out-of-order production migration was found.
 - Production runtime routes: 630; excluded automatic production framework routes: 184. Candidate route counts, when present, are reported only in the HTTP atlas and do not alter deployment truth.
 
 ## Safe configuration

@@ -248,7 +248,7 @@ export class GreenfieldGithubReleaseSyncService {
       if (!bytes || bytes.length > 50 * 1024 * 1024 || sha256(bytes) !== digest) {
         throw moduleError('VALIDATION_FAILED', 'Web game artifact is missing, oversized, or has a mismatched digest')
       }
-      verifyWebGameArchive(bytes)
+      verifyWebGameArchive(bytes, gameRuntime.engine)
       game = {path, bytes, sha256: digest}
       checks.push('game.archive')
     } else if (gameRuntime?.type === 'native-engine-content') {
@@ -516,10 +516,18 @@ export function assertWebGameRuntimeContract(gameRuntime: Record<string, any>, d
   }
 }
 
-export function verifyWebGameArchive(bytes: Buffer): void {
+/**
+ * Verifies a signed `game/game.tgz`. `engine` is the `gameRuntime` contract
+ * engine: `.wasm` members and the `'wasm-unsafe-eval'` CSP class are
+ * admitted only when it is `retro-emulation`. Retro archives must also carry
+ * an in-archive `game.json` pinning the emulator core (mGBA, MPL-2.0, no
+ * bundled ROM) and must not contain a ROM or BIOS member.
+ */
+export function verifyWebGameArchive(bytes: Buffer, engine?: unknown): void {
+  const allowWasm = engine === 'retro-emulation'
   if (bytes.length > 50 * 1024 * 1024) throw moduleError('VALIDATION_FAILED', 'Web game archive exceeds 50 MiB')
   let files: TarEntries
-  try { files = readTarGz(bytes, {maxUncompressedBytes: 64 * 1024 * 1024, maxEntries: 512, strictUstar: true}) }
+  try { files = readTarGz(bytes, {maxUncompressedBytes: 64 * 1024 * 1024, maxEntries: 512, strictUstar: true, allowWasm}) }
   catch (error) { throw moduleError('VALIDATION_FAILED', `Web game archive: ${(error as Error).message}`) }
   const inventoryBytes = files.get('game.files.json')
   const entry = files.get('index.html')
@@ -533,18 +541,53 @@ export function verifyWebGameArchive(bytes: Buffer): void {
   if (JSON.stringify(actual) !== JSON.stringify(listed)) throw moduleError('VALIDATION_FAILED', 'Web game inventory does not match archive members')
   for (const path of actual) {
     if (path === '__runtime' || path.startsWith('__runtime/') ||
-        path.split('/').some(part => !part || part === '.' || part === '..') || /\.(?:wasm|dylib|so|dll|exe|node|ipa|a|o|jar|class|cs)$/i.test(path) ||
+        path.split('/').some(part => !part || part === '.' || part === '..') ||
+        /\.(?:dylib|so|dll|exe|node|ipa|a|o|jar|class|cs)$/i.test(path) ||
+        (/\.wasm$/i.test(path) && !allowWasm) ||
+        (allowWasm && isRomOrBiosMember(path)) ||
         hasNativeExecutableMagic(files.get(path)!)) {
       throw moduleError('VALIDATION_FAILED', `Unsafe web game member: ${path}`)
     }
     if (inventory.files[path] !== sha256(files.get(path)!)) throw moduleError('VALIDATION_FAILED', `Web game member digest mismatch: ${path}`)
   }
+  assertRetroGameJson(files, engine)
   // Parsed CSP (exactly one effective meta element, directive-level policy),
   // no remote <script src>, and no eval()/new Function() in shipped scripts.
-  try { assertWebGameContentPolicy(files, 'index.html') }
+  try { assertWebGameContentPolicy(files, 'index.html', {allowWasm}) }
   catch (error) {
     if (error instanceof WebGameContentPolicyError) throw moduleError('VALIDATION_FAILED', error.message)
     throw error
+  }
+}
+
+/** A ROM image, a battery save, or a BIOS dump must never ship in a package. */
+function isRomOrBiosMember(path: string): boolean {
+  const lower = path.toLowerCase()
+  if (/\.(?:gba|gb|gbc|sgb|sav)$/.test(lower)) return true
+  return lower === 'bios.bin' || lower.endsWith('/bios.bin')
+}
+
+/**
+ * The in-archive runtime manifest. Retro games must declare it; any game
+ * that declares one must agree with its signed contract engine, so the
+ * submission manifest, the contract and the archive cannot drift apart.
+ */
+function assertRetroGameJson(files: TarEntries, engine: unknown): void {
+  const bytes = files.get('game.json')
+  if (engine !== 'retro-emulation') {
+    if (!bytes) return
+    const declared = parseJson(bytes, 'game.json') as Record<string, any>
+    if (typeof declared.engine === 'string' && declared.engine !== engine) {
+      throw moduleError('VALIDATION_FAILED', `game.json engine ${declared.engine} does not match the gameRuntime contract engine ${String(engine)}`)
+    }
+    return
+  }
+  if (!bytes) throw moduleError('VALIDATION_FAILED', 'Retro-emulation game archive lacks game.json (engine, core pin, licence, romBundled)')
+  const declared = parseJson(bytes, 'game.json') as Record<string, any>
+  if (declared.schema !== 'modula.gubic.game-runtime.v1' || declared.engine !== 'retro-emulation' ||
+      declared.core !== 'mgba' || !/^[a-f0-9]{40}$/.test(declared.coreRevision ?? '') ||
+      declared.licence !== 'MPL-2.0' || declared.romBundled !== false) {
+    throw moduleError('VALIDATION_FAILED', 'game.json must declare engine retro-emulation, core mgba, a 40-hex coreRevision, licence MPL-2.0 and romBundled false')
   }
 }
 

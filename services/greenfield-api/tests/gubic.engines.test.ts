@@ -56,14 +56,19 @@ function tarEntry(path: string, bytes: Buffer): Buffer {
 
 describe('GUBIC shared engine definition', () => {
   it('is the one list used by submission manifests, catalogue categories and signed ingestion', () => {
-    expect([...GUBIC_ENGINES]).toEqual(['html5', 'phaser', 'playcanvas'])
+    expect([...GUBIC_ENGINES]).toEqual(['html5', 'phaser', 'playcanvas', 'retro-emulation'])
     expect(manifest.GUBIC_ENGINES).toBe(GUBIC_ENGINES)
     expect(manifest.GUBIC_LATER_ENGINES).toBe(GUBIC_LATER_ENGINES)
     expect(Object.keys(GUBIC_ENGINE_DEFINITIONS).sort()).toEqual([...GUBIC_ENGINES].sort())
     for (const engine of GUBIC_ENGINES) {
       expect(isGubicRuntimeCategory(GUBIC_ENGINE_DEFINITIONS[engine].catalogueRuntimeCategory)).toBe(true)
       expect(() => assertWebGameRuntimeContract(runtime({engine, graphics: GUBIC_ENGINE_DEFINITIONS[engine].graphics[0]}))).not.toThrow()
-      expect(() => validateGubicManifest(submission(engine))).not.toThrow()
+      // Retro submissions carry the emulation pin (see the test below);
+      // the plain submission helper has none, so build the pinned input.
+      const input = engine === 'retro-emulation'
+        ? {...submission(engine), emulation: {core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}}
+        : submission(engine)
+      expect(() => validateGubicManifest(input)).not.toThrow()
     }
     for (const later of GUBIC_LATER_ENGINES) expect(isGubicEngine(later)).toBe(false)
     expect(GUBIC_RUNTIME_CATEGORIES).toEqual([
@@ -72,12 +77,28 @@ describe('GUBIC shared engine definition', () => {
     ])
   })
 
-  it('matches the catalogue runtime_category CHECK constraint in migration 078', () => {
-    const sql = readFileSync(join(import.meta.dirname, '../migrations/078_gubic_game_catalogue.sql'), 'utf8')
-    const check = /runtime_category TEXT NOT NULL CHECK \(runtime_category IN \(([^)]*)\)\)/.exec(sql)
-    expect(check).not.toBeNull()
-    const values = [...check![1]!.matchAll(/'([^']+)'/g)].map(match => match[1])
-    expect(values).toEqual([...GUBIC_RUNTIME_CATEGORIES])
+  it('matches the catalogue runtime_category CHECK constraint (078, extended by 140)', () => {
+    const valuesOf = (file: string) => {
+      const sql = readFileSync(join(import.meta.dirname, `../migrations/${file}`), 'utf8')
+      const check = /runtime_category IN \(([^)]*)\)/.exec(sql)
+      expect(check).not.toBeNull()
+      return [...check![1]!.matchAll(/'([^']+)'/g)].map(match => match[1])
+    }
+    expect(valuesOf('078_gubic_game_catalogue.sql')).toEqual([
+      'html5-javascript', 'phaser', 'playcanvas', 'browser-runtime', 'streamed',
+    ])
+    // Migration 140 is the live CHECK: it must carry every runtime category.
+    expect(valuesOf('140_gubic_retro_emulation_runtime_category.sql')).toEqual([...GUBIC_RUNTIME_CATEGORIES])
+    expect(GUBIC_RUNTIME_CATEGORIES).toContain('retro-emulation')
+  })
+
+  it('accepts every engine in a submission manifest (retro needs its emulation pin)', () => {
+    for (const engine of GUBIC_ENGINES) {
+      const input = engine === 'retro-emulation'
+        ? {...submission(engine), emulation: {core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}}
+        : submission(engine)
+      expect(() => validateGubicManifest(input), engine).not.toThrow()
+    }
   })
 
   it('accepts a plain html5 web game at signed ingestion with either graphics mode', () => {
@@ -87,12 +108,29 @@ describe('GUBIC shared engine definition', () => {
   })
 
   it('rejects unknown, later-phase and Skia engines at ingestion and submission', () => {
-    for (const engine of ['unity', 'skia', 'canvaskit', 'godot', 'mmorpg-client', 'retro-emulation', 'HTML5', '', undefined]) {
+    for (const engine of ['unity', 'skia', 'canvaskit', 'godot', 'mmorpg-client', 'HTML5', '', undefined]) {
       expect(() => assertWebGameRuntimeContract(runtime({engine})), String(engine)).toThrow(/runtime artifact contract is invalid/)
     }
     expect(() => validateGubicManifest(submission('unity'))).toThrow(GubicManifestError)
     expect(() => validateGubicManifest(submission('skia'))).toThrow(/runtime.engine must be one of html5, phaser, playcanvas/)
-    expect(() => validateGubicManifest(submission('retro-emulation'))).toThrow(/later phase/)
+    expect(() => validateGubicManifest(submission('mmorpg-client'))).toThrow(/later phase/)
+  })
+
+  it('accepts retro-emulation at ingestion with graphics none, never webgl2', () => {
+    expect(() => assertWebGameRuntimeContract(runtime({engine: 'retro-emulation', engineVersion: 'mgba@c034660f007c543233f1cadeb0ca13c71afd8f41', graphics: 'none'}))).not.toThrow()
+    expect(() => assertWebGameRuntimeContract(runtime({engine: 'retro-emulation', graphics: 'webgl2'}))).toThrow(/contract is invalid/)
+    expect(gubicEngineAllowsGraphics('retro-emulation', 'none')).toBe(true)
+    expect(gubicEngineAllowsGraphics('retro-emulation', 'webgl2')).toBe(false)
+  })
+
+  it('requires the emulation pin on retro submissions and refuses it elsewhere', () => {
+    const pin = {core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}
+    expect(() => validateGubicManifest(submission('retro-emulation'))).toThrow(/emulation is required/)
+    expect(() => validateGubicManifest({...submission('retro-emulation'), emulation: pin})).not.toThrow()
+    expect(() => validateGubicManifest({...submission('retro-emulation'), emulation: {...pin, romBundled: true}})).toThrow(/romBundled must be false/)
+    expect(() => validateGubicManifest({...submission('retro-emulation'), emulation: {...pin, coreRevision: 'c034660f'}})).toThrow(/40-hex/)
+    expect(() => validateGubicManifest({...submission('retro-emulation'), emulation: {...pin, licence: 'GPL-2.0'}})).toThrow(/MPL-2.0/)
+    expect(() => validateGubicManifest({...submission('html5'), emulation: pin})).toThrow(/only accepted for retro-emulation/)
   })
 
   it('keeps per-engine graphics rules (PlayCanvas still requires WebGL2)', () => {
@@ -113,5 +151,32 @@ describe('GUBIC shared engine definition', () => {
     const inventory = Buffer.from(JSON.stringify({schema: 'modula.game-files.1', files: {'index.html': sha256(html), 'canvaskit.wasm': sha256(wasm)}}))
     const archive = gzipSync(Buffer.concat([tarEntry('index.html', html), tarEntry('canvaskit.wasm', wasm), tarEntry('game.files.json', inventory), Buffer.alloc(1024)]))
     expect(() => verifyWebGameArchive(archive)).toThrow(/unsafe|native|forbidden/i)
+  })
+
+  it('admits a wasm core only for a retro-emulation archive with a pinned game.json', () => {
+    const wasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    const gameJson = Buffer.from(JSON.stringify({schema: 'modula.gubic.game-runtime.v1', engine: 'retro-emulation', core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}))
+    const html = Buffer.from('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\' \'wasm-unsafe-eval\'; connect-src \'self\'; base-uri \'none\'; worker-src \'none\'; object-src \'none\'">')
+    const files: Record<string, Buffer> = {'index.html': html, 'mgba.wasm': wasm, 'game.json': gameJson}
+    const inventory = Buffer.from(JSON.stringify({schema: 'modula.game-files.1', files: Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, sha256(bytes)]))}))
+    const archive = gzipSync(Buffer.concat([...Object.entries(files).map(([path, bytes]) => tarEntry(path, bytes)), tarEntry('game.files.json', inventory), Buffer.alloc(1024)]))
+    expect(() => verifyWebGameArchive(archive, 'retro-emulation')).not.toThrow()
+    // Same bytes, no engine context or a non-retro engine: still refused.
+    expect(() => verifyWebGameArchive(archive)).toThrow(/Unsafe web game member|must not allow 'wasm-unsafe-eval'|forbidden native payload/)
+    expect(() => verifyWebGameArchive(archive, 'html5')).toThrow(/Unsafe web game member|must not allow 'wasm-unsafe-eval'|forbidden native payload/)
+  })
+
+  it('refuses a retro archive without game.json, and any archive carrying a ROM or BIOS', () => {
+    const wasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    const html = Buffer.from('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\' \'wasm-unsafe-eval\'; connect-src \'self\'; base-uri \'none\'; worker-src \'none\'; object-src \'none\'">')
+    const build = (extra: Record<string, Buffer>) => {
+      const files: Record<string, Buffer> = {'index.html': html, 'mgba.wasm': wasm, ...extra}
+      const inventory = Buffer.from(JSON.stringify({schema: 'modula.game-files.1', files: Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, sha256(bytes)]))}))
+      return gzipSync(Buffer.concat([...Object.entries(files).map(([path, bytes]) => tarEntry(path, bytes)), tarEntry('game.files.json', inventory), Buffer.alloc(1024)]))
+    }
+    expect(() => verifyWebGameArchive(build({}), 'retro-emulation')).toThrow(/lacks game\.json/)
+    const gameJson = Buffer.from(JSON.stringify({schema: 'modula.gubic.game-runtime.v1', engine: 'retro-emulation', core: 'mgba', coreRevision: 'c034660f007c543233f1cadeb0ca13c71afd8f41', licence: 'MPL-2.0', romBundled: false}))
+    expect(() => verifyWebGameArchive(build({'game.json': gameJson, 'game.gba': Buffer.from([0x2e, 0x00, 0x00, 0xea])}), 'retro-emulation')).toThrow(/Unsafe web game member/)
+    expect(() => verifyWebGameArchive(build({'game.json': gameJson, 'bios.bin': Buffer.alloc(16 * 1024)}), 'retro-emulation')).toThrow(/Unsafe web game member/)
   })
 })

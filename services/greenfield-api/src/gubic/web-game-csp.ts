@@ -19,6 +19,10 @@
  * not determined obfuscation (e.g. `window['ev'+'al']`). The enforcing control
  * is the CSP itself (no 'unsafe-eval', worker-src 'none') together with the
  * native player's sandbox; these scans are an early, explainable refusal.
+ * One exception: a `retro-emulation` package may compile WebAssembly, so its
+ * document may carry `'wasm-unsafe-eval'` in `script-src` only
+ * (`{allowWasm: true}`). That keyword permits wasm compilation without
+ * re-enabling JS `eval` / `new Function`, which stay refused everywhere.
  *
  * Host-side isolation (iframe sandbox, origin isolation, postMessage origin
  * checks) lives in the native player and is out of scope here.
@@ -122,8 +126,13 @@ function isLocalKeyword(source: string): boolean {
   return source === "'self'" || source === "'none'"
 }
 
+/** Per-package-class options. `allowWasm` is set only for `retro-emulation`
+ * packages (see `verifyWebGameArchive`); every other package is strict. */
+export type WebGameContentPolicyOptions = {allowWasm?: boolean}
+
 /** Validates a parsed policy against the GUBIC game policy. */
-export function assertRestrictiveGameCsp(directives: ParsedCsp): void {
+export function assertRestrictiveGameCsp(directives: ParsedCsp, options?: WebGameContentPolicyOptions): void {
+  const allowWasm = options?.allowWasm === true
   for (const [name, sources] of directives) {
     if (!ALLOWED_DIRECTIVES.has(name)) fail(`Web game CSP directive is not permitted: ${name}`)
     if (!sources.length) fail(`Web game CSP directive ${name} has no sources`)
@@ -133,7 +142,13 @@ export function assertRestrictiveGameCsp(directives: ParsedCsp): void {
     }
     for (const source of sources) {
       const lower = source.toLowerCase()
-      if (lower === "'unsafe-eval'" || lower === "'unsafe-inline'" || lower === "'wasm-unsafe-eval'" || lower === "'unsafe-hashes'") {
+      if (lower === "'wasm-unsafe-eval'") {
+        // Wasm compilation only, in script-src only, for the retro class only.
+        // 'unsafe-eval' (JS eval) is never admitted by this branch.
+        if (!(allowWasm && name === 'script-src')) fail(`Web game CSP must not allow ${lower} (${name})`)
+        continue
+      }
+      if (lower === "'unsafe-eval'" || lower === "'unsafe-inline'" || lower === "'unsafe-hashes'") {
         fail(`Web game CSP must not allow ${lower} (${name})`)
       }
       if (lower === "'none'" && sources.length > 1) fail(`Web game CSP directive ${name} mixes 'none' with other sources`)
@@ -155,7 +170,14 @@ export function assertRestrictiveGameCsp(directives: ParsedCsp): void {
   }
   if (!directives.has('connect-src')) fail("Web game CSP must set connect-src 'none' or 'self'")
   const script = directives.get('script-src')
-  if (!script || script.length !== 1 || script[0]!.toLowerCase() !== "'self'") fail("Web game CSP must set script-src 'self'")
+  if (allowWasm) {
+    const sources = (script ?? []).map(source => source.toLowerCase()).sort()
+    if (sources.length !== 2 || sources[0] !== "'self'" || sources[1] !== "'wasm-unsafe-eval'") {
+      fail("Web game CSP for a retro-emulation package must set script-src 'self' 'wasm-unsafe-eval'")
+    }
+  } else if (!script || script.length !== 1 || script[0]!.toLowerCase() !== "'self'") {
+    fail("Web game CSP must set script-src 'self'")
+  }
 }
 
 type StartTag = Extract<HtmlToken, {type: 'startTag'}>
@@ -215,7 +237,7 @@ function isCspMeta(token: HtmlToken): token is StartTag {
  * token stream. Requires exactly one effective `<meta http-equiv="Content-Security-Policy">`
  * preceded only by whitespace, a DOCTYPE, `<html>`, `<head>` and `<meta charset>`.
  */
-export function assertWebGameDocumentPolicy(html: string, path: string): ParsedCsp {
+export function assertWebGameDocumentPolicy(html: string, path: string, options?: WebGameContentPolicyOptions): ParsedCsp {
   const tokens = tokenizeDocument(html, path)
   for (const token of tokens) assertPlainHttpEquiv(token, path)
   const cspMetas = tokens.filter(isCspMeta)
@@ -232,7 +254,7 @@ export function assertWebGameDocumentPolicy(html: string, path: string): ParsedC
   const content = attributeValue(meta, 'content')
   if (!content?.trim()) fail(`Web game document ${path} has an empty CSP`)
   const directives = parseCspDirectives(decodeEntities(content!))
-  assertRestrictiveGameCsp(directives)
+  assertRestrictiveGameCsp(directives, options)
   assertNoActiveHtmlMarkup(tokens, path, 0)
   return directives
 }
@@ -582,12 +604,12 @@ export function assertNoRemoteWorkers(source: string, path: string): void {
 }
 
 /** Validates every document and script member of a web game archive. */
-export function assertWebGameContentPolicy(files: ReadonlyMap<string, Buffer>, entryPath = 'index.html'): void {
+export function assertWebGameContentPolicy(files: ReadonlyMap<string, Buffer>, entryPath = 'index.html', options?: WebGameContentPolicyOptions): void {
   if (!files.has(entryPath)) fail('Web game archive lacks its entry document')
   for (const [path, bytes] of files) {
     if (/\.html?$/i.test(path)) {
       // Also scans inline scripts for dynamic code (assertNoActiveHtmlMarkup).
-      assertWebGameDocumentPolicy(decodeHtmlMember(bytes, path), path)
+      assertWebGameDocumentPolicy(decodeHtmlMember(bytes, path), path, options)
     } else if (/\.(?:xhtml|xht)$/i.test(path)) {
       // XHTML is parsed as XML, outside the HTML tokenizer's model: not accepted in game packages.
       failCode('GUBIC_XML_DOCUMENT', `Web game member ${path} is XHTML; ship documents as .html`)

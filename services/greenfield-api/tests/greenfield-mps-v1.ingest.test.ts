@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
-const apiDatabaseUrl = process.env.MODULA_TEST_API_DATABASE_URL ?? databaseUrl
+const apiDatabaseUrl = process.env.MODULA_API_DATABASE_URL ?? databaseUrl
 const describeIfDb = databaseUrl ? describe : describe.skip
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/mps')
 

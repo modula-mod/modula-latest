@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T14:21:00.265Z for branch `server/atlas-refresh-e0be4470`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T20:02:48.750Z for branch `gba-player-server`; this does not claim deployment.
 
 - Runtime method routes: 1229
 - Application routes: 866
