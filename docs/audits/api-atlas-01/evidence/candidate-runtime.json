@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:00:57.524Z",
+  "capturedAt": "2026-12-04T02:48:31.178Z",
   "source": {
     "branch": "server/forge-install-fix",
-    "headAtCapture": "3a814a63bb9d3c5b52a29e30ab9d972672823b66",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "2207f2a4a8f7dae775ded44ebeaa40f7c6ddb18ed9b52176eb6be213ccb35d4c"
+    "headAtCapture": "5ffdd72a5b4ce7f0f67ba8e095e5793775d9869c",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175"
   },
   "runtimeRoutes": [
     {

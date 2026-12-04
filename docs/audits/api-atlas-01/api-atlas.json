@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/forge-install-fix",
-      "sourceSha256": "2207f2a4a8f7dae775ded44ebeaa40f7c6ddb18ed9b52176eb6be213ccb35d4c",
-      "capturedAt": "2026-12-04T02:00:57.524Z",
+      "sourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175",
+      "capturedAt": "2026-12-04T02:48:31.178Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -145078,6 +145078,7 @@
       ],
       "migrationIntroduced": "001_init_schema.sql",
       "sourceReads": [
+        "services/greenfield-api/src/federation/delivery-store.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "sourceWrites": [
