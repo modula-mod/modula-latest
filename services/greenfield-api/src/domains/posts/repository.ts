@@ -4,6 +4,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {sql} from 'kysely'
 import {decodeRankedCursor} from './ranked-cursor.js'
+import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
@@ -20,6 +21,17 @@ export type ProfileReplyDto = SocialPostDto & {
 
 /** A liked post with the time the owner liked it (SERVER-REQUIREMENTS §5.2). */
 export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
+
+/**
+ * ranking-v1 score SQL, shared by listHomeForYou and listCustomFeed:
+ * deterministic engagement + recency against a frozen reference time.
+ * A fresh fragment per call — the same SQL text and the same bound ref,
+ * with no shared parameter node across select/orderBy/where.
+ */
+const rankingV1ScoreSql = (referenceTime: Date) => sql<number>`(
+  (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
+  + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
+)`
 
 export class PostRepository {
   private readonly profiles: ProfileRepository
@@ -138,12 +150,7 @@ export class PostRepository {
     // the boundary vanish; see ranked-cursor.ts.
     const decoded = decodeRankedCursor(cursor)
     const ref = decoded?.kind === 'ranked' ? decoded.ref : (rankedReferenceTime ?? new Date())
-    // A fresh fragment per use site: the same SQL text and the same bound
-    // ref, with no shared parameter node across select/orderBy/where.
-    const scoreSql = (referenceTime: Date) => sql<number>`(
-      (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
-      + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
-    )`
+    const scoreSql = rankingV1ScoreSql
 
     let query = this.db
       .selectFrom('posts')
@@ -192,6 +199,147 @@ export class PostRepository {
         )
       } else if (decoded?.kind === 'chrono') {
         const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
+   * Custom-feed collect (P3, migration 136): public posts matching ANY of
+   * the feed's rules, newest-first (`chrono`) or by the for-you
+   * ranking-v1 score. The rules were validated and normalized by the feed
+   * service (custom-feeds.ts) before they reach here.
+   *
+   * Rule SQL (OR-ed; a post enters when any branch matches):
+   * - profiles: author_actor_id IN (actorIds).
+   * - following: author in the viewer's follows; with no viewer this
+   *   branch matches nothing, so a following-only feed is empty signed-out.
+   * - hashtags/topics: the post text carries `#<tag>` — the same token the
+   *   search indexers and trending extract (`extractHashtags`): start of
+   *   text or whitespace, then `#tag`, then a non-tag character or end of
+   *   text, case-insensitive. A tag never matches a longer tag
+   *   (`#photo` does not match `#photography`).
+   * - keywords: case-insensitive substring in the post text (ILIKE with
+   *   `%`, `_`, `\` escaped).
+   *
+   * Announcement posts (`feed = 'modules'`) are excluded, exactly as
+   * listHomeForYou excludes them — the modules built-in owns those.
+   * The ranked branch reuses listHomeForYou's score SQL, frozen-ref and
+   * cursor protocol (including the SCORE_EPSILON band); the chrono branch
+   * pages on createdAt|id like listHome. Invalid cursors are
+   * VALIDATION_FAILED, as in listHome.
+   */
+  async listCustomFeed(
+    rules: CustomFeedRule[],
+    limit: number,
+    cursor: string | null,
+    excludedActorIds: string[] = [],
+    viewerActorId: string | null = null,
+    options: {ranked: boolean; rankedReferenceTime?: Date} = {ranked: false},
+  ): Promise<SocialPostDto[]> {
+    const ranked = options.ranked
+    const decoded = ranked ? decodeRankedCursor(cursor) : null
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (options.rankedReferenceTime ?? new Date())
+    const scoreSql = rankingV1ScoreSql
+
+    let query = this.db
+      .selectFrom('posts')
+      .selectAll()
+      .where('deleted_at', 'is', null)
+      .where('audience', '=', 'public')
+      .where('feed', 'in', ['forYou', 'following'])
+      .limit(limit + 1)
+
+    if (ranked) {
+      query = query
+        .select(scoreSql(ref).as('ranking_score'))
+        .orderBy(scoreSql(ref), 'desc')
+        .orderBy('created_at', 'desc')
+        .orderBy('id', 'desc')
+    } else {
+      query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
+    }
+
+    if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
+
+    const conditions: Array<(eb: any) => any> = []
+    const profileIds = rules
+      .filter((rule): rule is {type: 'profiles'; actorIds: string[]} => rule.type === 'profiles')
+      .flatMap(rule => rule.actorIds)
+    if (profileIds.length > 0) {
+      conditions.push(eb => eb('author_actor_id', 'in', [...new Set(profileIds)]))
+    }
+    if (rules.some(rule => rule.type === 'following') && viewerActorId) {
+      conditions.push(eb =>
+        eb('author_actor_id', 'in', (sub: any) =>
+          sub
+            .selectFrom('follows')
+            .select('followed_actor_id')
+            .where('follower_actor_id', '=', viewerActorId)
+            .where('deleted_at', 'is', null),
+        ),
+      )
+    }
+    const tags = rules
+      .filter((rule): rule is {type: 'hashtags'; tags: string[]} | {type: 'topics'; topics: string[]} =>
+        rule.type === 'hashtags' || rule.type === 'topics',
+      )
+      .flatMap(rule => (rule.type === 'hashtags' ? rule.tags : rule.topics))
+    if (tags.length > 0) {
+      // Tags are validated to [letters/numbers/_/-]{1,80}, so the only
+      // regex metacharacter they can carry is `-` (safe outside a class).
+      const alternation = [...new Set(tags)].join('|')
+      const pattern = `(^|[[:space:]])#(${alternation})([^[:alnum:]_-]|$)`
+      conditions.push(eb => eb('text', '~*', pattern))
+    }
+    const terms = rules
+      .filter((rule): rule is {type: 'keywords'; terms: string[]} => rule.type === 'keywords')
+      .flatMap(rule => rule.terms)
+    for (const term of [...new Set(terms)]) {
+      const escaped = term.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
+      conditions.push(eb => eb('text', 'ilike', `%${escaped}%`))
+    }
+    if (conditions.length === 0) return []
+    query = query.where(eb => eb.or(conditions.map(condition => condition(eb))))
+
+    if (cursor) {
+      if (ranked && decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        const SCORE_EPSILON = 1e-6
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb(scoreSql(ref), '<', score - SCORE_EPSILON),
+            and([
+              eb(scoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(scoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
+            ]),
+          ]),
+        )
+      } else if (ranked && decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else if (!ranked) {
+        const [createdAt, id] = cursor.split('|')
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
+          throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+        }
         query = query.where(({eb, or, and}) =>
           or([
             eb('created_at', '<', new Date(createdAt)),

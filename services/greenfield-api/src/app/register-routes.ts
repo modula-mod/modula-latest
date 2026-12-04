@@ -1727,6 +1727,86 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Feeds P3 (custom feeds, migration 136): create/update/delete/follow.
+  // POST /v1/feeds creates a custom feed; GET /v1/feeds/:feedId is the
+  // shared-link target (built-ins resolve to their manifest definition).
+  // Items, pin/unpin and like already resolve custom feeds through the
+  // service (resolveFeed / pinFeed / likeFeed).
+  app.post('/v1/feeds', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const created = await feeds.createCustomFeed(auth.accountId, request.body)
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create feed')
+    }
+  })
+
+  app.get('/v1/feeds/:feedId', feedConfig, async (request, reply) => {
+    try {
+      const {feedId} = request.params as {feedId: string}
+      const detail = await feeds.getFeedDetail(feedId, request.auth?.accountId ?? null, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(detail, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load feed')
+    }
+  })
+
+  app.patch('/v1/feeds/:feedId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      if (getBuiltInFeed(feedId)) return sendError(reply, 'VALIDATION_FAILED', 'Built-in feeds cannot be edited', request.id)
+      const actorId = await actorIdForAccount(auth.accountId)
+      const updated = await feeds.updateCustomFeed(auth.accountId, feedId, request.body, actorId)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update feed')
+    }
+  })
+
+  app.delete('/v1/feeds/:feedId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      if (getBuiltInFeed(feedId)) return sendError(reply, 'VALIDATION_FAILED', 'Built-in feeds cannot be deleted', request.id)
+      const deleted = await feeds.deleteCustomFeed(auth.accountId, feedId)
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete feed')
+    }
+  })
+
+  app.post('/v1/feeds/:feedId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      return reply.send(successEnvelope(await feeds.followCustomFeed(auth.accountId, feedId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow feed')
+    }
+  })
+
+  app.delete('/v1/feeds/:feedId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {feedId} = request.params as {feedId: string}
+      return reply.send(successEnvelope(await feeds.unfollowCustomFeed(auth.accountId, feedId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow feed')
+    }
+  })
+
   app.get('/v1/feeds/:feedId/items', feedConfig, async (request, reply) => {
     try {
       const {feedId} = request.params as {feedId: string}
@@ -1767,7 +1847,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       const {feedId} = request.params as {feedId: string}
-      if (!getBuiltInFeed(feedId)) return sendError(reply, 'NOT_FOUND', `Unknown feed: ${feedId}`, request.id)
+      if (!(await feeds.feedExists(feedId))) return sendError(reply, 'NOT_FOUND', `Unknown feed: ${feedId}`, request.id)
       const unpinned = await feeds.unpinFeed(auth.accountId, feedId)
       return reply.send(successEnvelope({feedId, unpinned}, request.id))
     } catch (error: any) {
