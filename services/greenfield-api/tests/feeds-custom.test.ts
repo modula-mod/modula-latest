@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {sql} from 'kysely'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
@@ -152,8 +153,8 @@ describeIfDb('Feeds P3 custom feeds', () => {
   }
 
   it('applies migration 136 and creates the custom-feed tables', async () => {
-    const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('136')
+    const applied = await sql<{id: string}>`SELECT id FROM schema_migrations WHERE id = '136_custom_feeds'`.execute(db)
+    expect(applied.rows[0]?.id).toBe('136_custom_feeds')
     for (const table of ['greenfield_custom_feeds', 'greenfield_custom_feed_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)
