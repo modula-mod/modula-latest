@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T14:21:00.265Z",
+  "capturedAt": "2026-12-04T20:02:48.750Z",
   "source": {
-    "branch": "server/atlas-refresh-e0be4470",
-    "headAtCapture": "e0be447018ccd3df3744d0d8468c740b42fa1583",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3f4a5f8821d587f3e8a2cb6edbefbb97a92a12a87bb30410612e68dd24976e85"
+    "branch": "gba-player-server",
+    "headAtCapture": "9e81acd0a34e53e63df7fc2a946330563ce39ab3",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "4dee268daa164154f0458b3d033a54102b8fe7a3c439e67d2ec5b42a3b752d55"
   },
   "runtimeRoutes": [
     {

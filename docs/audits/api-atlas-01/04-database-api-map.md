@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 139 ordered up migrations, latest `139_composer_panel_contributions.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 140 ordered up migrations, latest `140_gubic_retro_emulation_runtime_category.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
