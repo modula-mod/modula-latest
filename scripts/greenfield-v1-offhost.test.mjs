@@ -235,6 +235,69 @@ test('restore drill staging: resolved-path containment refuses traversal, prefix
   assert.ok(!/test\(staging\)/.test(drill), 'no substring test on the staging path remains')
 })
 
+// M0 (snapshot/restore + exact migration ledger baseline): the restore drill
+// accepts a local set (--local-set) and a baseline revision (--source-revision).
+// These are CLI-level checks only — no DB, no age, no network. The behaviour
+// itself is proven by the M0 drill run, not by these tests.
+test('restore drill --local-set/--source-revision: CLI validation fails fast', () => {
+  const drill = 'ops/backup/greenfield-v1-restore-drill.mjs'
+  const base = mkdtempSync(join(tmpdir(), 'gf-ops-02-drillcli-'))
+  const root = join(base, 'restore-drill')
+  mkdirSync(root)
+  const staging = join(root, 'stage')
+  const config = join(base, 'config.json')
+  const targets = join(base, 'targets.json')
+  writeFileSync(config, '{}\n')
+  writeFileSync(targets, '{}\n')
+  const env = {...process.env, MODULA_RESTORE_DRILL_ROOT: root}
+  delete env.MODULA_RECOVERY_SIGNING_KEY
+  const run = args => spawnSync(process.execPath, [drill, ...args], {env, encoding: 'utf8'})
+  try {
+    // Neither --set nor --local-set.
+    let result = run(['--staging', staging, '--config', config, '--targets', targets])
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(result.stdout, /one of --set <id> or --local-set <dir> is required/)
+    // Both --set and --local-set.
+    result = run(['--set', SET, '--local-set', join(base, 'set'), '--staging', staging, '--config', config, '--targets', targets])
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(result.stdout, /--set and --local-set are mutually exclusive/)
+    // Malformed --source-revision.
+    result = run(['--local-set', join(base, 'set'), '--source-revision', 'not-a-sha', '--staging', staging, '--config', config, '--targets', targets])
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(result.stdout, /--source-revision must be an exact 40-character Git SHA/)
+    // Nonexistent --local-set: validation passes, set inspection fails on the
+    // missing dir (with a signing key present so the failure is the missing
+    // dir, not the fail-closed key check).
+    result = spawnSync(process.execPath, [drill, '--local-set', join(base, 'no-such-set'), '--staging', staging, '--config', config, '--targets', targets], {env: {...env, MODULA_RECOVERY_SIGNING_KEY: key}, encoding: 'utf8'})
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(result.stdout, /not a recovery set directory/)
+    assert.doesNotMatch(result.stdout, /one of --set|mutually exclusive|40-character Git SHA/)
+  } finally { rmSync(base, {recursive: true, force: true}) }
+})
+
+test('restore drill --local-set: valid arguments reach set inspection (fail-closed without a signing key)', () => {
+  const drill = 'ops/backup/greenfield-v1-restore-drill.mjs'
+  const f = fixture()
+  try {
+    const base = mkdtempSync(join(tmpdir(), 'gf-ops-02-drilllocal-'))
+    const root = join(base, 'restore-drill')
+    mkdirSync(root)
+    const staging = join(root, 'stage')
+    const config = join(base, 'config.json')
+    const targets = join(base, 'targets.json')
+    writeFileSync(config, '{}\n')
+    writeFileSync(targets, '{}\n')
+    const env = {...process.env, MODULA_RESTORE_DRILL_ROOT: root}
+    delete env.MODULA_RECOVERY_SIGNING_KEY
+    const result = spawnSync(process.execPath, [drill, '--local-set', f.dir, '--staging', staging, '--config', config, '--targets', targets], {env, encoding: 'utf8'})
+    assert.equal(result.status, 1, result.stdout)
+    assert.match(result.stdout, /MODULA_RECOVERY_SIGNING_KEY is required/)
+    assert.doesNotMatch(result.stdout, /one of --set|mutually exclusive|40-character Git SHA/)
+    assert.equal(existsSync(staging), false, 'nothing staged without a signing key')
+    rmSync(base, {recursive: true, force: true})
+  } finally { f.cleanup() }
+})
+
 // Forge review of #175: the local drill hard-coded SENTINEL workspace paths.
 test('local drill is parameterised with safe defaults and refuses non-loopback databases', () => {
   const script = 'docs/audits/GF-OPS-02/local-drill.sh'
