@@ -41,6 +41,7 @@ import {retryReactionNotificationDeadLetter} from '../domains/notifications/reac
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
+import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -235,6 +236,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const feeds = new FeedService(db, config.publicApiUrl)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
+  const postPolls = new PostPollService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -1978,6 +1980,70 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.code(201).send(successEnvelope(share, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Share failed')
+    }
+  })
+
+  // Posts P6 (post polls, migration 137): one poll per post, 2-4 options
+  // of at most 25 characters, open 5 minutes to 7 days. Only the post
+  // author can create or cancel the poll; anyone who can read the post
+  // can read the poll and vote on it.
+  app.post('/v1/posts/:postId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const created = await postPolls.createPoll(auth.actorId, postId, request.body as PostPollCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create post poll')
+    }
+  })
+
+  app.get('/v1/posts/:postId/poll', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const poll = await postPolls.getPoll(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(poll, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load post poll')
+    }
+  })
+
+  app.post('/v1/posts/:postId/poll/vote', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const body = (request.body ?? {}) as {optionId?: string}
+      if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
+      const voted = await postPolls.vote(auth.actorId, postId, body.optionId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(voted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to vote on post poll')
+    }
+  })
+
+  app.patch('/v1/posts/:postId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const updated = await postPolls.cancelPoll(auth.actorId, postId, request.body as PostPollPatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
     }
   })
 
