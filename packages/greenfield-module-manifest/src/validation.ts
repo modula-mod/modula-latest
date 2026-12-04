@@ -334,6 +334,7 @@ function validateContributions(
   validateFeeds(contributions.feeds, standardVersion, add)
   validateNewsroom(contributions.newsroom, standardVersion, add)
   validateBrowserExtensions(contributions.browserExtensions, moduleId, standardVersion, add)
+  validateComposerPanels(contributions.composerPanels, standardVersion, add)
 }
 
 const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)
@@ -835,6 +836,149 @@ function validateBrowserLegacyAliases(
       if (JSON.stringify(legacyHosts) !== JSON.stringify(browser.matches)) {
         add('$.hostPermissions', 'BROWSER_LEGACY_MISMATCH', 'hostPermissions must agree with browser.matches')
       }
+    }
+  }
+}
+const COMPOSER_PANEL_SURFACES = new Set(['chat', 'comments', 'creation', 'stories'])
+const COMPOSER_PANEL_CAPABILITIES = new Set(['composer.insertText', 'composer.insertMedia'])
+const COMPOSER_PANEL_ITEM_KINDS = new Set(['text', 'media'])
+const COMPOSER_PANEL_ITEM_ID_PATTERN = /^[a-z][a-z0-9-]*$/
+const COMPOSER_PANEL_FIELDS = [
+  'id',
+  'title',
+  'description',
+  'platforms',
+  'enabledByDefault',
+  'surface',
+  'systemImage',
+  'capabilities',
+  'items',
+]
+const COMPOSER_PANEL_ITEM_FIELDS = ['id', 'title', 'kind', 'text', 'imageURL']
+
+function validateComposerPanels(
+  composerPanels: unknown,
+  standardVersion: unknown,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (composerPanels === undefined) return
+  if (!Array.isArray(composerPanels)) return
+  if (composerPanels.length === 0) return
+  if (standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add(
+      '$.contributions.composerPanels',
+      'COMPOSER_PANELS_REQUIRE_STANDARD_2_1',
+      `composerPanels require Standard ${MODULA_MODULE_STANDARD_VERSION}`,
+    )
+  }
+  composerPanels.forEach((panel, index) => validateComposerPanel(panel, `$.contributions.composerPanels[${index}]`, add))
+  const seenPanelIds = new Set<string>()
+  for (const [index, panel] of composerPanels.entries()) {
+    const panelId = (panel as {id?: unknown} | null | undefined)?.id
+    if (typeof panelId !== 'string') continue
+    if (seenPanelIds.has(panelId)) {
+      add(`$.contributions.composerPanels[${index}].id`, 'DUPLICATE_COMPOSER_PANEL_ID', `Duplicate composer panel ID ${panelId}`)
+    }
+    seenPanelIds.add(panelId)
+  }
+}
+
+function rejectUnknownComposerPanelFields(
+  value: Record<string, unknown>,
+  path: string,
+  allowed: string[],
+  add: (path: string, code: string, message: string) => void,
+): void {
+  const permitted = new Set(allowed)
+  for (const key of Object.keys(value)) {
+    if (!permitted.has(key)) add(`${path}.${key}`, 'UNKNOWN_COMPOSER_PANEL_FIELD', `Unknown composer panel field ${key}`)
+  }
+}
+
+function validateComposerPanel(panel: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!panel || typeof panel !== 'object' || Array.isArray(panel)) {
+    add(path, 'INVALID_COMPOSER_PANEL', 'Composer panel contributions must be objects')
+    return
+  }
+  rejectUnknownComposerPanelFields(panel, path, COMPOSER_PANEL_FIELDS, add)
+  if (!COMPOSER_PANEL_SURFACES.has(panel.surface)) {
+    add(`${path}.surface`, 'INVALID_COMPOSER_PANEL_SURFACE', 'Composer panel surface must be chat, comments, creation or stories')
+  }
+  if (panel.systemImage !== undefined && (typeof panel.systemImage !== 'string' || panel.systemImage.length === 0 || panel.systemImage.length > 80)) {
+    add(`${path}.systemImage`, 'INVALID_COMPOSER_PANEL_SYSTEM_IMAGE', 'systemImage must be a non-empty SF Symbol name of at most 80 characters')
+  }
+  validateComposerPanelCapabilities(panel.capabilities, `${path}.capabilities`, add)
+  validateComposerPanelItems(panel.items, `${path}.items`, add)
+}
+
+function validateComposerPanelCapabilities(
+  capabilities: unknown,
+  path: string,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (!Array.isArray(capabilities) || capabilities.length === 0 || capabilities.length > 2) {
+    add(path, 'INVALID_COMPOSER_PANEL_CAPABILITIES', 'Composer panel capabilities must be a non-empty array of at most 2 insert capabilities')
+    return
+  }
+  const seen = new Set<string>()
+  capabilities.forEach((capability, index) => {
+    if (typeof capability !== 'string' || !COMPOSER_PANEL_CAPABILITIES.has(capability)) {
+      add(`${path}[${index}]`, 'INVALID_COMPOSER_PANEL_CAPABILITY', 'Composer panel capability must be composer.insertText or composer.insertMedia')
+      return
+    }
+    if (seen.has(capability)) {
+      add(`${path}[${index}]`, 'DUPLICATE_COMPOSER_PANEL_CAPABILITY', `Duplicate composer panel capability ${capability}`)
+    }
+    seen.add(capability)
+  })
+}
+
+function validateComposerPanelItems(
+  items: unknown,
+  path: string,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (items === undefined) return
+  if (!Array.isArray(items) || items.length > 50) {
+    add(path, 'INVALID_COMPOSER_PANEL_ITEMS', 'Composer panel items must be a bounded array of at most 50 items')
+    return
+  }
+  items.forEach((item, index) => validateComposerPanelItem(item, `${path}[${index}]`, add))
+  const seen = new Set<string>()
+  for (const [index, item] of items.entries()) {
+    const itemId = (item as {id?: unknown} | null | undefined)?.id
+    if (typeof itemId !== 'string') continue
+    if (seen.has(itemId)) {
+      add(`${path}[${index}].id`, 'DUPLICATE_COMPOSER_PANEL_ITEM_ID', `Duplicate composer panel item ID ${itemId}`)
+    }
+    seen.add(itemId)
+  }
+}
+
+function validateComposerPanelItem(item: any, path: string, add: (path: string, code: string, message: string) => void): void {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) {
+    add(path, 'INVALID_COMPOSER_PANEL_ITEM', 'Composer panel items must be objects')
+    return
+  }
+  rejectUnknownComposerPanelFields(item, path, COMPOSER_PANEL_ITEM_FIELDS, add)
+  if (typeof item.id !== 'string' || item.id.length > 80 || !COMPOSER_PANEL_ITEM_ID_PATTERN.test(item.id)) {
+    add(`${path}.id`, 'INVALID_COMPOSER_PANEL_ITEM_ID', 'Composer panel item id must be a lowercase slug (a-z, 0-9, hyphens)')
+  }
+  if (typeof item.title !== 'string' || item.title.length === 0 || item.title.length > 120) {
+    add(`${path}.title`, 'INVALID_COMPOSER_PANEL_ITEM_TITLE', 'Composer panel item title must be a non-empty string of at most 120 characters')
+  }
+  if (!COMPOSER_PANEL_ITEM_KINDS.has(item.kind)) {
+    add(`${path}.kind`, 'INVALID_COMPOSER_PANEL_ITEM_KIND', 'Composer panel item kind must be text or media')
+    return
+  }
+  if (item.kind === 'text') {
+    if (typeof item.text !== 'string' || item.text.length === 0 || item.text.length > 2000) {
+      add(`${path}.text`, 'INVALID_COMPOSER_PANEL_ITEM_TEXT', 'Text items must carry non-empty text of at most 2000 characters')
+    }
+  }
+  if (item.kind === 'media') {
+    if (typeof item.imageURL !== 'string' || !/^https:\/\//.test(item.imageURL) || item.imageURL.length > 2000) {
+      add(`${path}.imageURL`, 'INVALID_COMPOSER_PANEL_ITEM_IMAGE_URL', 'Media items must carry an https imageURL')
     }
   }
 }
