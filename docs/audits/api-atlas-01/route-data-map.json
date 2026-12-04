@@ -6887,10 +6887,12 @@
   "GET /v1/gubic/categories": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6904,10 +6906,12 @@
   "GET /v1/gubic/featured": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6921,10 +6925,12 @@
   "GET /v1/gubic/games": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6937,10 +6943,12 @@
   "GET /v1/gubic/games/:gameId": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6969,11 +6977,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -6990,11 +7000,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7076,10 +7088,12 @@
   "GET /v1/gubic/games/:gameId/versions": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7288,11 +7302,13 @@
     "reads": [
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_offers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7309,10 +7325,12 @@
   "GET /v1/gubic/new-releases": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -7326,11 +7344,13 @@
   "GET /v1/gubic/publishers/:publisherId": {
     "reads": [
       "greenfield_game_catalogue_entries",
+      "greenfield_gubic_submissions",
       "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_publishers",
       "greenfield_release_artifacts",
-      "greenfield_release_asset_blobs"
+      "greenfield_release_asset_blobs",
+      "the"
     ],
     "writes": [],
     "emits": [],
