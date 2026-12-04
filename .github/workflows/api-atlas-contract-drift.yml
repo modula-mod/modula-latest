@@ -1074,3 +1074,32 @@ jobs:
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
           scripts/verify-migration-tip.ts 136_custom_feeds
+  # Durable fix for the #342 / delivery-package failure mode: CI never built
+  # the API image, so a Dockerfile that omits a workspace package the API
+  # imports only failed at deploy time (tsc TS2307). This job builds the
+  # production API image exactly as the deploy does, minus the compose
+  # runtime config (env files, labels are set inline instead).
+  api-image-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modula-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: modula-latest
+      - name: Check out pinned Module Standard dependency
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: modula-mod/modula-module-standard
+          ref: eebf12c7df0583a5051fc584170f7f3a9f6d946c
+          path: modula-mod/modula-module-standard
+      - name: Build the production API image
+        run: >-
+          TIP=$(ls services/greenfield-api/migrations/*.sql | grep -v '\.down\.sql$' | sort -V | tail -n 1 | xargs basename | sed 's/\.sql$//');
+          docker buildx build
+          --build-context modula-module-standard=${{ github.workspace }}/modula-mod/modula-module-standard
+          --label org.opencontainers.image.revision=${{ github.sha }}
+          --label org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          --label org.modula.migration.expected=${TIP}
+          -f ops/docker/greenfield-api.Dockerfile .
