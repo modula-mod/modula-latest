@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/moliboo-nits",
-      "sourceSha256": "a360d43792b5d6253e563a5ffcf787e06bb182e8b0ea432ba981e2d94b5e9342",
-      "capturedAt": "2026-12-04T00:58:16.644Z",
+      "branch": "server/forge-install-fix",
+      "sourceSha256": "b12ec6f3659e4349cd5fea4f53efc9598005bcdc29c93743121241636aaaaf1f",
+      "capturedAt": "2026-12-04T01:35:42.891Z",
       "routeCount": 1193
     },
     "status": "PASS"
@@ -45741,6 +45741,7 @@
           "greenfield_release_asset_blobs"
         ],
         "evidence": [
+          "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
           "services/greenfield-api/src/forge/service.ts#loadDraft",
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
