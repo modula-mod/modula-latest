@@ -33,6 +33,7 @@ import {
 import {GreenfieldModuleManifestService} from '../modules/manifest-service.js'
 import {GreenfieldModulePublisherService} from '../modules/publisher-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
+import {GreenfieldMpsIngestService} from '../product-standard/ingest-service.js'
 import {moduleError} from '../modules/module-errors.js'
 import {usesReservedNamespace} from '@modula/greenfield-module-manifest'
 import type {ModulaDb} from '../database/client.js'
@@ -520,6 +521,11 @@ export class ForgeService {
       }
       if (existing.releaseState === 'published') {
         // Idempotent retry: a previous publish attempt already succeeded.
+        // Ingest here too: a first attempt may have published the release
+        // and then failed before ingest ran, and a release without its MPS
+        // ingestion + frontend rows is not installable (trust: invalid).
+        // Ingest is idempotent for an already-ingested release.
+        await this.ingestPublishedRelease(generated, existing.releaseId)
         const updated = await this.setStatus(draftId, 'published', {release_id: existing.releaseId})
         return this.publishResponse(updated, existing, generated)
       }
@@ -572,8 +578,27 @@ export class ForgeService {
       } as never)
       .onConflict(oc => oc.column('artifact_id').doNothing())
       .execute()
+    // MPS ingest for the published release: without the ingestion +
+    // frontend rows, install-time trust reports signature: invalid and the
+    // module cannot be installed (packages proof, headline defect).
+    await this.ingestPublishedRelease(generated, published.releaseId)
     const updated = await this.setStatus(draftId, 'published', {release_id: published.releaseId})
     return this.publishResponse(updated, published, generated)
+  }
+
+  /**
+   * Run MPS ingest for a Forge-published release, binding the ingestion +
+   * frontend rows to the registry release so install-time trust can verify
+   * the signed statement against them. Idempotent: re-ingesting an
+   * already-ingested release returns the stored ingestion.
+   */
+  private async ingestPublishedRelease(generated: ForgeGeneratedModule, releaseId: string): Promise<void> {
+    await new GreenfieldMpsIngestService(this.db).ingest({
+      filename: 'modula.product.json',
+      bytes: generated.productManifestBytes,
+      releaseId,
+      frontend: {path: 'frontend/frontend.manifest.json', bytes: generated.frontendBytes},
+    })
   }
 
   private publishResponse(draft: DraftRow, release: {releaseId: string; moduleId: string; version: string; releaseState: string; releaseSha256: string | null}, generated: ForgeGeneratedModule) {

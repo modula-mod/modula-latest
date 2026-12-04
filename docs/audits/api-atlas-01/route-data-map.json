@@ -6650,6 +6650,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",

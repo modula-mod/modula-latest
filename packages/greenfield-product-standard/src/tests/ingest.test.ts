@@ -111,6 +111,31 @@ test('frontend mirror accepts bounded query, lifecycle, defaults, and rich-text 
   assert.equal(result.ok, true, result.diagnostics.map(item => item.message).join('; '))
 })
 
+test('frontend mirror accepts vault-compat bindings, media/toggle actions, and slug transforms (MPS PR #11)', () => {
+  const result = validateFrontendMutation(artifact => {
+    const views = artifact.views as Record<string, unknown>[]
+    const homeBindings = views[0]!.bindings as Array<Record<string, unknown>>
+    homeBindings.push(
+      {id: 'noteMedia', source: 'record.media', recordType: 'note'},
+      {id: 'noteRevision', source: 'record.revision', recordType: 'note'},
+      {id: 'noteRevisions', source: 'record.revisions', recordType: 'note'},
+    )
+    const actions = artifact.actions as Array<Record<string, unknown>>
+    actions.push(
+      {id: 'attachNoteMedia', family: 'media.attach', label: 'Attach media', recordType: 'note'},
+      {id: 'togglePin', family: 'record.toggle', label: 'Pin', recordType: 'note'},
+      {id: 'openNoteMedia', family: 'media.open', label: 'Open media', recordType: 'note'},
+      {id: 'detachNoteMedia', family: 'media.detach', label: 'Detach media', recordType: 'note'},
+    )
+    const create = actions.find(action => action.id === 'createNote')!
+    create.input = {
+      transforms: [{target: 'normalizedName', source: 'body', transform: 'text.slug@1'}],
+    }
+  })
+  assert.equal(result.ok, true, result.diagnostics.map(item => `${item.code} ${item.message}`).join('; '))
+  assert.equal(result.diagnostics.length, 0)
+})
+
 test('frontend mirror rejects unsafe lifecycle and input shaping', () => {
   const purge = validateFrontendMutation(artifact => {
     const actions = artifact.actions as Array<Record<string, unknown>>
