@@ -1482,7 +1482,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:294",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:315",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -1514,7 +1514,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:304",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:325",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -1546,7 +1546,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:314",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:335",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12153,7 +12153,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:233",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:254",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12185,7 +12185,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:244",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:265",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12215,7 +12215,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:254",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:275",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12247,7 +12247,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:264",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:285",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12279,7 +12279,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:324",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:345",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12311,7 +12311,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:334",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:355",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12343,7 +12343,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:284",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:305",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -12375,7 +12375,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:274",
+        "x-modula-source": "services/greenfield-api/src/forge/routes.ts:295",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

@@ -1156,7 +1156,7 @@ jobs:
       # is no Postgres service. Naming it here runs it against the
       # migration-validation Postgres, and the report check proves every
       # test ran (none skipped).
-      - name: Forge codegen publish database integration (16 tests, zero skips)
+      - name: Forge codegen publish database integration (18 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -1176,8 +1176,8 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-codegen-publish-vitest.json
           tests/forge-codegen-publish.test.ts
           && node -e "const report=require('/tmp/forge-codegen-publish-vitest.json');
-          if(report.numTotalTests!==16||report.numPassedTests!==16||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected Forge codegen publish result 16 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected Forge codegen publish result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

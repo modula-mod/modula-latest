@@ -1885,6 +1885,34 @@
       "excerpt": "throw new Error('Module identifiers must be lowercase reverse-domain IDs without versions')"
     },
     {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 184,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "placeholder?: string"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 571,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "checkUnknownFields(field, ['id', 'label', 'kind', 'placeholder', 'options', 'default', 'required'], fieldPath, add)"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 577,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "checkOptionalBoundedString(field.placeholder, `${fieldPath}.placeholder`, 1, 80, add)"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 577,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "checkOptionalBoundedString(field.placeholder, `${fieldPath}.placeholder`, 1, 80, add)"
+    },
+    {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",
       "line": 37,
       "marker": "PLACEHOLDER",
@@ -5035,6 +5063,34 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Module identifiers must be lowercase reverse-domain IDs without versions')"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 184,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "placeholder?: string"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 571,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "checkUnknownFields(field, ['id', 'label', 'kind', 'placeholder', 'options', 'default', 'required'], fieldPath, add)"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 577,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "checkOptionalBoundedString(field.placeholder, `${fieldPath}.placeholder`, 1, 80, add)"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/opening.ts",
+      "line": 577,
+      "marker": "placeholder",
+      "classification": "contract-or-ui-placeholder-field",
+      "excerpt": "checkOptionalBoundedString(field.placeholder, `${fieldPath}.placeholder`, 1, 80, add)"
     },
     {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",

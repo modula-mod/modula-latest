@@ -35,16 +35,22 @@ import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
+  OPENING_SECTION_VERSION,
   classifyPermissionRisk,
+  collectOnboardingAssets,
   createDefaultModuleSectionVersions,
+  hasOpeningMedia,
   isSupportedModulePermission,
   manifestChecksum,
+  openingItemsFromGrouped,
   validateBrowserExtensionDeclaration,
   validateGreenfieldModuleManifest,
+  validateOpening,
   validatePermissionRequest,
   type GreenfieldBrowserExtensionPageAction,
   type GreenfieldBrowserExtensionReaderTweaks,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleOpening,
   type GreenfieldModulePlatform,
 } from '@modula/greenfield-module-manifest'
 
@@ -63,8 +69,15 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * accessibility baseline) so a Forge-published module passes MPS ingest
  * and is installable; Forge publish also runs MPS ingest for the published
  * release.
+ * v5: Forge emits the optional opening experience as the typed `onboarding`
+ * section (Standard 2.1.0): the eleven opening elements as
+ * `onboarding.items[]` in canonical order, with
+ * `sectionVersions.onboarding` set to 2.1.0. Text-only: opening media
+ * assets are refused at parse time until the Forge asset upload endpoint
+ * (POST /v1/forge/drafts/:id/assets) lands, so a generated package never
+ * carries a media reference it cannot fulfil.
  */
-export const FORGE_TEMPLATE_PIN = `v4:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v5:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
@@ -154,6 +167,13 @@ export type ForgeDraftBrowserExtension = {
   reader?: ForgeDraftReaderTweaks
 }
 
+/**
+ * An opening experience declared by a Forge draft. The grouped v1 shape
+ * (the same eleven blocks the manifest `opening` section carries); codegen
+ * emits it as the typed `onboarding` section (Standard 2.1.0).
+ */
+export type ForgeDraftOpening = GreenfieldModuleOpening
+
 export type ForgeDraftInput = {
   moduleId: string
   version: string
@@ -166,6 +186,8 @@ export type ForgeDraftInput = {
   newsroom?: ForgeDraftNewsroomEditor[]
   /** Optional browser extensions: emitted as contributions.browserExtensions + the top-level `browser` section. */
   browserExtensions?: ForgeDraftBrowserExtension[]
+  /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Text-only until the asset endpoint lands. */
+  opening?: ForgeDraftOpening
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
 }
@@ -221,7 +243,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'opening', 'sourceRepository'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -482,6 +504,33 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       }
     })
   }
+  let opening: ForgeDraftOpening | undefined
+  if (draft.opening !== undefined) {
+    // The §6 rules live in opening.ts (single source of truth); the parser
+    // is the strict gate, mirroring the browserExtensions entry above.
+    const openingIssues: Array<{path: string; code: string; message: string}> = []
+    validateOpening(
+      draft.opening,
+      'opening',
+      (path, code, message) => openingIssues.push({path, code, message}),
+      {manifestVersion: version, declaredPermissions: permissions.map(({permission}) => permission)},
+    )
+    if (openingIssues.length > 0) {
+      const first = openingIssues[0]!
+      fail('FORGE_UNGENERATABLE', `Draft opening ${first.code} at ${first.path}: ${first.message}`)
+    }
+    // Text-only until the asset endpoint lands: codegen cannot invent media
+    // bytes, and emitting a reference the package cannot fulfil would ship
+    // a manifest whose splash the host can never render. The endpoint
+    // (POST /v1/forge/drafts/:id/assets) is the named follow-up.
+    if (hasOpeningMedia(draft.opening)) {
+      fail(
+        'FORGE_UNGENERATABLE',
+        'Draft opening declares media assets, which need the Forge asset upload endpoint (POST /v1/forge/drafts/:id/assets) — it has not landed yet; declare text-only opening for now',
+      )
+    }
+    opening = draft.opening as ForgeDraftOpening
+  }
   let sourceRepository: string | undefined
   if (draft.sourceRepository !== undefined) {
     if (typeof draft.sourceRepository !== 'string' || !SOURCE_REPOSITORY.test(draft.sourceRepository)) {
@@ -489,7 +538,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     sourceRepository = draft.sourceRepository
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, sourceRepository}
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, opening, sourceRepository}
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {
@@ -598,7 +647,10 @@ export function generateForgeModule(
     description,
     version,
     standardVersion: FORGE_STANDARD_VERSION,
-    sectionVersions: createDefaultModuleSectionVersions(),
+    sectionVersions: {
+      ...createDefaultModuleSectionVersions(),
+      ...(input.opening ? {onboarding: OPENING_SECTION_VERSION} : {}),
+    },
     publisher: {publisherId: FORGE_PUBLISHER_ID, displayName: FORGE_PUBLISHER_DISPLAY_NAME, website: FORGE_PUBLISHER_WEBSITE},
     source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
     license: {status: 'firstParty', evidenceIds: ['forge-generated-first-party']},
@@ -684,6 +736,19 @@ export function generateForgeModule(
             ...(browserExtension.reader !== undefined ? {reader: {...browserExtension.reader}} : {}),
             publisherName: FORGE_PUBLISHER_DISPLAY_NAME,
             summary: browserExtension.description ?? browserExtension.title,
+          },
+        }
+      : {}),
+    // The opening experience rides as the typed `onboarding` section
+    // (Standard 2.1.0): the draft's grouped v1 blocks become
+    // `onboarding.items[]` in canonical order, with the section versioned
+    // 2.1.0. Text-only until the asset endpoint lands (parse refuses media),
+    // so the emitted items never reference a file the package lacks.
+    ...(input.opening
+      ? {
+          onboarding: {
+            version: OPENING_SECTION_VERSION,
+            items: openingItemsFromGrouped(input.opening),
           },
         }
       : {}),
@@ -872,6 +937,20 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     const failures: string[] = []
     const bytes = generated.packageBytes.length
     const gzipped = gzipSync(generated.packageBytes).length
+    // Opening media bytes count toward the 10 MiB generator limit (§6 rule
+    // 4): the media files ride in the package alongside the manifest, so
+    // the effective package size is the bytes plus the declared media.
+    // Text-only today (parse refuses media), so this is 0 until the asset
+    // endpoint lands — but the check is live from now, so the endpoint's
+    // first media-bearing draft is measured, not missed.
+    const onboardingSection = (generated.manifest as unknown as Record<string, unknown>).onboarding as {items?: unknown} | undefined
+    const openingMediaBytes = collectOnboardingAssets(onboardingSection?.items).reduce(
+      (total, {asset}) => total + (typeof asset.sizeBytes === 'number' ? asset.sizeBytes : 0),
+      0,
+    )
+    if (bytes + openingMediaBytes > FORGE_PACKAGE_LIMIT_BYTES) {
+      failures.push(`Package plus opening media is ${bytes + openingMediaBytes} bytes, over the 10 MiB generator limit (Distribution 03 allows ${FORGE_DISTRIBUTION_LIMIT_BYTES})`)
+    }
     if (bytes > FORGE_PACKAGE_LIMIT_BYTES) {
       failures.push(`Package is ${bytes} bytes, over the 10 MiB generator limit (Distribution 03 allows ${FORGE_DISTRIBUTION_LIMIT_BYTES})`)
     }
@@ -985,6 +1064,26 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     }
     if ((generated.manifest.contributions?.browserExtensions?.length ?? 0) !== (input.browserExtensions?.length ?? 0)) {
       failures.push('Generated manifest browserExtensions group does not match the draft-declared extensions')
+    }
+    // A draft-declared opening must survive generation unchanged: the same
+    // elements in canonical order, as typed onboarding items with the
+    // section versioned 2.1.0. A draft without opening emits no onboarding
+    // section at all (today's output, byte-identical).
+    const manifestRecord = generated.manifest as unknown as Record<string, unknown>
+    const emittedOnboarding = manifestRecord.onboarding as {version?: unknown; items?: unknown} | undefined
+    if (input.opening) {
+      const expectedItems = openingItemsFromGrouped(input.opening)
+      if (emittedOnboarding?.version !== OPENING_SECTION_VERSION) {
+        failures.push(`Generated manifest onboarding version must be ${OPENING_SECTION_VERSION}`)
+      }
+      if (JSON.stringify(emittedOnboarding?.items) !== JSON.stringify(expectedItems)) {
+        failures.push('Generated manifest onboarding items do not match the draft-declared opening')
+      }
+      if (manifestRecord.sectionVersions && (manifestRecord.sectionVersions as Record<string, unknown>).onboarding !== OPENING_SECTION_VERSION) {
+        failures.push(`Generated manifest sectionVersions.onboarding must be ${OPENING_SECTION_VERSION}`)
+      }
+    } else if (emittedOnboarding !== undefined) {
+      failures.push('Generated manifest has an onboarding section with no draft-declared opening')
     }
     check('generated-module-tests', 'Generated-module tests (parse, resolve, determinism)', failures)
   }

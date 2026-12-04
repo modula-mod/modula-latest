@@ -8,6 +8,7 @@ import type {GreenfieldGitHubModuleSource} from './source.js'
 import type {GreenfieldModuleBackendDefinition} from './backend.js'
 import type {GreenfieldModuleAiDeclaration} from './ai.js'
 import type {GreenfieldBrowserExtensionDeclaration} from './browser.js'
+import type {GreenfieldModuleOpening, GreenfieldModuleOnboardingSection} from './opening.js'
 import type {ModulaExtensionProduct, ModuleStandard20ManifestExtensions, ModuleStandard20SectionVersions} from '@modula/module-standard'
 
 export const GREENFIELD_MODULE_MANIFEST_VERSION = 1 as const
@@ -67,6 +68,14 @@ export type GreenfieldModuleManifestV1 = {
    */
   browser?: GreenfieldBrowserExtensionDeclaration
   /**
+   * Opening experience (v1 grouped serialisation): the eleven opening
+   * elements as named blocks. The Standard 2 form is the typed
+   * `onboarding.items[]`; when a manifest carries both, the two must
+   * describe the same elements (validator enforces). Media in these blocks
+   * is package-relative + SHA-256 only — never a remote URL.
+   */
+  opening?: GreenfieldModuleOpening
+  /**
    * Legacy browser-extension aliases (pre-`browser` section): the content
    * ruleset and host permissions as the old catalogue projection read them.
    * When both the `browser` section and a legacy field are present they must
@@ -83,11 +92,19 @@ export type GreenfieldModuleManifestV1 = {
 }
 
 export type GreenfieldModuleManifestV2 = Omit<GreenfieldModuleManifestV1, 'manifestVersion'> &
-  ModuleStandard20ManifestExtensions & {
+  Omit<ModuleStandard20ManifestExtensions, 'onboarding'> & {
     manifestVersion: typeof GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION
     standardVersion: '2.0.0' | '2.1.0'
     sectionVersions: ModuleStandard20SectionVersions
     extensionProduct?: ModulaExtensionProduct
+    /**
+     * Typed opening experience (Standard 2.1.0): the same eleven elements
+     * as the v1 `opening` blocks, as `onboarding.items[]` — one item per
+     * element, `{kind, ...block}`. `onboarding.version` and
+     * `sectionVersions.onboarding` must both be 2.1.0 when typed items are
+     * present (validator rule 10); 2.0.0 allows untyped legacy items only.
+     */
+    onboarding?: GreenfieldModuleOnboardingSection
   }
 
 export type GreenfieldModuleManifest = GreenfieldModuleManifestV1 | GreenfieldModuleManifestV2

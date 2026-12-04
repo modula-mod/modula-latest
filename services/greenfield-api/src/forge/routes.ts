@@ -151,6 +151,27 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    // Opening-experience draft section (module opening experience).
+    // Coarse gate only — the parser (codegen.ts) is the strict gate: the
+    // §6 rules, the caps and the text-only media rule all live there,
+    // mirroring the newsroom / browserExtensions entries above.
+    opening: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        splash: {type: 'object'},
+        intro: {type: 'object'},
+        tutorial: {type: 'object'},
+        whatsNew: {type: 'object'},
+        checklist: {type: 'object'},
+        permissionsPrimer: {type: 'object'},
+        firstRunSetup: {type: 'object'},
+        quickStart: {type: 'object'},
+        announcement: {type: 'object'},
+        feedbackPrompt: {type: 'object'},
+        replay: {type: 'object'},
+      },
+    },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
   },
 }

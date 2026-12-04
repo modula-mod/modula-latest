@@ -1,14 +1,20 @@
+import {readFileSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
 import {
   GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
   GREENFIELD_MODULE_MANIFEST_VERSION,
   MODULE_STANDARD_20_SECTION_NAMES,
   MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0,
+  OPENING_SECTION_VERSION,
   contributionCounts,
   createDefaultModuleSectionVersions,
   flattenContributionIds,
+  groupedOpeningFromItems,
+  hasTypedOnboardingItems,
+  openingItemsFromGrouped,
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
+  validateOpeningAssetsAgainstPackage,
 } from '../src/index.js'
 import type {GreenfieldModuleBrowserExtensionContribution, GreenfieldModuleComposerPanelContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
 
@@ -1218,5 +1224,300 @@ describe('Greenfield Module Manifest composerPanels contribution group (Standard
   it('rejects cross-namespace panel ids through the shared contribution checks', () => {
     const result = validateGreenfieldModuleManifest(validPanelManifest({id: 'digital.modula.other.composerPanels.polls'}))
     expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
+  })
+})
+
+describe('Greenfield Module Manifest opening experience (Standard 2.1)', () => {
+  const SHA = 'a'.repeat(64)
+  const RECORD_PERMISSION = 'records:module.digital.modula.fixture.opening.notes:write'
+
+  function fixtureOpening(): Record<string, unknown> {
+    return JSON.parse(readFileSync(new URL('../fixtures/modules/opening-fixture/module.manifest.json', import.meta.url), 'utf8')).opening as Record<string, unknown>
+  }
+
+  function fixtureManifest(): Record<string, unknown> {
+    return JSON.parse(readFileSync(new URL('../fixtures/modules/opening-fixture/module.manifest.json', import.meta.url), 'utf8')) as Record<string, unknown>
+  }
+
+
+  // v2 manifests built from the fixture: the fixture module id and its own
+  // record permission, no vault-notes-namespaced registry items. `opening`
+  // is stripped unless the test passes it (the both-serialisations test).
+  function validStandard20OpeningManifest(overrides: Record<string, unknown> = {}) {
+    const manifest = fixtureManifest()
+    delete manifest.opening
+    return {
+      ...manifest,
+      manifestVersion: GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
+      standardVersion: '2.1.0',
+      sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+      ...overrides,
+    }
+  }
+
+  function codes(result: {issues: {code: string}[]}): string[] {
+    return result.issues.map(issue => issue.code)
+  }
+
+  function expectCode(manifest: unknown, code: string): void {
+    const result = validateGreenfieldModuleManifest(manifest)
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(false)
+    expect(codes(result)).toContain(code)
+  }
+
+  it('accepts the neutral opening fixture file', () => {
+    const result = validateGreenfieldModuleManifest(fixtureManifest())
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts a v1 manifest without opening (back-compat)', () => {
+    expect(validateGreenfieldModuleManifest(validManifest()).valid).toBe(true)
+  })
+
+  it('accepts a v2 manifest with typed onboarding items', () => {
+    const opening = fixtureOpening()
+    const items = openingItemsFromGrouped(opening as never)
+    expect(items).toHaveLength(11)
+    expect(items.map(item => item.kind)).toEqual([
+      'splash', 'intro', 'tutorial', 'whatsNew', 'checklist', 'permissionsPrimer',
+      'firstRunSetup', 'quickStart', 'announcement', 'feedbackPrompt', 'replay',
+    ])
+    const result = validateGreenfieldModuleManifest(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: OPENING_SECTION_VERSION, items},
+      }),
+    )
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts both serialisations when they agree, and rejects them when they disagree', () => {
+    const opening = fixtureOpening()
+    const items = openingItemsFromGrouped(opening as never)
+    const agreeing = validateGreenfieldModuleManifest(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        opening,
+        onboarding: {version: OPENING_SECTION_VERSION, items},
+      }),
+    )
+    expect(agreeing.valid, agreeing.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    const disagreeingItems = structuredClone(items)
+    ;(disagreeingItems[0] as Record<string, unknown>).title = 'A different title'
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        opening,
+        onboarding: {version: OPENING_SECTION_VERSION, items: disagreeingItems},
+      }),
+      'OPENING_SERIALISATION_MISMATCH',
+    )
+  })
+
+  it('rejects the schema negatives (ported from validate-patch.py)', () => {
+    const cases: Array<[string, (opening: Record<string, any>) => void, string]> = [
+      ['empty opening {}', opening => { Object.keys(opening).forEach(key => delete opening[key]) }, 'OPENING_INVALID_OPENING'],
+      ['splash durationMs 100 (below 300)', opening => { opening.splash.durationMs = 100 }, 'OPENING_INVALID_DURATION'],
+      ['splash durationMs 9000 (above 5000)', opening => { opening.splash.durationMs = 9000 }, 'OPENING_INVALID_DURATION'],
+      ['splash background not a hex colour', opening => { opening.splash.background = 'dark-green' }, 'OPENING_INVALID_COLOUR'],
+      ['splash media absolute path', opening => { opening.splash.media.path = '/etc/passwd' }, 'OPENING_INVALID_ASSET_PATH'],
+      ['splash media parent traversal', opening => { opening.splash.media.path = '../secret.png' }, 'OPENING_INVALID_ASSET_PATH'],
+      ['splash media remote URL', opening => { opening.splash.media.path = 'https://example.com/splash.png' }, 'OPENING_INVALID_ASSET_PATH'],
+      ['splash media bad sha256', opening => { opening.splash.media.sha256 = 'xyz' }, 'OPENING_INVALID_ASSET_DIGEST'],
+      ['splash media sizeBytes 0', opening => { opening.splash.media.sizeBytes = 0 }, 'OPENING_INVALID_ASSET_SIZE'],
+      ['splash showOn bad enum', opening => { opening.splash.showOn = 'always' }, 'OPENING_INVALID_SHOW_ON'],
+      ['intro with 9 steps (max 8)', opening => { opening.intro.steps = Array.from({length: 9}, (_, i) => ({id: `s${i}`, title: 't'})) }, 'OPENING_INVALID_STEPS'],
+      ['intro step missing title', opening => { opening.intro.steps = [{id: 'only-id'}] }, 'OPENING_INVALID_STRING'],
+      ['intro step bad id (uppercase)', opening => { opening.intro.steps = [{id: 'Welcome', title: 't'}] }, 'OPENING_INVALID_ID'],
+      ['tutorial trigger bad enum', opening => { opening.tutorial.trigger = 'on-login' }, 'OPENING_INVALID_TRIGGER'],
+      ['whatsNew without body or items', opening => { opening.whatsNew = {version: '1.0.0', title: 'Empty'} }, 'OPENING_INVALID_WHATS_NEW'],
+      ['whatsNew bad semver', opening => { opening.whatsNew.version = '1.1' }, 'OPENING_INVALID_SEMVER'],
+      ['checklist item missing title', opening => { opening.checklist.items = [{id: 'x'}] }, 'OPENING_INVALID_STRING'],
+      ['feedbackPrompt afterOpens 2 (below 3)', opening => { opening.feedbackPrompt.afterOpens = 2 }, 'OPENING_INVALID_AFTER_OPENS'],
+      ['unknown top-level opening block', opening => { opening.confetti = {colours: ['red']} }, 'UNKNOWN_OPENING_BLOCK'],
+    ]
+    for (const [label, mutate, code] of cases) {
+      const manifest = fixtureManifest()
+      mutate(manifest.opening as Record<string, any>)
+      expectCode(manifest, code)
+    }
+    // Unknown root property alongside opening.
+    const surprise = fixtureManifest()
+    surprise.surprise = true
+    expectCode(surprise, 'UNKNOWN_ROOT_PROPERTY')
+  })
+
+  it('rejects the section-6 rule violations', () => {
+    // Rule 1: asset extension must match its kind.
+    const kindMismatch = fixtureManifest()
+    ;(kindMismatch.opening as any).splash.media = {path: 'assets/splash.mp4', sha256: SHA, kind: 'image', sizeBytes: 184320}
+    expectCode(kindMismatch, 'OPENING_ASSET_KIND_MISMATCH')
+    // Rule 4: declared media must total at most 12 MiB.
+    const tooMuch = fixtureManifest()
+    ;(tooMuch.opening as any).splash.media = {path: 'assets/splash.mp4', sha256: SHA, kind: 'video', sizeBytes: 10 * 1024 * 1024}
+    ;(tooMuch.opening as any).intro.steps[1].image.sizeBytes = 2 * 1024 * 1024
+    ;(tooMuch.opening as any).quickStart.actions[0].image = {path: 'assets/quick.png', sha256: SHA, kind: 'image', sizeBytes: 1024}
+    expectCode(tooMuch, 'OPENING_MEDIA_TOO_LARGE')
+    // Rule 5: step ids unique within their list.
+    const dupSteps = fixtureManifest()
+    ;(dupSteps.opening as any).intro.steps = [
+      {id: 'welcome', title: 'One'},
+      {id: 'welcome', title: 'Two'},
+    ]
+    expectCode(dupSteps, 'OPENING_DUPLICATE_ID')
+    // Rule 6: primer may only name declared permissions.
+    const unknownPrimer = fixtureManifest()
+    ;(unknownPrimer.opening as any).permissionsPrimer.permissions = [{permission: 'records:write', title: 'Save', body: 'Saves things.'}]
+    expectCode(unknownPrimer, 'OPENING_PRIMER_UNKNOWN_PERMISSION')
+    // Rule 7: choice fields need options.
+    const choiceNoOptions = fixtureManifest()
+    ;(choiceNoOptions.opening as any).firstRunSetup.fields = [{id: 'pick', label: 'Pick one', kind: 'choice'}]
+    expectCode(choiceNoOptions, 'OPENING_SETUP_CHOICE_NO_OPTIONS')
+    // Rule 8: whatsNew names the manifest version.
+    const futureNote = fixtureManifest()
+    ;(futureNote.opening as any).whatsNew.version = '9.9.9'
+    expectCode(futureNote, 'OPENING_WHATSNEW_VERSION_MISMATCH')
+    // Rule 9: announcement expiry must be in the future.
+    const expired = fixtureManifest()
+    ;(expired.opening as any).announcement.expiresAt = '2020-01-01T00:00:00Z'
+    expectCode(expired, 'OPENING_ANNOUNCEMENT_EXPIRED')
+    // Rule 11: images at most 2 MiB; video must declare sizeBytes.
+    const bigImage = fixtureManifest()
+    ;(bigImage.opening as any).splash.media.sizeBytes = 3 * 1024 * 1024
+    expectCode(bigImage, 'OPENING_ASSET_TOO_LARGE')
+    const videoNoSize = fixtureManifest()
+    ;(videoNoSize.opening as any).splash.media = {path: 'assets/splash.mp4', sha256: SHA, kind: 'video'}
+    expectCode(videoNoSize, 'OPENING_ASSET_TOO_LARGE')
+  })
+
+  it('rejects typed onboarding that is not section 2.1.0', () => {
+    const opening = fixtureOpening()
+    const items = openingItemsFromGrouped(opening as never)
+    // Section version 2.0.0 with typed items.
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: '2.0.0', items},
+      }),
+      'OPENING_SECTION_VERSION_MISMATCH',
+    )
+    // sectionVersions entry 2.0.0 with a 2.1.0 section.
+    const sectionVersions = createDefaultModuleSectionVersions('2.1.0')
+    sectionVersions.onboarding = '2.0.0'
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions,
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: OPENING_SECTION_VERSION, items},
+      }),
+      'OPENING_SECTION_VERSION_MISMATCH',
+    )
+    // Typed items need Standard 2.1.0, like the browser section.
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.0.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.0.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: OPENING_SECTION_VERSION, items},
+      }),
+      'OPENING_REQUIRE_STANDARD_2_1',
+    )
+    // Unknown kind, and a duplicate kind.
+    const unknownKind = structuredClone(items)
+    ;(unknownKind[0] as Record<string, unknown>).kind = 'confetti'
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: OPENING_SECTION_VERSION, items: unknownKind},
+      }),
+      'UNKNOWN_ONBOARDING_KIND',
+    )
+    expectCode(
+      validStandard20OpeningManifest({
+        moduleId: 'digital.modula.fixture.opening',
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        permissions: [{permission: RECORD_PERMISSION, reason: 'Save notes in the fixture module records.'}],
+        onboarding: {version: OPENING_SECTION_VERSION, items: [items[0], items[0]]},
+      }),
+      'OPENING_DUPLICATE_KIND',
+    )
+    // Untyped legacy items at 2.0.0 stay valid (generic section rules only).
+    const legacy = validateGreenfieldModuleManifest(
+      validStandard20OpeningManifest({
+        standardVersion: '2.0.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.0.0'),
+        onboarding: {version: '2.0.0', items: [{title: 'Legacy welcome'}]},
+      }),
+    )
+    expect(legacy.valid, legacy.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    expect(hasTypedOnboardingItems({version: '2.0.0', items: [{title: 'Legacy'}]})).toBe(false)
+    expect(hasTypedOnboardingItems({version: '2.1.0', items})).toBe(true)
+  })
+
+  it('validates opening assets against package bytes (rules 2, 3, 4)', () => {
+    const assets = [
+      {asset: {path: 'assets/splash.png', sha256: SHA, kind: 'image' as const, sizeBytes: 184320}, path: '$.opening.splash.media'},
+      {asset: {path: 'assets/intro-organise.png', sha256: SHA, kind: 'image' as const, sizeBytes: 92160}, path: '$.opening.intro.steps[1].image'},
+    ]
+    const issues: Array<{path: string; code: string; message: string}> = []
+    const add = (path: string, code: string, message: string) => issues.push({path, code, message})
+    const files = new Map([
+      ['assets/splash.png', {sha256: SHA, sizeBytes: 184320}],
+      ['assets/intro-organise.png', {sha256: SHA, sizeBytes: 92160}],
+    ])
+    validateOpeningAssetsAgainstPackage(assets, files, add)
+    expect(issues).toEqual([])
+    // Missing file.
+    validateOpeningAssetsAgainstPackage(assets, new Map([['assets/splash.png', {sha256: SHA, sizeBytes: 184320}]]), add)
+    expect(issues.map(issue => issue.code)).toContain('OPENING_ASSET_MISSING')
+    issues.length = 0
+    // Digest mismatch + size mismatch.
+    validateOpeningAssetsAgainstPackage(
+      assets,
+      new Map([
+        ['assets/splash.png', {sha256: 'b'.repeat(64), sizeBytes: 111}],
+        ['assets/intro-organise.png', {sha256: SHA, sizeBytes: 92160}],
+      ]),
+      add,
+    )
+    expect(issues.map(issue => issue.code)).toContain('OPENING_ASSET_DIGEST_MISMATCH')
+    expect(issues.map(issue => issue.code)).toContain('OPENING_ASSET_SIZE_MISMATCH')
+  })
+
+  it('round-trips grouped <-> typed without loss', () => {
+    const opening = fixtureOpening()
+    const items = openingItemsFromGrouped(opening as never)
+    expect(groupedOpeningFromItems(items)).toEqual(opening)
+  })
+
+  it('reports onboarding as partially supported (validated, host render pending)', () => {
+    expect(MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0.sections.onboarding).toBe('PARTIALLY_SUPPORTED')
+    expect(MODULE_STANDARD_RUNTIME_SUPPORT_2_0_0.diagnostics.onboarding).toContain('native Phase B')
+    const diagnostics = runtimeSupportDiagnosticsForManifest(
+      validStandard20OpeningManifest({standardVersion: '2.0.0', sectionVersions: createDefaultModuleSectionVersions('2.0.0'), opening: fixtureOpening()}),
+    )
+    const onboarding = diagnostics.find(diagnostic => diagnostic.section === 'onboarding')
+    expect(onboarding?.declared).toBe(true)
+    expect(onboarding?.state).toBe('PARTIALLY_SUPPORTED')
+    expect(onboarding?.operational).toBe(false)
   })
 })

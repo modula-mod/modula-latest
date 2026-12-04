@@ -607,7 +607,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
     expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
     expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
-    expect(first.templatePin).toBe(`v4:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -738,7 +738,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.browser?.publisherName).toBe('Modula')
     expect(first.manifest.browser?.summary).toBe('Blocks known tracker hosts.')
     expect(first.manifest.standardVersion).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v4:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -852,6 +852,98 @@ describeIfDb('forge codegen + publish', () => {
     const lifecycle = new ExtensionLifecycleService(db)
     await expect(lifecycle.install(ownerId, moduleId)).resolves.toMatchObject({status: 'installed'})
     await expect(lifecycle.enable(ownerId, moduleId)).resolves.toEqual({enabled: true})
+  })
+
+  it('opening draft: text-only opening emits typed onboarding 2.1.0 and approves', async () => {
+    const openingModuleId = nextModuleId()
+    const input = draftInput({
+      moduleId: openingModuleId,
+      name: 'Opening',
+      description: 'A module with a text-only opening experience.',
+      permissions: [
+        {permission: `records:module.${openingModuleId}.notes:write`, reason: 'Opening writes its own notes.'},
+      ],
+      collections: [{id: 'notes', title: 'Notes'}],
+      opening: {
+        splash: {background: '#0E3B2E', title: 'Opening', tagline: 'A quieter home for notes.', durationMs: 1200, dismissible: true, showOn: 'every-open'},
+        intro: {steps: [{id: 'welcome', title: 'Welcome', body: 'Your notes live here.'}], skippable: true, showOn: 'first-open-per-version', ctaLabel: 'Get started', skipLabel: 'Skip'},
+        whatsNew: {version: '0.1.0', title: 'What is new in 0.1.0', items: ['Faster search']},
+        permissionsPrimer: {permissions: [{permission: `records:module.${openingModuleId}.notes:write`, title: 'Save notes', body: 'The module stores notes in your account records.'}], showBefore: 'first-open'},
+        feedbackPrompt: {afterOpens: 5, title: 'Enjoying it?', actions: [{id: 'rate', label: 'Rate', kind: 'rate'}], maxPerVersion: 1},
+        replay: {fromSettings: true, fromModuleMenu: true},
+      },
+    })
+    // Pure codegen first: the grouped blocks become typed onboarding items
+    // in canonical order, sectioned 2.1.0, and the package stays
+    // deterministic.
+    const parsed = parseForgeDraftInput(input)
+    const first = generateForgeModule(parsed)
+    const onboarding = (first.manifest as unknown as {onboarding?: {version?: string; items?: Array<{kind: string}>; sectionVersions?: never}}).onboarding
+    expect(onboarding?.version).toBe('2.1.0')
+    expect(onboarding?.items?.map(item => item.kind)).toEqual(['splash', 'intro', 'whatsNew', 'permissionsPrimer', 'feedbackPrompt', 'replay'])
+    expect((first.manifest as unknown as {sectionVersions?: Record<string, string>}).sectionVersions?.onboarding).toBe('2.1.0')
+    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(validateGeneratedModule(parsed, first).passed).toBe(true)
+    const second = generateForgeModule(parsed)
+    expect(second.packageSha256).toBe(first.packageSha256)
+
+    // A draft without opening emits no onboarding section at all.
+    const plain = generateForgeModule(parseForgeDraftInput(draftInput({moduleId: nextModuleId()})))
+    expect((plain.manifest as unknown as {onboarding?: unknown}).onboarding).toBeUndefined()
+
+    // HTTP drive to approved: the stored manifest still contains the items.
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const {approve} = await driveToApproved(draftId, input)
+    expect(approve.status).toBe('approved')
+    const stored = approve.generatedManifest as {onboarding?: {version?: string; items?: Array<{kind: string}>}}
+    expect(stored.onboarding?.version).toBe('2.1.0')
+    expect(stored.onboarding?.items?.map(item => item.kind)).toEqual(['splash', 'intro', 'whatsNew', 'permissionsPrimer', 'feedbackPrompt', 'replay'])
+
+    // PATCH can add opening to a plain draft: the merged draft parses and
+    // generates with the items.
+    const plainCreated = await createDraft(draftInput({moduleId: nextModuleId()}))
+    expect(plainCreated.statusCode, plainCreated.body).toBe(201)
+    const plainId = plainCreated.json().data.draftId as string
+    const patched = await app.inject({method: 'PATCH', url: `/v1/forge/drafts/${plainId}`, headers: owner(), payload: {opening: {splash: {title: 'Patched', durationMs: 1200}}}})
+    expect(patched.statusCode, patched.body).toBe(200)
+    expect((patched.json().data.draft as Record<string, unknown>).opening).toBeDefined()
+    const patchedGenerate = await app.inject({method: 'POST', url: `/v1/forge/drafts/${plainId}/generate`, headers: owner(), payload: {}})
+    expect(patchedGenerate.statusCode, patchedGenerate.body).toBe(200)
+    expect(patchedGenerate.json().data.generatedManifest.onboarding.items).toHaveLength(1)
+    expect(patchedGenerate.json().data.generatedManifest.onboarding.items[0].kind).toBe('splash')
+  })
+
+  it('opening drafts fail closed: media, bad duration, unknown block, version and primer mismatches', async () => {
+    const openingModuleId = nextModuleId()
+    const base = draftInput({
+      moduleId: openingModuleId,
+      permissions: [
+        {permission: `records:module.${openingModuleId}.notes:write`, reason: 'Opening writes its own notes.'},
+      ],
+      opening: {
+        splash: {title: 'Opening', durationMs: 1200},
+      },
+    })
+    // Media assets need the asset upload endpoint, which has not landed.
+    expectUngeneratable(draftInput({
+      ...base,
+      opening: {splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: 'a'.repeat(64), kind: 'image', sizeBytes: 1024}}},
+    }))
+    // Bad duration.
+    expectUngeneratable(draftInput({...base, opening: {splash: {title: 'Opening', durationMs: 100}}}))
+    // Unknown block.
+    expectUngeneratable(draftInput({...base, opening: {splash: {title: 'Opening'}, confetti: {colours: ['red']}}}))
+    // whatsNew must name the draft version.
+    expectUngeneratable(draftInput({...base, opening: {whatsNew: {version: '1.1.0', title: 'Later', items: ['New']}}}))
+    // Primer may only name declared permissions.
+    expectUngeneratable(draftInput({
+      ...base,
+      opening: {permissionsPrimer: {permissions: [{permission: 'records:write', title: 'Save', body: 'Saves things.'}]}},
+    }))
+    // Unknown draft field.
+    expectUngeneratable(draftInput({...base, openingExtra: {}}))
   })
 })
 

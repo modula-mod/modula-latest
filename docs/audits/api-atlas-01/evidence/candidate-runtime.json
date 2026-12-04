@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T20:02:48.750Z",
+  "capturedAt": "2026-12-04T22:15:25.765Z",
   "source": {
-    "branch": "gba-player-server",
-    "headAtCapture": "9e81acd0a34e53e63df7fc2a946330563ce39ab3",
+    "branch": "module-opening-schema",
+    "headAtCapture": "647098cf1ed606787fe64f62be17efbafd5c1508",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "4dee268daa164154f0458b3d033a54102b8fe7a3c439e67d2ec5b42a3b752d55"
+    "apiSourceSha256": "9e637c3a9926a29ac96129bf26352dc367783b94f1a5a58f0be501623900c84e"
   },
   "runtimeRoutes": [
     {
@@ -17520,6 +17520,45 @@
                 }
               }
             },
+            "opening": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "splash": {
+                  "type": "object"
+                },
+                "intro": {
+                  "type": "object"
+                },
+                "tutorial": {
+                  "type": "object"
+                },
+                "whatsNew": {
+                  "type": "object"
+                },
+                "checklist": {
+                  "type": "object"
+                },
+                "permissionsPrimer": {
+                  "type": "object"
+                },
+                "firstRunSetup": {
+                  "type": "object"
+                },
+                "quickStart": {
+                  "type": "object"
+                },
+                "announcement": {
+                  "type": "object"
+                },
+                "feedbackPrompt": {
+                  "type": "object"
+                },
+                "replay": {
+                  "type": "object"
+                }
+              }
+            },
             "sourceRepository": {
               "type": "string",
               "minLength": 1,
@@ -17938,6 +17977,45 @@
                       }
                     }
                   }
+                }
+              }
+            },
+            "opening": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "splash": {
+                  "type": "object"
+                },
+                "intro": {
+                  "type": "object"
+                },
+                "tutorial": {
+                  "type": "object"
+                },
+                "whatsNew": {
+                  "type": "object"
+                },
+                "checklist": {
+                  "type": "object"
+                },
+                "permissionsPrimer": {
+                  "type": "object"
+                },
+                "firstRunSetup": {
+                  "type": "object"
+                },
+                "quickStart": {
+                  "type": "object"
+                },
+                "announcement": {
+                  "type": "object"
+                },
+                "feedbackPrompt": {
+                  "type": "object"
+                },
+                "replay": {
+                  "type": "object"
                 }
               }
             },
