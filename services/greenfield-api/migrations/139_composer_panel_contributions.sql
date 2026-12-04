@@ -21,7 +21,7 @@
 --
 -- Reversible: the down migration drops the states table first and narrows
 -- the CHECK back to the pre-composerPanel list. Down sets schema_version
--- to '135', the tip this migration builds on (135_foundry_provenance is
+-- to '136', the current tip on main (135_foundry_provenance is
 -- forward-only, so a further automated downgrade refuses there).
 
 ALTER TABLE greenfield_module_contributions

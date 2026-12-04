@@ -10,6 +10,16 @@ import {ModerationRepository} from '../moderation/repository.js'
 import {PostRepository} from '../posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
 import {BUILT_IN_FEEDS, getBuiltInFeed} from './built-ins.js'
+import {
+  customFeedFilters,
+  deriveCustomFeedKind,
+  MAX_CUSTOM_FEEDS_PER_ACCOUNT,
+  newCustomFeedId,
+  validateCustomFeedDefinition,
+  validateCustomFeedMeta,
+  type CustomFeedDefinition,
+  type CustomFeedDto,
+} from './custom-feeds.js'
 
 export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media' | 'news'
 
@@ -67,9 +77,12 @@ export type FeedPin = {
 /**
  * One row of GET /v1/feeds ("My Feeds", design §2). `author` is the
  * first-party publisher for built-ins; community feed modules (phase 4)
- * carry their module author. `installCount` is null for built-ins — they
- * are not installed through the marketplace — and is filled for community
- * feeds in phase 4. `installed` is always true for built-ins.
+ * carry their module author; custom feeds (P3) carry the owner's handle.
+ * `installCount` is null for built-ins — they are not installed through
+ * the marketplace — and is filled for community feeds in phase 4.
+ * `installed` is always true for built-ins. `followerCount` is null for
+ * built-ins (they are not followable) and the follow count for custom
+ * feeds; `followed` is false for built-ins.
  */
 export type MyFeedDto = {
   id: string
@@ -81,6 +94,8 @@ export type MyFeedDto = {
   likeCount: number
   liked: boolean
   installCount: number | null
+  followerCount: number | null
+  followed: boolean
   pinned: boolean
   installed: boolean
 }
@@ -89,6 +104,39 @@ export type FeedLikeState = {
   feedId: string
   liked: boolean
   likeCount: number
+}
+
+export type FeedFollowState = {
+  feedId: string
+  followed: boolean
+  followerCount: number
+}
+
+/**
+ * One feed's detail (GET /v1/feeds/:feedId — the shared-link target).
+ * Built-ins carry their manifest contribution as `definition` and null
+ * owner/createdAt/updatedAt; custom feeds carry the stored definition.
+ */
+export type FeedDetailDto = {
+  id: string
+  title: string
+  description: string
+  icon: string | null
+  kind: GreenfieldModuleFeedContribution['kind']
+  author: string
+  likeCount: number
+  liked: boolean
+  installCount: number | null
+  followerCount: number | null
+  followed: boolean
+  pinned: boolean
+  installed: boolean
+  ranking: GreenfieldModuleFeedContribution['ranking']
+  definition: CustomFeedDefinition | GreenfieldModuleFeedContribution
+  ownerAccountId: string | null
+  ownerHandle: string | null
+  createdAt: string | null
+  updatedAt: string | null
 }
 
 export type ResolveFeedOptions = {
@@ -163,7 +211,7 @@ export class FeedService {
 
   async resolveFeed(feedId: string, options: ResolveFeedOptions): Promise<FeedPage> {
     const definition = getBuiltInFeed(feedId)
-    if (!definition) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    if (!definition) return this.resolveCustomFeed(feedId, options)
     const limit = Math.min(Math.max(Math.floor(options.limit ?? 20), 1), MAX_PAGE_LIMIT)
     const viewerActorId = options.viewerActorId
     switch (feedId) {
@@ -223,7 +271,14 @@ export class FeedService {
     // frozen ref through every upstream page, so no scan step scores
     // against the wall clock.
     const filtered = hasPostFilters(definition.filters)
-      ? await this.collectFilteredPosts(definition.filters, mode, options, excluded, ranked, ref)
+      ? await this.collectFilteredPosts(
+          definition.filters,
+          (fetchLimit, cursor) =>
+            this.posts.listHome(mode, fetchLimit, cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref}),
+          options,
+          ranked,
+          ref,
+        )
       : this.applyPostFilters(
           await this.posts.listHome(mode, options.limit, options.cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref}),
           definition.filters,
@@ -245,8 +300,9 @@ export class FeedService {
   }
 
   /**
-   * Filter-aware collect for resolvePostFeed: pages the upstream listHome
-   * query until limit+1 posts survive the feed's filters, or upstream runs
+   * Filter-aware collect for resolvePostFeed and resolveCustomFeed: pages
+   * the upstream query (listHome, or listCustomFeed via `fetchUpstream`)
+   * until limit+1 posts survive the feed's filters, or upstream runs
    * out. The cursor always advances past the last upstream row examined
    * (filtered-out rows included), so no post is skipped; rows already seen
    * are deduped, so a boundary row re-served by ranked-score drift cannot
@@ -257,9 +313,8 @@ export class FeedService {
    */
   private async collectFilteredPosts(
     filters: FeedFilter,
-    mode: 'following' | 'modules' | 'forYou',
+    fetchUpstream: (limit: number, cursor: string | null) => Promise<SocialPostDto[]>,
     options: {viewerActorId: string | null; limit: number; cursor: string | null},
-    excluded: string[],
     ranked: boolean,
     ref: Date,
   ): Promise<SocialPostDto[]> {
@@ -275,7 +330,7 @@ export class FeedService {
         : `${post.createdAt}|${post.id}`
     let cursor = options.cursor
     for (let pageNo = 0; pageNo < MAX_FILTER_SCAN_PAGES && collected.length <= options.limit; pageNo += 1) {
-      const batch = await this.posts.listHome(mode, fetchLimit, cursor, excluded, options.viewerActorId, {rankedReferenceTime: ref})
+      const batch = await fetchUpstream(fetchLimit, cursor)
       if (batch.length === 0) break
       const upstreamHasMore = batch.length > fetchLimit
       const fresh = batch.filter(post => !seenUpstream.has(post.id))
@@ -289,6 +344,51 @@ export class FeedService {
       cursor = nextCursor
     }
     return collected
+  }
+
+  /**
+   * Custom-feed resolution (P3, migration 136): the stored definition's
+   * rules collect via PostRepository.listCustomFeed; filters and ranking
+   * reuse the exact built-in machinery (applyPostFilters, the
+   * collectFilteredPosts scan, ranking-v1 scores and cursors).
+   */
+  private async resolveCustomFeed(feedId: string, options: ResolveFeedOptions): Promise<FeedPage> {
+    const row = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .selectAll()
+      .where('id', '=', feedId)
+      .executeTakeFirst()
+    if (!row) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    const definition = validateCustomFeedDefinition(row.definition)
+    const limit = Math.min(Math.max(Math.floor(options.limit ?? 20), 1), MAX_PAGE_LIMIT)
+    const viewerActorId = options.viewerActorId
+    const ranked = definition.ranking === 'ranking-v1'
+    const filters = customFeedFilters(definition)
+    const excluded = await this.excludedActorIds(viewerActorId)
+    const decoded = ranked ? decodeRankedCursor(options.cursor ?? null) : null
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : new Date()
+    const pageOptions = {viewerActorId, limit, cursor: options.cursor ?? null}
+    const fetchUpstream = (fetchLimit: number, cursor: string | null) =>
+      this.posts.listCustomFeed(definition.rules, fetchLimit, cursor, excluded, viewerActorId, {
+        ranked,
+        rankedReferenceTime: ref,
+      })
+    const filtered = hasPostFilters(filters)
+      ? await this.collectFilteredPosts(filters, fetchUpstream, pageOptions, ranked, ref)
+      : this.applyPostFilters(await fetchUpstream(limit, pageOptions.cursor), filters, viewerActorId)
+    const items: FeedItem[] = filtered.map(post => ({
+      kind: 'post' as const,
+      id: post.id,
+      rankScore: ranked ? rankingV1Score(post, ref) : null,
+      rankedAt: post.createdAt,
+      payload: post,
+    }))
+    const page = toCursorPage(items, limit, item =>
+      item.rankScore !== null
+        ? encodeRankedCursor({score: item.rankScore, createdAt: item.rankedAt, id: item.id, ref})
+        : `${item.rankedAt}|${item.id}`,
+    )
+    return {...page, feedId, ranking: definition.ranking}
   }
 
   private async resolveVideoFeed(
@@ -477,9 +577,14 @@ export class FeedService {
    */
   async pinFeed(accountId: string, feedId: string, moduleId: string | null = null): Promise<FeedPin> {
     const definition = getBuiltInFeed(feedId)
-    if (!definition) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
-    if (definition.mode === 'builtIn' && moduleId !== null) {
-      throw moduleError('VALIDATION_FAILED', 'Built-in feeds have no module id')
+    if (definition) {
+      if (definition.mode === 'builtIn' && moduleId !== null) {
+        throw moduleError('VALIDATION_FAILED', 'Built-in feeds have no module id')
+      }
+    } else {
+      // P3: custom feeds pin with NULL module_id, like built-ins.
+      if (moduleId !== null) throw moduleError('VALIDATION_FAILED', 'Custom feeds have no module id')
+      if (!(await this.customFeedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
     }
     return this.db.transaction().execute(async trx => {
       const existing = await trx
@@ -530,32 +635,62 @@ export class FeedService {
   // --- My Feeds + likes (design §2) ----------------------------------------
 
   /**
-   * GET /v1/feeds: the five built-ins, pinned feeds first in pin order,
-   * then the remaining built-ins in canonical order. Anonymous callers
-   * (accountId/viewerActorId null) see the built-ins unpinned and unliked.
-   * Community feed modules join this list in phase 4; until then the list
-   * is exactly the built-ins.
+   * GET /v1/feeds: the built-ins plus the caller's own custom feeds and
+   * the custom feeds they follow (P3). Pinned feeds first in pin order;
+   * then the remaining built-ins in canonical order; then unpinned custom
+   * feeds newest first (the sort is stable, so the pre-sort order holds
+   * within each group). Anonymous callers (accountId/viewerActorId null)
+   * see the built-ins unpinned and unliked, and no custom feeds — there
+   * is no global custom-feed directory in v1; other people's feeds are
+   * reached from a shared link (GET /v1/feeds/:feedId) and then followed.
+   * Community feed modules join this list in phase 4.
    */
   async listMyFeeds(accountId: string | null, viewerActorId: string | null): Promise<MyFeedDto[]> {
     const builtIns = this.listBuiltInFeeds()
     const pins = accountId ? await this.listPins(accountId) : []
     const positionByFeed = new Map(pins.map(pin => [pin.feedId, pin.position]))
-    const feedIds = builtIns.map(feed => feed.feedId)
+    const customRows = accountId ? await this.listVisibleCustomFeeds(accountId) : []
+    const feedIds = [...builtIns.map(feed => feed.feedId), ...customRows.map(row => row.id)]
     const counts = await this.feedLikeCounts(feedIds)
     const liked = viewerActorId ? await this.feedLikedSet(viewerActorId, feedIds) : new Set<string>()
-    const rows: MyFeedDto[] = builtIns.map(feed => ({
-      id: feed.feedId,
-      title: feed.title,
-      description: feed.description ?? '',
-      icon: feed.icon ?? null,
-      kind: feed.kind,
-      author: 'Modula',
-      likeCount: counts.get(feed.feedId) ?? 0,
-      liked: liked.has(feed.feedId),
-      installCount: null,
-      pinned: positionByFeed.has(feed.feedId),
-      installed: true,
-    }))
+    const followerCounts = await this.customFeedFollowerCounts(customRows.map(row => row.id))
+    const followed = accountId ? await this.customFeedFollowedSet(accountId, customRows.map(row => row.id)) : new Set<string>()
+    const ownerHandles = await this.ownerHandles(customRows.map(row => row.owner_account_id))
+    const rows: MyFeedDto[] = [
+      ...builtIns.map(feed => ({
+        id: feed.feedId,
+        title: feed.title,
+        description: feed.description ?? '',
+        icon: feed.icon ?? null,
+        kind: feed.kind,
+        author: 'Modula',
+        likeCount: counts.get(feed.feedId) ?? 0,
+        liked: liked.has(feed.feedId),
+        installCount: null,
+        followerCount: null,
+        followed: false,
+        pinned: positionByFeed.has(feed.feedId),
+        installed: true,
+      })),
+      ...customRows.map(row => {
+        const definition = validateCustomFeedDefinition(row.definition)
+        return {
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          icon: row.icon,
+          kind: deriveCustomFeedKind(definition),
+          author: ownerHandles.get(row.owner_account_id) ?? 'Modula',
+          likeCount: counts.get(row.id) ?? 0,
+          liked: liked.has(row.id),
+          installCount: null,
+          followerCount: followerCounts.get(row.id) ?? 0,
+          followed: followed.has(row.id),
+          pinned: positionByFeed.has(row.id),
+          installed: true,
+        }
+      }),
+    ]
     rows.sort((a, b) => {
       const aPos = positionByFeed.get(a.id)
       const bPos = positionByFeed.get(b.id)
@@ -572,11 +707,11 @@ export class FeedService {
    * dedicated `greenfield_feed_likes` table — `greenfield_reactions`
    * cannot hold a feed target (its `post_id` is `REFERENCES posts(id)`,
    * see the migration comment). Like/unlike are idempotent; the count is
-   * a COUNT(*) over the table. Only built-ins can be liked in phase 1;
-   * community feeds resolve in phase 4.
+   * a COUNT(*) over the table. Built-ins and custom feeds (P3) can be
+   * liked; community feeds resolve in phase 4.
    */
   async likeFeed(actorId: string, feedId: string): Promise<FeedLikeState> {
-    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    if (!(await this.feedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
     await this.db
       .insertInto('greenfield_feed_likes')
       .values({actor_id: actorId, feed_id: feedId, liked_at: new Date()})
@@ -586,7 +721,7 @@ export class FeedService {
   }
 
   async unlikeFeed(actorId: string, feedId: string): Promise<FeedLikeState> {
-    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    if (!(await this.feedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
     await this.db
       .deleteFrom('greenfield_feed_likes')
       .where('actor_id', '=', actorId)
@@ -596,7 +731,7 @@ export class FeedService {
   }
 
   async getFeedLikeState(feedId: string, viewerActorId: string | null): Promise<FeedLikeState> {
-    if (!getBuiltInFeed(feedId)) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    if (!(await this.feedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
     const counts = await this.feedLikeCounts([feedId])
     const liked = viewerActorId ? (await this.feedLikedSet(viewerActorId, [feedId])).has(feedId) : false
     return {feedId, liked, likeCount: counts.get(feedId) ?? 0}
@@ -638,6 +773,335 @@ export class FeedService {
       .where('module_id', '=', moduleId)
       .executeTakeFirst()
     return Number(deleted.numDeletedRows ?? 0n)
+  }
+  // --- Custom feeds (P3, migration 136) ------------------------------------
+
+  /** True for built-ins and for stored custom feeds. */
+  async feedExists(feedId: string): Promise<boolean> {
+    if (getBuiltInFeed(feedId)) return true
+    return this.customFeedExists(feedId)
+  }
+
+  private async customFeedExists(feedId: string): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .select('id')
+      .where('id', '=', feedId)
+      .executeTakeFirst()
+    return Boolean(row)
+  }
+
+  /**
+   * POST /v1/feeds: create a custom feed. The body is `{title,
+   * description?, icon?, definition}`; unknown top-level fields are
+   * rejected. Per-account cap is MAX_CUSTOM_FEEDS_PER_ACCOUNT (20).
+   */
+  async createCustomFeed(accountId: string, body: unknown): Promise<CustomFeedDto> {
+    const raw = requireObjectBody(body)
+    for (const key of Object.keys(raw)) {
+      if (!['title', 'description', 'icon', 'definition'].includes(key)) {
+        throw moduleError('VALIDATION_FAILED', `Unknown field: ${key}`)
+      }
+    }
+    const meta = validateCustomFeedMeta(raw)
+    const definition = validateCustomFeedDefinition(raw.definition)
+    const counted = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .select(eb => eb.fn.countAll<number>().as('count'))
+      .where('owner_account_id', '=', accountId)
+      .executeTakeFirst()
+    if (Number(counted?.count ?? 0) >= MAX_CUSTOM_FEEDS_PER_ACCOUNT) {
+      throw moduleError('VALIDATION_FAILED', `Custom feed limit reached (${MAX_CUSTOM_FEEDS_PER_ACCOUNT} per account)`)
+    }
+    const id = newCustomFeedId()
+    const now = new Date()
+    await this.db
+      .insertInto('greenfield_custom_feeds')
+      .values({
+        id,
+        owner_account_id: accountId,
+        title: meta.title,
+        description: meta.description,
+        icon: meta.icon,
+        definition: JSON.stringify(definition),
+        ranking: definition.ranking,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute()
+    const row = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow()
+    const ownerHandle = await this.ownerHandleForAccount(accountId)
+    return this.customFeedRowToDto(row, {likeCount: 0, liked: false, followerCount: 0, followed: false, pinned: false, ownerHandle})
+  }
+
+  /**
+   * GET /v1/feeds/:feedId: the shared-link target. Built-ins resolve to
+   * their manifest definition; custom feeds to the stored definition.
+   */
+  async getFeedDetail(feedId: string, accountId: string | null, viewerActorId: string | null): Promise<FeedDetailDto> {
+    const builtIn = getBuiltInFeed(feedId)
+    if (builtIn) {
+      const like = await this.getFeedLikeState(feedId, viewerActorId)
+      const pinned = accountId ? (await this.listPins(accountId)).some(pin => pin.feedId === feedId) : false
+      return {
+        id: builtIn.feedId,
+        title: builtIn.title,
+        description: builtIn.description ?? '',
+        icon: builtIn.icon ?? null,
+        kind: builtIn.kind,
+        author: 'Modula',
+        likeCount: like.likeCount,
+        liked: like.liked,
+        installCount: null,
+        followerCount: null,
+        followed: false,
+        pinned,
+        installed: true,
+        ranking: builtIn.ranking,
+        definition: builtIn,
+        ownerAccountId: null,
+        ownerHandle: null,
+        createdAt: null,
+        updatedAt: null,
+      }
+    }
+    const row = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .selectAll()
+      .where('id', '=', feedId)
+      .executeTakeFirst()
+    if (!row) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    const dto = await this.customFeedDtoForViewer(row, accountId, viewerActorId)
+    return {...dto, installCount: null, author: dto.ownerHandle ?? 'Modula'}
+  }
+
+  /**
+   * PATCH /v1/feeds/:feedId: owner-only. Any subset of
+   * title/description/icon/definition; unknown fields are rejected; an
+   * empty body is a validation failure. The ranking column follows the
+   * stored definition.
+   */
+  async updateCustomFeed(accountId: string, feedId: string, body: unknown, viewerActorId: string | null): Promise<CustomFeedDto> {
+    await this.loadOwnedCustomFeed(accountId, feedId)
+    const raw = requireObjectBody(body)
+    for (const key of Object.keys(raw)) {
+      if (!['title', 'description', 'icon', 'definition'].includes(key)) {
+        throw moduleError('VALIDATION_FAILED', `Unknown field: ${key}`)
+      }
+    }
+    if (Object.keys(raw).length === 0) throw moduleError('VALIDATION_FAILED', 'Nothing to update')
+    const patch: {
+      title?: string
+      description?: string
+      icon?: string | null
+      definition?: string
+      ranking?: string
+      updated_at: Date
+    } = {updated_at: new Date()}
+    if (raw.title !== undefined) {
+      patch.title = validateCustomFeedMeta({title: raw.title}).title
+    }
+    if (raw.description !== undefined) {
+      if (typeof raw.description !== 'string' || raw.description.length > 280) {
+        throw moduleError('VALIDATION_FAILED', 'description must be at most 280 characters')
+      }
+      patch.description = raw.description
+    }
+    if (raw.icon !== undefined) {
+      if (raw.icon !== null && (typeof raw.icon !== 'string' || raw.icon.trim().length < 1 || raw.icon.length > 200)) {
+        throw moduleError('VALIDATION_FAILED', 'icon must be a non-empty string of at most 200 characters')
+      }
+      patch.icon = raw.icon as string | null
+    }
+    if (raw.definition !== undefined) {
+      const definition = validateCustomFeedDefinition(raw.definition)
+      patch.definition = JSON.stringify(definition)
+      patch.ranking = definition.ranking
+    }
+    await this.db.updateTable('greenfield_custom_feeds').set(patch).where('id', '=', feedId).execute()
+    const updated = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .selectAll()
+      .where('id', '=', feedId)
+      .executeTakeFirstOrThrow()
+    return this.customFeedDtoForViewer(updated, accountId, viewerActorId)
+  }
+
+  /**
+   * DELETE /v1/feeds/:feedId: owner-only. Pins/likes on the feed are
+   * deleted explicitly (TEXT feed_id, no FK); follows cascade via FK.
+   */
+  async deleteCustomFeed(accountId: string, feedId: string): Promise<{feedId: string; deleted: boolean}> {
+    await this.loadOwnedCustomFeed(accountId, feedId)
+    await this.db.transaction().execute(async trx => {
+      await trx.deleteFrom('greenfield_feed_pins').where('feed_id', '=', feedId).execute()
+      await trx.deleteFrom('greenfield_feed_likes').where('feed_id', '=', feedId).execute()
+      await trx.deleteFrom('greenfield_custom_feeds').where('id', '=', feedId).execute()
+    })
+    return {feedId, deleted: true}
+  }
+
+  private async loadOwnedCustomFeed(
+    accountId: string,
+    feedId: string,
+  ): Promise<Selectable<Database['greenfield_custom_feeds']>> {
+    const row = await this.db
+      .selectFrom('greenfield_custom_feeds')
+      .selectAll()
+      .where('id', '=', feedId)
+      .executeTakeFirst()
+    if (!row) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    if (row.owner_account_id !== accountId) throw moduleError('FORBIDDEN', 'Only the feed owner can change it')
+    return row
+  }
+
+  /**
+   * Follow/unfollow a custom feed (P3 — the shared-link flow). Built-ins
+   * cannot be followed. Both are idempotent; the count is a COUNT(*) over
+   * the follows table.
+   */
+  async followCustomFeed(accountId: string, feedId: string): Promise<FeedFollowState> {
+    if (getBuiltInFeed(feedId)) throw moduleError('VALIDATION_FAILED', 'Built-in feeds cannot be followed')
+    if (!(await this.customFeedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    await this.db
+      .insertInto('greenfield_custom_feed_follows')
+      .values({feed_id: feedId, follower_account_id: accountId, followed_at: new Date()})
+      .onConflict(oc => oc.columns(['feed_id', 'follower_account_id']).doNothing())
+      .execute()
+    return this.getCustomFeedFollowState(feedId, accountId)
+  }
+
+  async unfollowCustomFeed(accountId: string, feedId: string): Promise<FeedFollowState> {
+    if (getBuiltInFeed(feedId)) throw moduleError('VALIDATION_FAILED', 'Built-in feeds cannot be followed')
+    if (!(await this.customFeedExists(feedId))) throw moduleError('NOT_FOUND', `Unknown feed: ${feedId}`)
+    await this.db
+      .deleteFrom('greenfield_custom_feed_follows')
+      .where('feed_id', '=', feedId)
+      .where('follower_account_id', '=', accountId)
+      .execute()
+    return this.getCustomFeedFollowState(feedId, accountId)
+  }
+
+  async getCustomFeedFollowState(feedId: string, accountId: string): Promise<FeedFollowState> {
+    const [counts, followed] = await Promise.all([
+      this.customFeedFollowerCounts([feedId]),
+      this.customFeedFollowedSet(accountId, [feedId]),
+    ])
+    return {feedId, followed: followed.has(feedId), followerCount: counts.get(feedId) ?? 0}
+  }
+
+  /** Own feeds + followed feeds, newest first. */
+  private async listVisibleCustomFeeds(
+    accountId: string,
+  ): Promise<Array<Selectable<Database['greenfield_custom_feeds']>>> {
+    const followed = await this.db
+      .selectFrom('greenfield_custom_feed_follows')
+      .select('feed_id')
+      .where('follower_account_id', '=', accountId)
+      .execute()
+    const followedIds = followed.map(row => row.feed_id)
+    let query = this.db.selectFrom('greenfield_custom_feeds').selectAll()
+    if (followedIds.length > 0) {
+      query = query.where(eb =>
+        eb.or([eb('owner_account_id', '=', accountId), eb('id', 'in', followedIds)]),
+      )
+    } else {
+      query = query.where('owner_account_id', '=', accountId)
+    }
+    return query.orderBy('created_at', 'desc').orderBy('id', 'desc').execute()
+  }
+
+  private async customFeedFollowerCounts(feedIds: string[]): Promise<Map<string, number>> {
+    if (feedIds.length === 0) return new Map()
+    const rows = await this.db
+      .selectFrom('greenfield_custom_feed_follows')
+      .select(['feed_id', eb => eb.fn.countAll<number>().as('count')])
+      .where('feed_id', 'in', feedIds)
+      .groupBy('feed_id')
+      .execute()
+    return new Map(rows.map(row => [row.feed_id, Number(row.count)]))
+  }
+
+  private async customFeedFollowedSet(accountId: string, feedIds: string[]): Promise<Set<string>> {
+    if (feedIds.length === 0) return new Set()
+    const rows = await this.db
+      .selectFrom('greenfield_custom_feed_follows')
+      .select('feed_id')
+      .where('follower_account_id', '=', accountId)
+      .where('feed_id', 'in', feedIds)
+      .execute()
+    return new Set(rows.map(row => row.feed_id))
+  }
+
+  /** Owner account id → `@handle` (the author shown in My Feeds). */
+  private async ownerHandles(accountIds: string[]): Promise<Map<string, string>> {
+    if (accountIds.length === 0) return new Map()
+    const rows = await this.db
+      .selectFrom('actors')
+      .innerJoin('profiles', 'profiles.actor_id', 'actors.id')
+      .select(['actors.account_id', 'profiles.handle'])
+      .where('actors.account_id', 'in', [...new Set(accountIds)])
+      .where('actors.deleted_at', 'is', null)
+      .execute()
+    const handles = new Map<string, string>()
+    for (const row of rows) {
+      if (row.account_id) handles.set(row.account_id, `@${row.handle}`)
+    }
+    return handles
+  }
+
+  private async ownerHandleForAccount(accountId: string): Promise<string | null> {
+    return (await this.ownerHandles([accountId])).get(accountId) ?? null
+  }
+
+  private customFeedRowToDto(
+    row: Selectable<Database['greenfield_custom_feeds']>,
+    ctx: {likeCount: number; liked: boolean; followerCount: number; followed: boolean; pinned: boolean; ownerHandle: string | null},
+  ): CustomFeedDto {
+    const definition = validateCustomFeedDefinition(row.definition)
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      icon: row.icon,
+      kind: deriveCustomFeedKind(definition),
+      ranking: definition.ranking,
+      definition,
+      ownerAccountId: row.owner_account_id,
+      ownerHandle: ctx.ownerHandle,
+      likeCount: ctx.likeCount,
+      liked: ctx.liked,
+      followerCount: ctx.followerCount,
+      followed: ctx.followed,
+      pinned: ctx.pinned,
+      installed: true,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    }
+  }
+
+  private async customFeedDtoForViewer(
+    row: Selectable<Database['greenfield_custom_feeds']>,
+    accountId: string | null,
+    viewerActorId: string | null,
+  ): Promise<CustomFeedDto> {
+    const like = await this.getFeedLikeState(row.id, viewerActorId)
+    const followerCounts = await this.customFeedFollowerCounts([row.id])
+    const followed = accountId ? (await this.customFeedFollowedSet(accountId, [row.id])).has(row.id) : false
+    const pinned = accountId ? (await this.listPins(accountId)).some(pin => pin.feedId === row.id) : false
+    const ownerHandle = await this.ownerHandleForAccount(row.owner_account_id)
+    return this.customFeedRowToDto(row, {
+      likeCount: like.likeCount,
+      liked: like.liked,
+      followerCount: followerCounts.get(row.id) ?? 0,
+      followed,
+      pinned,
+      ownerHandle,
+    })
   }
 }
 
@@ -681,6 +1145,14 @@ function decodeNewsCursor(raw: string | null): NewsCursor | null {
  * documented as ignored there, and `excludeBlockedMuted` is enforced
  * upstream by the collect step, so neither triggers the scan.
  */
+/** Create/update bodies must be plain objects; arrays and scalars are a validation failure. */
+function requireObjectBody(body: unknown): Record<string, unknown> {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw moduleError('VALIDATION_FAILED', 'Feed body must be an object')
+  }
+  return body as Record<string, unknown>
+}
+
 function hasPostFilters(filters: FeedFilter): boolean {
   return Boolean(
     filters.mediaOnly ||

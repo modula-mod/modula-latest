@@ -273,6 +273,8 @@ export const RULES = [
   {id: "R-post-draft-content", prefix: "greenfield_post_draft_content", owner: "social", privacy: "account-private", replication: "replicable"},
   {id: "R-feed-likes", prefix: "greenfield_feed_likes", owner: "social", privacy: "public", replication: "replicable"},
   {id: "R-feed-pins", prefix: "greenfield_feed_pins", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Pins are personal curation; they do not move (the pinned feed item may move under its own rule)."},
+  {id: "R-custom-feeds", prefix: "greenfield_custom_feeds", owner: "social", privacy: "account-private", replication: "replicable", rowLevel: "public feed content (title, description, definition) replicates; the owner edge is re-attached at the destination", notes: "User-created custom feeds (P3): the definition is public content, the row is account-owned."},
+  {id: "R-custom-feed-follows", prefix: "greenfield_custom_feed_follows", owner: "social", privacy: "account-private", replication: "replicable", notes: "Follows move as the account-owned edges; counts are re-derived at the destination."},
   {id: "R-reactions", prefix: "greenfield_reactions", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only reactions on public posts replicate"},
   {id: "R-comment-reactions", prefix: "greenfield_comment_reactions", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only reactions on comments of public posts replicate"},
   {id: "R-comment-poll-votes", prefix: "greenfield_comment_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},

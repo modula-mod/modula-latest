@@ -142,11 +142,12 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 139 is reversible, so the first migrateDown rolls it back and the
-    // chain stays at 135; 135 is forward-only (Foundry provenance + the
-    // R7 backfill must never be auto-discarded), so the next migrateDown
-    // refuses and the chain stays at 135.
+    // 139 and 136 are reversible, so the first two migrateDowns roll them
+    // back and the chain stays at 135; 135 is forward-only (Foundry
+    // provenance + the R7 backfill must never be auto-discarded), so the
+    // next migrateDown refuses and the chain stays at 135.
     expect(await migrateDown(url)).toBe('139_composer_panel_contributions')
+    expect(await migrateDown(url)).toBe('136_custom_feeds')
     await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const hardened135 = new pg.Client({connectionString: url})
     await hardened135.connect()

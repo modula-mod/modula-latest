@@ -106,6 +106,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '133_trending_topics_score',
       '134_creator_view_tracking',
       '135_foundry_provenance',
+      '136_custom_feeds',
       '139_composer_panel_contributions',
     ])
 

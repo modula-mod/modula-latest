@@ -242,7 +242,9 @@ export interface GreenfieldAIContextBuildResult {
    * carried through the policy-filtered context path so
    * `buildProviderMessages` can render it as a provider-neutral `system`
    * message. Absent when the account has no companion (notBorn) or the
-   * caller supplied none. Content is never written to ledger summaries —
+   * loader could not resolve one — identity is always resolved
+   * server-side from the Genesis companion, never supplied by a caller.
+   * Content is never written to ledger summaries —
    * only its presence is recorded (see `contextSummary`).
    */
   molibooIdentityFragment?: string
