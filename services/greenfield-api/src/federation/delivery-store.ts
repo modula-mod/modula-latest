@@ -1,0 +1,317 @@
+import type {KeyObject} from 'node:crypto'
+import {sql, type Transaction} from 'kysely'
+import {
+  payloadDigest,
+  signPayloadBinding,
+  type DeliveryFrame,
+} from '@modula/greenfield-federation-delivery'
+import type {FederationEnvelope} from '@modula/greenfield-federation'
+import type {GreenfieldKeyDescriptor} from '@modula/greenfield-identity'
+import type {ModulaDb} from '../database/client.js'
+import type {Database} from '../database/types.js'
+
+/**
+ * Database-backed delivery state (GF-D05-01).
+ *
+ * Owns the sender-side tables from sql/002_federation_delivery.sql:
+ * federation_delivery_state and federation_dead_letters. The envelope
+ * rows themselves live in D03's federation_outbox_envelopes; this store
+ * only adds the payload binding columns (D05-2) and the delivery state.
+ *
+ * Nothing in production calls this store yet — M2 wires it into the real
+ * outbox path with the production migration. D05 proves the mechanism on
+ * disposable databases.
+ */
+
+export type ClaimedEnvelope = {
+  eventId: string
+  outboxEventId: string
+  originNodeId: string
+  principalId: string
+  aggregateId: string
+  sequence: number
+  envelope: FederationEnvelope
+  payload: unknown
+  payloadDigest: string | null
+  payloadSignature: string | null
+  attempts: number
+}
+
+export type DeadLetterRow = {
+  event_id: string
+  origin_node_id: string
+  aggregate_id: string
+  reason: string
+  detail: string
+  original_frame: unknown
+  attempts: number
+  created_at: Date
+}
+
+type EnvelopeRow = {
+  event_id: string
+  outbox_event_id: string
+  origin_node_id: string
+  principal_id: string
+  aggregate_id: string
+  sequence: number
+  digest: string
+  signature: string
+  key_id: string
+  expiry: Date
+  privacy_classification: string
+  payload_digest: string | null
+  payload_signature: string | null
+  payload: unknown
+  event_type: string
+  attempts: number
+}
+
+export function envelopeFromRow(row: {
+  event_id: string
+  origin_node_id: string
+  principal_id: string
+  aggregate_id: string
+  sequence: number
+  digest: string
+  signature: string
+  expiry: Date | string
+  privacy_classification: string
+}): FederationEnvelope {
+  return {
+    protocol_version: 'gf-fed-1.0',
+    event_id: row.event_id,
+    origin_node_id: row.origin_node_id,
+    principal_id: row.principal_id,
+    aggregate_id: row.aggregate_id,
+    sequence_or_clock: row.sequence,
+    digest: row.digest,
+    signature: row.signature,
+    expiry: row.expiry instanceof Date ? row.expiry.toISOString() : row.expiry,
+    privacy_classification: row.privacy_classification as FederationEnvelope['privacy_classification'],
+  }
+}
+
+export class FederationDeliveryStore {
+  /**
+   * Bind a payload to an already-signed envelope (D05-2). Runs in the
+   * caller's transaction, at signing time, when the origin private key is
+   * present — the delivery worker never holds a private key. Also creates
+   * the delivery-state row (pending) so the engine can claim the envelope.
+   */
+  async bindPayload(
+    trx: Transaction<Database>,
+    eventId: string,
+    payload: unknown,
+    privateKey: KeyObject,
+    keyDescriptor: GreenfieldKeyDescriptor,
+  ): Promise<{payloadDigest: string; payloadSignature: string}> {
+    const digest = payloadDigest(payload)
+    const signature = signPayloadBinding(eventId, digest, privateKey, keyDescriptor)
+    const updated = await sql`
+      UPDATE federation_outbox_envelopes
+      SET payload_digest = ${digest}, payload_signature = ${signature}
+      WHERE event_id = ${eventId}
+    `.execute(trx)
+    if (updated.numAffectedRows !== 1n) {
+      throw new Error(`No signed envelope row for event ${eventId}; signAndStore must run first`)
+    }
+    await sql`
+      INSERT INTO federation_delivery_state (event_id, status)
+      VALUES (${eventId}, 'pending')
+      ON CONFLICT (event_id) DO NOTHING
+    `.execute(trx)
+    return {payloadDigest: digest, payloadSignature: signature}
+  }
+
+  /**
+   * Claim the next batch for delivery: the lowest-sequence pending, due
+   * envelope per aggregate (per-aggregate order is preserved end to end;
+   * a later envelope waits while its predecessor is unacked). The claim
+   * is atomic (UPDATE ... WHERE status='pending' ... RETURNING), so two
+   * workers cannot claim the same envelope.
+   */
+  async claimDue(db: ModulaDb, limit: number, now: Date): Promise<ClaimedEnvelope[]> {
+    const candidates = await sql<EnvelopeRow>`
+      SELECT e.event_id, e.outbox_event_id, e.origin_node_id, e.principal_id,
+        e.aggregate_id, e.sequence, e.digest, e.signature, e.key_id, e.expiry,
+        e.privacy_classification, e.payload_digest, e.payload_signature,
+        o.payload, o.event_type, s.attempts
+      FROM federation_outbox_envelopes e
+      JOIN outbox_events o ON o.id = e.outbox_event_id
+      JOIN federation_delivery_state s ON s.event_id = e.event_id
+      WHERE s.status = 'pending' AND s.next_attempt_at <= ${now}
+      ORDER BY e.aggregate_id, e.sequence
+      LIMIT ${limit * 10}
+    `.execute(db)
+    const firstPerAggregate = new Map<string, EnvelopeRow>()
+    for (const row of candidates.rows) {
+      if (!firstPerAggregate.has(row.aggregate_id)) firstPerAggregate.set(row.aggregate_id, row)
+      if (firstPerAggregate.size >= limit) break
+    }
+    const chosen = [...firstPerAggregate.values()]
+    if (chosen.length === 0) return []
+    const claimed = await sql<{event_id: string}>`
+      UPDATE federation_delivery_state
+      SET status = 'delivering', updated_at = ${now}
+      WHERE event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
+        AND status = 'pending' AND next_attempt_at <= ${now}
+      RETURNING event_id
+    `.execute(db)
+    const claimedIds = new Set(claimed.rows.map(row => row.event_id))
+    return chosen
+      .filter(row => claimedIds.has(row.event_id))
+      .map(row => ({
+        eventId: row.event_id,
+        outboxEventId: row.outbox_event_id,
+        originNodeId: row.origin_node_id,
+        principalId: row.principal_id,
+        aggregateId: row.aggregate_id,
+        sequence: row.sequence,
+        envelope: envelopeFromRow(row),
+        payload: row.payload,
+        payloadDigest: row.payload_digest,
+        payloadSignature: row.payload_signature,
+        attempts: row.attempts,
+      }))
+  }
+
+  async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<void> {
+    await sql`
+      UPDATE federation_delivery_state
+      SET status = 'acked', last_error = NULL, updated_at = ${now}
+      WHERE event_id = ${eventId}
+    `.execute(db)
+  }
+
+  async markRetry(
+    db: ModulaDb,
+    eventId: string,
+    error: string,
+    nextAttemptAt: Date,
+    now: Date,
+  ): Promise<void> {
+    await sql`
+      UPDATE federation_delivery_state
+      SET status = 'pending', attempts = attempts + 1, next_attempt_at = ${nextAttemptAt},
+        last_error = ${error}, updated_at = ${now}
+      WHERE event_id = ${eventId}
+    `.execute(db)
+  }
+
+  async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<void> {
+    await sql`
+      UPDATE federation_delivery_state
+      SET status = 'dead', attempts = attempts + 1, last_error = ${error}, updated_at = ${now}
+      WHERE event_id = ${eventId}
+    `.execute(db)
+  }
+
+  /** Terminal failure: record the dead letter and mark the state dead.
+   * `item.attempts` must already be the final attempt count. */
+  async deadLetter(
+    db: ModulaDb,
+    item: ClaimedEnvelope,
+    reason: string,
+    detail: string,
+    originalFrame: DeliveryFrame | Record<string, unknown>,
+    now: Date,
+  ): Promise<void> {
+    await db.transaction().execute(async trx => {
+      await sql`
+        INSERT INTO federation_dead_letters
+          (event_id, origin_node_id, aggregate_id, reason, detail, original_frame, attempts, created_at)
+        VALUES (${item.eventId}, ${item.originNodeId}, ${item.aggregateId}, ${reason}, ${detail},
+          ${JSON.stringify(originalFrame)}::jsonb, ${item.attempts}, ${now})
+        ON CONFLICT (event_id) DO NOTHING
+      `.execute(trx)
+      await sql`
+        UPDATE federation_delivery_state
+        SET status = 'dead', attempts = ${item.attempts}, last_error = ${detail}, updated_at = ${now}
+        WHERE event_id = ${item.eventId}
+      `.execute(trx)
+    })
+  }
+
+  /**
+   * A dead-lettered envelope blocks its aggregate forever: later pending
+   * envelopes can never apply past the gap, so they are dead-lettered too
+   * with SEQUENCE_GAP_BLOCKED instead of retrying forever.
+   */
+  async cascadeDeadLetterSameAggregate(
+    db: ModulaDb,
+    aggregateId: string,
+    afterSequence: number,
+    detail: string,
+    now: Date,
+  ): Promise<string[]> {
+    const later = await sql<EnvelopeRow>`
+      SELECT e.event_id, e.outbox_event_id, e.origin_node_id, e.principal_id,
+        e.aggregate_id, e.sequence, e.digest, e.signature, e.key_id, e.expiry,
+        e.privacy_classification, e.payload_digest, e.payload_signature,
+        o.payload, o.event_type, s.attempts
+      FROM federation_outbox_envelopes e
+      JOIN outbox_events o ON o.id = e.outbox_event_id
+      JOIN federation_delivery_state s ON s.event_id = e.event_id
+      WHERE e.aggregate_id = ${aggregateId} AND e.sequence > ${afterSequence}
+        AND s.status IN ('pending', 'delivering')
+      ORDER BY e.sequence
+    `.execute(db)
+    const deadIds: string[] = []
+    for (const row of later.rows) {
+      const item: ClaimedEnvelope = {
+        eventId: row.event_id,
+        outboxEventId: row.outbox_event_id,
+        originNodeId: row.origin_node_id,
+        principalId: row.principal_id,
+        aggregateId: row.aggregate_id,
+        sequence: row.sequence,
+        envelope: envelopeFromRow(row),
+        payload: row.payload,
+        payloadDigest: row.payload_digest,
+        payloadSignature: row.payload_signature,
+        attempts: row.attempts,
+      }
+      const frame = {
+        protocol_version: 'gf-fed-1.0' as const,
+        envelope: item.envelope,
+        payload: item.payload,
+        payload_digest: item.payloadDigest ?? '',
+        payload_signature: item.payloadSignature ?? '',
+        transport_nonce: null,
+      }
+      await this.deadLetter(db, item, 'SEQUENCE_GAP_BLOCKED', detail, frame, now)
+      deadIds.push(item.eventId)
+    }
+    return deadIds
+  }
+
+  async listDeadLetters(db: ModulaDb, limit = 100): Promise<DeadLetterRow[]> {
+    const result = await sql<DeadLetterRow>`
+      SELECT event_id, origin_node_id, aggregate_id, reason, detail, original_frame, attempts, created_at
+      FROM federation_dead_letters
+      ORDER BY created_at DESC
+      LIMIT ${limit}
+    `.execute(db)
+    return result.rows
+  }
+
+  /** Retention is 30 days (D05-11); returns the number of rows pruned. */
+  async pruneDeadLetters(db: ModulaDb, now: Date, retentionDays = 30): Promise<number> {
+    const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
+    const result = await sql`
+      DELETE FROM federation_dead_letters WHERE created_at < ${cutoff}
+    `.execute(db)
+    return Number(result.numAffectedRows ?? 0)
+  }
+
+  async getDeliveryState(
+    db: ModulaDb,
+    eventId: string,
+  ): Promise<{status: string; attempts: number; last_error: string | null} | null> {
+    const result = await sql<{status: string; attempts: number; last_error: string | null}>`
+      SELECT status, attempts, last_error FROM federation_delivery_state WHERE event_id = ${eventId}
+    `.execute(db)
+    return result.rows[0] ?? null
+  }
+}

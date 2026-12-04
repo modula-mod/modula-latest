@@ -7371,7 +7371,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `001_init_schema.sql`
 - Routes reading: none observed
 - Routes writing: `POST /v1/repositories/me/records`, `DELETE /v1/repositories/me/records/:recordId`, `PATCH /v1/repositories/me/records/:recordId`
-- API/worker source reads: `services/greenfield-worker/src/outbox/drain.ts`
+- API/worker source reads: `services/greenfield-api/src/federation/delivery-store.ts`, `services/greenfield-worker/src/outbox/drain.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/outbox/repository.ts`, `services/greenfield-api/src/records/service.ts`, `services/greenfield-worker/src/outbox/drain.ts`
 - Disposition: active read/write or ledger/schema table
 
