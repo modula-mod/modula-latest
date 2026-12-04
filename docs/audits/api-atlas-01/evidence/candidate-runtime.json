@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T09:17:29.650Z",
+  "capturedAt": "2026-12-04T09:19:50.374Z",
   "source": {
-    "branch": "server/plugin-system",
-    "headAtCapture": "deffe405f453d02867c411583fbcca36faf46a64",
+    "branch": "server/post-polls-p6",
+    "headAtCapture": "fa4a372fb2d60448694d2cd9186a2dc9f38e50ce",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "41595eb9da4fe8dec58a9c9e74e3d41489e3289246cb36ed278b670e89637620"
+    "apiSourceSha256": "3fcb3cb22ec5f0aa1743f6b5d1a6ea2946951de2eecca508048eb8c07dc57d4e"
   },
   "runtimeRoutes": [
     {
@@ -7252,6 +7252,51 @@
       "method": "POST",
       "url": "/v1/posts/:postId/share",
       "path": "/v1/posts/:postId/share",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/poll",
+      "path": "/v1/posts/:postId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/poll",
+      "path": "/v1/posts/:postId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/poll",
+      "path": "/v1/posts/:postId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/poll/vote",
+      "path": "/v1/posts/:postId/poll/vote",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/posts/:postId/poll",
+      "path": "/v1/posts/:postId/poll",
       "prefix": "",
       "schema": null,
       "config": null,
