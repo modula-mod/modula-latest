@@ -1,0 +1,16 @@
+{
+  "$id": "digital.modula.orbit-playcanvas.playerProgress.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "score": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "updatedAt": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
