@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T09:01:58.111Z for branch `server/post-polls-p6`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T09:19:50.374Z for branch `server/post-polls-p6`; this does not claim deployment.
 
 - Runtime method routes: 1205
 - Application routes: 847

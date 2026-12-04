@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T09:01:58.111Z",
+  "capturedAt": "2026-12-04T09:19:50.374Z",
   "source": {
     "branch": "server/post-polls-p6",
-    "headAtCapture": "60882e1e7b798cd01b35cbdbbed7aa81c49b62ea",
+    "headAtCapture": "fa4a372fb2d60448694d2cd9186a2dc9f38e50ce",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "3fcb3cb22ec5f0aa1743f6b5d1a6ea2946951de2eecca508048eb8c07dc57d4e"
   },
