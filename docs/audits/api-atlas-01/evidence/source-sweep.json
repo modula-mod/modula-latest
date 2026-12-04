@@ -429,6 +429,20 @@
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
     },
     {
+      "file": "services/greenfield-api/src/intelligence/foundry/gates.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (invalidScore(score)) throw new Error(`Gate ${gate} score must be a number between 0 and 1`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/foundry/gates.ts",
+      "line": 173,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isFoundryGateId(key)) throw new Error(`Unknown promotion gate: ${key}`)"
+    },
+    {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
       "line": 109,
       "marker": "throw new Error",
@@ -3446,6 +3460,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/foundry/gates.ts",
+      "line": 114,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (invalidScore(score)) throw new Error(`Gate ${gate} score must be a number between 0 and 1`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/foundry/gates.ts",
+      "line": 173,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!isFoundryGateId(key)) throw new Error(`Unknown promotion gate: ${key}`)"
     },
     {
       "file": "services/greenfield-api/src/mail/newsroom.ts",
