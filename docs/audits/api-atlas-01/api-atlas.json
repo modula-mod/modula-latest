@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/panel-extensions",
       "sourceSha256": "4990f10a056c073bacc58136e54e68cc7eda4b7f266e56053a082b4099ef2896",
-      "capturedAt": "2026-12-04T01:05:34.073Z",
+      "capturedAt": "2026-12-04T01:13:09.504Z",
       "routeCount": 1195
     },
     "status": "PASS"
@@ -123986,7 +123986,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "136_composer_panel_contributions.sql",
+      "migrationIntroduced": "139_composer_panel_contributions.sql",
       "sourceReads": [
         "services/greenfield-api/src/modules/contribution-service.ts"
       ],

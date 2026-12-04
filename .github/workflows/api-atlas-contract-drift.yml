@@ -493,7 +493,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_composer_panel_contributions
+          scripts/verify-migration-tip.ts 139_composer_panel_contributions
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1017,7 +1017,7 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-contribution-group-vitest.json
           tests/newsroom-contribution-group.test.ts
       # Panel extensions: the composerPanels contribution group + the
-      # per-account per-contribution toggle (migration 136) is DB-gated
+      # per-account per-contribution toggle (migration 139) is DB-gated
       # and would silently skip in the blanket pnpm api:test step
       # (repository-validation), where there is no Postgres service.
       # Naming it here runs it against the migration-validation Postgres,
@@ -1078,4 +1078,4 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_composer_panel_contributions
+          scripts/verify-migration-tip.ts 139_composer_panel_contributions

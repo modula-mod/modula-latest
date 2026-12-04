@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:05:34.073Z",
+  "capturedAt": "2026-12-04T01:13:09.504Z",
   "source": {
     "branch": "server/panel-extensions",
-    "headAtCapture": "519688fcfc476e36a98baddcd1dff80e4b0c5a38",
+    "headAtCapture": "3d2d441fdd513f84427714af6e9680f88bb3d123",
     "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "4990f10a056c073bacc58136e54e68cc7eda4b7f266e56053a082b4099ef2896"
   },

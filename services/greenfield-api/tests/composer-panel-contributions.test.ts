@@ -1,15 +1,15 @@
 /**
  * Panel extensions, server side (D1/D3/D6, S1/S3): the `composerPanels`
  * manifest contribution group (Standard 2.1), the `composerPanel`
- * contribution type (migration 136), and the per-account per-contribution
+ * contribution type (migration 139), and the per-account per-contribution
  * toggle in GET /v1/modules/contributions.
  *
  * DB-backed suite on the shared disposable Postgres
  * (MODULA_TEST_DATABASE_URL; describe.skip without it), following the
  * newsroom-contribution-group proof: a composerPanels-bearing manifest
  * validates, imports through GreenfieldModuleReleaseService, and stores
- * contribution_type 'composerPanel' — which migration 136 admits in the
- * contribution_type CHECK. Without migration 136 the 134 CHECK aborts
+ * contribution_type 'composerPanel' — which migration 139 admits in the
+ * contribution_type CHECK. Without migration 139 the 134 CHECK aborts
  * the whole registration transaction.
  *
  * list()/setEnabled are exercised at the service level. Publishing goes
@@ -81,9 +81,9 @@ describeIfDb('Composer panel contributions (Standard 2.1)', () => {
     await db?.destroy()
   })
 
-  it('applies migration 136 (tip 136) and admits composerPanel contributions', async () => {
+  it('applies migration 139 (tip 139) and admits composerPanel contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('136')
+    expect(version.value).toBe('139')
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
     expect(check.rows[0]?.definition).toContain("'composerPanel'")
     expect(check.rows[0]?.definition).toContain("'newsroom'")

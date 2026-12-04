@@ -1,4 +1,4 @@
--- 136_composer_panel_contributions
+-- 139_composer_panel_contributions
 --
 -- Panel extensions, server side (D1/D3/D6, S1/S3):
 -- 1. Admit 'composerPanel' as a module contribution type. A module declares
@@ -20,9 +20,9 @@
 --    (api-atlas source scan observes the API writes).
 --
 -- Reversible: the down migration drops the states table first and narrows
--- the CHECK back to the 134 list. Down sets schema_version to '134', the
--- tip this migration builds on in this branch (Foundry 135 is a parallel
--- in-flight PR; rebase renumbers the down target if it lands first).
+-- the CHECK back to the pre-composerPanel list. Down sets schema_version
+-- to '135', the tip this migration builds on (135_foundry_provenance is
+-- forward-only, so a further automated downgrade refuses there).
 
 ALTER TABLE greenfield_module_contributions
   DROP CONSTRAINT IF EXISTS greenfield_module_contributions_contribution_type_check;
@@ -44,5 +44,5 @@ CREATE INDEX greenfield_module_contribution_states_module_idx ON greenfield_modu
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_module_contribution_states TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '136')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '139')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

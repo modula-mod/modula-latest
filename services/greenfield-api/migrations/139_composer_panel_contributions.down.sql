@@ -1,9 +1,9 @@
--- 136_composer_panel_contributions (down)
+-- 139_composer_panel_contributions (down)
 --
 -- Restores the migration-135 CHECK (without 'composerPanel') and schema
--- version 135. Any per-account contribution states stored while 136 was
+-- version 135. Any per-account contribution states stored while 139 was
 -- applied are dropped first with the table, and any 'composerPanel'
--- contributions stored while 136 was applied are deleted first (following
+-- contributions stored while 139 was applied are deleted first (following
 -- the 070/123/130 down pattern) so the narrowed CHECK can be re-added.
 -- The contributions are derived from the module manifest; re-import
 -- recreates them.
