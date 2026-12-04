@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T10:43:42.231Z",
+  "capturedAt": "2026-12-04T11:34:28.974Z",
   "source": {
-    "branch": "server/panel-extensions",
-    "headAtCapture": "7f076dad7fd1d75cc53f00b03570464c35d8a88c",
+    "branch": "server/dockerfile-delivery-package",
+    "headAtCapture": "3dae760828672c28e570a4ce9ad7d7012db1dc58",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "9b2512f9d76f83094e18ca1435da9f74aed8b3af20e41a1721f1f6c2a14465b0"
   },
