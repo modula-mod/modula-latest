@@ -20,6 +20,7 @@ import {moduleError} from './module-errors.js'
 import {GreenfieldModuleRegistryService} from './registry-service.js'
 import {GreenfieldModuleReleaseService} from './release-service.js'
 import {GreenfieldRegistryTrustService} from './registry-trust-service.js'
+import {validateGubicManifest} from '../gubic/manifest.js'
 
 export type GubicListFilters = {
   q?: string
@@ -85,6 +86,25 @@ export class GreenfieldGubicService {
     ])
     const publishedAt = new Map(releaseRows.map(row => [row.release_id, row.published_at]))
     const productByRelease = new Map(ingestionRows.flatMap(row => row.release_id ? [[row.release_id, record(row.manifest)]] as const : []))
+    // Bridge v1 capabilities come from the latest APPROVED submission manifest
+    // for each game. A game with no approved submission is lifecycle-only:
+    // the host gates score/achievement/gameOver messages on this list.
+    const bridgeByGame = new Map<string, {version: 1; capabilities: string[]}>()
+    const approvedSubmissions = await this.db.selectFrom('greenfield_gubic_submissions')
+      .select(['game_id', 'manifest', 'decided_at', 'created_at'])
+      .where('status', '=', 'approved')
+      .orderBy('decided_at', 'desc').orderBy('created_at', 'desc')
+      .execute()
+    for (const row of approvedSubmissions) {
+      const gameId = resolveCanonicalModuleId(row.game_id)
+      if (bridgeByGame.has(gameId)) continue
+      try {
+        const manifest = validateGubicManifest(row.manifest)
+        bridgeByGame.set(gameId, {version: 1, capabilities: [...manifest.bridge.capabilities]})
+      } catch {
+        bridgeByGame.set(gameId, {version: 1, capabilities: ['lifecycle']})
+      }
+    }
     const downloadBytes = new Map<string, number>()
     const seenDigests = new Set<string>()
     for (const row of artifactRows) {
@@ -123,6 +143,7 @@ export class GreenfieldGubicService {
           runtimePackageId: text(runtimeDependency?.packageId),
           streamed: entry.runtime_category === 'streamed',
         },
+        bridge: bridgeByGame.get(resolveCanonicalModuleId(item.moduleId)) ?? {version: 1, capabilities: ['lifecycle']},
         release: {
           releaseId,
           version: item.latestVersion!,
@@ -425,6 +446,25 @@ export class GreenfieldGubicService {
     if (!release) return null
     const trust = await this.trust.forRelease(release, {}, release.version)
     return {releaseId: latest.release_id, publisherId: latest.publisher_id, verified: trust.verified}
+  }
+
+  /**
+   * The signed web-game runtime of the same latest published release
+   * `latestPublishedRegistryGame` judges publication against. Submission
+   * approval cross-checks the submission manifest against this, so the
+   * approved game is the game that was actually shipped — never a manifest
+   * that describes a different engine.
+   */
+  async latestPublishedGameRuntime(gameId: string): Promise<{engine: string | null; engineVersion: string | null} | null> {
+    const latest = await this.latestPublishedRegistryGame(gameId)
+    if (!latest) return null
+    const row = await this.db.selectFrom('greenfield_mps_ingestions')
+      .select('manifest')
+      .where('release_id', '=', latest.releaseId)
+      .executeTakeFirst()
+    const gameRuntime = record(record(row?.manifest)?.gameRuntime)
+    if (!gameRuntime) return null
+    return {engine: text(gameRuntime.engine), engineVersion: text(gameRuntime.engineVersion)}
   }
 
   async catalogueEntry(gameId: string) {

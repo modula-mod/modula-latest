@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:48:31.178Z",
+  "capturedAt": "2026-12-04T03:56:59.021Z",
   "source": {
-    "branch": "server/forge-install-fix",
-    "headAtCapture": "5ffdd72a5b4ce7f0f67ba8e095e5793775d9869c",
+    "branch": "server/gubic-moliboo-hop",
+    "headAtCapture": "e80bd72c9fe5be2a6c9dc15b6b9a3604e8461d5c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175"
+    "apiSourceSha256": "563b296f2930c4627e0c8c33ccbe57e21d0c14025ee5c7fc8b7fb2e34844d80f"
   },
   "runtimeRoutes": [
     {
