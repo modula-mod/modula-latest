@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "c5fab6911e175b4ddab34649704233fcfdb4a4f9",
-    "migrationTip": "138_browser_extension_contribution_type",
-    "migrationCount": 138,
+    "migrationsTreeSha": "2caafea81ee07600ee04cdc12e05a4d2248f371f",
+    "migrationTip": "139_composer_panel_contributions",
+    "migrationCount": 139,
     "counts": {
-      "tables": 461,
+      "tables": 462,
       "byPrivacy": {
         "public": 81,
-        "account-private": 200,
+        "account-private": 201,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
         "replicable": 114,
         "metadata-only": 87,
-        "non-replicable": 260
+        "non-replicable": 261
       },
       "byWriter": {
-        "greenfield-api": 351,
+        "greenfield-api": 352,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -43,7 +43,7 @@
         "mail": 9,
         "media": 2,
         "messaging": 14,
-        "modules": 94,
+        "modules": 95,
         "moliboo": 30,
         "newsroom": 3,
         "notifications": 11,
@@ -2861,6 +2861,18 @@
       "replication": "metadata-only",
       "classificationRule": "R-mod-general",
       "classificationSource": "override"
+    },
+    {
+      "table": "greenfield_module_contribution_states",
+      "introducedIn": "139_composer_panel_contributions.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-mod-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_module_contributions",
