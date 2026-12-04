@@ -91,6 +91,66 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    // Browser-extension draft section (design §3.6). Coarse gate only —
+    // the parser (codegen.ts) is the strict gate: host patterns, the
+    // 5,000-rule / 64KB-CSS / 4-action caps, https-only templates and the
+    // no-script rules all live there, mirroring the newsroom entry above.
+    browserExtensions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['extensionId', 'title', 'description', 'platforms', 'matches'],
+        properties: {
+          id: {type: 'string', minLength: 1, maxLength: 300},
+          title: {type: 'string', minLength: 1, maxLength: 120},
+          description: {type: 'string', minLength: 1, maxLength: 1000},
+          platforms: {type: 'array', minItems: 1, maxItems: 5, items: {type: 'string', enum: ['ios', 'android', 'web', 'desktop', 'server']}},
+          enabledByDefault: {type: 'boolean'},
+          extensionId: {type: 'string', minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+          matches: {type: 'array', minItems: 1, items: {type: 'string', minLength: 1, maxLength: 253}},
+          blockRules: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: true,
+              required: ['trigger', 'action'],
+              properties: {
+                trigger: {type: 'object', additionalProperties: true},
+                action: {type: 'object', additionalProperties: true},
+              },
+            },
+          },
+          css: {type: 'string'},
+          pageActions: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['id', 'title', 'kind'],
+              properties: {
+                id: {type: 'string', minLength: 1, maxLength: 80},
+                title: {type: 'string', minLength: 1, maxLength: 120},
+                kind: {type: 'string', enum: ['open_url', 'share_to_modula']},
+                urlTemplate: {type: 'string', minLength: 1, maxLength: 2000},
+                // Accepted by the parser/validator/projection (symbol ≤40);
+                // the route schema must admit it too, or a draft with a
+                // symbol'd action fails with a bare 400 before the parser.
+                symbol: {type: 'string', minLength: 1, maxLength: 40},
+              },
+            },
+          },
+          reader: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              hideImages: {type: 'boolean'},
+              font: {type: 'string', enum: ['serif', 'sans', 'rounded']},
+            },
+          },
+        },
+      },
+    },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
   },
 }

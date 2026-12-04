@@ -10,7 +10,7 @@ import {
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
 } from '../src/index.js'
-import type {GreenfieldModuleComposerPanelContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
+import type {GreenfieldModuleBrowserExtensionContribution, GreenfieldModuleComposerPanelContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
 
 function validManifest(overrides: Record<string, unknown> = {}) {
   return {
@@ -827,6 +827,291 @@ describe('Greenfield Module Manifest newsroom contribution group (Standard 2.1)'
   })
 })
 
+describe('Greenfield Module Manifest browser extension (Standard 2.1)', () => {
+  function validBrowser(overrides: Record<string, unknown> = {}) {
+    return {
+      matches: ['*.example.com', 'example.org'],
+      blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+      css: 'body { font-family: serif; }',
+      pageActions: [{id: 'open-in-reader', title: 'Open in Reader', kind: 'share_to_modula'}],
+      reader: {hideImages: false, font: 'serif'},
+      publisherName: 'Modula',
+      summary: 'Blocks known tracker hosts.',
+      ...overrides,
+    }
+  }
+
+  function validBrowserExtension(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'digital.modula.vault-notes.browser.tracker-block',
+      title: 'Tracker Block',
+      extensionId: 'tracker-block',
+      matches: ['*.example.com', 'example.org'],
+      blockRules: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+      ...overrides,
+    }
+  }
+
+  function validBrowserManifest(
+    browserOverrides: Record<string, unknown> = {},
+    entryOverrides: Record<string, unknown> = {},
+    manifestOverrides: Record<string, unknown> = {},
+  ) {
+    return validStandard20Manifest({
+      standardVersion: '2.1.0',
+      sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+      browser: validBrowser(browserOverrides),
+      contributions: {browserExtensions: [validBrowserExtension(entryOverrides)]},
+      ...manifestOverrides,
+    })
+  }
+
+  function codes(result: {issues: {code: string}[]}): string[] {
+    return result.issues.map(issue => issue.code)
+  }
+
+  it('accepts a valid browser section with a contribution entry', () => {
+    const result = validateGreenfieldModuleManifest(validBrowserManifest())
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts a browser section without a contribution entry, and an entry without the section', () => {
+    const sectionOnly = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        browser: validBrowser(),
+        contributions: {},
+      }),
+    )
+    expect(sectionOnly.valid, sectionOnly.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    const entryOnly = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {browserExtensions: [validBrowserExtension()]},
+      }),
+    )
+    expect(entryOnly.valid, entryOnly.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('wires browserExtensions through the shared contribution helpers', () => {
+    const entry = validBrowserExtension() as unknown as GreenfieldModuleBrowserExtensionContribution
+    expect(flattenContributionIds({browserExtensions: [entry]})).toEqual(['digital.modula.vault-notes.browser.tracker-block'])
+    expect(contributionCounts({browserExtensions: [entry]}).browserExtensions).toBe(1)
+  })
+
+  it('requires Standard 2.1 for the browser section and the group', () => {
+    const on20 = validateGreenfieldModuleManifest(
+      validBrowserManifest({}, {}, {standardVersion: '2.0.0', sectionVersions: createDefaultModuleSectionVersions('2.0.0')}),
+    )
+    expect(codes(on20)).toContain('BROWSER_REQUIRE_STANDARD_2_1')
+    expect(codes(on20)).toContain('BROWSER_EXTENSIONS_REQUIRE_STANDARD_2_1')
+    const onV1 = validateGreenfieldModuleManifest(
+      validManifest({
+        browser: validBrowser(),
+        contributions: {browserExtensions: [validBrowserExtension()]},
+      }),
+    )
+    expect(codes(onV1)).toContain('BROWSER_REQUIRE_STANDARD_2_1')
+    expect(codes(onV1)).toContain('BROWSER_EXTENSIONS_REQUIRE_STANDARD_2_1')
+  })
+
+  it('rejects unknown fields on the section and the entry', () => {
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({surprise: true})))).toContain('UNKNOWN_BROWSER_FIELD')
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({}, {surprise: true})))).toContain(
+      'UNKNOWN_BROWSER_EXTENSION_FIELD',
+    )
+  })
+
+  it('rejects matches that are not lowercase host patterns', () => {
+    for (const matches of [
+      ['https://example.com'],
+      ['example.com/foo'],
+      ['example.com:8080'],
+      ['Example.COM'],
+      ['*.'],
+      ['exa mple.com'],
+    ]) {
+      expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({matches})))).toContain('INVALID_BROWSER_MATCH')
+    }
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({matches: []})))).toContain('INVALID_BROWSER_MATCHES')
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({matches: Array.from({length: 201}, (_, i) => `host${i}.example.com`)}))),
+    ).toContain('INVALID_BROWSER_MATCHES')
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({matches: ['*']})))).not.toContain('INVALID_BROWSER_MATCH')
+  })
+
+  it('rejects block rules without url-filter and executable-looking rules', () => {
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({blockRules: [{trigger: {}, action: {type: 'block'}}]}))),
+    ).toContain('INVALID_BROWSER_BLOCK_RULE')
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({blockRules: [{trigger: {'url-filter': '.*'}, action: {type: 'block'}}]}))),
+    ).not.toContain('INVALID_BROWSER_BLOCK_RULE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({blockRules: [{trigger: {'url-filter': 'javascript:alert(1)'}, action: {type: 'block'}}]}),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_BLOCK_RULE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({
+            blockRules: Array.from({length: 5001}, () => ({trigger: {'url-filter': '.*'}, action: {type: 'block'}})),
+          }),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_BLOCK_RULES')
+  })
+
+  it('rejects oversized and executable-looking css', () => {
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({css: 'x'.repeat(64001)})))).toContain('INVALID_BROWSER_CSS')
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({css: 'body{} <script>alert(1)</script>'})))).toContain(
+      'INVALID_BROWSER_CSS',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({css: 'a{width:expression(1)}'})))).toContain('INVALID_BROWSER_CSS')
+  })
+
+  it('rejects bad page actions', () => {
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({
+            pageActions: Array.from({length: 5}, (_, i) => ({id: `action-${i}`, title: `Action ${i}`, kind: 'share_to_modula'})),
+          }),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTIONS')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({pageActions: [{id: 'open', title: 'Open', kind: 'open_app'}]}),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTION_KIND')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({pageActions: [{id: 'open', title: 'Open', kind: 'open_url'}]}),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTION_TEMPLATE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({pageActions: [{id: 'open', title: 'Open', kind: 'open_url', urlTemplate: 'http://example.com/{url}'}]}),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTION_TEMPLATE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({
+            pageActions: [{id: 'open', title: 'Open', kind: 'open_url', urlTemplate: 'https://example.com/{evil}'}],
+          }),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTION_TEMPLATE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({
+            pageActions: [{id: 'share', title: 'Share', kind: 'share_to_modula', urlTemplate: 'https://example.com/'}],
+          }),
+        ),
+      ),
+    ).toContain('INVALID_BROWSER_PAGE_ACTION_TEMPLATE')
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({
+            pageActions: [{id: 'open', title: 'Open', kind: 'open_url', urlTemplate: 'https://example.com/open?u={url}&h={host}&t={title}'}],
+          }),
+        ),
+      ),
+    ).not.toContain('INVALID_BROWSER_PAGE_ACTION_TEMPLATE')
+  })
+
+  it('rejects bad reader values', () => {
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({reader: {font: 'comic'}})))).toContain(
+      'INVALID_BROWSER_READER_FONT',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({reader: {hideImages: 'yes'}})))).toContain(
+      'INVALID_BROWSER_READER',
+    )
+  })
+
+  it('accepts legacy-only manifests and agreeing legacy fields', () => {
+    const legacyOnly = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        declarativeNetRequest: [{trigger: {'url-filter': '.*'}, action: {type: 'block'}}],
+        hostPermissions: ['*.example.com'],
+        contributions: {},
+      }),
+    )
+    expect(legacyOnly.valid, legacyOnly.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    const agreeing = validateGreenfieldModuleManifest(
+      validBrowserManifest(
+        {},
+        {},
+        {
+          declarativeNetRequest: [{trigger: {'url-filter': '.*tracker\\.example\\.com.*'}, action: {type: 'block'}}],
+          hostPermissions: ['*.example.com', 'example.org'],
+        },
+      ),
+    )
+    expect(agreeing.valid, agreeing.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('rejects legacy fields that disagree with the browser section', () => {
+    expect(
+      codes(
+        validateGreenfieldModuleManifest(
+          validBrowserManifest({}, {}, {declarativeNetRequest: [{trigger: {'url-filter': '.*other.*'}, action: {type: 'block'}}]}),
+        ),
+      ),
+    ).toContain('BROWSER_LEGACY_MISMATCH')
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({}, {}, {hostPermissions: ['other.example.com']}))),
+    ).toContain('BROWSER_LEGACY_MISMATCH')
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({}, {}, {declarativeNetRequest: 'not-an-array'}))),
+    ).toContain('INVALID_LEGACY_BROWSER_FIELD')
+  })
+
+  it('rejects extensionIds that are not local slugs and mismatched derived ids', () => {
+    for (const extensionId of ['Tracker-Block', 'tracker_block', '', 'tracker-block!']) {
+      expect(codes(validateGreenfieldModuleManifest(validBrowserManifest({}, {extensionId})))).toContain(
+        'INVALID_BROWSER_EXTENSION_ID',
+      )
+    }
+    expect(
+      codes(validateGreenfieldModuleManifest(validBrowserManifest({}, {id: 'digital.modula.vault-notes.browser.other'}))),
+    ).toContain('INVALID_BROWSER_EXTENSION_ID')
+  })
+
+  it('rejects duplicate extensionIds within one module', () => {
+    const second = validBrowserExtension({id: 'digital.modula.vault-notes.browser.tracker-block-2', title: 'Tracker Block 2'})
+    const result = validateGreenfieldModuleManifest(
+      validStandard20Manifest({
+        standardVersion: '2.1.0',
+        sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+        contributions: {browserExtensions: [validBrowserExtension(), second]},
+      }),
+    )
+    expect(codes(result)).toContain('DUPLICATE_BROWSER_EXTENSION_ID')
+  })
+
+  it('rejects cross-namespace browser ids through the shared contribution checks', () => {
+    const result = validateGreenfieldModuleManifest(validBrowserManifest({}, {id: 'digital.modula.other.browser.tracker-block'}))
+    expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
+  })
+})
 describe('Greenfield Module Manifest composerPanels contribution group (Standard 2.1)', () => {
   function validPanel(overrides: Record<string, unknown> = {}) {
     return {

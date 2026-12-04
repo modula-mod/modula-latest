@@ -178,6 +178,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '134_creator_view_tracking',
       '135_foundry_provenance',
       '136_custom_feeds',
+      '137_post_polls',
+      '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -229,11 +231,17 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 139 and 136 are reversible, so the first two migrateDowns roll them
-    // back and the chain stays at 135; 135 is forward-only (Foundry
-    // provenance + the R7 backfill must never be auto-discarded), so the
-    // next migrateDown refuses and the chain stays at 135.
+    // 139 is reversible (composer panels): the first migrateDown rolls it
+    // back to 138; 138 is reversible (browser-extension contribution type),
+    // so the second migrateDown rolls it back to 137; 137 is reversible
+    // (post polls), so the third migrateDown rolls it back to 136; 136 is
+    // reversible (custom feeds), so the fourth migrateDown rolls it back to
+    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so the next migrateDown refuses and the
+    // chain stays at 135.
     expect(await migrateDown(freshUrl)).toBe('139_composer_panel_contributions')
+    expect(await migrateDown(freshUrl)).toBe('138_browser_extension_contribution_type')
+    expect(await migrateDown(freshUrl)).toBe('137_post_polls')
     expect(await migrateDown(freshUrl)).toBe('136_custom_feeds')
     await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const hardened135 = new pg.Client({connectionString: freshUrl})
@@ -258,6 +266,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('127_newsroom_phase2_review')
     expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('126_newsroom_data_model')
     await expect(migrateDown(rollback132Url, migrationsThrough132)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
+
     // 099/100, 109, 111, 116, 117-122 and 125 are forward-only, so migrateDown at tip 125 refuses
     // and the chain stays at 125; the 098 CONCURRENTLY index stays valid.
     const hardened = new pg.Client({connectionString: rollback132Url})
@@ -272,6 +281,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // and the chain stays at 125; migrateUp re-applies 126, 127, 128, 129, 130, 131 and 132.
     expect(await migrateUp(rollback132Url, migrationsThrough132)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
     const reappliedFresh = new pg.Client({connectionString: rollback132Url})
+
     await reappliedFresh.connect()
     const restoredExpiryIndex = await reappliedFresh.query(`
       SELECT i.indisvalid FROM pg_index i
@@ -280,6 +290,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const restoredVersion = await reappliedFresh.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(restoredExpiryIndex.rows[0]?.indisvalid).toBe(true)
     expect(restoredVersion.rows[0]?.value).toBe('132')
+
     await reappliedFresh.end()
 
 
@@ -578,6 +589,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '134_creator_view_tracking',
       '135_foundry_provenance',
       '136_custom_feeds',
+      '137_post_polls',
+      '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
     ])
     const status = await migrateStatus(qaUrl)

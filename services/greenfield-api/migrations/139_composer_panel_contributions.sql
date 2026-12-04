@@ -29,7 +29,7 @@ ALTER TABLE greenfield_module_contributions
 
 ALTER TABLE greenfield_module_contributions
   ADD CONSTRAINT greenfield_module_contributions_contribution_type_check
-  CHECK (contribution_type IN ('route','profileTab','boardSurface','setting','schema','tool','function','interModuleAction','widget','plugin','connector','job','event','feed','newsroom','composerPanel'));
+  CHECK (contribution_type IN ('route','profileTab','boardSurface','setting','schema','tool','function','interModuleAction','widget','plugin','connector','job','event','feed','newsroom','browserExtension','composerPanel'));
 
 CREATE TABLE greenfield_module_contribution_states (
   account_id TEXT NOT NULL REFERENCES greenfield_accounts(account_id) ON DELETE CASCADE,

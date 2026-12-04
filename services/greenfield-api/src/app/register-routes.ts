@@ -41,6 +41,7 @@ import {retryReactionNotificationDeadLetter} from '../domains/notifications/reac
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
+import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -235,6 +236,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const feeds = new FeedService(db, config.publicApiUrl)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
+  const postPolls = new PostPollService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -1442,7 +1444,58 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
   app.get('/v1/plugins', profileConfig, async (request, reply) => {
-    return reply.send(successEnvelope(await db.selectFrom('greenfield_plugins').selectAll().execute(), request.id))
+    const plugins = await db.selectFrom('greenfield_plugins').selectAll().execute()
+    let authed = null
+    if (request.headers.authorization?.startsWith('Bearer ')) {
+      authed = await requireGreenfieldAuth(request, reply)
+      if (!authed) return
+    }
+    const enriched = await Promise.all(plugins.map(async plugin => {
+      // greenfield_plugins.manifest is the plugin contribution itself
+      // ({pluginId, lifecycle, hooks, ...}).
+      const manifest = (plugin.manifest ?? {}) as Record<string, any>
+      const hooks = Array.isArray(manifest.hooks) ? manifest.hooks : []
+      const lifecycle = Array.isArray(manifest.lifecycle) ? manifest.lifecycle : []
+      const release = plugin.extension_version_id
+        ? await db
+          .selectFrom('greenfield_module_releases')
+          .select(['release_id', 'module_id', 'version', 'product_kind'])
+          .where('extension_version_id', '=', plugin.extension_version_id)
+          .executeTakeFirst()
+        : undefined
+      let host: {productId: string; versionRange: string | null} | null = null
+      if (release?.product_kind === 'plugin') {
+        const target = await db
+          .selectFrom('greenfield_extension_targets')
+          .select(['target_product_id', 'version_range'])
+          .where('release_id', '=', release.release_id)
+          .executeTakeFirst()
+        host = target ? {productId: target.target_product_id, versionRange: target.version_range} : null
+      } else if (release) {
+        // Bundled plugin: the host is the declaring module.
+        host = {productId: release.module_id, versionRange: null}
+      }
+      let installation: {installationId: string; status: string; projectionState: string | null} | null = null
+      if (authed && release) {
+        const installed = await db
+          .selectFrom('greenfield_extension_installations')
+          .innerJoin('greenfield_module_releases', 'greenfield_module_releases.extension_version_id', 'greenfield_extension_installations.extension_version_id')
+          .leftJoin('greenfield_extension_runtime_projection', 'greenfield_extension_runtime_projection.installation_id', 'greenfield_extension_installations.installation_id')
+          .select([
+            'greenfield_extension_installations.installation_id',
+            'greenfield_extension_installations.status',
+            'greenfield_extension_runtime_projection.state as projectionState',
+          ])
+          .where('greenfield_extension_installations.account_id', '=', authed.accountId)
+          .where('greenfield_module_releases.module_id', '=', plugin.plugin_id)
+          .executeTakeFirst()
+        installation = installed
+          ? {installationId: installed.installation_id, status: installed.status, projectionState: (installed as {projectionState?: string | null}).projectionState ?? null}
+          : null
+      }
+      return {...plugin, host, hooks, lifecycle, installation}
+    }))
+    return reply.send(successEnvelope(enriched, request.id))
   })
   app.get('/v1/connectors', profileConfig, async (request, reply) => {
     return reply.send(successEnvelope(connectorProviders.list(), request.id))
@@ -1978,6 +2031,70 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.code(201).send(successEnvelope(share, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Share failed')
+    }
+  })
+
+  // Posts P6 (post polls, migration 137): one poll per post, 2-4 options
+  // of at most 25 characters, open 5 minutes to 7 days. Only the post
+  // author can create or cancel the poll; anyone who can read the post
+  // can read the poll and vote on it.
+  app.post('/v1/posts/:postId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const created = await postPolls.createPoll(auth.actorId, postId, request.body as PostPollCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create post poll')
+    }
+  })
+
+  app.get('/v1/posts/:postId/poll', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const poll = await postPolls.getPoll(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(poll, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load post poll')
+    }
+  })
+
+  app.post('/v1/posts/:postId/poll/vote', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const body = (request.body ?? {}) as {optionId?: string}
+      if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
+      const voted = await postPolls.vote(auth.actorId, postId, body.optionId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(voted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to vote on post poll')
+    }
+  })
+
+  app.patch('/v1/posts/:postId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const updated = await postPolls.cancelPoll(auth.actorId, postId, request.body as PostPollPatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
     }
   })
 

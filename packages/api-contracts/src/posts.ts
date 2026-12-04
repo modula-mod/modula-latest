@@ -142,3 +142,39 @@ export type UpdatePostInput = {
   expectedVersion: number
   text: string
 }
+
+export type PostPollOptionDto = {
+  id: string
+  position: number
+  text: string
+  voteCount: number | null
+}
+
+export type PostPollResultsVisibility = 'always' | 'afterVote' | 'afterClose'
+
+export type PostPollStatus = 'open' | 'cancelled'
+
+/**
+ * Post-level poll (P6, migration 137). X model: 2-4 options of at most
+ * 25 characters, open 5 minutes to 7 days. The post text is the poll
+ * question, so `question` is null unless the author supplied one
+ * (at most 200 characters). Vote counts are null while the results
+ * are hidden from the viewer (resultsVisibility / closed rules).
+ */
+export type PostPollDto = {
+  id: string
+  postId: string
+  creatorActorId: string
+  question: string | null
+  options: PostPollOptionDto[]
+  closesAt: string
+  allowVoteChanges: boolean
+  resultsVisibility: PostPollResultsVisibility
+  status: PostPollStatus
+  closed: boolean
+  viewerOptionId: string | null
+  totalVotes: number | null
+  version: number
+  createdAt: string
+  updatedAt: string
+}
