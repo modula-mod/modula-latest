@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/plugin-system",
-      "sourceSha256": "8932d1439b64a77635b77e47583bc455524ffa3767555ceae19fdc7b6335dfa3",
-      "capturedAt": "2026-12-04T02:27:55.561Z",
+      "sourceSha256": "e45b8fe7863b2ad5fb03c76fae332f3766fc35676e5445d012211ceda273c0db",
+      "capturedAt": "2026-12-04T02:46:26.827Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -145246,6 +145246,7 @@
       ],
       "migrationIntroduced": "001_init_schema.sql",
       "sourceReads": [
+        "services/greenfield-api/src/federation/delivery-store.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "sourceWrites": [

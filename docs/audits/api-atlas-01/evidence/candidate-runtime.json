@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:27:55.561Z",
+  "capturedAt": "2026-12-04T02:46:26.827Z",
   "source": {
     "branch": "server/plugin-system",
-    "headAtCapture": "c37e15d3a949c853311ae2b58441988ba020dd60",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8932d1439b64a77635b77e47583bc455524ffa3767555ceae19fdc7b6335dfa3"
+    "headAtCapture": "ef6eb4b0f7b74328cf50cca53348480cc7e4bf39",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "e45b8fe7863b2ad5fb03c76fae332f3766fc35676e5445d012211ceda273c0db"
   },
   "runtimeRoutes": [
     {

@@ -24,6 +24,7 @@ hashing, envelopes) or to a founder decision.
 | 05-transfer-contract.md | Transfer contract, cutover state machine, failure policy |
 | 06-security-review.md | Threat model, mitigations, privacy boundary, open questions |
 | 07-conformance.md | What a node must do to claim GF-FED-1.0 conformance |
+| 08-delivery.md | Authenticated two-node delivery: wire binding, frame, acks, nonces, quotas (GF-D05-01) |
 | schemas/federation-envelope.schema.json | JSON Schema for the envelope |
 | schemas/transfer-contract.schema.json | JSON Schema for the transfer contract |
 | vectors/d01-vectors.json | Reference vectors (canonical JSON, digests, Ed25519 signatures) |
