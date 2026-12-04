@@ -28,7 +28,7 @@ One record per node. Fields:
 | short_name | string | Unique in the registry; held 7 days by a `pending` registration, then released. |
 | manifest_digest | string | `sha256:<hex>` of the node's current manifest (canonical JSON, payload + signature — the same hash as `previous_manifest_hash` links). |
 | manifest_expires_at | string | ISO 8601; the directory must not serve a record whose manifest is expired. |
-| status | string | `pending`, `certified`, `suspended`, `revoked`, `retired` (§5). |
+| status | string | `pending`, `certified`, `suspended`, `quarantined`, `revoked`, `retired` (§5, §7). |
 | trust_level | string | `unverified` or `certified` (§5). Mirrors status but is the peer-facing value. |
 | operator | object | `{ name, contact }` — copied from the manifest. |
 | api_base_url | string | Copied from the manifest. |
@@ -142,6 +142,7 @@ does each level permit"):
 | `unverified` | `pending` | Listed in the directory. Peers may verify its manifest cryptographically but must NOT accept its discovery records, delegations, or authority-changing events. |
 | `certified` | `certified` | Fully trusted: peers accept its discovery records, delegations, and authority-changing events (cutover, fencing) from this node. |
 | (suspended) | `suspended` | Temporarily untrusted: the directory stops serving its records; peers must re-check before accepting authority-changing events from it. |
+| (quarantined) | `quarantined` | Actively contained after a trust incident: the directory does NOT serve its records at all (not in the published record set, not by direct fetch); peers must NOT accept its discovery records, delegations, or authority-changing events; its envelopes are HELD (not applied, not dead-lettered). It cannot certify, register a new manifest, or have delegations accepted while quarantined. Exit is by Master lift only, and reinstatement requires re-certification (see §7). |
 | (revoked) | `revoked` | Permanently untrusted: its key material is distrusted by all peers once the revocation is published. |
 | (retired) | `retired` | Gone: the node_id is tombstoned; the directory serves the last-known record with status `retired` so peers fail closed. |
 
@@ -184,3 +185,40 @@ known gap; the push channel is D05 work). v1.0 is pull-based:
 This is weaker than a push channel and the spec says so plainly. The bound
 is honest and enforceable; the push channel is a named D05 follow-up, not
 a silent assumption.
+
+## 7. Quarantine (D06)
+
+V3's D06 purpose and the threat model both name quarantine ("quarantine
+or revoke peers"), but D04 defined only suspend / revoke / retire.
+D06 defines quarantine as a directory STATUS alongside `suspended`
+(a distinct row in the §5 permits table), not a separate list.
+
+**Trigger.** Master directory authority only, manual, with reason +
+actor recorded. There is NO automatic quarantine in v1.0: no anomaly
+detection exists yet that could trigger it soundly.
+
+**Effects.** A quarantined peer's envelopes are HELD — not applied,
+held rows visible to the operator, NOT dead-lettered (dead letters are
+for failed delivery; a quarantine hold is a separate hold state, kept
+in the receiver's `federation_inbox_received` with status `held`). Its
+discovery records are not accepted. It cannot certify, register a new
+manifest, or have delegations accepted while quarantined. Its directory
+records are not served at all: excluded from the published record set
+AND refused by direct fetch (a 404, the same shape as a missing
+record), so no peer can mistake containment for an ordinary absence.
+
+**Exit.** Master authority lifts it with reason + actor; the record
+retains quarantine history (entry and exit are transitions like any
+other). Lift always returns the node to `pending` — reinstatement
+requires re-certification. A quarantined node cannot be suspended or
+reinstated directly; it is either lifted (then re-certified) or revoked
+or retired.
+
+**Distinguished from suspended.** Suspended = trust paused pending
+re-verification: the directory stops serving the node's records for new
+discovery (excluded from the published set), but a direct fetch still
+returns the last-known record as an explicit "suspended" answer, and
+reinstatement to `certified` without re-registration is possible.
+Quarantined = active containment after a trust incident: records are
+NOT served for new discovery OR by direct fetch, envelopes are held
+rather than refused, and reinstatement requires re-certification.

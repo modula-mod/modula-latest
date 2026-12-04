@@ -423,7 +423,7 @@
     },
     {
       "file": "services/greenfield-api/src/federation/delivery-engine.ts",
-      "line": 59,
+      "line": 79,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "/** Transport. Production: createSafePeerPost(). Tests: a fake or loopback HTTP. */"
@@ -1757,6 +1757,62 @@
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "| 'development-mock'"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 53,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error(`PostgresDirectoryStore: expected string at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 60,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error(`PostgresDirectoryStore: expected string|null at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`PostgresDirectoryStore: expected timestamp at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 76,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`PostgresDirectoryStore: expected timestamp|null at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 285,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertTransition returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 428,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertRollover returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 471,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertRotation returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/types.ts",
+      "line": 65,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",
@@ -3512,7 +3568,7 @@
     },
     {
       "file": "services/greenfield-api/src/federation/delivery-engine.ts",
-      "line": 59,
+      "line": 79,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "/** Transport. Production: createSafePeerPost(). Tests: a fake or loopback HTTP. */"
@@ -4846,6 +4902,62 @@
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "| 'development-mock'"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 53,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error(`PostgresDirectoryStore: expected string at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 60,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error(`PostgresDirectoryStore: expected string|null at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 68,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`PostgresDirectoryStore: expected timestamp at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 76,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`PostgresDirectoryStore: expected timestamp|null at ${key}`)"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 285,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertTransition returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 428,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertRollover returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/postgres-store.ts",
+      "line": 471,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!row) throw new Error('PostgresDirectoryStore: insertRotation returned no row')"
+    },
+    {
+      "file": "packages/greenfield-directory/src/types.ts",
+      "line": 65,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('toPublicRecord: a quarantined record must never be published or served')"
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",

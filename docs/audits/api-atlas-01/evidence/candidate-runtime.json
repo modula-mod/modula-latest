@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T09:47:53.103Z",
+  "capturedAt": "2026-12-04T10:07:30.971Z",
   "source": {
-    "branch": "server/browser-extensions",
-    "headAtCapture": "22b7d6cc7e1454d7e56383f07b201a52c90bd5e3",
+    "branch": "gf-d06-01",
+    "headAtCapture": "8b39c437193e04d66751c6dd50ceb24a6d7587de",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "ac0565c45a409105eef45f5a62600edaf1f250cc6ca96fe1a8e11a82bb9d2702"
+    "apiSourceSha256": "8f02e7ce10b2391f4b5fa9abf49787abb3684b4ec55346a2f9784f4cb7304e3c"
   },
   "runtimeRoutes": [
     {
@@ -11753,6 +11753,373 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/registrations",
+      "path": "/v1/directory/registrations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/registrations/proof",
+      "path": "/v1/directory/registrations/proof",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nodeId",
+            "nonce",
+            "signature"
+          ],
+          "properties": {
+            "nodeId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nonce": {
+              "type": "string",
+              "minLength": 1
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/directory/records/:nodeId",
+      "path": "/v1/directory/records/:nodeId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/directory/records/:nodeId",
+      "path": "/v1/directory/records/:nodeId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/directory/records",
+      "path": "/v1/directory/records",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/directory/records",
+      "path": "/v1/directory/records",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/directory/document",
+      "path": "/v1/directory/document",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/directory/document",
+      "path": "/v1/directory/document",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/directory/trust-roots",
+      "path": "/v1/directory/trust-roots",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/directory/trust-roots",
+      "path": "/v1/directory/trust-roots",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/rotations",
+      "path": "/v1/directory/rotations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/certify",
+      "path": "/v1/directory/nodes/:nodeId/certify",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "checklist"
+          ],
+          "properties": {
+            "checklist": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "operatorIdentity": {
+                  "type": "boolean"
+                },
+                "certifiedRelease": {
+                  "type": "boolean"
+                },
+                "tls": {
+                  "type": "boolean"
+                },
+                "keysOnNode": {
+                  "type": "boolean"
+                },
+                "backupsRestoreDrill": {
+                  "type": "boolean"
+                },
+                "abuseContact": {
+                  "type": "boolean"
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/suspend",
+      "path": "/v1/directory/nodes/:nodeId/suspend",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/reinstate",
+      "path": "/v1/directory/nodes/:nodeId/reinstate",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "requireRecertification": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/revoke",
+      "path": "/v1/directory/nodes/:nodeId/revoke",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/retire",
+      "path": "/v1/directory/nodes/:nodeId/retire",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "attestation",
+            "operatorConfirmationNote"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "attestation": {
+              "type": "object"
+            },
+            "emergencyPlanId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operatorConfirmationNote": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/quarantine",
+      "path": "/v1/directory/nodes/:nodeId/quarantine",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/nodes/:nodeId/quarantine/lift",
+      "path": "/v1/directory/nodes/:nodeId/quarantine/lift",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/directory/nodes/:nodeId/transitions",
+      "path": "/v1/directory/nodes/:nodeId/transitions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/directory/nodes/:nodeId/transitions",
+      "path": "/v1/directory/nodes/:nodeId/transitions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/document",
+      "path": "/v1/directory/document",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/directory/trust-roots/rollover",
+      "path": "/v1/directory/trust-roots/rollover",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

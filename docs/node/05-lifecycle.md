@@ -119,3 +119,34 @@ ownership?**
 - **Emergency account recovery for a permanently lost node (EXT-004):**
   open. D04 defines the tombstone and the fail-closed directory behaviour;
   the recovery procedure itself is D09/M6 + EXT-004 work.
+
+## D06 notes — retirement gate enforcement and quarantine (appended, D06; the D04 text above is unchanged)
+
+**Retirement gate, enforced (U13 fallback).** No account-home ledger
+exists anywhere in the repo, so the directory cannot check a retirement
+request against its own ledger. The D06 gate is therefore: retirement is
+refused unless the node attests zero authoritative accounts (a signed
+attestation over canonical `{accounts, node_id}` by its ACTIVE
+NODE_IDENTITY key, verified by the directory) AND the Master operator
+confirms via an out-of-band check recorded in the retirement record
+(confirmer, timestamp, and a note describing the check). Accounts still
+held require an approved emergency plan — a Master-operator-signed
+emergency-plan record, referenced by id in the retirement record. A
+false empty attestation is a protocol violation leading to suspension.
+The gate is a check, not a checkbox: the attestation signature is
+verified, the count is checked, the plan reference and the operator
+confirmation are recorded.
+
+**Quarantine (U6).** Quarantine is a directory status alongside
+`suspended` (04-node-directory.md §5 permits table, §7): Master
+authority only, manual, reason + actor recorded; no automatic
+quarantine in v1.0. A quarantined peer's envelopes are HELD (separate
+hold state in the receiver's inbox, NOT dead-lettered); its discovery
+records are not accepted; it cannot certify, register a new manifest,
+or have delegations accepted while quarantined; its records are not
+served at all. Exit is by Master lift with reason + actor, and lift
+always returns the node to `pending` — reinstatement requires
+re-certification. Suspended, by contrast, is trust paused pending
+re-verification: the last-known record is still returned by direct
+fetch as an explicit answer, and reinstatement to `certified` without
+re-registration is possible.
