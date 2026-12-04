@@ -30,7 +30,12 @@ const permission = (name: string) => ({permission: name, risk: 'medium', reason:
 
 function hostManifest() {
   return adapterManifest(HOST_ID, '1.0.0', {
-    permissions: [permission('records.read')],
+    permissions: [
+      permission('records.read'),
+      permission(`records:module.${HOST_ID}.note:read`),
+      permission(`records:module.${HOST_ID}.note:write`),
+      permission(`records:module.${HOST_ID}.note:delete`),
+    ],
     contributions: {},
   })
 }
@@ -115,6 +120,41 @@ describeIfDb('plugin system: hello-world reference plugin (D-PLUG-7)', () => {
 
   async function releaseIdFor(moduleId: string, version: string) {
     return (await db.selectFrom('greenfield_module_releases').select('release_id').where('module_id', '=', moduleId).where('version', '=', version).executeTakeFirstOrThrow()).release_id
+  }
+
+  // The host module serves a `note` record collection. It is registered by
+  // the MPS ingest when the host is published (projectRecordCollections,
+  // from the fixture MPS data.resources entry) — no test-side insert needed.
+  async function pluginHookOutboxCount() {
+    const rows = await db.selectFrom('outbox_events').select('id').where('event_type', '=', 'plugin.hook').execute()
+    return rows.length
+  }
+
+  async function pluginHookOutboxFor(eventId: string) {
+    const rows = await db.selectFrom('outbox_events').select(['id', 'payload']).where('event_type', '=', 'plugin.hook').execute()
+    return rows.find(row => (row.payload as any)?.event?.eventId === eventId)
+  }
+
+  async function pluginHookDispatchAuditCount() {
+    const rows = await db.selectFrom('audit_events').select('id').where('event_type', '=', 'plugin.hook.dispatch').execute()
+    return rows.length
+  }
+
+  // The route fires the trigger fire-and-forget, so the dispatch lands after
+  // the write response. Poll for the expected side effect instead of
+  // asserting immediately, or the test races the background dispatch.
+  async function waitFor(check: () => Promise<boolean>, label: string, timeoutMs = 5000): Promise<void> {
+    const deadline = Date.now() + timeoutMs
+    for (;;) {
+      if (await check()) return
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}`)
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+  }
+
+  async function pluginSkipCodes() {
+    const rows = await db.selectFrom('greenfield_extension_lifecycle_events').select('detail').where('extension_id', '=', PLUGIN_ID).where('event', '=', 'skipped').execute()
+    return rows.map(row => (row.detail as any)?.code as string | undefined)
   }
 
   async function installAndEnable(moduleId: string, version: string, approvedPermissions: string[]) {
@@ -208,7 +248,7 @@ describeIfDb('plugin system: hello-world reference plugin (D-PLUG-7)', () => {
   })
 
   it('installs and enables host then plugin, materializing hook subscriptions', async () => {
-    hostInstallationId = await installAndEnable(HOST_ID, '1.0.0', ['records.read'])
+    hostInstallationId = await installAndEnable(HOST_ID, '1.0.0', ['records.read', `records:module.${HOST_ID}.note:read`, `records:module.${HOST_ID}.note:write`, `records:module.${HOST_ID}.note:delete`])
     expect(await installationState(hostInstallationId)).toEqual({status: 'enabled', projectionState: 'ENABLED'})
     pluginInstallationId = await installAndEnable(PLUGIN_ID, '1.0.0', ['records.read'])
     expect(await installationState(pluginInstallationId)).toEqual({status: 'enabled', projectionState: 'ENABLED'})
@@ -271,6 +311,110 @@ describeIfDb('plugin system: hello-world reference plugin (D-PLUG-7)', () => {
     expect(done.output).toMatchObject({label: 'HelloWorld', hook: HOOK, collection: 'note', recordId: 'r-1'})
     const failures = await db.selectFrom('greenfield_extension_failures').select('failure_id').where('extension_id', '=', PLUGIN_ID).execute()
     expect(failures).toEqual([])
+  })
+
+  it('fires record.afterWrite on HTTP record create (first trigger)', async () => {
+    const before = await pluginHookOutboxCount()
+    const beforeAudit = await pluginHookDispatchAuditCount()
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: auth(), payload: {recordId: `trigger-create-${suffix}`, data: {id: `trigger-create-${suffix}`, title: 'First trigger note', body: {text: 'First trigger body'}}}})
+    expect(create.statusCode, create.body).toBe(201)
+    const recordId = create.json().data.record_id as string
+    const revision = create.json().data.revision as number
+    expect(recordId).toBe(`trigger-create-${suffix}`)
+    expect(revision).toBe(1)
+    const eventId = `module.record.changed:${accountId}:${HOST_ID}:note:${recordId}:${revision}`
+    await waitFor(async () => (await pluginHookOutboxFor(eventId)) !== undefined, `plugin.hook outbox row for ${eventId}`)
+    const outbox = await pluginHookOutboxFor(eventId)
+    expect(outbox).toBeDefined()
+    expect((outbox!.payload as any).event).toMatchObject({eventId, operation: 'create', moduleId: HOST_ID, collection: 'note', recordId, revision: 1})
+    expect((outbox!.payload as any).pluginId).toBe(PLUGIN_ID)
+    expect((outbox!.payload as any).hook).toBe(HOOK)
+    expect(await pluginHookOutboxCount()).toBe(before + 1)
+    expect(await pluginHookDispatchAuditCount()).toBe(beforeAudit + 1)
+  })
+
+  it('fires record.afterWrite on HTTP record update (first trigger)', async () => {
+    const recordId = `trigger-update-${suffix}`
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: auth(), payload: {recordId, data: {id: recordId, title: 'Update trigger note', body: {text: 'Update trigger body'}}}})
+    expect(create.statusCode, create.body).toBe(201)
+    const createEventId = `module.record.changed:${accountId}:${HOST_ID}:note:${recordId}:1`
+    await waitFor(async () => (await pluginHookOutboxFor(createEventId)) !== undefined, `plugin.hook outbox row for ${createEventId}`)
+    const before = await pluginHookOutboxCount()
+    const beforeAudit = await pluginHookDispatchAuditCount()
+    const update = await app.inject({method: 'PATCH', url: `/v1/modules/${HOST_ID}/records/note/${recordId}`, headers: auth(), payload: {data: {title: 'Update trigger note (edited)'}, expectedRevision: 1}})
+    expect(update.statusCode, update.body).toBe(200)
+    expect(update.json().data.revision).toBe(2)
+    const eventId = `module.record.changed:${accountId}:${HOST_ID}:note:${recordId}:2`
+    await waitFor(async () => (await pluginHookOutboxFor(eventId)) !== undefined, `plugin.hook outbox row for ${eventId}`)
+    const outbox = await pluginHookOutboxFor(eventId)
+    expect(outbox).toBeDefined()
+    expect((outbox!.payload as any).event).toMatchObject({eventId, operation: 'update', moduleId: HOST_ID, collection: 'note', recordId, revision: 2})
+    expect((outbox!.payload as any).pluginId).toBe(PLUGIN_ID)
+    expect(await pluginHookOutboxCount()).toBe(before + 1)
+    expect(await pluginHookDispatchAuditCount()).toBe(beforeAudit + 1)
+  })
+
+  it('never fails the write when the plugin is disabled (first trigger)', async () => {
+    const requested = await hostService().requestPluginLifecycle(accountId, PLUGIN_ID, 'disable')
+    expect(requested.installationId).toBe(pluginInstallationId)
+    const disableOutbox = await db.selectFrom('outbox_events').select('payload').where('event_type', '=', 'module.plugin.disable').orderBy('created_at', 'desc').executeTakeFirstOrThrow()
+    await handleModulePluginLifecycle(workerDb, loadWorkerConfig(), {...(disableOutbox.payload as any), jobType: 'module.plugin.disable'})
+    expect(await installationState(pluginInstallationId)).toEqual({status: 'disabled', projectionState: 'DISABLED'})
+    const before = await pluginHookOutboxCount()
+    const beforeSkips = await pluginSkipCodes()
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: auth(), payload: {recordId: `trigger-disabled-${suffix}`, data: {id: `trigger-disabled-${suffix}`, title: 'Disabled plugin note', body: {text: 'Disabled plugin body'}}}})
+    expect(create.statusCode, create.body).toBe(201)
+    expect(await pluginHookOutboxCount()).toBe(before)
+    await waitFor(async () => (await pluginSkipCodes()).length === beforeSkips.length + 1, 'PLUGIN_NOT_ENABLED skip')
+    const afterSkips = await pluginSkipCodes()
+    expect(afterSkips.length).toBe(beforeSkips.length + 1)
+    expect(afterSkips).toContain('PLUGIN_NOT_ENABLED')
+    const failures = await db.selectFrom('greenfield_extension_failures').select('failure_id').where('extension_id', '=', PLUGIN_ID).execute()
+    expect(failures).toEqual([])
+    const requestedEnable = await hostService().requestPluginLifecycle(accountId, PLUGIN_ID, 'enable')
+    expect(requestedEnable.installationId).toBe(pluginInstallationId)
+    const enableOutbox = await db.selectFrom('outbox_events').select('payload').where('event_type', '=', 'module.plugin.enable').orderBy('created_at', 'desc').executeTakeFirstOrThrow()
+    await handleModulePluginLifecycle(workerDb, loadWorkerConfig(), {...(enableOutbox.payload as any), jobType: 'module.plugin.enable'})
+    expect(await installationState(pluginInstallationId)).toEqual({status: 'enabled', projectionState: 'ENABLED'})
+  })
+
+  it('does not dispatch for an account with no plugin installed (first trigger)', async () => {
+    const other = await registerAccount(app, `plugin-2-${suffix}@example.com`, `pl2${suffix}`.slice(0, 20), db)
+    const otherAuth = {authorization: `Bearer ${other.token}`}
+    const otherAccountId = other.accountId
+    const install = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/install`, headers: {...otherAuth, 'idempotency-key': `install-${HOST_ID}-other-${suffix}`}, payload: {version: '1.0.0', platform: 'ios', approvedPermissions: ['records.read', `records:module.${HOST_ID}.note:read`, `records:module.${HOST_ID}.note:write`, `records:module.${HOST_ID}.note:delete`]}})
+    expect(install.statusCode, install.body).toBe(202)
+    const otherInstallationId = install.json().data.installationId as string
+    const plan = await db.selectFrom('greenfield_module_install_plans').select('plan_id').where('installation_id', '=', otherInstallationId).executeTakeFirstOrThrow()
+    const releaseId = await releaseIdFor(HOST_ID, '1.0.0')
+    await handleModuleInstall(workerDb, workerConfig(), {planId: plan.plan_id, installationId: otherInstallationId, releaseId, moduleId: HOST_ID, accountId: otherAccountId})
+    const enable = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/enable`, headers: {...otherAuth, 'idempotency-key': `enable-${HOST_ID}-other-${suffix}`}})
+    expect(enable.statusCode, enable.body).toBe(202)
+    await handleModuleEnable(workerDb, workerConfig(), {installationId: otherInstallationId, releaseId, moduleId: HOST_ID, accountId: otherAccountId})
+    const before = await pluginHookOutboxCount()
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: otherAuth, payload: {recordId: `trigger-other-${suffix}`, data: {id: `trigger-other-${suffix}`, title: 'Other account note', body: {text: 'Other account body'}}}})
+    expect(create.statusCode, create.body).toBe(201)
+    expect(await pluginHookOutboxCount()).toBe(before)
+  })
+
+  it('does not dispatch on HTTP record delete (first trigger)', async () => {
+    const recordId = `trigger-delete-${suffix}`
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: auth(), payload: {recordId, data: {id: recordId, title: 'Delete trigger note', body: {text: 'Delete trigger body'}}}})
+    expect(create.statusCode, create.body).toBe(201)
+    const createEventId = `module.record.changed:${accountId}:${HOST_ID}:note:${recordId}:1`
+    await waitFor(async () => (await pluginHookOutboxFor(createEventId)) !== undefined, `plugin.hook outbox row for ${createEventId}`)
+    const before = await pluginHookOutboxCount()
+    const remove = await app.inject({method: 'DELETE', url: `/v1/modules/${HOST_ID}/records/note/${recordId}`, headers: auth(), payload: {expectedRevision: 1}})
+    expect(remove.statusCode, remove.body).toBe(200)
+    expect(await pluginHookOutboxCount()).toBe(before)
+  })
+
+  it('does not dispatch when the record write fails (first trigger)', async () => {
+    const before = await pluginHookOutboxCount()
+    const create = await app.inject({method: 'POST', url: `/v1/modules/${HOST_ID}/records/note`, headers: auth(), payload: {recordId: `trigger-fail-${suffix}`, data: {id: `trigger-fail-${suffix}`, title: 'Failing note'}}})
+    expect(create.statusCode).toBe(400)
+    expect(create.json().error.code).toBe('VALIDATION_FAILED')
+    expect(await pluginHookOutboxCount()).toBe(before)
   })
 
   it('drives the module.plugin lifecycle jobs for the plugin', async () => {
