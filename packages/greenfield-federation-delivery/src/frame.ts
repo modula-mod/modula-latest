@@ -1,0 +1,249 @@
+import {createHash, type KeyObject} from 'node:crypto'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
+import {
+  canonicalSignableBytes,
+  ed25519Sign,
+  ed25519Verify,
+  keyMaySignFederationEnvelope,
+  rotationGraceUntil,
+  type GreenfieldKeyDescriptor,
+  type GreenfieldKeyDirectory,
+} from '@modula/greenfield-identity'
+import {FEDERATION_PROTOCOL_VERSION, type FederationEnvelope} from '@modula/greenfield-federation'
+
+/**
+ * Delivery frame (GF-D05-01, decision D05-2).
+ *
+ * The D01 envelope does not cover the event payload (D03-OPEN-1): its digest
+ * covers only the ten envelope fields. D05 binds the payload WITHOUT
+ * changing the envelope or its vectors: the frame carries the payload plus
+ * a detached payload binding — a SHA-256 digest of the canonical payload
+ * JSON, and an Ed25519 signature over {event_id, payload_digest} by the
+ * origin node's NODE_IDENTITY key (the same key, same policy gate, as the
+ * envelope signature). A tampered payload fails the digest recompute; a
+ * tampered digest fails the signature; a signature by any other key purpose
+ * fails purpose-first. The receiver verifies the binding BEFORE application.
+ * A future envelope version may fold payload_digest into the envelope
+ * fields (a D06 decision); v1.0 must not change the envelope unilaterally.
+ */
+
+/** Path a peer POSTs a delivery frame to (D05-1). */
+export const FEDERATION_INBOX_PATH = '/v1/federation/inbox' as const
+
+/** Transport nonce header name (D05-6). */
+export const TRANSPORT_NONCE_HEADER = 'x-greenfield-nonce' as const
+
+/** Default advertised frame cap, bytes (D04 capabilities default). */
+export const FEDERATION_DEFAULT_MAX_ENVELOPE_BYTES = 1_048_576
+
+/** How long a transport nonce stays recorded (envelope TTL 24h + margin). */
+export const TRANSPORT_NONCE_RETENTION_MS = 48 * 60 * 60 * 1000
+
+export type DeliveryFrame = {
+  protocol_version: typeof FEDERATION_PROTOCOL_VERSION
+  envelope: FederationEnvelope
+  /** The outbox event payload (JSON value, usually an object). */
+  payload: unknown
+  /** Lowercase hex SHA-256 of canonicalJson(payload). */
+  payload_digest: string
+  /** Base64 Ed25519 signature over canonicalJson({event_id, payload_digest}). */
+  payload_signature: string
+  /** 128-bit random base64url nonce, fresh per POST (D05-6). */
+  transport_nonce: string
+}
+
+export type DeliveryFrameRejectionReason =
+  | 'MALFORMED'
+  | 'UNSUPPORTED_VERSION'
+  | 'PAYLOAD_DIGEST_MISMATCH'
+  | 'PAYLOAD_SIGNATURE_INVALID'
+  | 'UNKNOWN_KEY'
+  | 'WRONG_KEY_PURPOSE'
+  | 'KEY_REVOKED'
+  | 'KEY_ROTATED_EXPIRED'
+
+export type DeliveryFrameVerification =
+  | {valid: true; frame: DeliveryFrame; keyId: string}
+  | {valid: false; reason: DeliveryFrameRejectionReason; detail: string}
+
+export class DeliveryFrameError extends Error {
+  constructor(
+    readonly reason: DeliveryFrameRejectionReason,
+    message: string,
+  ) {
+    super(`${reason}: ${message}`)
+    this.name = 'DeliveryFrameError'
+  }
+}
+
+/** SHA-256 hex of the canonical JSON of a payload value. */
+export function payloadDigest(payload: unknown): string {
+  return createHash('sha256').update(Buffer.from(canonicalJsonStringify(payload), 'utf8')).digest('hex')
+}
+
+export type PayloadBindingUnsigned = {
+  event_id: string
+  payload_digest: string
+}
+
+/** Canonical bytes the payload signature covers. */
+export function payloadSignableBytes(unsigned: PayloadBindingUnsigned): Buffer {
+  return canonicalSignableBytes(unsigned)
+}
+
+/**
+ * Sign a payload binding. Same key policy as envelope signing (D03-1):
+ * only an ACTIVE NODE_IDENTITY key may sign; the check runs before any
+ * signature is produced. The caller holds the private key.
+ */
+export function signPayloadBinding(
+  eventId: string,
+  digest: string,
+  privateKey: KeyObject,
+  keyDescriptor: GreenfieldKeyDescriptor,
+): string {
+  if (!keyMaySignFederationEnvelope(keyDescriptor)) {
+    throw new DeliveryFrameError(
+      'WRONG_KEY_PURPOSE',
+      `Key ${keyDescriptor.keyId} (purpose ${keyDescriptor.purpose}, state ${keyDescriptor.state}) may not sign a payload binding; only an ACTIVE NODE_IDENTITY key may`,
+    )
+  }
+  return ed25519Sign(privateKey, payloadSignableBytes({event_id: eventId, payload_digest: digest}))
+}
+
+const FRAME_FIELDS = [
+  'protocol_version',
+  'envelope',
+  'payload',
+  'payload_digest',
+  'payload_signature',
+  'transport_nonce',
+] as const
+
+const DIGEST_PATTERN = /^[0-9a-f]{64}$/
+const SIGNATURE_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
+const NONCE_PATTERN = /^[A-Za-z0-9_-]{22}$/
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseFrameShape(value: unknown): DeliveryFrame | null {
+  if (!isPlainRecord(value)) return null
+  const keys = Object.keys(value)
+  if (keys.length !== FRAME_FIELDS.length) return null
+  for (const field of FRAME_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(value, field)) return null
+  }
+  if (typeof value.protocol_version !== 'string') return null
+  if (!isPlainRecord(value.envelope)) return null
+  if (!('payload' in value)) return null
+  if (typeof value.payload_digest !== 'string' || !DIGEST_PATTERN.test(value.payload_digest)) return null
+  if (typeof value.payload_signature !== 'string' || !SIGNATURE_PATTERN.test(value.payload_signature)) {
+    return null
+  }
+  if (typeof value.transport_nonce !== 'string' || !NONCE_PATTERN.test(value.transport_nonce)) return null
+  return value as unknown as DeliveryFrame
+}
+
+/**
+ * Verify a delivery frame's payload binding against the origin node's key
+ * directory. Fail-closed, reason-coded, mirroring verifyEnvelope's
+ * key-resolution order (ACTIVE first, ROTATED inside grace, REVOKED never;
+ * wrong-purpose proved by a second pass, not guessed).
+ *
+ * This verifies ONLY the payload binding. The envelope itself is verified
+ * by verifyEnvelope (D03) — the inbox pipeline runs the frame check first
+ * (cheap digest recompute) and the envelope check second.
+ */
+export function verifyDeliveryFrame(
+  value: unknown,
+  keyDirectory: GreenfieldKeyDirectory,
+  observedAt: Date = new Date(),
+): DeliveryFrameVerification {
+  const frame = parseFrameShape(value)
+  if (frame === null) {
+    return {
+      valid: false,
+      reason: 'MALFORMED',
+      detail: 'Delivery frame must have exactly the six D05 fields with valid types',
+    }
+  }
+  if (frame.protocol_version !== FEDERATION_PROTOCOL_VERSION) {
+    return {
+      valid: false,
+      reason: 'UNSUPPORTED_VERSION',
+      detail: `protocol_version ${frame.protocol_version} is not supported; this implementation speaks ${FEDERATION_PROTOCOL_VERSION}`,
+    }
+  }
+  if (payloadDigest(frame.payload) !== frame.payload_digest) {
+    return {
+      valid: false,
+      reason: 'PAYLOAD_DIGEST_MISMATCH',
+      detail: 'Recomputed payload digest does not match the recorded payload_digest; the payload was altered in transit',
+    }
+  }
+  const identityKeys = keyDirectory.keys.filter(key => key.purpose === 'NODE_IDENTITY')
+  if (identityKeys.length === 0) {
+    return {
+      valid: false,
+      reason: 'UNKNOWN_KEY',
+      detail: `No NODE_IDENTITY key in the directory for node ${keyDirectory.nodeId}`,
+    }
+  }
+  const signable: GreenfieldKeyDescriptor[] = []
+  let sawRevoked = false
+  let sawExpiredRotation = false
+  for (const key of identityKeys) {
+    if (key.state === 'ACTIVE') {
+      signable.push(key)
+    } else if (key.state === 'ROTATED') {
+      const graceUntil = rotationGraceUntil(key)
+      if (graceUntil !== null && new Date(graceUntil).getTime() > observedAt.getTime()) {
+        signable.push(key)
+      } else {
+        sawExpiredRotation = true
+      }
+    } else if (key.state === 'REVOKED') {
+      sawRevoked = true
+    }
+  }
+  const signableBytes = payloadSignableBytes({
+    event_id: frame.envelope.event_id,
+    payload_digest: frame.payload_digest,
+  })
+  for (const key of signable) {
+    if (ed25519Verify(key.publicKeyDerBase64, signableBytes, frame.payload_signature)) {
+      return {valid: true, frame, keyId: key.keyId}
+    }
+  }
+  for (const key of keyDirectory.keys) {
+    if (key.purpose === 'NODE_IDENTITY') continue
+    if (ed25519Verify(key.publicKeyDerBase64, signableBytes, frame.payload_signature)) {
+      return {
+        valid: false,
+        reason: 'WRONG_KEY_PURPOSE',
+        detail: `Payload signature verifies under key ${key.keyId} (purpose ${key.purpose}); only NODE_IDENTITY may sign a payload binding`,
+      }
+    }
+  }
+  if (identityKeys.every(key => key.state === 'REVOKED')) {
+    return {
+      valid: false,
+      reason: 'KEY_REVOKED',
+      detail: 'The origin node identity key is revoked',
+    }
+  }
+  if (signable.length === 0 && sawExpiredRotation) {
+    return {
+      valid: false,
+      reason: 'KEY_ROTATED_EXPIRED',
+      detail: 'The origin node identity key rotated past the grace window',
+    }
+  }
+  return {
+    valid: false,
+    reason: 'PAYLOAD_SIGNATURE_INVALID',
+    detail: 'Ed25519 payload signature does not verify under any node identity key',
+  }
+}
