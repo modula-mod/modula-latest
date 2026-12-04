@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-03T22:58:52.743Z",
+  "capturedAt": "2026-12-04T00:58:16.644Z",
   "source": {
     "branch": "server/moliboo-nits",
-    "headAtCapture": "ca92c5562c1fb0410ab5e8ce1c4702d14d665004",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c81ed92f5b27cc74332308223faf2fe0feacccaa181731776d7d06f1eb234cdf"
+    "headAtCapture": "0a1fa9842884491ee5870e7f14d7add89eeeaf21",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "a360d43792b5d6253e563a5ffcf787e06bb182e8b0ea432ba981e2d94b5e9342"
   },
   "runtimeRoutes": [
     {
@@ -4977,6 +4977,483 @@
       "path": "/v1/intelligence/nodus/kaizen/dataset-candidates",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/datasets",
+      "path": "/v1/admin/intelligence/nodus/foundry/datasets",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "datasetRevision"
+          ],
+          "properties": {
+            "datasetRevision": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+            },
+            "parentRevision": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+            },
+            "approvalState": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "under_review",
+                "approved",
+                "rejected",
+                "deprecated",
+                "legacy"
+              ]
+            },
+            "totalExamples": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "splitTrain": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "splitValidation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "splitTest": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "categoryCounts": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "trainingMix": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "licences": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "manifestSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "provenanceNote": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/foundry/datasets/:revision",
+      "path": "/v1/admin/intelligence/nodus/foundry/datasets/:revision",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/foundry/datasets/:revision",
+      "path": "/v1/admin/intelligence/nodus/foundry/datasets/:revision",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runId",
+            "baseModelId",
+            "baseRevision",
+            "datasetRevision"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "pattern": "^[A-Z0-9][A-Z0-9._-]{2,127}$"
+            },
+            "parentRunId": {
+              "type": "string"
+            },
+            "baseModelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "baseRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "datasetRevision": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+            },
+            "loraConfig": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "codeVersions": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "hardware": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "completed",
+                "failed",
+                "discarded"
+              ]
+            },
+            "startedAt": {
+              "type": "string"
+            },
+            "endedAt": {
+              "type": "string"
+            },
+            "supersedesRunId": {
+              "type": "string",
+              "pattern": "^[A-Z0-9][A-Z0-9._-]{2,127}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/seal",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/seal",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "failed",
+                "discarded"
+              ]
+            },
+            "adapterSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "fusedSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "fusedBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "quantizedSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "quantizedBytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/manifests",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/manifests",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manifestId",
+            "method"
+          ],
+          "properties": {
+            "manifestId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "quantization": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "fileHashes": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "artifactDigests": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "lifecycleStage": {
+              "type": "string",
+              "enum": [
+                "experimental",
+                "candidate",
+                "accepted",
+                "deprecated",
+                "quarantined"
+              ]
+            },
+            "shippingAllowed": {
+              "type": "boolean"
+            },
+            "knownFailedGates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "knownQualityResults": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "licence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/evaluations",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "evalDataRevision",
+            "scores"
+          ],
+          "properties": {
+            "evalDataRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "evalDataManifestSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "evaluator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "evaluatorSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "manifestId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+            },
+            "hardware": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "baseScores": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "thresholds": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "scores": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "diagnostics": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "evaluatedAt": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "evaluationId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version/sign-off",
+      "path": "/v1/admin/intelligence/nodus/foundry/runs/:runId/review-pack/:version/sign-off",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reviewer",
+            "decision"
+          ],
+          "properties": {
+            "reviewer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "approve_for_promotion",
+                "approve_as_experimental_only",
+                "reject"
+              ]
+            },
+            "conditions": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },

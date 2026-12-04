@@ -269,7 +269,7 @@ Four purposes, exactly one of which may sign delegations:
 
 | Purpose | Signs | Notes |
 |---|---|---|
-| `NODE_IDENTITY` | Node discovery manifests; key rotation/revocation records | Long-lived trust anchor for the node's delegation keys. |
+| `NODE_IDENTITY` | Node discovery manifests; key rotation/revocation records; federation envelopes (GF-D03-01) | Long-lived trust anchor for the node's delegation keys. |
 | `IDENTITY_DELEGATION` | Delegations only | Rotated on schedule and on compromise. |
 | `PUBLISHER_RELEASE` | Module releases | The existing Vault/publisher signing system. |
 | `SETTLEMENT` | DIMON/financial settlement (future) | Never identity. |

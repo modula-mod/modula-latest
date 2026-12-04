@@ -63,6 +63,7 @@ export type GreenfieldKeyPurposeRules = {
   maySignNodeDiscovery: boolean
   maySignKeyRotationRecords: boolean
   maySignReleases: boolean
+  maySignFederationEnvelopes: boolean
   maySignSettlement: boolean
 }
 
@@ -71,11 +72,12 @@ export const GREENFIELD_KEY_PURPOSES: readonly GreenfieldKeyPurposeRules[] = [
   {
     purpose: 'NODE_IDENTITY',
     description:
-      'The node long-term identity key. Signs node discovery manifests and key rotation/revocation records. Never signs delegations, releases, or settlement.',
+      'The node long-term identity key. Signs node discovery manifests, key rotation/revocation records, and federation envelopes (GF-D03-01). Never signs delegations, releases, or settlement.',
     maySignDelegations: false,
     maySignNodeDiscovery: true,
     maySignKeyRotationRecords: true,
     maySignReleases: false,
+    maySignFederationEnvelopes: true,
     maySignSettlement: false,
   },
   {
@@ -86,6 +88,7 @@ export const GREENFIELD_KEY_PURPOSES: readonly GreenfieldKeyPurposeRules[] = [
     maySignNodeDiscovery: false,
     maySignKeyRotationRecords: false,
     maySignReleases: false,
+    maySignFederationEnvelopes: false,
     maySignSettlement: false,
   },
   {
@@ -96,6 +99,7 @@ export const GREENFIELD_KEY_PURPOSES: readonly GreenfieldKeyPurposeRules[] = [
     maySignNodeDiscovery: false,
     maySignKeyRotationRecords: false,
     maySignReleases: true,
+    maySignFederationEnvelopes: false,
     maySignSettlement: false,
   },
   {
@@ -106,6 +110,7 @@ export const GREENFIELD_KEY_PURPOSES: readonly GreenfieldKeyPurposeRules[] = [
     maySignNodeDiscovery: false,
     maySignKeyRotationRecords: false,
     maySignReleases: false,
+    maySignFederationEnvelopes: false,
     maySignSettlement: true,
   },
 ]
@@ -113,6 +118,15 @@ export const GREENFIELD_KEY_PURPOSES: readonly GreenfieldKeyPurposeRules[] = [
 /** The only purpose that may sign a delegation. */
 export function keyMaySignDelegation(descriptor: GreenfieldKeyDescriptor): boolean {
   return descriptor.purpose === 'IDENTITY_DELEGATION' && descriptor.state === 'ACTIVE'
+}
+
+/**
+ * The only purpose that may sign a federation envelope (GF-D03-01).
+ * Signing requires ACTIVE: a rotated node key may still VERIFY envelopes
+ * it signed inside the grace window, but it must never sign new ones.
+ */
+export function keyMaySignFederationEnvelope(descriptor: GreenfieldKeyDescriptor): boolean {
+  return descriptor.purpose === 'NODE_IDENTITY' && descriptor.state === 'ACTIVE'
 }
 
 /** End of the verification grace window for a rotated key, or null if not rotated. */
@@ -152,6 +166,10 @@ function findNodeIdentityKey(directory: GreenfieldKeyDirectory): GreenfieldKeyDe
   return found
 }
 
+// NOTE (D04): this record and applyKeyRotationRecord below are
+// IDENTITY_DELEGATION-only by design. A NODE_IDENTITY rotation MUST NOT
+// reuse this shape — D04 (docs/node/03-node-manifest.md §6) defines a
+// distinct NodeIdentityRotationRecord for node-identity re-keying.
 /** A rotation record: signed by the node's NODE_IDENTITY key. */
 export type KeyRotationRecord = {
   nodeId: string
@@ -177,6 +195,10 @@ export type KeyRevocationRecord = {
 
 export type KeyRevocationRecordPayload = Omit<KeyRevocationRecord, 'signature'>
 
+// NOTE (D04): delegation-only. Throws unless old and new keys are both
+// ACTIVE IDENTITY_DELEGATION. A NODE_IDENTITY rotation must use D04's
+// NodeIdentityRotationRecord (docs/node/03-node-manifest.md §6), not this
+// function — reusing it for NODE_IDENTITY would throw on every rotation.
 /**
  * Apply a signed rotation record to a key directory. Returns a NEW directory
  * (the input is never mutated): the old key becomes ROTATED with rotatedAt
