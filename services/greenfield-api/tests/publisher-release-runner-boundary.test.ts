@@ -90,7 +90,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 135 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 136 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -864,14 +864,23 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 135 is forward-only (Foundry provenance + the R7 backfill must never
-    // be auto-discarded), so migrateDown on the shared primary database
-    // refuses at the tip and the ledger stays at 135.
+    // 136 is reversible, so the first migrateDown rolls it back and the
+    // ledger tip becomes 135; 135 is forward-only (Foundry provenance + the
+    // R7 backfill must never be auto-discarded), so the next migrateDown
+    // refuses and the ledger stays at 135. 136 is re-applied afterwards so
+    // the shared primary database is left at the tip the later workflow
+    // steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('136_composer_panel_contributions')
     await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
+    expect(await migrateUp(adminUrl!)).toEqual(['136_composer_panel_contributions'])
+    const restoredSharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
+    expect(restoredSharedTip.rows[0]?.id).toBe('136_composer_panel_contributions')
+    const restoredSharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
+    expect(restoredSharedVersion.rows[0]?.value).toBe('136')
 
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127

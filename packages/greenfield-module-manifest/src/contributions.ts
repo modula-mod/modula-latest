@@ -152,6 +152,38 @@ export type GreenfieldModuleNewsroomContribution = GreenfieldModuleContributionB
   blocks: GreenfieldModuleNewsroomBlock[]
 }
 
+export type GreenfieldModuleComposerPanelSurface = 'chat' | 'comments' | 'creation' | 'stories'
+
+export type GreenfieldModuleComposerPanelCapability = 'composer.insertText' | 'composer.insertMedia'
+
+export type GreenfieldModuleComposerPanelItemKind = 'text' | 'media'
+
+export type GreenfieldModuleComposerPanelItem = {
+  id: string
+  title: string
+  kind: GreenfieldModuleComposerPanelItemKind
+  /** `.text` only: the literal text the host inserts on pick. */
+  text?: string
+  /** `.media` only: https URL the host inserts (as a media pick) on pick. */
+  imageURL?: string
+}
+
+// A composer panel tab (D1/D2/D3/D5): host-mediated declarative rendering.
+// The module declares the tab and its pickable items; the host renders the
+// grid and applies the pick. The tab never gets raw composer access and
+// never ships executable code. System A (module contributions) owns panel
+// tabs; the fabric's `composer.tool` kind is NOT a panel-tab path (S6).
+export type GreenfieldModuleComposerPanelContribution = GreenfieldModuleContributionBase & {
+  /** Composer surface this tab targets. Chat first (D5); other surfaces opt in later. */
+  surface: GreenfieldModuleComposerPanelSurface
+  /** SF Symbol name for the tab icon; host falls back when empty/unknown. */
+  systemImage?: string
+  /** Insert-only capabilities (D3). Any other value is rejected at validation. */
+  capabilities: GreenfieldModuleComposerPanelCapability[]
+  /** Pickable items the host renders. May be empty (empty grid, never fake items). */
+  items?: GreenfieldModuleComposerPanelItem[]
+}
+
 export type GreenfieldModuleContributions = {
   routes?: GreenfieldModuleRouteContribution[]
   profileTabs?: GreenfieldModuleProfileTabContribution[]
@@ -168,6 +200,7 @@ export type GreenfieldModuleContributions = {
   events?: GreenfieldModuleEventContribution[]
   feeds?: GreenfieldModuleFeedContribution[]
   newsroom?: GreenfieldModuleNewsroomContribution[]
+  composerPanels?: GreenfieldModuleComposerPanelContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -186,6 +219,7 @@ export const CONTRIBUTION_GROUPS = [
   'events',
   'feeds',
   'newsroom',
+  'composerPanels',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]
