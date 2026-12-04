@@ -20,13 +20,16 @@ const describeIfDb = databaseUrl && adminDatabaseUrl ? describe : describe.skip
 describeIfDb.sequential('In-Mail data model migration 122', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
   const database = `modula_inmail_data_model_${suffix}`
+  const rollbackDatabase = `modula_inmail_data_model_rollback132_${suffix}`
   const accountId = `inmail-122-account-${suffix}`
   const actorId = `inmail-122-actor-${suffix}`
   const conversationId = `inmail-122-conv-${suffix}`
   const mailIdentityId = `inmail-122-identity-${suffix}`
   let adminPool: pg.Pool
   let url: string
+  let rollbackUrl: string
   let migrationsThrough121: string
+  let migrationsThrough132: string
 
   async function fixtures(client: pg.Client): Promise<void> {
     const now = new Date()
@@ -74,23 +77,37 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
   beforeAll(async () => {
     adminPool = new pg.Pool({connectionString: adminDatabaseUrl!})
     await adminPool.query(`CREATE DATABASE "${database}" OWNER modula_migrator`)
+    await adminPool.query(`CREATE DATABASE "${rollbackDatabase}" OWNER modula_migrator`)
     const target = new URL(databaseUrl!)
     target.pathname = `/${database}`
     url = target.toString()
+    const rollbackTarget = new URL(databaseUrl!)
+    rollbackTarget.pathname = `/${rollbackDatabase}`
+    rollbackUrl = rollbackTarget.toString()
     migrationsThrough121 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-121-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 121) continue
       await fs.copyFile(migration.file, path.join(migrationsThrough121, migration.name))
     }
+    migrationsThrough132 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-132-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 132) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough132, migration.name))
+      const downName = migration.name.replace(/\.sql$/, '.down.sql')
+      await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(migrationsThrough132, downName))
+    }
   }, 120_000)
 
   afterAll(async () => {
     if (adminPool) {
-      await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [database])
-      await adminPool.query(`DROP DATABASE IF EXISTS "${database}"`)
+      for (const name of [database, rollbackDatabase]) {
+        await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [name])
+        await adminPool.query(`DROP DATABASE IF EXISTS "${name}"`)
+      }
       await adminPool.end()
     }
     if (migrationsThrough121) await fs.rm(migrationsThrough121, {recursive: true, force: true})
+    if (migrationsThrough132) await fs.rm(migrationsThrough132, {recursive: true, force: true})
   }, 120_000)
 
   it('applies cleanly over pre-existing internal messages and reports tip 124', async () => {
@@ -102,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('134_creator_view_tracking')
+    expect((await migrateUp(url)).at(-1)).toBe('135_foundry_provenance')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('134')
+    expect(version.rows[0]?.value).toBe('135')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('134_creator_view_tracking')
+    expect(tip.rows[0]?.id).toBe('135_foundry_provenance')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -125,23 +142,34 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // Tip is 134 (reversible view tracking): the first migrateDown rolls
-    // it back to 133, the second rolls 133 back to 132, the third rolls
-    // 132 back to 131, the fourth rolls 131 back to 130, the fifth rolls
-    // 130 back to 129, the sixth rolls 129 back to 128, the seventh rolls
-    // 128 back to 127, the eighth rolls 127 back to 126, the ninth rolls
+    // 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so migrateDown at the tip refuses and the
+    // chain stays at 135.
+    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+    const hardened135 = new pg.Client({connectionString: url})
+    await hardened135.connect()
+    const hardened135Tip = await hardened135.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
+    const hardened135Version = await hardened135.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+    expect(hardened135Tip.rows[0]?.id).toBe('135_foundry_provenance')
+    expect(hardened135Version.rows[0]?.value).toBe('135')
+    await hardened135.end()
+
+    // The 132..126 rollback coverage runs against a second database
+    // migrated with the chain capped at 132: the first migrateDown rolls
+    // 132 back to 131, the second rolls 131 back to 130, the third rolls
+    // 130 back to 129, the fourth rolls 129 back to 128, the fifth rolls
+    // 128 back to 127, the sixth rolls 127 back to 126, the seventh rolls
     // 126 back to 125; 125 is forward-only, so the next one refuses.
-    expect(await migrateDown(url)).toBe('134_creator_view_tracking')
-    expect(await migrateDown(url)).toBe('133_trending_topics_score')
-    expect(await migrateDown(url)).toBe('132_greenfield_news_items')
-    expect(await migrateDown(url)).toBe('131_developer_install_codes')
-    expect(await migrateDown(url)).toBe('130_newsroom_contribution_type')
-    expect(await migrateDown(url)).toBe('129_designer_organisation_role')
-    expect(await migrateDown(url)).toBe('128_newsroom_runtime_role_grants')
-    expect(await migrateDown(url)).toBe('127_newsroom_phase2_review')
-    expect(await migrateDown(url)).toBe('126_newsroom_data_model')
-    await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
-    const hardened = new pg.Client({connectionString: url})
+    expect((await migrateUp(rollbackUrl, migrationsThrough132)).at(-1)).toBe('132_greenfield_news_items')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('132_greenfield_news_items')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('131_developer_install_codes')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('130_newsroom_contribution_type')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('129_designer_organisation_role')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('128_newsroom_runtime_role_grants')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('127_newsroom_phase2_review')
+    expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('126_newsroom_data_model')
+    await expect(migrateDown(rollbackUrl, migrationsThrough132)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
+    const hardened = new pg.Client({connectionString: rollbackUrl})
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
@@ -149,19 +177,19 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(hardenedVersion.rows[0]?.value).toBe('125')
     await hardened.end()
 
-    // 126, 127, 128, 129, 130, 131, 132, 133 and 134 re-apply after the rollback: the widened CHECK
+    // 126, 127, 128, 129, 130, 131 and 132 re-apply on the rollback DB after the rollback: the widened CHECK
     // still admits 'welcome' and 'inmail-send' (125 stays applied
     // throughout), and 126 adds 'newsroom-send' on top.
-    expect(await migrateUp(url)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items', '133_trending_topics_score', '134_creator_view_tracking'])
-    const finalStatus = await migrateStatus(url)
+    expect(await migrateUp(rollbackUrl, migrationsThrough132)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
+    const finalStatus = await migrateStatus(rollbackUrl, migrationsThrough132)
     expect(finalStatus.pending).toEqual([])
     expect(finalStatus.unknown).toEqual([])
-    const finalClient = new pg.Client({connectionString: url})
+    const finalClient = new pg.Client({connectionString: rollbackUrl})
     await finalClient.connect()
     const finalTip = await finalClient.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(finalTip.rows[0]?.id).toBe('134_creator_view_tracking')
-    expect(finalVersion.rows[0]?.value).toBe('134')
+    expect(finalTip.rows[0]?.id).toBe('132_greenfield_news_items')
+    expect(finalVersion.rows[0]?.value).toBe('132')
     await finalClient.end()
   }, 180_000)
 

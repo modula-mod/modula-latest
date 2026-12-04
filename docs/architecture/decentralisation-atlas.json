@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "9b29e918452feca11b14e1f9a44c78b6bb399d2a",
-    "migrationTip": "134_creator_view_tracking",
-    "migrationCount": 134,
+    "migrationTip": "135_foundry_provenance",
+    "migrationCount": 135,
     "counts": {
-      "tables": 450,
+      "tables": 456,
       "byPrivacy": {
         "public": 79,
         "account-private": 197,
         "secret": 28,
-        "internal": 146
+        "internal": 152
       },
       "byReplication": {
         "replicable": 110,
         "metadata-only": 87,
-        "non-replicable": 253
+        "non-replicable": 259
       },
       "byWriter": {
-        "greenfield-api": 340,
+        "greenfield-api": 346,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -39,7 +39,7 @@
         "developer": 16,
         "discovery": 5,
         "gubic": 9,
-        "intelligence": 26,
+        "intelligence": 32,
         "mail": 9,
         "media": 2,
         "messaging": 14,
@@ -605,6 +605,84 @@
       "classificationRule": "R-forge-reviews",
       "classificationSource": "rule",
       "notes": "Review decisions are node-local governance."
+    },
+    {
+      "table": "foundry_datasets",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
+    },
+    {
+      "table": "foundry_evaluations",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
+    },
+    {
+      "table": "foundry_model_manifests",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
+    },
+    {
+      "table": "foundry_review_packs",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
+    },
+    {
+      "table": "foundry_run_events",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
+    },
+    {
+      "table": "foundry_runs",
+      "introducedIn": "135_foundry_provenance.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-foundry",
+      "classificationSource": "rule",
+      "notes": "Node-local model-governance registry (Foundry Stage 0, migration 135): dataset revisions, run configs, artifact hashes, eval results, review packs, audit events. No user content (created_by/signed_by/actor are TEXT operator labels, not account references); no secrets. Sealed-run immutability is a node-local guarantee and no federation mission (D00-D17, M0-M9) consumes these rows, so nothing replicates. Distinct from the public greenfield_nodus_model_releases registry, which IS replicable."
     },
     {
       "table": "greenfield_account_app_preferences",
