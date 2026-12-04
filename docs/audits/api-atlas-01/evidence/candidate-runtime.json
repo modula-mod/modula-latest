@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:29:02.025Z",
+  "capturedAt": "2026-12-04T02:09:20.207Z",
   "source": {
-    "branch": "server/feeds-create-p3",
-    "headAtCapture": "197ac5e19bffd857175e2a24287f7f4965af8cb7",
+    "branch": "server/mps-vault-compat",
+    "headAtCapture": "47518819fc5a898c2568aef21740ed63b0b1efc2",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "db8faff138a3580cbea4d246f4ac1591b320e5a6adb6f2574203f2340d759bcf"
   },
