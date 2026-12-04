@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "gf-d05-01",
       "sourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5",
-      "capturedAt": "2026-12-04T02:04:45.887Z",
+      "capturedAt": "2026-12-04T02:23:27.342Z",
       "routeCount": 1200
     },
     "status": "PASS"
