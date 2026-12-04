@@ -6174,6 +6174,7 @@
     "evidence": [
       "services/greenfield-api/src/extensions/lifecycle-service.ts#enable",
       "services/greenfield-api/src/extensions/lifecycle-service.ts#enqueuePlugin",
+      "services/greenfield-api/src/extensions/lifecycle-service.ts#executionAllowed",
       "services/greenfield-api/src/extensions/lifecycle-service.ts#getCatalogueItem",
       "services/greenfield-api/src/extensions/lifecycle-service.ts#recordEvent",
       "services/greenfield-api/src/extensions/lifecycle-service.ts#requireCatalogueItem",

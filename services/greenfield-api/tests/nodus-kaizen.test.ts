@@ -271,8 +271,7 @@ describeIfDb('Nodus Kaizen integration', () => {
 
   it('runs the migration chain to tip 136', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('137')
-
+    expect(version.value).toBe('138')
     const client = new pg.Client({connectionString: databaseUrl!})
     await client.connect()
     const tables = await client.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE 'nodus_kaizen_%' ORDER BY table_name`)

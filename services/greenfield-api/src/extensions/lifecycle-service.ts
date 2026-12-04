@@ -1,12 +1,26 @@
 import {randomUUID} from 'node:crypto'
+import type {GreenfieldExtensionTrust} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {OutboxRepository} from '../domains/outbox/repository.js'
+import {isBrowserExtensionManifest} from './browser-extensions.js'
 import {InstallationService} from './installation-service.js'
+import {trustAllowsExecution} from './trust-policy.js'
 
 /**
  * Catalogue-aware extension lifecycle. Plugin hooks run asynchronously via
  * outbox jobs so a failing plugin cannot crash API readiness.
+ *
+ * Browser-extension carve-out (design §3.4 G1): a browser extension
+ * executes nothing server-side — the native host compiles its declarative
+ * rules as data — so install / enable admit it whenever catalogue trust
+ * allows execution (firstParty / verifiedPublisher), regardless of the
+ * `executable` flag. Non-browser extensions keep the existing gate.
+ *
+ * Install vs on-device install (design §3.4 G2): server `install` is the
+ * entitlement + capability grant; the native install state stays on-device
+ * (UserDefaults) and is a separate switch. Do not merge them into a single
+ * source of truth.
  */
 export class ExtensionLifecycleService {
   private readonly installations: InstallationService
@@ -32,7 +46,7 @@ export class ExtensionLifecycleService {
     if (item.catalogue_status === 'unavailable' || item.catalogue_status === 'incompatible') {
       throw Object.assign(new Error('Extension is incompatible'), {code: 'VALIDATION_FAILED'})
     }
-    if (item.trust !== 'firstParty' && !item.executable) {
+    if (!this.executionAllowed(item, false)) {
       throw Object.assign(new Error('Untrusted extension cannot execute'), {code: 'FORBIDDEN'})
     }
     const result = await this.installations.install(accountId, item.slug)
@@ -44,7 +58,7 @@ export class ExtensionLifecycleService {
 
   async enable(accountId: string, extensionId: string) {
     const item = await this.requireCatalogueItem(extensionId)
-    if (!item.executable || item.trust !== 'firstParty') {
+    if (!this.executionAllowed(item, true)) {
       throw Object.assign(new Error('Untrusted execution denied'), {code: 'FORBIDDEN'})
     }
     await this.setInstallationStatus(accountId, item.slug, 'enabled')
@@ -99,6 +113,23 @@ export class ExtensionLifecycleService {
       })
       .execute()
     await this.recordEvent(accountId, extensionId, 'failed', null, 'failed', {code, message})
+  }
+
+  /**
+   * Execution gate (design §3.4 G1). A browser extension executes nothing
+   * server-side, so it is admitted whenever catalogue trust allows
+   * execution (firstParty / verifiedPublisher), regardless of the
+   * `executable` flag. A non-browser extension keeps its per-method gate:
+   * install admits firstParty or executable; enable admits firstParty AND
+   * executable.
+   */
+  private executionAllowed(
+    item: {trust: string; executable: boolean; manifest: unknown},
+    requireExecutable: boolean,
+  ): boolean {
+    if (isBrowserExtensionManifest(item.manifest)) return trustAllowsExecution(item.trust as GreenfieldExtensionTrust)
+    if (requireExecutable) return item.executable && item.trust === 'firstParty'
+    return item.trust === 'firstParty' || item.executable
   }
 
   private async requireCatalogueItem(extensionId: string) {
