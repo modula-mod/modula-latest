@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T02:17:22.222Z for branch `server/browser-extensions`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T02:28:02.367Z for branch `server/browser-extensions`; this does not claim deployment.
 
 - Runtime method routes: 1200
 - Application routes: 843

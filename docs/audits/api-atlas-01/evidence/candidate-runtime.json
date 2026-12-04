@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:17:22.222Z",
+  "capturedAt": "2026-12-04T02:28:02.367Z",
   "source": {
     "branch": "server/browser-extensions",
-    "headAtCapture": "e67c66e72aa28573f824d457a79919eb5aa21aca",
+    "headAtCapture": "6d7f2035e688a093ec85b37147376eee1de431f6",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "05e66a9d79b09f71c97a6788f3d97bbddd5f251594edc5521b04caffc9d2e573"
   },

@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/browser-extensions",
       "sourceSha256": "05e66a9d79b09f71c97a6788f3d97bbddd5f251594edc5521b04caffc9d2e573",
-      "capturedAt": "2026-12-04T02:17:22.222Z",
+      "capturedAt": "2026-12-04T02:28:02.367Z",
       "routeCount": 1200
     },
     "status": "PASS"
