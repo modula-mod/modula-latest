@@ -256,7 +256,6 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('127_newsroom_phase2_review')
     expect(await migrateDown(rollback132Url, migrationsThrough132)).toBe('126_newsroom_data_model')
     await expect(migrateDown(rollback132Url, migrationsThrough132)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
-    const hardened = new pg.Client({connectionString: rollback132Url})
     // 099/100, 109, 111, 116, 117-122 and 125 are forward-only, so migrateDown at tip 125 refuses
     // and the chain stays at 125; the 098 CONCURRENTLY index stays valid.
     const hardened = new pg.Client({connectionString: rollback132Url})
