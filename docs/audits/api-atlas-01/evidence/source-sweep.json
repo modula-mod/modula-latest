@@ -422,11 +422,32 @@
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
     },
     {
+      "file": "services/greenfield-api/src/federation/delivery-engine.ts",
+      "line": 59,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Transport. Production: createSafePeerPost(). Tests: a fake or loopback HTTP. */"
+    },
+    {
+      "file": "services/greenfield-api/src/federation/delivery-store.ts",
+      "line": 117,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`No signed envelope row for event ${eventId}; signAndStore must run first`)"
+    },
+    {
       "file": "services/greenfield-api/src/federation/outbox-store.ts",
       "line": 115,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Failed to allocate a federation sequence for aggregate ${aggregateId}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 49,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
@@ -3462,11 +3483,32 @@
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
     },
     {
+      "file": "services/greenfield-api/src/federation/delivery-engine.ts",
+      "line": 59,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Transport. Production: createSafePeerPost(). Tests: a fake or loopback HTTP. */"
+    },
+    {
+      "file": "services/greenfield-api/src/federation/delivery-store.ts",
+      "line": 117,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`No signed envelope row for event ${eventId}; signAndStore must run first`)"
+    },
+    {
       "file": "services/greenfield-api/src/federation/outbox-store.ts",
       "line": 115,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Failed to allocate a federation sequence for aggregate ${aggregateId}`)"
+    },
+    {
+      "file": "services/greenfield-api/src/federation/peer-post.ts",
+      "line": 49,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error("
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",

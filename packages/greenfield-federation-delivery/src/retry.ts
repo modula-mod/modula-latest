@@ -1,0 +1,59 @@
+/**
+ * Retry policy (GF-D05-01, decision D05-5 / U7).
+ *
+ * Ack timeout 10s per attempt; at most 5 attempts; exponential backoff
+ * 1s, 2s, 4s, 8s, 16s (proposed, not measured — same caveat as the quota
+ * numbers). Only transport failures (no response, 5xx, ack timeout, ack
+ * mismatch, quota/oversize refusals) are retried. A receiver rejection
+ * that proves OUR envelope is bad (bad signature, bad digest, bad payload
+ * binding, ineligible, expired) is terminal: retrying cannot fix it, so
+ * the envelope goes straight to dead letters.
+ *
+ * EVENT_REPLAY is not a failure at all: the receiver already has the
+ * envelope, so the sender marks it acked (idempotent delivery).
+ */
+
+export const DELIVERY_MAX_ATTEMPTS = 5
+export const DELIVERY_BACKOFF_MS = [1000, 2000, 4000, 8000, 16000] as const
+
+/** Milliseconds to wait before attempt N (1-based) after a retryable failure, or null when exhausted. */
+export function backoffMsForAttempt(attempt: number): number | null {
+  if (attempt < 1 || attempt >= DELIVERY_MAX_ATTEMPTS) return null
+  return DELIVERY_BACKOFF_MS[attempt - 1] ?? null
+}
+
+/** Receiver rejection reasons that prove the sender's envelope is bad: never retry. */
+export const TERMINAL_REJECTION_REASONS = [
+  'MALFORMED',
+  'UNSUPPORTED_VERSION',
+  'NODE_MISMATCH',
+  'UNKNOWN_KEY',
+  'WRONG_KEY_PURPOSE',
+  'KEY_REVOKED',
+  'KEY_ROTATED_EXPIRED',
+  'BAD_SIGNATURE',
+  'DIGEST_MISMATCH',
+  'EXPIRED',
+  'BAD_PRIVACY',
+  'NOT_ELIGIBLE',
+  'PAYLOAD_DIGEST_MISMATCH',
+  'PAYLOAD_SIGNATURE_INVALID',
+] as const
+
+export type TerminalRejectionReason = (typeof TERMINAL_REJECTION_REASONS)[number]
+
+export function isTerminalRejectionReason(reason: string): boolean {
+  return (TERMINAL_REJECTION_REASONS as readonly string[]).includes(reason)
+}
+
+/** Receiver rejection reasons that are transient: safe to retry. */
+export const RETRYABLE_REJECTION_REASONS = [
+  'OVERSIZED',
+  'QUOTA_EXCEEDED',
+  'TRANSPORT_NONCE_REPLAY',
+  'SEQUENCE_GAP',
+] as const
+
+export function isRetryableRejectionReason(reason: string): boolean {
+  return (RETRYABLE_REJECTION_REASONS as readonly string[]).includes(reason)
+}
