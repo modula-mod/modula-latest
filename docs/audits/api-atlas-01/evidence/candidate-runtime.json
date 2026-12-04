@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T03:56:59.021Z",
+  "capturedAt": "2026-12-04T09:03:36.137Z",
   "source": {
-    "branch": "server/gubic-moliboo-hop",
-    "headAtCapture": "e80bd72c9fe5be2a6c9dc15b6b9a3604e8461d5c",
+    "branch": "server/plugin-system",
+    "headAtCapture": "0e319176d28f06285105d21880fa79934ad4d8b0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "563b296f2930c4627e0c8c33ccbe57e21d0c14025ee5c7fc8b7fb2e34844d80f"
+    "apiSourceSha256": "41595eb9da4fe8dec58a9c9e74e3d41489e3289246cb36ed278b670e89637620"
   },
   "runtimeRoutes": [
     {

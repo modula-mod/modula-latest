@@ -949,7 +949,7 @@
       "domain": "testing",
       "type": "untested endpoint",
       "severity": "P2",
-      "title": "76 application routes have no statically matched automated test",
+      "title": "75 application routes have no statically matched automated test",
       "evidence": [
         "api-atlas.json#/routes"
       ],
