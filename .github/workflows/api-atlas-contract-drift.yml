@@ -421,6 +421,30 @@ jobs:
           && node -e "const report=require('/tmp/publisher-forward-only-migrations-vitest.json');
           if(report.numTotalTests!==3||report.numPassedTests!==3||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected forward-only migration result 3 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # GF-D03-01: the signed federation outbox proof is
+      # database-backed (MODULA_TEST_DATABASE_URL) and skipped
+      # without one, so in CI it only ran in the blanket
+      # pnpm api:test step (repository-validation), where there
+      # is no Postgres service and its DB-gated describe silently
+      # skips. Naming it here runs it against the
+      # migration-validation Postgres, with the zero-skip guard
+      # and an exact-count check, so a describe.skip in CI fails
+      # the job instead of passing silently.
+      - name: GF-D03-01 signed federation outbox proof (6 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/gf-d03-outbox-proof.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/gf-d03-outbox-proof-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs
+          /tmp/gf-d03-outbox-proof-vitest.json
+          tests/gf-d03-outbox-proof.integration.test.ts
+          && node -e "const report=require('/tmp/gf-d03-outbox-proof-vitest.json');
+          if(report.numTotalTests!==6||report.numPassedTests!==6||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected GF-D03-01 outbox proof result 6 passed, 0 skipped, 0 failed');process.exit(1)}"
       # GF-D05-01: the two-node delivery proof runs on two disposable
       # databases (gubic-play pattern) with a loopback receiver, so it
       # runs here — not in `pnpm api:test`, which has no database — with
@@ -442,6 +466,36 @@ jobs:
           && node -e "const report=require('/tmp/gf-d05-delivery-proof-vitest.json');
           if(report.numTotalTests!==9||report.numPassedTests!==9||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected GF-D05-01 delivery proof result 9 passed, 0 skipped, 0 failed');process.exit(1)}"
+      # GF-D06-01 (Child B: quotas + verification + outage; wiring:
+      # directory HTTP proof): the durable quota store, the measurement
+      # harness, the verification / Master-outage / pull re-check proofs,
+      # and the directory registration/certify/lifecycle proof run on
+      # disposable databases
+      # (same pattern as GF-D05-01) with the zero-skip guard and an
+      # exact-count check, so a describe.skip in CI fails the job instead
+      # of passing silently. The D05 step above is untouched (still 9).
+      - name: GF-D06-01 quota, verification, outage and directory proof (29 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/gf-d06-quota-store.integration.test.ts
+          tests/gf-d06-quota-measurement.integration.test.ts
+          tests/gf-d06-verify-outage.integration.test.ts
+          tests/gf-d06-directory.integration.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/gf-d06-proof-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs
+          /tmp/gf-d06-proof-vitest.json
+          tests/gf-d06-quota-store.integration.test.ts
+          tests/gf-d06-quota-measurement.integration.test.ts
+          tests/gf-d06-verify-outage.integration.test.ts
+          tests/gf-d06-directory.integration.test.ts
+          && node -e "const report=require('/tmp/gf-d06-proof-vitest.json');
+          if(report.numTotalTests!==29||report.numPassedTests!==29||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected GF-D06-01 proof result 29 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: API-FIX-01 worker database regressions
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -509,12 +563,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 136
+      - name: Primary CI database remains at schema 138
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 139_composer_panel_contributions
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -759,6 +813,7 @@ jobs:
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
+          tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
           --maxWorkers=1 --no-file-parallelism
@@ -786,6 +841,7 @@ jobs:
           tests/gf-mod-01.artifact-closure.test.ts
           tests/gf-mod-02.presentation-blobs.test.ts
           tests/greenfield-mps-v1.publish.test.ts
+          tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
 
@@ -1005,6 +1061,7 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -1014,6 +1071,31 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
+      # Browser extensions (#336): the route suite is DB-gated and would
+      # silently skip in the blanket api:test step, so it is named here
+      # against its own fresh database, and the report check proves
+      # every test ran (none skipped). The projection suite is a pure
+      # unit suite and runs in the same invocation for one report. A
+      # fresh database is required (not the shared migration-validation
+      # one): earlier steps already publish extensions there, and the
+      # probe test asserts the empty-catalogue behaviour of a fresh
+      # install.
+      - name: Browser extensions database integration
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test_browser_extensions
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test_browser_extensions
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+          MODULA_TRUST_VERIFIER_DATABASE_URL: postgresql://r2_trust_verifier:modula_ci_trust_verifier@127.0.0.1:5432/modula_test
+          MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: postgresql://r2_publication_authority:modula_ci_publication_authority@127.0.0.1:5432/modula_test
+          MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: postgresql://r3a2_signing_identity_authority:modula_ci_signing_identity@127.0.0.1:5432/modula_test
+          MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: postgresql://r3a2_quarantine_authority:modula_ci_quarantine@127.0.0.1:5432/modula_test
+          MODULA_REVOCATION_AUTHORITY_DATABASE_URL: postgresql://r3a3_revocation_authority:modula_ci_revocation@127.0.0.1:5432/modula_test
+        run: |
+          psql --no-psqlrc --set=ON_ERROR_STOP=1 --dbname "postgresql://postgres:postgres@127.0.0.1:5432/postgres" -c "CREATE DATABASE modula_test_browser_extensions OWNER modula_migrator"
+          CI=true pnpm --filter @modula/greenfield-api exec tsx -e "import {migrateUp} from './src/database/migrate.ts'; void migrateUp(process.env.MODULA_TEST_DATABASE_URL).then(applied => console.log(JSON.stringify({applied: applied.length, tip: applied.at(-1) ?? 'already-current'})))"
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run tests/browser-extensions.test.ts tests/browser-extensions-projection.test.ts --maxWorkers=1 --no-file-parallelism --reporter=default --reporter=json --outputFile.json=/tmp/browser-extensions-vitest.json && node scripts/assert-vitest-db-suites-ran.mjs /tmp/browser-extensions-vitest.json tests/browser-extensions.test.ts tests/browser-extensions-projection.test.ts && node -e "const report=require('/tmp/browser-extensions-vitest.json'); if(report.numTotalTests!==15||report.numPassedTests!==15||report.numPendingTests!==0||report.numFailedTests!==0) {console.error('Expected browser extensions result 15 passed, 0 skipped, 0 failed');process.exit(1)}"
       # Builder Programme step 8: the newsroom contribution group import
       # proof (migration 130 CHECK + release-service map + DB type) is
       # DB-gated and would silently skip in the blanket pnpm api:test step
@@ -1039,6 +1121,34 @@ jobs:
           --outputFile.json=/tmp/newsroom-contribution-group-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/newsroom-contribution-group-vitest.json
           tests/newsroom-contribution-group.test.ts
+      # Panel extensions: the composerPanels contribution group + the
+      # per-account per-contribution toggle (migration 139) is DB-gated
+      # and would silently skip in the blanket pnpm api:test step
+      # (repository-validation), where there is no Postgres service.
+      # Naming it here runs it against the migration-validation Postgres,
+      # and the report check proves every test ran (none skipped).
+      - name: Composer panel contributions database integration (5 tests, zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+          MODULA_TRUST_VERIFIER_DATABASE_URL: postgresql://r2_trust_verifier:modula_ci_trust_verifier@127.0.0.1:5432/modula_test
+          MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: postgresql://r2_publication_authority:modula_ci_publication_authority@127.0.0.1:5432/modula_test
+          MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: postgresql://r3a2_signing_identity_authority:modula_ci_signing_identity@127.0.0.1:5432/modula_test
+          MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: postgresql://r3a2_quarantine_authority:modula_ci_quarantine@127.0.0.1:5432/modula_test
+          MODULA_REVOCATION_AUTHORITY_DATABASE_URL: postgresql://r3a3_revocation_authority:modula_ci_revocation@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/composer-panel-contributions.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/composer-panel-contributions-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/composer-panel-contributions-vitest.json
+          tests/composer-panel-contributions.test.ts
+          && node -e "const report=require('/tmp/composer-panel-contributions-vitest.json');
+          if(report.numTotalTests!==5||report.numPassedTests!==5||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected composer panel contributions result 5 passed, 0 skipped, 0 failed');process.exit(1)}"
       # Builder Programme step 9 Route A: the Forge codegen newsroom
       # extension suite (emit newsroom contribution group + per-draft
       # source repository) is DB-gated and would silently skip in the
@@ -1046,7 +1156,7 @@ jobs:
       # is no Postgres service. Naming it here runs it against the
       # migration-validation Postgres, and the report check proves every
       # test ran (none skipped).
-      - name: Forge codegen publish database integration (13 tests, zero skips)
+      - name: Forge codegen publish database integration (16 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -1066,11 +1176,51 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-codegen-publish-vitest.json
           tests/forge-codegen-publish.test.ts
           && node -e "const report=require('/tmp/forge-codegen-publish-vitest.json');
-          if(report.numTotalTests!==14||report.numPassedTests!==14||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected Forge codegen publish result 14 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==16||report.numPassedTests!==16||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected Forge codegen publish result 16 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 139_composer_panel_contributions
+  # Durable fix for the #342 / delivery-package failure mode: CI never built
+  # the API image, so a Dockerfile that omits a workspace package the API
+  # imports only failed at deploy time (tsc TS2307). This job builds the
+  # production API image exactly as the deploy does, minus the compose
+  # runtime config (env files, labels are set inline instead).
+  api-image-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modula-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: modula-latest
+      - name: Check out pinned Module Standard dependency
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: modula-mod/modula-module-standard
+          ref: eebf12c7df0583a5051fc584170f7f3a9f6d946c
+          path: modula-mod/modula-module-standard
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.11.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+          cache-dependency-path: modula-latest/pnpm-lock.yaml
+      - name: Build pinned Module Standard contracts
+        working-directory: modula-mod/modula-module-standard
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Build the production API image
+        run: >-
+          TIP=$(ls services/greenfield-api/migrations/*.sql | grep -v '\.down\.sql$' | sort -V | tail -n 1 | xargs basename | sed 's/\.sql$//');
+          docker buildx build
+          --build-context modula-module-standard=${{ github.workspace }}/modula-mod/modula-module-standard
+          --label org.opencontainers.image.revision=${{ github.sha }}
+          --label org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          --label org.modula.migration.expected=${TIP}
+          -f ops/docker/greenfield-api.Dockerfile .

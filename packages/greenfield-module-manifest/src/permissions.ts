@@ -25,6 +25,7 @@ export const RESTRICTED_SYSTEM_PERMISSIONS = [
   'widgets:register',
   'plugins:register',
   'connectors:register',
+  'composer-panels:register',
 ] as const
 
 const STATIC_PERMISSIONS = new Set([
@@ -43,6 +44,8 @@ const STATIC_PERMISSIONS = new Set([
   'ai.context.public',
   'ai.context.private',
   'ai.context.sensitive',
+  'composer.insertText',
+  'composer.insertMedia',
 ])
 
 const RECORD_PERMISSION_PATTERN =
@@ -78,6 +81,10 @@ export function classifyPermissionRisk(permission: string): GreenfieldModulePerm
   if (isDimonPermission(permission) || permission === 'plugins:register' || permission.startsWith('network:')) {
     return 'restricted'
   }
+  // Composer insert capabilities are host-mediated (the tab hands the host
+  // a pick; it never touches the draft), but they write into the user's
+  // composer, so they are medium, not low.
+  if (permission === 'composer.insertText' || permission === 'composer.insertMedia') return 'medium'
   if (permission.endsWith(':delete') || permission === 'functions:register' || permission === 'jobs:create') return 'high'
   if (permission.endsWith('.delete') || permission.endsWith('.export')) return 'high'
   if (permission.endsWith('.create') || permission.endsWith('.update') || permission.endsWith('.manage')) return 'medium'

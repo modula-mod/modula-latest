@@ -4,6 +4,7 @@ import {permanentModuleJob} from './module-job-errors.js'
 import {removeStandard2Runtime, setStandard2RuntimeStatus} from './standard2-runtime-registration.js'
 import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import {projectExtensionLifecycle} from './extension-fabric-projection.js'
+import {cascadeHostLifecycle} from './plugin-host-cascade.js'
 
 export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown): Promise<void> {
   const p = payload as any
@@ -125,5 +126,7 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
       })
       .execute()
     await trx.updateTable('greenfield_extension_installations').set({status: 'removed', updated_at: new Date()}).where('installation_id', '=', p.installationId).execute()
+    // D-PLUG-4: uninstalling the host uninstalls its plugins.
+    await cascadeHostLifecycle(trx as any, {accountId: installed.account_id, hostModuleId: moduleId, action: 'uninstall'})
   })
 }

@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "ba28acdb9712e33235889909056104e8cd421617",
-    "migrationTip": "136_custom_feeds",
-    "migrationCount": 136,
+    "migrationsTreeSha": "2caafea81ee07600ee04cdc12e05a4d2248f371f",
+    "migrationTip": "139_composer_panel_contributions",
+    "migrationCount": 139,
     "counts": {
-      "tables": 458,
+      "tables": 462,
       "byPrivacy": {
-        "public": 79,
-        "account-private": 199,
+        "public": 81,
+        "account-private": 201,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 112,
+        "replicable": 114,
         "metadata-only": 87,
-        "non-replicable": 259
+        "non-replicable": 261
       },
       "byWriter": {
-        "greenfield-api": 349,
+        "greenfield-api": 352,
         "greenfield-worker": 27,
-        "api+worker": 55,
+        "api+worker": 56,
         "system": 27
       },
       "byOwner": {
@@ -43,18 +43,18 @@
         "mail": 9,
         "media": 2,
         "messaging": 14,
-        "modules": 94,
+        "modules": 95,
         "moliboo": 30,
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 48,
+        "social": 51,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 30,
+      "withRowLevel": 32,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -2100,7 +2100,7 @@
       "introducedIn": "018_phase7e_internal_events.sql",
       "source": "migration",
       "owner": "platform",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "internal",
       "replication": "non-replicable",
@@ -2861,6 +2861,18 @@
       "replication": "metadata-only",
       "classificationRule": "R-mod-general",
       "classificationSource": "override"
+    },
+    {
+      "table": "greenfield_module_contribution_states",
+      "introducedIn": "139_composer_panel_contributions.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-mod-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_module_contributions",
@@ -4020,6 +4032,45 @@
       "classificationRule": "R-post-drafts",
       "classificationSource": "rule",
       "notes": "Drafts move with the account (in-app MX-00 copy)."
+    },
+    {
+      "table": "greenfield_post_poll_options",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-poll-options",
+      "classificationSource": "rule",
+      "rowLevel": "only options of polls of public posts replicate"
+    },
+    {
+      "table": "greenfield_post_poll_votes",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-post-poll-votes",
+      "classificationSource": "rule",
+      "notes": "Votes are sensitive even when the poll is public."
+    },
+    {
+      "table": "greenfield_post_polls",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-polls",
+      "classificationSource": "rule",
+      "rowLevel": "only polls of public posts replicate"
     },
     {
       "table": "greenfield_post_shares",

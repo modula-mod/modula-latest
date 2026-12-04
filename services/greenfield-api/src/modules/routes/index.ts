@@ -1189,6 +1189,50 @@ export async function registerModuleRoutes(
     return reply.send(successEnvelope(await contributions.list(auth.accountId, request.query as any), request.id))
   })
 
+  // Per-account, per-contribution toggle (D6, S3): one panel tab off while
+  // its module stays on. The upsert is naturally idempotent, so no
+  // idempotency key is required. The preference survives module updates
+  // because it is keyed by (account, module, contribution key), not release.
+  app.post('/v1/modules/:moduleId/contributions/:contributionKey/enable', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.code(202).send(
+        successEnvelope(
+          await contributions.setEnabled(
+            auth.accountId,
+            canonicalModuleParam(request),
+            String((request.params as {contributionKey?: string}).contributionKey ?? ''),
+            true,
+          ),
+          request.id,
+        ),
+      )
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Contribution enable failed')
+    }
+  })
+
+  app.post('/v1/modules/:moduleId/contributions/:contributionKey/disable', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.code(202).send(
+        successEnvelope(
+          await contributions.setEnabled(
+            auth.accountId,
+            canonicalModuleParam(request),
+            String((request.params as {contributionKey?: string}).contributionKey ?? ''),
+            false,
+          ),
+          request.id,
+        ),
+      )
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Contribution disable failed')
+    }
+  })
+
   app.get('/v1/modules/:moduleId/views', routeConfig.profileConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return

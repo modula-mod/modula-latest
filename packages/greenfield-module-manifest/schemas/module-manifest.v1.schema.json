@@ -312,7 +312,9 @@
         "plugins": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"$ref": "#/$defs/baseContribution"}},
         "connectors": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"$ref": "#/$defs/baseContribution"}},
         "jobs": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"$ref": "#/$defs/baseContribution"}},
-        "events": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"$ref": "#/$defs/baseContribution"}}
+        "events": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"$ref": "#/$defs/baseContribution"}},
+        "composerPanels": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"allOf": [{"$ref": "#/$defs/baseContribution"}, {"type": "object", "required": ["surface", "capabilities"], "properties": {"surface": {"enum": ["chat", "comments", "creation", "stories"]}, "systemImage": {"type": "string", "minLength": 1, "maxLength": 80}, "capabilities": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": {"enum": ["composer.insertText", "composer.insertMedia"]}}, "items": {"type": "array", "maxItems": 50, "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "kind"], "properties": {"id": {"type": "string", "maxLength": 80, "pattern": "^[a-z][a-z0-9-]*$"}, "title": {"type": "string", "minLength": 1, "maxLength": 120}, "kind": {"enum": ["text", "media"]}, "text": {"type": "string", "minLength": 1, "maxLength": 2000}, "imageURL": {"type": "string", "maxLength": 2000, "pattern": "^https://"}}}}}}]}}
+
       }
     }
   }

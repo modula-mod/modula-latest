@@ -4,6 +4,7 @@ import {registerModuleContributions} from './contribution-registration-handler.j
 import {permanentModuleJob} from './module-job-errors.js'
 import {projectStandard2Runtime} from './standard2-runtime-registration.js'
 import {projectExtensionLifecycle} from './extension-fabric-projection.js'
+import {cascadeHostLifecycle} from './plugin-host-cascade.js'
 import {assertTrustedModuleRelease} from './release-trust-guard.js'
 import {assertPermissionReviewPresent} from './permission-review-guard.js'
 
@@ -52,5 +53,8 @@ export async function handleModuleEnable(db: ModulaWorkerDb, config: WorkerConfi
       state: 'ENABLED',
     })
     await trx.updateTable('greenfield_extension_installations').set({status: 'enabled', updated_at: new Date()}).where('installation_id', '=', p.installationId).execute()
+    // D-PLUG-4: enabling the host restores the plugins the cascade disabled
+    // while they were enabled.
+    await cascadeHostLifecycle(trx as any, {accountId: p.accountId, hostModuleId: p.moduleId, action: 'enable'})
   })
 }
