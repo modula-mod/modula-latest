@@ -12,11 +12,13 @@ import {
   MODULE_STANDARD_20_PERMISSION_CATEGORIES,
   MODULE_STANDARD_20_SECTION_NAMES,
 } from '@modula/module-standard'
-import {CONTRIBUTION_GROUPS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
+import {GREENFIELD_PLUGIN_HOOKS} from '@modula/greenfield-contracts'
+import {CONTRIBUTION_GROUPS, GREENFIELD_PLUGIN_LIFECYCLE_EVENTS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
+import {BROWSER_EXTENSION_CONTRIBUTION_FIELDS, validateBrowserExtensionDeclaration} from './browser.js'
 import {validateGreenfieldModuleBackend} from './backend.js'
 import {validateGreenfieldModuleAi} from './ai.js'
 import {canPublisherUseNamespace, isGreenfieldModuleId} from './identity.js'
-import {isSha256} from './integrity.js'
+import {isSha256, stableJson} from './integrity.js'
 import {GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION, GREENFIELD_MODULE_MANIFEST_VERSION, type GreenfieldModuleManifest} from './manifest.js'
 import {validatePermissionRequest} from './permissions.js'
 import {isGitHubRepository, isImmutableGitCommit, isMutableGitReference, isSafeManifestPath} from './source.js'
@@ -52,6 +54,9 @@ const ROOT_KEYS = new Set([
   'ai',
   'integrity',
   'extensions',
+  'browser',
+  'declarativeNetRequest',
+  'hostPermissions',
   'standardVersion',
   'sectionVersions',
   'identity',
@@ -149,6 +154,15 @@ export function validateGreenfieldModuleManifest(
   validatePermissions(manifest.permissions, {firstParty, community: manifest.trust?.requestedLevel !== 'firstParty'}, add)
   validateDependencies(manifest.dependencies, manifest.moduleId, add)
   validateContributions(manifest.contributions, manifest.moduleId, manifest.standardVersion, add)
+  // The top-level `browser` section follows the same §3.1 rules as a
+  // contribution entry's declaration fields (single implementation in
+  // browser.ts) and, like the `browserExtensions` group, requires Standard
+  // 2.1. Legacy aliases must agree with it when both are present.
+  validateBrowserExtensionDeclaration(manifest.browser, '$.browser', add)
+  if (manifest.browser !== undefined && manifest.standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add('$.browser', 'BROWSER_REQUIRE_STANDARD_2_1', `browser require Standard ${MODULA_MODULE_STANDARD_VERSION}`)
+  }
+  validateBrowserLegacyAliases(manifest, add)
   validateLifecycle(manifest.lifecycle, add)
   for (const issue of validateGreenfieldModuleBackend(manifest.backend, {moduleId: manifest.moduleId, publisherId: manifest.publisher?.publisherId})) {
     add(issue.path, issue.code, issue.message)
@@ -316,8 +330,83 @@ function validateContributions(
     }
     if (typeof action.mutating !== 'boolean') add(`${path}.mutating`, 'INVALID_BOOLEAN', 'mutating must be boolean')
   }
+  validatePlugins(contributions.plugins, contributions.functions ?? [], contributions.interModuleActions ?? [], moduleId, add)
   validateFeeds(contributions.feeds, standardVersion, add)
   validateNewsroom(contributions.newsroom, standardVersion, add)
+  validateBrowserExtensions(contributions.browserExtensions, moduleId, standardVersion, add)
+}
+
+const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)
+const PLUGIN_LIFECYCLE_EVENTS = new Set<string>(GREENFIELD_PLUGIN_LIFECYCLE_EVENTS)
+
+function validatePlugins(
+  plugins: unknown,
+  functions: Array<{functionId?: unknown; id?: unknown}>,
+  actions: Array<{actionId?: unknown; id?: unknown}>,
+  moduleId: string,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (plugins === undefined) return
+  if (!Array.isArray(plugins)) return
+  const declaredFunctions = new Set<string>()
+  for (const fn of functions) {
+    if (typeof fn.functionId === 'string') declaredFunctions.add(`${moduleId}.${fn.functionId}`)
+    if (typeof fn.id === 'string') declaredFunctions.add(fn.id)
+  }
+  const declaredActions = new Set<string>()
+  for (const action of actions) {
+    if (typeof action.actionId === 'string') declaredActions.add(`${moduleId}.${action.actionId}`)
+    if (typeof action.id === 'string') declaredActions.add(action.id)
+  }
+  for (const [index, plugin] of plugins.entries()) {
+    const path = `$.contributions.plugins[${index}]`
+    if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin)) {
+      add(path, 'INVALID_PLUGIN', 'Plugin contributions must be objects')
+      continue
+    }
+    const entry = plugin as Record<string, unknown>
+    if (typeof entry.pluginId !== 'string' || (entry.pluginId !== moduleId && !entry.pluginId.startsWith(`${moduleId}.`))) {
+      add(`${path}.pluginId`, 'INVALID_PLUGIN_ID', 'pluginId must be the product id or namespaced under it')
+    }
+    if (!Array.isArray(entry.lifecycle)) {
+      add(`${path}.lifecycle`, 'INVALID_PLUGIN_LIFECYCLE', 'Plugin lifecycle must be an array')
+    } else {
+      for (const event of entry.lifecycle) {
+        if (!PLUGIN_LIFECYCLE_EVENTS.has(String(event))) {
+          add(`${path}.lifecycle`, 'INVALID_PLUGIN_LIFECYCLE_EVENT', `Unknown plugin lifecycle event ${String(event)}`)
+        }
+      }
+    }
+    if (!Array.isArray(entry.hooks)) {
+      add(`${path}.hooks`, 'INVALID_PLUGIN_HOOKS', 'Plugin hooks must be an array')
+      continue
+    }
+    for (const [hookIndex, binding] of (entry.hooks as unknown[]).entries()) {
+      const hookPath = `${path}.hooks[${hookIndex}]`
+      if (!binding || typeof binding !== 'object' || Array.isArray(binding)) {
+        add(hookPath, 'INVALID_PLUGIN_HOOK_BINDING', 'Plugin hook bindings must be objects')
+        continue
+      }
+      const bound = binding as Record<string, unknown>
+      if (typeof bound.hook !== 'string' || !PLUGIN_HOOKS.has(bound.hook)) {
+        add(`${hookPath}.hook`, 'INVALID_PLUGIN_HOOK', `Unknown plugin hook ${String(bound.hook)}`)
+      }
+      const hasFunction = typeof bound.functionId === 'string'
+      const hasAction = typeof bound.actionId === 'string'
+      if (hasFunction === hasAction) {
+        add(hookPath, 'INVALID_PLUGIN_HOOK_BINDING', 'A hook binding names exactly one functionId or actionId')
+      }
+      if (hasFunction && !declaredFunctions.has(bound.functionId as string)) {
+        add(`${hookPath}.functionId`, 'UNKNOWN_PLUGIN_HOOK_FUNCTION', `Hook binding names a function the plugin does not declare: ${bound.functionId}`)
+      }
+      if (hasAction && !declaredActions.has(bound.actionId as string)) {
+        add(`${hookPath}.actionId`, 'UNKNOWN_PLUGIN_HOOK_ACTION', `Hook binding names an action the plugin does not declare: ${bound.actionId}`)
+      }
+      if (bound.requiredCapability !== undefined && typeof bound.requiredCapability !== 'string') {
+        add(`${hookPath}.requiredCapability`, 'INVALID_PLUGIN_HOOK_CAPABILITY', 'requiredCapability must be a string')
+      }
+    }
+  }
 }
 
 const FEED_KINDS = new Set(['algorithmic', 'curated', 'topic', 'following', 'video'])
@@ -638,6 +727,118 @@ function validateNewsroomBlocks(blocks: unknown, path: string, add: (path: strin
   })
 }
 
+function validateBrowserExtensions(
+  browserExtensions: unknown,
+  moduleId: string,
+  standardVersion: unknown,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (browserExtensions === undefined) return
+  if (!Array.isArray(browserExtensions)) return
+  if (browserExtensions.length === 0) return
+  if (standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add(
+      '$.contributions.browserExtensions',
+      'BROWSER_EXTENSIONS_REQUIRE_STANDARD_2_1',
+      `browserExtensions require Standard ${MODULA_MODULE_STANDARD_VERSION}`,
+    )
+  }
+  browserExtensions.forEach((entry, index) => validateBrowserExtension(entry, `$.contributions.browserExtensions[${index}]`, moduleId, add))
+  const seenExtensionIds = new Set<string>()
+  for (const [index, entry] of browserExtensions.entries()) {
+    const extensionId = (entry as {extensionId?: unknown} | null | undefined)?.extensionId
+    if (typeof extensionId !== 'string') continue
+    if (seenExtensionIds.has(extensionId)) {
+      add(`$.contributions.browserExtensions[${index}].extensionId`, 'DUPLICATE_BROWSER_EXTENSION_ID', `Duplicate browser extension ID ${extensionId}`)
+    }
+    seenExtensionIds.add(extensionId)
+  }
+}
+
+function validateBrowserExtension(entry: any, path: string, moduleId: string, add: (path: string, code: string, message: string) => void): void {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    add(path, 'INVALID_BROWSER_EXTENSION', 'Browser extension contributions must be objects')
+    return
+  }
+  for (const key of Object.keys(entry)) {
+    if (!(BROWSER_EXTENSION_CONTRIBUTION_FIELDS as readonly string[]).includes(key)) {
+      add(`${path}.${key}`, 'UNKNOWN_BROWSER_EXTENSION_FIELD', `Unknown browser extension field ${key}`)
+    }
+  }
+  if (typeof entry.extensionId !== 'string' || entry.extensionId.length > 80 || !/^[a-z][a-z0-9-]*$/.test(entry.extensionId)) {
+    add(`${path}.extensionId`, 'INVALID_BROWSER_EXTENSION_ID', 'extensionId must be a lowercase slug (a-z, 0-9, hyphens), at most 80 characters')
+  }
+  // The emitted contribution id is derived from moduleId + extensionId so
+  // ids cannot collide across modules. Anything else fails closed.
+  const derivedId = `${moduleId}.browser.${entry.extensionId}`
+  if (typeof entry.id !== 'string' || entry.id !== derivedId) {
+    add(`${path}.id`, 'INVALID_BROWSER_EXTENSION_ID', `Browser extension id must be ${derivedId}`)
+  }
+  if (typeof entry.title !== 'string' || entry.title.length < 1 || entry.title.length > 120) {
+    add(`${path}.title`, 'INVALID_BROWSER_EXTENSION_TITLE', 'Browser extension title must be 1..120 characters')
+  }
+  if (entry.description !== undefined && (typeof entry.description !== 'string' || entry.description.length < 1 || entry.description.length > 1000)) {
+    add(`${path}.description`, 'INVALID_BROWSER_EXTENSION_DESCRIPTION', 'Browser extension description must be 1..1000 characters')
+  }
+  if (entry.platforms !== undefined) {
+    if (
+      !Array.isArray(entry.platforms) ||
+      entry.platforms.length < 1 ||
+      entry.platforms.length > 5 ||
+      entry.platforms.some((platform: unknown) => typeof platform !== 'string' || !PLATFORMS.has(platform as GreenfieldModulePlatform))
+    ) {
+      add(`${path}.platforms`, 'INVALID_BROWSER_EXTENSION_PLATFORMS', 'Browser extension platforms must be 1..5 of ios, android, web, desktop, server')
+    }
+  }
+  if (entry.enabledByDefault !== undefined && typeof entry.enabledByDefault !== 'boolean') {
+    add(`${path}.enabledByDefault`, 'INVALID_BROWSER_EXTENSION_ENABLED', 'Browser extension enabledByDefault must be a boolean')
+  }
+  // The entry's browser-declaration fields follow the same §3.1 rules as
+  // the top-level `browser` section (single implementation in browser.ts).
+  validateBrowserExtensionDeclaration(
+    {
+      matches: entry.matches,
+      blockRules: entry.blockRules,
+      css: entry.css,
+      pageActions: entry.pageActions,
+      reader: entry.reader,
+    },
+    path,
+    add,
+  )
+}
+
+function validateBrowserLegacyAliases(
+  manifest: Record<string, any>,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  const browser = manifest.browser
+  const legacyRules = manifest.declarativeNetRequest
+  const legacyHosts = manifest.hostPermissions
+  if (legacyRules !== undefined && !Array.isArray(legacyRules)) {
+    add('$.declarativeNetRequest', 'INVALID_LEGACY_BROWSER_FIELD', 'declarativeNetRequest must be an array')
+  }
+  if (legacyHosts !== undefined && (!Array.isArray(legacyHosts) || legacyHosts.some((entry: unknown) => typeof entry !== 'string'))) {
+    add('$.hostPermissions', 'INVALID_LEGACY_BROWSER_FIELD', 'hostPermissions must be an array of strings')
+  }
+  // When both the new section and a legacy field are present they must
+  // agree, else the projection would have to choose silently. The
+  // projection reads the `browser` section first; legacy-only manifests
+  // keep projecting through the legacy path.
+  if (browser && typeof browser === 'object' && !Array.isArray(browser)) {
+    if (Array.isArray(legacyRules) && browser.blockRules !== undefined && Array.isArray(browser.blockRules)) {
+      if (stableJson(legacyRules) !== stableJson(browser.blockRules)) {
+        add('$.declarativeNetRequest', 'BROWSER_LEGACY_MISMATCH', 'declarativeNetRequest must agree with browser.blockRules')
+      }
+    }
+    if (Array.isArray(legacyHosts) && browser.matches !== undefined && Array.isArray(browser.matches)) {
+      if (JSON.stringify(legacyHosts) !== JSON.stringify(browser.matches)) {
+        add('$.hostPermissions', 'BROWSER_LEGACY_MISMATCH', 'hostPermissions must agree with browser.matches')
+      }
+    }
+  }
+}
+
 function validateInlineJsonSchema(value: any, path: string, add: (path: string, code: string, message: string) => void, depth = 0): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     add(path, 'INVALID_JSON_SCHEMA', 'Inline JSON schema must be an object')
@@ -810,6 +1011,7 @@ function validateExtensionProduct(
     add('$.extensionProduct.targets', 'INVALID_EXTENSION_TARGETS', 'targets must be a bounded array')
   } else {
     if (TARGET_REQUIRED_PRODUCT_KINDS.has(kind) && value.targets.length === 0) add('$.extensionProduct.targets', 'MISSING_EXTENSION_TARGET', `${kind} products require a target`)
+    if (kind === 'plugin' && value.targets.length !== 1) add('$.extensionProduct.targets', 'PLUGIN_REQUIRES_SINGLE_TARGET', 'Plugin products target exactly one host product')
     if (kind === 'module' && value.targets.length > 0) add('$.extensionProduct.targets', 'MODULE_TARGETS_PRODUCT', 'Modules must remain independently usable')
     value.targets.forEach((target: any, index: number) => {
       const path = `$.extensionProduct.targets[${index}]`

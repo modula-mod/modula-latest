@@ -678,6 +678,18 @@ function backgroundManifest(): GreenfieldModuleManifest {
 function formattingManifest(version = '0.1.0', actionId = 'vault.format.heading'): GreenfieldModuleManifest {
   return manifest(formattingId, version, {
     permissions: [{permission: editorCapability, reason: 'Register declared editor commands', risk: 'low'}],
+    // D-PLUG-1/5: a kind 'plugin' product must declare itself in
+    // contributions.plugins at import. No hooks, so no dispatch behaviour.
+    contributions: {
+      plugins: [{
+        id: `${formattingId}.plugin.formatting`,
+        title: 'Formatting',
+        pluginId: formattingId,
+        lifecycle: ['install', 'enable', 'disable', 'uninstall'],
+        hooks: [],
+        executionRequired: false,
+      }],
+    },
     extensionProduct: {
       version,
       kind: 'plugin',

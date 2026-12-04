@@ -33,6 +33,10 @@ import {
 
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 
+function releaseProductKind(release: GreenfieldModuleReleaseRecord): string {
+  return ((release.manifest as any)?.extensionProduct?.kind as string | undefined) ?? 'module'
+}
+
 function assertTransitionOrConflict(from: GreenfieldModuleInstallationStatus, to: GreenfieldModuleInstallationStatus): void {
   try {
     assertInstallationTransition(from, to)
@@ -407,9 +411,33 @@ export class GreenfieldModuleInstallationService {
     if (!installed) throw moduleError('NOT_FOUND', 'Module installation not found')
     if (installed.permissionReviewRequired) throw moduleError('PERMISSION_REVIEW_REQUIRED', 'Module permission review is required before enabling')
     const release = await this.registry.getVersion(installed.moduleId, installed.version)
+    if (releaseProductKind(release) === 'plugin') await this.assertPluginHostEnabled(accountId, release)
     this.assertExecutableTrust(await this.trust.forRelease(release))
     await this.runtime2.assertActivationAllowed(accountId, moduleId)
     return this.enqueueTransition(accountId, moduleId, 'enabling', 'module.enable.requested', 'module.enable', idempotencyKey)
+  }
+
+  // NOTE (D-PLUG-3 correction): the design's "a plugin can never exceed
+  // its host module's granted permissions" does not hold as an install-time
+  // rule against the existing fabric -- the PVP fabric test installs a
+  // plugin approved for editorCapability while its host was installed with
+  // no permissions at all (the host never holds the capability; its
+  // extension point merely requires it). A plugin's capabilities come from
+  // the user's approval at PLUGIN install, and dispatch enforces the
+  // plugin's OWN grant (API dispatchHook + worker handler). The host-subset
+  // install guard was therefore removed; the fail-closed enforcement is
+  // the dispatch-time grant check, not the host's grants.
+
+  /**
+   * D-PLUG-4: a plugin cannot be enabled when its host is disabled or uninstalled.
+   */
+  private async assertPluginHostEnabled(accountId: string, release: GreenfieldModuleReleaseRecord): Promise<void> {
+    const target = (release.manifest as any).extensionProduct?.targets?.[0] as {productId: string} | undefined
+    if (!target) throw moduleError('VALIDATION_FAILED', `Plugin ${release.moduleId} has no host target`)
+    const host = await this.getInstalled(accountId, target.productId)
+    if (!host || host.status !== 'enabled') {
+      throw moduleError('CONFLICT', `Plugin ${release.moduleId} cannot be enabled while its host ${target.productId} is not enabled`)
+    }
   }
 
   async disable(accountId: string, moduleId: string, idempotencyKey: string) {

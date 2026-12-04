@@ -108,7 +108,9 @@ function manifestFor(moduleId: string, publisherId: string, firstParty = false):
   Object.assign(manifest, {
     extensionProduct: {
       version: '1.0.0',
-      kind: 'plugin',
+      // Generic product fixture: kind 'plugin' now requires exactly one
+      // target + a contributions.plugins self-declaration (D-PLUG-1/5).
+      kind: 'module',
       targets: [],
       extensionPoints: [],
       contributions: [],
