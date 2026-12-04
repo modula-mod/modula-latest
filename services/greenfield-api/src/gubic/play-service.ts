@@ -543,9 +543,23 @@ export class GubicPlayService {
     if (input.decision !== 'approve') invalid('decision must be approve or reject')
     const entry = await this.catalogue.catalogueEntry(row.game_id)
     if (!entry) throw moduleError('CONFLICT', 'Register the game in the catalogue and publish a signed registry release before approval')
+    const manifest = validateGubicManifest(row.manifest)
+    // The submission must describe the signed release that is actually
+    // published: an engine mismatch means the approved game would not be
+    // the game that was reviewed. Checked before the publication flip, so a
+    // failed approval leaves the catalogue entry untouched.
+    const publishedRuntime = await this.catalogue.latestPublishedGameRuntime(row.game_id)
+    if (publishedRuntime) {
+      if (publishedRuntime.engine !== manifest.runtime.engine) {
+        throw moduleError('CONFLICT', `Submission engine ${manifest.runtime.engine} does not match the published release engine ${publishedRuntime.engine ?? 'unknown'}`)
+      }
+      if (manifest.runtime.engineVersion && publishedRuntime.engineVersion
+        && manifest.runtime.engineVersion !== publishedRuntime.engineVersion) {
+        throw moduleError('CONFLICT', `Submission engine version ${manifest.runtime.engineVersion} does not match the published release engine version ${publishedRuntime.engineVersion}`)
+      }
+    }
     // Publishing re-checks registry trust and publisher ownership.
     await this.catalogue.reviewCatalogueEntry(accountId, row.game_id, {publicationStatus: 'published', availability: 'available', reason: reason ?? 'GUBIC submission approved'})
-    const manifest = validateGubicManifest(row.manifest)
     await this.db.transaction().execute(async trx => {
       for (const achievement of manifest.achievements) {
         await trx.insertInto('greenfield_gubic_achievements').values({

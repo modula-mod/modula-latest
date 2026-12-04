@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/forge-install-fix",
-      "sourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175",
-      "capturedAt": "2026-12-04T02:48:31.178Z",
+      "branch": "server/gubic-moliboo-hop",
+      "sourceSha256": "563b296f2930c4627e0c8c33ccbe57e21d0c14025ee5c7fc8b7fb2e34844d80f",
+      "capturedAt": "2026-12-04T03:56:59.021Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -8917,9 +8917,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -9024,9 +9026,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -39440,6 +39444,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -39541,9 +39546,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -39655,9 +39662,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -39761,9 +39770,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -48586,10 +48597,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -48691,10 +48704,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -48796,10 +48811,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -48815,6 +48832,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -48900,10 +48918,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -48920,6 +48940,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49020,6 +49041,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49106,11 +49128,13 @@
         "reads": [
           "greenfield_entitlements",
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_offers",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -49129,6 +49153,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49221,11 +49246,13 @@
         "reads": [
           "greenfield_entitlements",
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_offers",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -49247,6 +49274,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49351,6 +49379,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49468,6 +49497,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49577,6 +49607,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -49662,10 +49693,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -49683,6 +49716,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/registry-trust.github-sync.test.ts"
         ]
       },
@@ -50937,11 +50971,13 @@
         "reads": [
           "greenfield_entitlements",
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_offers",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -51046,10 +51082,12 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -51151,11 +51189,13 @@
       "data": {
         "reads": [
           "greenfield_game_catalogue_entries",
+          "greenfield_gubic_submissions",
           "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_publishers",
           "greenfield_release_artifacts",
-          "greenfield_release_asset_blobs"
+          "greenfield_release_asset_blobs",
+          "the"
         ],
         "writes": [],
         "evidence": [
@@ -64989,6 +65029,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65150,6 +65191,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65316,6 +65358,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65483,6 +65526,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65651,6 +65695,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65802,6 +65847,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -65956,6 +66002,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66113,6 +66160,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66260,6 +66308,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66413,6 +66462,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66560,6 +66610,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66715,6 +66766,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -66874,6 +66926,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67028,6 +67081,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67192,6 +67246,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67353,6 +67408,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67513,6 +67569,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67683,6 +67740,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67838,6 +67896,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -67986,6 +68045,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68159,6 +68219,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68316,6 +68377,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68469,6 +68531,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68625,6 +68688,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68781,6 +68845,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -68938,6 +69003,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69103,6 +69169,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69258,6 +69325,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69452,6 +69520,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69607,6 +69676,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69776,6 +69846,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -69938,6 +70009,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70095,6 +70167,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70262,6 +70335,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70423,6 +70497,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70582,6 +70657,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70733,6 +70809,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -70895,6 +70972,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71051,6 +71129,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71205,6 +71284,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71357,6 +71437,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71534,6 +71615,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71708,6 +71790,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -71859,6 +71942,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72037,6 +72121,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72190,6 +72275,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72358,6 +72444,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72521,6 +72608,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72686,6 +72774,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -72851,6 +72940,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73016,6 +73106,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73172,6 +73263,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73350,6 +73442,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73506,6 +73599,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73661,6 +73755,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73814,6 +73909,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -73966,6 +74062,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74129,6 +74226,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74279,6 +74377,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74427,6 +74526,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74587,6 +74687,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74771,6 +74872,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -74929,6 +75031,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75082,6 +75185,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75233,6 +75337,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75399,6 +75504,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75547,6 +75653,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75704,6 +75811,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -75851,6 +75959,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76003,6 +76112,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76185,6 +76295,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76351,6 +76462,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76503,6 +76615,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76648,6 +76761,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76799,6 +76913,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -76952,6 +77067,7 @@
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
           "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
@@ -121679,7 +121795,8 @@
       "timestamps": [],
       "migrationIntroduced": "082_gubic_play_platform.sql",
       "sourceReads": [
-        "services/greenfield-api/src/gubic/play-service.ts"
+        "services/greenfield-api/src/gubic/play-service.ts",
+        "services/greenfield-api/src/modules/gubic-service.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/gubic/play-service.ts"
@@ -121691,7 +121808,17 @@
         "POST /v1/admin/gubic/submissions/:submissionId/decision",
         "GET /v1/developer/gubic/submissions",
         "POST /v1/developer/gubic/submissions",
-        "POST /v1/developer/gubic/submissions/:submissionId/withdraw"
+        "POST /v1/developer/gubic/submissions/:submissionId/withdraw",
+        "GET /v1/gubic/categories",
+        "GET /v1/gubic/featured",
+        "GET /v1/gubic/games",
+        "GET /v1/gubic/games/:gameId",
+        "GET /v1/gubic/games/:gameId/eligibility",
+        "POST /v1/gubic/games/:gameId/install-plan",
+        "GET /v1/gubic/games/:gameId/versions",
+        "GET /v1/gubic/my-games",
+        "GET /v1/gubic/new-releases",
+        "GET /v1/gubic/publishers/:publisherId"
       ],
       "routeWrites": [
         "POST /v1/admin/gubic/submissions/:submissionId/decision",
