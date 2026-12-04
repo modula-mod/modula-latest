@@ -1,5 +1,9 @@
 import type {GreenfieldModulePlatform} from './compatibility.js'
-import type {GreenfieldJsonSchema, GreenfieldGovernedFunctionExecutionMode} from '@modula/greenfield-contracts'
+import type {GreenfieldJsonSchema, GreenfieldGovernedFunctionExecutionMode, GreenfieldPluginHookBinding} from '@modula/greenfield-contracts'
+import type {
+  GreenfieldBrowserExtensionPageAction,
+  GreenfieldBrowserExtensionReaderTweaks,
+} from './browser.js'
 
 export type GreenfieldModuleContributionBase = {
   id: string
@@ -83,9 +87,20 @@ export type GreenfieldModuleWidgetContribution = GreenfieldModuleContributionBas
   surface: 'profile' | 'board' | 'module'
 }
 
+export type GreenfieldPluginLifecycleEvent = 'install' | 'enable' | 'disable' | 'configure' | 'uninstall'
+
+export const GREENFIELD_PLUGIN_LIFECYCLE_EVENTS: readonly GreenfieldPluginLifecycleEvent[] = [
+  'install',
+  'enable',
+  'disable',
+  'configure',
+  'uninstall',
+] as const
+
 export type GreenfieldModulePluginContribution = GreenfieldModuleContributionBase & {
   pluginId: string
-  lifecycle: string[]
+  lifecycle: GreenfieldPluginLifecycleEvent[]
+  hooks: GreenfieldPluginHookBinding[]
   executionRequired: boolean
 }
 
@@ -152,6 +167,54 @@ export type GreenfieldModuleNewsroomContribution = GreenfieldModuleContributionB
   blocks: GreenfieldModuleNewsroomBlock[]
 }
 
+/**
+ * A browser extension declared by a module (Standard 2.1, mirroring
+ * `newsroom`). The entry carries the same browser-declaration fields as the
+ * top-level `browser` manifest section (matches, blockRules, css,
+ * pageActions, reader); publisherName / summary are module-level and live
+ * on the `browser` section, not on an entry. `id` is derived:
+ * `${moduleId}.browser.${extensionId}`.
+ */
+export type GreenfieldModuleBrowserExtensionContribution = GreenfieldModuleContributionBase & {
+  extensionId: string
+  matches: string[]
+  blockRules?: unknown[]
+  css?: string
+  pageActions?: GreenfieldBrowserExtensionPageAction[]
+  reader?: GreenfieldBrowserExtensionReaderTweaks
+}
+export type GreenfieldModuleComposerPanelSurface = 'chat' | 'comments' | 'creation' | 'stories'
+
+export type GreenfieldModuleComposerPanelCapability = 'composer.insertText' | 'composer.insertMedia'
+
+export type GreenfieldModuleComposerPanelItemKind = 'text' | 'media'
+
+export type GreenfieldModuleComposerPanelItem = {
+  id: string
+  title: string
+  kind: GreenfieldModuleComposerPanelItemKind
+  /** `.text` only: the literal text the host inserts on pick. */
+  text?: string
+  /** `.media` only: https URL the host inserts (as a media pick) on pick. */
+  imageURL?: string
+}
+
+// A composer panel tab (D1/D2/D3/D5): host-mediated declarative rendering.
+// The module declares the tab and its pickable items; the host renders the
+// grid and applies the pick. The tab never gets raw composer access and
+// never ships executable code. System A (module contributions) owns panel
+// tabs; the fabric's `composer.tool` kind is NOT a panel-tab path (S6).
+export type GreenfieldModuleComposerPanelContribution = GreenfieldModuleContributionBase & {
+  /** Composer surface this tab targets. Chat first (D5); other surfaces opt in later. */
+  surface: GreenfieldModuleComposerPanelSurface
+  /** SF Symbol name for the tab icon; host falls back when empty/unknown. */
+  systemImage?: string
+  /** Insert-only capabilities (D3). Any other value is rejected at validation. */
+  capabilities: GreenfieldModuleComposerPanelCapability[]
+  /** Pickable items the host renders. May be empty (empty grid, never fake items). */
+  items?: GreenfieldModuleComposerPanelItem[]
+}
+
 export type GreenfieldModuleContributions = {
   routes?: GreenfieldModuleRouteContribution[]
   profileTabs?: GreenfieldModuleProfileTabContribution[]
@@ -168,6 +231,8 @@ export type GreenfieldModuleContributions = {
   events?: GreenfieldModuleEventContribution[]
   feeds?: GreenfieldModuleFeedContribution[]
   newsroom?: GreenfieldModuleNewsroomContribution[]
+  browserExtensions?: GreenfieldModuleBrowserExtensionContribution[]
+  composerPanels?: GreenfieldModuleComposerPanelContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -186,6 +251,8 @@ export const CONTRIBUTION_GROUPS = [
   'events',
   'feeds',
   'newsroom',
+  'browserExtensions',
+  'composerPanels',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]
@@ -205,4 +272,35 @@ export function contributionCounts(contributions: GreenfieldModuleContributions)
     GreenfieldModuleContributionGroup,
     number
   >
+}
+
+/**
+ * The plugin contribution(s) a manifest declares in its `plugins` group. A
+ * standalone plugin product declares itself; a host module declares its
+ * bundled plugins. Either way the contribution is the plugin declaration.
+ */
+export function pluginContributionsForManifest(manifest: {
+  contributions?: Pick<GreenfieldModuleContributions, 'plugins'>
+}): GreenfieldModulePluginContribution[] {
+  return manifest.contributions?.plugins ?? []
+}
+
+export function pluginContributionForManifest(
+  manifest: {contributions?: Pick<GreenfieldModuleContributions, 'plugins'>},
+  pluginId: string,
+): GreenfieldModulePluginContribution | undefined {
+  return pluginContributionsForManifest(manifest).find(plugin => plugin.pluginId === pluginId)
+}
+
+/** Hook bindings declared by a manifest's `plugins` group, optionally for one plugin. */
+export function pluginHooksForManifest(
+  manifest: {contributions?: Pick<GreenfieldModuleContributions, 'plugins'>},
+  pluginId?: string,
+): GreenfieldPluginHookBinding[] {
+  const plugins = pluginId
+    ? [pluginContributionForManifest(manifest, pluginId)].filter(
+        (plugin): plugin is GreenfieldModulePluginContribution => Boolean(plugin),
+      )
+    : pluginContributionsForManifest(manifest)
+  return plugins.flatMap(plugin => plugin.hooks ?? [])
 }

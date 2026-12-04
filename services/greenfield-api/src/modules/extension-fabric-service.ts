@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {NOT_INSTALLED_STATUSES} from './installation-status.js'
 import {
+  pluginHooksForManifest,
   satisfiesSemverRange,
   type GreenfieldModuleManifest,
   type ModulaExtensionContribution,
@@ -167,6 +168,9 @@ export class GreenfieldExtensionFabricService {
         }
         if (point.required_capability) capabilities.add(point.required_capability)
         if (contribution.requiredCapability) capabilities.add(contribution.requiredCapability)
+        for (const binding of pluginHooksForManifest(input.release.manifest)) {
+          if (binding.requiredCapability) capabilities.add(binding.requiredCapability)
+        }
         for (const capability of contribution.availability?.requiredCapabilities ?? []) capabilities.add(capability)
         await this.registerContribution(trx, {
           accountId: input.accountId,
@@ -261,6 +265,67 @@ export class GreenfieldExtensionFabricService {
             updated_at: now,
           }))
           .execute()
+      }
+
+      // D-PLUG-2: a plugin's hook bindings materialize as event subscriptions
+      // on the same fabric as module event declarations. The worker's
+      // plugin.hook dispatch enforces the subscription status, the ENABLED
+      // projection and the capability grant before executing a binding.
+      if (product.kind === 'plugin') {
+        for (const binding of pluginHooksForManifest(input.release.manifest)) {
+          const requiredCapability =
+            binding.requiredCapability ??
+            [...capabilities].find(capability => capability.endsWith('.events.subscribe')) ??
+            target.requiredCapabilities?.[0] ??
+            'events:subscribe'
+          const subscriptionId = `extension-subscription:${input.installationId}:${target.productId}:hook:${binding.hook}`
+          const enabled = input.grantedPermissions.includes(requiredCapability)
+          await trx
+            .insertInto('greenfield_extension_event_subscriptions')
+            .values({
+              subscription_id: subscriptionId,
+              account_id: input.accountId,
+              installation_id: input.installationId,
+              extension_product_id: input.release.moduleId,
+              target_product_id: target.productId,
+              event_type: binding.hook,
+              event_version: eventVersion(binding.hook),
+              required_capability: requiredCapability,
+              status: enabled ? 'registered' : 'disabled',
+              last_delivery_at: null,
+              created_at: now,
+              updated_at: now,
+            })
+            .onConflict((oc: any) => oc.columns(['installation_id', 'target_product_id', 'event_type']).doUpdateSet({
+              required_capability: requiredCapability,
+              status: enabled ? 'registered' : 'disabled',
+              updated_at: now,
+            }))
+            .execute()
+          await trx
+            .insertInto('greenfield_event_subscriptions')
+            .values({
+              subscription_id: `domain-${subscriptionId}`,
+              event_type: binding.hook,
+              subscriber_id: subscriptionId,
+              target_type: 'background-job',
+              target_key: 'extension.event.dispatch',
+              filters: jsonb({accountId: input.accountId, targetProductId: target.productId}),
+              enabled: false,
+              permitted_visibility: ['account', 'internal'],
+              permitted_classifications: ['internal', 'private', 'sensitive'],
+              subscriber_timeout_ms: 15_000,
+              max_concurrency: 1,
+              created_at: now,
+              updated_at: now,
+            })
+            .onConflict((oc: any) => oc.columns(['event_type', 'subscriber_id']).doUpdateSet({
+              filters: jsonb({accountId: input.accountId, targetProductId: target.productId}),
+              enabled: false,
+              updated_at: now,
+            }))
+            .execute()
+        }
       }
     }
   }

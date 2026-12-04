@@ -90,7 +90,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 135 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 139 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -863,17 +863,31 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .where('identity_id', '=', rotatedIdentityId).execute())
   }, 60_000)
 
-  it('rejects unsafe automated migration rollback without changing the ledger tip', async () => {
-    // 136 is reversible (custom feeds): the first migrateDown rolls it back to
-    // 135. 135 is forward-only (Foundry provenance + the R7 backfill must never
-    // be auto-discarded), so the next migrateDown refuses and the ledger stays
-    // at 135.
+  it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
+    // 139 is reversible (composer panels): the first migrateDown rolls it
+    // back to 138; 138 is reversible (browser-extension contribution type),
+    // so the second migrateDown rolls it back to 137; 137 is reversible
+    // (post polls), so the third migrateDown rolls it back to 136; 136 is
+    // reversible (custom feeds), so the fourth migrateDown rolls it back to
+    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so the next migrateDown refuses and the
+    // ledger stays at 135. 136, 137, 138 and 139 are re-applied afterwards
+    // so the shared primary database is left at the tip the later workflow
+    // steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
+    expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
+    expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
     expect(await migrateDown(adminUrl!)).toBe('136_custom_feeds')
     await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions'])
+    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
+    expect(restoredTip.rows[0]?.id).toBe('139_composer_panel_contributions')
+    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
+    expect(restoredVersion.rows[0]?.value).toBe('139')
 
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
@@ -926,12 +940,6 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       await scratchPool.end()
       await fs.rm(scratchDir, {recursive: true, force: true})
     }
-    // Re-apply 136 so the shared primary database is left at the tip the
-    // later workflow steps expect.
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds'])
-    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('136_custom_feeds')
-    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('136')
   }, 180_000)
+
 })

@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('136_custom_feeds')
+    expect((await migrateUp(url)).at(-1)).toBe('139_composer_panel_contributions')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('136')
+    expect(version.rows[0]?.value).toBe('139')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('136_custom_feeds')
+    expect(tip.rows[0]?.id).toBe('139_composer_panel_contributions')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -142,10 +142,17 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 136 is reversible (custom feeds): the first migrateDown rolls it back to
-    // 135. 135 is forward-only (Foundry provenance + the R7 backfill must never
-    // be auto-discarded), so the next migrateDown refuses and the chain stays
-    // at 135.
+    // 139 is reversible (composer panels): the first migrateDown rolls it
+    // back to 138; 138 is reversible (browser-extension contribution type),
+    // so the second migrateDown rolls it back to 137; 137 is reversible
+    // (post polls), so the third migrateDown rolls it back to 136; 136 is
+    // reversible (custom feeds), so the fourth migrateDown rolls it back to
+    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so the next migrateDown refuses and the
+    // chain stays at 135.
+    expect(await migrateDown(url)).toBe('139_composer_panel_contributions')
+    expect(await migrateDown(url)).toBe('138_browser_extension_contribution_type')
+    expect(await migrateDown(url)).toBe('137_post_polls')
     expect(await migrateDown(url)).toBe('136_custom_feeds')
     await expect(migrateDown(url)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const hardened135 = new pg.Client({connectionString: url})
@@ -172,6 +179,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(await migrateDown(rollbackUrl, migrationsThrough132)).toBe('126_newsroom_data_model')
     await expect(migrateDown(rollbackUrl, migrationsThrough132)).rejects.toThrow(/unsafe automated downgrade of 125 is prohibited/i)
     const hardened = new pg.Client({connectionString: rollbackUrl})
+
     await hardened.connect()
     const hardenedTip = await hardened.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     const hardenedVersion = await hardened.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
@@ -184,6 +192,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     // throughout), and 126 adds 'newsroom-send' on top.
     expect(await migrateUp(rollbackUrl, migrationsThrough132)).toEqual(['126_newsroom_data_model', '127_newsroom_phase2_review', '128_newsroom_runtime_role_grants', '129_designer_organisation_role', '130_newsroom_contribution_type', '131_developer_install_codes', '132_greenfield_news_items'])
     const finalStatus = await migrateStatus(rollbackUrl, migrationsThrough132)
+
     expect(finalStatus.pending).toEqual([])
     expect(finalStatus.unknown).toEqual([])
     const finalClient = new pg.Client({connectionString: rollbackUrl})
@@ -192,6 +201,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     const finalVersion = await finalClient.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(finalTip.rows[0]?.id).toBe('132_greenfield_news_items')
     expect(finalVersion.rows[0]?.value).toBe('132')
+
     await finalClient.end()
   }, 180_000)
 

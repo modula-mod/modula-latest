@@ -7,6 +7,7 @@ import type {GreenfieldModulePermission} from './permissions.js'
 import type {GreenfieldGitHubModuleSource} from './source.js'
 import type {GreenfieldModuleBackendDefinition} from './backend.js'
 import type {GreenfieldModuleAiDeclaration} from './ai.js'
+import type {GreenfieldBrowserExtensionDeclaration} from './browser.js'
 import type {ModulaExtensionProduct, ModuleStandard20ManifestExtensions, ModuleStandard20SectionVersions} from '@modula/module-standard'
 
 export const GREENFIELD_MODULE_MANIFEST_VERSION = 1 as const
@@ -57,6 +58,23 @@ export type GreenfieldModuleManifestV1 = {
   permissions: GreenfieldModulePermission[]
   dependencies?: GreenfieldModuleDependency[]
   contributions: GreenfieldModuleContributions
+  /**
+   * Browser-extension declaration (Standard 2.1). The native in-app browser
+   * decodes the projection of this section; the registry validator enforces
+   * the §3.1 limits. A module may also declare `browserExtensions`
+   * contribution entries (the Forge/review record); the `browser` section is
+   * the canonical runtime source the catalogue projection reads.
+   */
+  browser?: GreenfieldBrowserExtensionDeclaration
+  /**
+   * Legacy browser-extension aliases (pre-`browser` section): the content
+   * ruleset and host permissions as the old catalogue projection read them.
+   * When both the `browser` section and a legacy field are present they must
+   * agree (validator enforces); the projection reads the `browser` section
+   * first and falls back to these.
+   */
+  declarativeNetRequest?: unknown[]
+  hostPermissions?: string[]
   lifecycle?: GreenfieldModuleLifecycleManifest
   backend?: GreenfieldModuleBackendDefinition
   ai?: GreenfieldModuleAiDeclaration
