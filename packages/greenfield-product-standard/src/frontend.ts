@@ -14,12 +14,23 @@ const COMPONENTS = new Set([
   'emptyState', 'errorState', 'loadingState', 'media', 'progress',
   ...PRODUCT_UI_PRIMITIVES,
 ])
+// Vault-compat (MPS PR #11, standalone modula-product-standard c8d8721):
+// record.toggle + media.attach/open/detach are generic bound actions.
+// Required by Vault Notes 2.1.0-rc.6 (togglePin/toggleFavourite, attach/open/detachNoteMedia).
 const ACTIONS = new Set([
-  'route.open', 'record.create', 'record.read', 'record.update', 'record.delete', 'record.restore', 'record.purge', 'record.query', 'function.invoke',
+  'route.open', 'record.create', 'record.read', 'record.update', 'record.delete', 'record.restore', 'record.purge', 'record.query', 'record.toggle',
+  'media.attach', 'media.open', 'media.detach', 'function.invoke',
   'service.invoke', 'extension.invoke', 'capability.invoke', 'settings.update', 'share', 'dismiss',
 ])
 const VIEW_KINDS = new Set(['collection', 'detail', 'form', 'dashboard', 'settings', 'emptyState'])
-const DATA_SOURCES = new Set(['record.query', 'record.detail', 'settings', 'installation', 'capability', 'job'])
+// Vault-compat (MPS PR #11, standalone modula-product-standard c8d8721):
+// record.revisions / record.revision / record.media bindings.
+// Required by Vault Notes 2.1.0-rc.6 (revision browser, media bindings).
+const DATA_SOURCES = new Set(['record.query', 'record.detail', 'record.revisions', 'record.revision', 'record.media', 'settings', 'installation', 'capability', 'job'])
+// Vault-compat (MPS PR #11, standalone modula-product-standard c8d8721):
+// text.slug@1 is a bounded input transform alongside richText.plainText@1.
+// Required by Vault Notes 2.1.0-rc.6 (createTag/updateTag name -> normalizedName).
+const TRANSFORMS = new Set(['richText.plainText@1', 'text.slug@1'])
 const FORBIDDEN_FIELDS = new Set([
   'script', 'rawjs', 'rawhtml', 'html', 'jsx', 'tsx', 'css', 'style', 'remotebundle', 'remoteentry',
   'customcomponentname', 'webview', 'unsafewebview', 'networkurl', 'eval',
@@ -197,7 +208,7 @@ function inspectActionInput(value: unknown, fields: Set<string>, path: string, d
   if (value.transforms !== undefined) {
     if (!Array.isArray(value.transforms) || value.transforms.length > 16) diagnostics.push(error('MPS-FRONTEND-139', `${path}/transforms`, 'Action transforms exceed bounded semantics.'))
     else for (const [index, transform] of value.transforms.entries()) {
-      if (!isRecord(transform) || transform.transform !== 'richText.plainText@1' || typeof transform.target !== 'string' || typeof transform.source !== 'string') {
+      if (!isRecord(transform) || !TRANSFORMS.has(String(transform.transform)) || typeof transform.target !== 'string' || typeof transform.source !== 'string') {
         diagnostics.push(error('MPS-FRONTEND-139', `${path}/transforms/${index}`, 'Action transform is unsupported.'))
       } else if (!fields.has(transform.source)) {
         diagnostics.push(error('MPS-FRONTEND-137', `${path}/transforms/${index}/source`, `Input transform references unknown field ${transform.source}.`))
