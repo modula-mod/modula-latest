@@ -216,6 +216,15 @@ describe('release tarball reader', () => {
     expect(() => readTarGz(tgz({'native/addon.bin': Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02])}), {maxUncompressedBytes: 1_000_000})).toThrow(/native executable bytes/)
     expect(() => readTarGz(tgz({'native/addon.bin': Buffer.from([0x4d, 0x5a, 0x90, 0x00])}), {maxUncompressedBytes: 1_000_000})).toThrow(/native executable bytes/)
   })
+
+  it('admits a .wasm member only with allowWasm (retro-emulation game archives)', () => {
+    const wasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])
+    expect(() => readTarGz(tgz({'core/mgba.wasm': wasm}), {maxUncompressedBytes: 1_000_000})).toThrow(/forbidden native payload/)
+    const entries = readTarGz(tgz({'core/mgba.wasm': wasm}), {maxUncompressedBytes: 1_000_000, allowWasm: true})
+    expect(entries.get('package/core/mgba.wasm')).toEqual(wasm)
+    // allowWasm admits only .wasm: every other native suffix stays refused.
+    expect(() => readTarGz(tgz({'native/addon.dylib': Buffer.from('not-native')}), {maxUncompressedBytes: 1_000_000, allowWasm: true})).toThrow(/forbidden native payload/)
+  })
 })
 
 describeIfDb('registry trust pipeline: automated GitHub release sync', () => {

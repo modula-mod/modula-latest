@@ -9,7 +9,13 @@ export type TarEntries = Map<string, Buffer>
 
 export class TarGzError extends Error {}
 
-export function readTarGz(bytes: Buffer, limits: {maxUncompressedBytes: number; maxEntries?: number; strictUstar?: boolean} ): TarEntries {
+/**
+ * `allowWasm` admits a `.wasm` member only — every other native suffix
+ * stays refused. It is set only by the web-game archive verifier for a
+ * `retro-emulation` contract (see `verifyWebGameArchive`); module
+ * packages, optional archives and the outer release package never set it.
+ */
+export function readTarGz(bytes: Buffer, limits: {maxUncompressedBytes: number; maxEntries?: number; strictUstar?: boolean; allowWasm?: boolean} ): TarEntries {
   let tar: Buffer
   try {
     tar = gunzipSync(bytes, {maxOutputLength: limits.maxUncompressedBytes})
@@ -59,7 +65,7 @@ export function readTarGz(bytes: Buffer, limits: {maxUncompressedBytes: number; 
       }
       foldedPaths.add(normalized.toLowerCase())
     }
-    assertPortableModulePayload(normalized, data)
+    assertPortableModulePayload(normalized, data, limits.allowWasm === true)
     if (entries.has(normalized)) throw new TarGzError(`Release package contains a duplicate entry: ${normalized}`)
     entries.set(normalized, Buffer.from(data))
     if (entries.size > maxEntries) throw new TarGzError('Release package contains too many entries')
@@ -75,10 +81,17 @@ const NATIVE_SUFFIXES = [
   '.node', '.wasm', '.apk', '.aab', '.ipa', '.jar', '.class',
 ]
 
-/** Downloaded modules are declarative/JavaScript packages, never native code. */
-function assertPortableModulePayload(path: string, bytes: Buffer): void {
+/**
+ * Downloaded modules are declarative/JavaScript packages, never native
+ * code — with one reviewed exception: a `.wasm` member is admitted when
+ * the caller passes `allowWasm` (a `retro-emulation` game archive; the
+ * wasm core is a single-threaded mGBA build, pinned in `game.json`).
+ * Every other native suffix, and native executable magic, stay refused.
+ */
+function assertPortableModulePayload(path: string, bytes: Buffer, allowWasm = false): void {
   const lower = path.toLowerCase()
-  if (NATIVE_SUFFIXES.some(suffix => lower.endsWith(suffix) || lower.includes(`${suffix}/`))) {
+  const forbidden = NATIVE_SUFFIXES.filter(suffix => suffix !== '.wasm' || !allowWasm)
+  if (forbidden.some(suffix => lower.endsWith(suffix) || lower.includes(`${suffix}/`))) {
     throw new TarGzError(`Release package contains a forbidden native payload: ${path}`)
   }
   if (bytes.length >= 4) {

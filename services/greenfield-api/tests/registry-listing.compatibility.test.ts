@@ -110,6 +110,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '137_post_polls',
       '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
+      '140_gubic_retro_emulation_runtime_category',
     ])
 
     const created = await createServer(loadConfig())

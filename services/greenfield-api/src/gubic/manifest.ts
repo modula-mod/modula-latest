@@ -49,6 +49,8 @@ export type GubicGameManifest = {
   monetisation: GubicMonetisation
   userGeneratedContent: boolean
   packageSizeBytes: number
+  /** Retro-emulation only: the pinned emulator core. Nothing may bundle a ROM. */
+  emulation: {core: 'mgba'; coreRevision: string; licence: 'MPL-2.0'; romBundled: false} | null
 }
 
 export class GubicManifestError extends Error {
@@ -85,6 +87,21 @@ export function validateGubicManifest(input: unknown): GubicGameManifest {
     issues.push(`runtime.engine ${engine} is planned for a later phase and is not accepted yet`)
   } else if (!isGubicEngine(engine)) {
     issues.push(`runtime.engine must be one of ${GUBIC_ENGINES.join(', ')}`)
+  }
+  const emulation = isRecord(m.emulation) ? m.emulation : null
+  let emulationValue: GubicGameManifest['emulation'] = null
+  if (engine === 'retro-emulation') {
+    if (!emulation) {
+      issues.push('emulation is required for retro-emulation (core, coreRevision, licence, romBundled)')
+    } else {
+      if (emulation.core !== 'mgba') issues.push('emulation.core must be mgba')
+      if (typeof emulation.coreRevision !== 'string' || !/^[a-f0-9]{40}$/.test(emulation.coreRevision)) issues.push('emulation.coreRevision must be a 40-hex commit')
+      if (emulation.licence !== 'MPL-2.0') issues.push('emulation.licence must be MPL-2.0')
+      if (emulation.romBundled !== false) issues.push('emulation.romBundled must be false (Modula ships no ROMs)')
+      emulationValue = {core: 'mgba', coreRevision: String(emulation.coreRevision ?? ''), licence: 'MPL-2.0', romBundled: false}
+    }
+  } else if (m.emulation != null) {
+    issues.push('emulation is only accepted for retro-emulation')
   }
   if ((runtime.entry ?? 'index.html') !== 'index.html') issues.push('runtime.entry must be index.html')
   const orientation = runtime.orientation ?? 'any'
@@ -158,6 +175,7 @@ export function validateGubicManifest(input: unknown): GubicGameManifest {
     monetisation: monetisation as GubicMonetisation,
     userGeneratedContent: m.userGeneratedContent === true,
     packageSizeBytes,
+    emulation: emulationValue,
   }
 }
 

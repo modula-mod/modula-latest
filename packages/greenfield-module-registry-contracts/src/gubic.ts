@@ -13,13 +13,17 @@ export type GubicGameOrigin =
  * Every engine is packaged web content: plain HTML5 canvas/DOM, or an engine
  * bundled as JavaScript. WebAssembly and native code stay forbidden by the
  * archive validators, so no engine here can ship CanvasKit, Skia or a native
- * binary. A host-provided runtime needs its own reviewed provider contract.
+ * binary — with one reviewed exception: the `retro-emulation` engine may ship
+ * a single-threaded WebAssembly core (`.wasm` member + `'wasm-unsafe-eval'`
+ * in `script-src` only), admitted only for packages whose in-archive
+ * `game.json` declares that engine and whose core pin is recorded. A
+ * host-provided runtime needs its own reviewed provider contract.
  */
-export const GUBIC_ENGINES = ['html5', 'phaser', 'playcanvas'] as const
+export const GUBIC_ENGINES = ['html5', 'phaser', 'playcanvas', 'retro-emulation'] as const
 export type GubicEngine = typeof GUBIC_ENGINES[number]
 
 /** Engines that are planned but never accepted yet, so they get a clearer error. */
-export const GUBIC_LATER_ENGINES = ['mmorpg-client', 'retro-emulation'] as const
+export const GUBIC_LATER_ENGINES = ['mmorpg-client'] as const
 
 export type GubicGraphics = 'none' | 'webgl2'
 
@@ -27,6 +31,7 @@ export const GUBIC_ENGINE_DEFINITIONS = {
   html5: {catalogueRuntimeCategory: 'html5-javascript', graphics: ['none', 'webgl2']},
   phaser: {catalogueRuntimeCategory: 'phaser', graphics: ['none', 'webgl2']},
   playcanvas: {catalogueRuntimeCategory: 'playcanvas', graphics: ['webgl2']},
+  'retro-emulation': {catalogueRuntimeCategory: 'retro-emulation', graphics: ['none']},
 } as const satisfies Record<GubicEngine, {catalogueRuntimeCategory: string; graphics: readonly GubicGraphics[]}>
 
 /** Catalogue runtime categories that are not a packaged engine (no signed web-game ingestion). */

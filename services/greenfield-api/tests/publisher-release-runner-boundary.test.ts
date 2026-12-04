@@ -864,16 +864,18 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
-    // 139 is reversible (composer panels): the first migrateDown rolls it
-    // back to 138; 138 is reversible (browser-extension contribution type),
-    // so the second migrateDown rolls it back to 137; 137 is reversible
-    // (post polls), so the third migrateDown rolls it back to 136; 136 is
-    // reversible (custom feeds), so the fourth migrateDown rolls it back to
-    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
-    // never be auto-discarded), so the next migrateDown refuses and the
-    // ledger stays at 135. 136, 137, 138 and 139 are re-applied afterwards
-    // so the shared primary database is left at the tip the later workflow
-    // steps expect.
+    // 140 is reversible (GBA retro-emulation runtime category): the first
+    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
+    // the second migrateDown rolls it back to 138; 138 is reversible
+    // (browser-extension contribution type), so the third migrateDown rolls it
+    // back to 137; 137 is reversible (post polls), so the fourth migrateDown
+    // rolls it back to 136; 136 is reversible (custom feeds), so the fifth
+    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
+    // + the R7 backfill must never be auto-discarded), so the next migrateDown
+    // refuses and the ledger stays at 135. 136, 137, 138, 139 and 140 are
+    // re-applied afterwards so the shared primary database is left at the tip
+    // the later workflow steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
     expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
@@ -883,12 +885,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('139_composer_panel_contributions')
+    expect(restoredTip.rows[0]?.id).toBe('140_gubic_retro_emulation_runtime_category')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('139')
-
+    expect(restoredVersion.rows[0]?.value).toBe('140')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
