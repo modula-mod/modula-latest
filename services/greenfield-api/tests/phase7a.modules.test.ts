@@ -58,7 +58,17 @@ describe('Phase 7A module platform contracts', () => {
     expect(service.evaluate(release, {platform: 'ios', hostVersion: '1.1.0'}).compatible).toBe(true)
     expect(service.evaluate(release, {platform: 'ios', hostVersion: '1.0.0'}).reasons).toContain('HOST_VERSION_TOO_OLD')
     expect(service.evaluate(release, {platform: 'ios', hostVersion: '1.3.0'}).reasons).toContain('HOST_VERSION_TOO_NEW')
-    expect(service.evaluate(release, {platform: 'ios'}).reasons).toContain('HOST_VERSION_TOO_OLD')
+    // The API server fallback host version is now 1.1.0 (MODULA_HOST_VERSION),
+    // so it satisfies this manifest; the fallback is still enforced for newer minima.
+    expect(service.evaluate(release, {platform: 'ios'}).compatible).toBe(true)
+    const newerMinimum = {
+      ...release,
+      manifest: {
+        ...release.manifest,
+        compatibility: {...release.manifest.compatibility, minimumModulaHostVersion: '1.2.0', maximumModulaHostVersion: undefined},
+      },
+    } as any
+    expect(service.evaluate(newerMinimum, {platform: 'ios'}).reasons).toContain('HOST_VERSION_TOO_OLD')
   })
 
   it('validates a namespaced first-party module and rejects DIMON permissions for non-DIMON modules', () => {

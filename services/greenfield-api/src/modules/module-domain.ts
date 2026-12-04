@@ -6,7 +6,7 @@ import {
 } from '@modula/greenfield-module-registry-contracts'
 
 export const GREENFIELD_VERSION = '0.1.0'
-export const MODULA_HOST_VERSION = '0.1.0'
+export const MODULA_HOST_VERSION = '1.1.0'
 export const GREENFIELD_PROTOCOL_VERSION = 'greenfield.v1'
 
 export const GREENFIELD_MODULE_JOB_TYPES = [

@@ -71,6 +71,7 @@ import {requireStepUp} from '../auth/step-up/http.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {decodeCursor, parseLimit, toCursorPage} from '../transport/pagination.js'
 import {registerModuleRoutes} from '../modules/routes/index.js'
+import {MODULA_HOST_VERSION} from '../modules/module-domain.js'
 import {registerAiRoutes} from '../ai/index.js'
 import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
@@ -199,7 +200,7 @@ function releaseIdentity(config: AppConfig) {
   return {
     app: 'modula',
     service: 'greenfield-api',
-    version: '0.1.0',
+    version: MODULA_HOST_VERSION,
     phase: 'phase7i-f5b',
     commit: releaseSha,
     builtAt: process.env.MODULA_RELEASE_BUILT_AT ?? null,
