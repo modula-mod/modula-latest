@@ -13,6 +13,7 @@ import {moduleError} from '../module-errors.js'
 import {requireStepUp} from '../../auth/step-up/http.js'
 import {GreenfieldModulePublisherService} from '../publisher-service.js'
 import {GreenfieldModuleRecordService} from '../record-service.js'
+import {GreenfieldPluginHostService} from '../plugin-host-service.js'
 import {GreenfieldModuleMediaBindingService} from '../media-binding-service.js'
 import {GreenfieldModuleRecordSharingService} from '../record-sharing-service.js'
 import type {ModuleRecordQuery} from '../record-service.js'
@@ -152,6 +153,7 @@ export async function registerModuleRoutes(
   const contributions = new GreenfieldModuleContributionService(db, config)
   const views = new GreenfieldModuleViewService(db, config)
   const records = new GreenfieldModuleRecordService(db, config)
+  const pluginHost = new GreenfieldPluginHostService(db)
   const mediaBindings = new GreenfieldModuleMediaBindingService(db, config)
   const recordSharing = new GreenfieldModuleRecordSharingService(db, config)
   const actions = new GreenfieldModuleActionService(db, config)
@@ -1367,19 +1369,62 @@ export async function registerModuleRoutes(
     }
   })
 
+  /**
+   * First plugin trigger: `record.afterWrite` (see FIRST-TRIGGER.md).
+   * Fire-and-forget — the dispatch must never delay or fail the write.
+   * The eventId reuses the canonical `module.record.changed` key so a
+   * `plugin.hook` job is traceable to the record event. Only side-effect-free
+   * function bindings may ride this trigger (the worker dedupes action bindings
+   * on eventId but not function bindings).
+   */
+  async function dispatchRecordAfterWrite(
+    pluginHost: GreenfieldPluginHostService,
+    accountId: string,
+    moduleId: string,
+    collection: string,
+    recordId: string,
+    revision: number,
+    operation: 'create' | 'update',
+  ): Promise<void> {
+    const eventId = `module.record.changed:${accountId}:${moduleId}:${collection}:${recordId}:${revision}`
+    await pluginHost.dispatchHook(accountId, moduleId, 'record.afterWrite', {
+      eventId,
+      operation,
+      moduleId,
+      collection,
+      recordId,
+      revision,
+    })
+  }
+
   app.post('/v1/modules/:moduleId/records/:collection', routeConfig.writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
     const params = request.params as any
     try {
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
-      return reply.code(201).send(successEnvelope(await records.create(
+      const record = await records.create(
         auth.accountId,
         params.moduleId,
         params.collection,
         withRecordMutationId(body, request),
         {actorId: actorIdForAccount(auth.accountId), requestId: request.id},
-      ), request.id))
+      )
+      // First plugin trigger (record.afterWrite): fire-and-forget. The trigger
+      // must never delay or fail the write, so a dispatch error is logged only.
+      if ('record_id' in record) {
+        // The row branch always carries the canonical module id, record id
+        // and revision (the union also has an idempotent-replay branch typed
+        // as Record<string, unknown>, so the fields are asserted here).
+        const moduleId = record.module_id as string
+        const recordId = record.record_id as string
+        const revision = record.revision as number
+        void dispatchRecordAfterWrite(pluginHost, auth.accountId, moduleId, params.collection, recordId, revision, 'create')
+          .catch(error => request.log.error({err: error, recordId}, 'plugin record.afterWrite dispatch failed'))
+      } else {
+        request.log.error({recordId: params.recordId}, 'plugin record.afterWrite dispatch skipped: created record has no record_id')
+      }
+      return reply.code(201).send(successEnvelope(record, request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record creation failed')
     }
@@ -1545,14 +1590,29 @@ export async function registerModuleRoutes(
     const params = request.params as any
     try {
       const body = (request.body as Record<string, unknown> | undefined) ?? {}
-      return reply.send(successEnvelope(await records.patch(
+      const record = await records.patch(
         auth.accountId,
         params.moduleId,
         params.collection,
         params.recordId,
         withRecordMutationId(body, request),
         {actorId: actorIdForAccount(auth.accountId), requestId: request.id},
-      ), request.id))
+      )
+      // First plugin trigger (record.afterWrite): fire-and-forget. The trigger
+      // must never delay or fail the write, so a dispatch error is logged only.
+      if ('record_id' in record) {
+        // The row branch always carries the canonical module id, record id
+        // and revision (the union also has an idempotent-replay branch typed
+        // as Record<string, unknown>, so the fields are asserted here).
+        const moduleId = record.module_id as string
+        const recordId = record.record_id as string
+        const revision = record.revision as number
+        void dispatchRecordAfterWrite(pluginHost, auth.accountId, moduleId, params.collection, recordId, revision, 'update')
+          .catch(error => request.log.error({err: error, recordId}, 'plugin record.afterWrite dispatch failed'))
+      } else {
+        request.log.error({recordId: params.recordId}, 'plugin record.afterWrite dispatch skipped: updated record has no record_id')
+      }
+      return reply.send(successEnvelope(record, request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module record update failed')
     }
