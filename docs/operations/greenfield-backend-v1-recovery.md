@@ -149,7 +149,7 @@ node ops/backup/greenfield-v1-restore-drill.mjs \
 `--staging` must resolve (symlinks included) strictly inside
 `MODULA_RESTORE_DRILL_ROOT` (default `/var/lib/modula/restore-drill`, a dedicated
 directory whose name contains restore/recovery/dr/drill/test as a segment) and
-must not overlap the backup output root, a `file://` off-host target or the
+must not overlap the backup output root, a `file://` off-host target, a `--local-set` directory or the
 checkout; `..` traversal, sibling-prefix names and escaping symlinks are refused.
 The drill pulls the committed off-host copy into that empty isolated staging
 directory, verifies it against the receipt and signed manifest, runs the
@@ -160,6 +160,22 @@ against the checkout. `--compare-url-env NAME` additionally compares every
 public table's row count, content digest and role grants with a comparison
 database; use it only when that database is itself disposable. Record the
 report and the date as `last_restore_test_at` only when it exits 0.
+
+A backup whose sourceRevision is behind main has an expected forward delta,
+so `--source-revision <sha>` evaluates the ledger against that revision's
+migration files instead of the checkout and records the pending-vs-checkout
+delta as information. `--local-set <dir>` stages a local set after the same
+signed-manifest verification (no receipt exists for a local set); a local set
+proves restore, not survival of host loss — see M0 below.
+
+M0 (snapshot/restore + exact migration ledger baseline) is the first mission
+to exercise this: `docs/operations/m0-snapshot-restore.md` records the scope,
+acceptance criteria and the 2026-12-03 proof run (production set
+`gbv1-recovery-20261203T181240245Z`, sourceRevision `59cea38a`, restored ledger
+exact at 132, forward-migrated to 133); the drill report is
+`docs/audits/GF-OPS-02/m0-restore-drill-report.json`. Off-host recovery itself
+is still unproven — no off-host copy exists — and stays open until a second
+host exists (D04).
 
 `CI=true pnpm verify:greenfield-v1-offhost-backup` covers the copy contract
 against a local fake remote (disabled default, dry-run, receipt-last commit,
