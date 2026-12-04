@@ -12,6 +12,7 @@ COPY packages/protocol-contracts/package.json packages/protocol-contracts/
 COPY packages/atproto-lexicons/package.json packages/atproto-lexicons/
 COPY packages/greenfield-connector-contracts/package.json packages/greenfield-connector-contracts/
 COPY packages/greenfield-contracts/package.json packages/greenfield-contracts/
+COPY packages/greenfield-directory/package.json packages/greenfield-directory/
 COPY packages/greenfield-federation/package.json packages/greenfield-federation/
 COPY packages/greenfield-federation-delivery/package.json packages/greenfield-federation-delivery/
 COPY packages/greenfield-identity/package.json packages/greenfield-identity/
@@ -61,6 +62,7 @@ RUN pnpm --filter @modula/api-contracts build \
  && pnpm --filter @modula/greenfield-identity build \
  && pnpm --filter @modula/greenfield-federation build \
  && pnpm --filter @modula/greenfield-federation-delivery build \
+ && pnpm --filter @modula/greenfield-directory build \
  && pnpm --filter @modula/greenfield-api build
 RUN pnpm --config.inject-workspace-packages=true --filter @modula/greenfield-api deploy --prod /prod/api
 
