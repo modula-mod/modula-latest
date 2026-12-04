@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:43:35.853Z",
+  "capturedAt": "2026-12-04T02:04:45.887Z",
   "source": {
     "branch": "gf-d05-01",
-    "headAtCapture": "7c7e72d1f4f41886b614f707be98c4c5c3ba77af",
+    "headAtCapture": "a3930b0c1066a2dae2634a3aada9559616cedd87",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9c4fd4a91e304d09ac079ac70f10019f7aa4666111a085387b1f5cd96c53bcab"
+    "apiSourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5"
   },
   "runtimeRoutes": [
     {
@@ -7009,6 +7009,69 @@
       "method": "HEAD",
       "url": "/v1/feeds",
       "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds",
+      "path": "/v1/feeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId",
+      "path": "/v1/feeds/:feedId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/feeds/:feedId/follow",
+      "path": "/v1/feeds/:feedId/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/feeds/:feedId/follow",
+      "path": "/v1/feeds/:feedId/follow",
       "prefix": "",
       "schema": null,
       "config": null,
