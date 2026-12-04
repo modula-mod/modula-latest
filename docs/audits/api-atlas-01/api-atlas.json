@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "gf-d05-01",
-      "sourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5",
-      "capturedAt": "2026-12-04T02:23:27.342Z",
+      "branch": "server/forge-install-fix",
+      "sourceSha256": "8ac8bb51bf151d94e52ada399cfad0165e8b0a554aaeb8e33fad677dac87b175",
+      "capturedAt": "2026-12-04T02:48:31.178Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -46493,6 +46493,7 @@
           "greenfield_release_asset_blobs"
         ],
         "evidence": [
+          "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
           "services/greenfield-api/src/forge/service.ts#loadDraft",
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
