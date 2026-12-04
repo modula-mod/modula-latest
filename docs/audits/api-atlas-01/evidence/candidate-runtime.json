@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:14:20.173Z",
+  "capturedAt": "2026-12-04T00:58:16.644Z",
   "source": {
-    "branch": "server/plugin-system",
-    "headAtCapture": "c60cdd0e5fd0bd6222dc04a7c3f80e70c3ceabb0",
+    "branch": "server/moliboo-nits",
+    "headAtCapture": "0a1fa9842884491ee5870e7f14d7add89eeeaf21",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "96b5533963c6c95f0def25c2bcb1b97633d4780df9a5b80b1a0ef3edfdabe0b6"
+    "apiSourceSha256": "a360d43792b5d6253e563a5ffcf787e06bb182e8b0ea432ba981e2d94b5e9342"
   },
   "runtimeRoutes": [
     {
