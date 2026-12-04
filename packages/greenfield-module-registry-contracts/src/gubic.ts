@@ -87,6 +87,11 @@ export type GubicGameSummary = {
     runtimePackageId: string | null
     streamed: boolean
   }
+  /** Bridge v1 the native host may offer this game, from the latest APPROVED
+   * submission manifest. Lifecycle-only when no approved submission exists:
+   * the host gates score/achievement/gameOver messages on this list and
+   * falls back to lifecycle-only when it cannot be fetched. */
+  bridge: {version: 1; capabilities: string[]}
   release: {releaseId: string; version: string; channel: string; publishedAt: string | null}
   compatibility: Record<string, unknown>
   sizes: {downloadBytes: number | null; installedSizeEstimateBytes: number | null; nativeCacheBytes: null}
