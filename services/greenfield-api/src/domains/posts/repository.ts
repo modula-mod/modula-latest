@@ -22,6 +22,17 @@ export type ProfileReplyDto = SocialPostDto & {
 /** A liked post with the time the owner liked it (SERVER-REQUIREMENTS §5.2). */
 export type ProfileLikedPostDto = SocialPostDto & {likedAt: string}
 
+/**
+ * ranking-v1 score SQL, shared by listHomeForYou and listCustomFeed:
+ * deterministic engagement + recency against a frozen reference time.
+ * A fresh fragment per call — the same SQL text and the same bound ref,
+ * with no shared parameter node across select/orderBy/where.
+ */
+const rankingV1ScoreSql = (referenceTime: Date) => sql<number>`(
+  (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
+  + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
+)`
+
 export class PostRepository {
   private readonly profiles: ProfileRepository
   private readonly policies: GreenfieldPolicyEngine
@@ -139,12 +150,7 @@ export class PostRepository {
     // the boundary vanish; see ranked-cursor.ts.
     const decoded = decodeRankedCursor(cursor)
     const ref = decoded?.kind === 'ranked' ? decoded.ref : (rankedReferenceTime ?? new Date())
-    // A fresh fragment per use site: the same SQL text and the same bound
-    // ref, with no shared parameter node across select/orderBy/where.
-    const scoreSql = (referenceTime: Date) => sql<number>`(
-      (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
-      + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
-    )`
+    const scoreSql = rankingV1ScoreSql
 
     let query = this.db
       .selectFrom('posts')
@@ -242,10 +248,7 @@ export class PostRepository {
     const ranked = options.ranked
     const decoded = ranked ? decodeRankedCursor(cursor) : null
     const ref = decoded?.kind === 'ranked' ? decoded.ref : (options.rankedReferenceTime ?? new Date())
-    const scoreSql = (referenceTime: Date) => sql<number>`(
-      (like_count * 2) + (reply_count * 3) + (repost_count * 4) + (reaction_count * 2)
-      + greatest(0, 48 - (extract(epoch from (${referenceTime}::timestamptz - created_at)) / 3600.0))
-    )`
+    const scoreSql = rankingV1ScoreSql
 
     let query = this.db
       .selectFrom('posts')

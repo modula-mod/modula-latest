@@ -204,12 +204,15 @@ function validateFilters(raw: unknown): CustomFeedFilters | undefined {
   }
   if (raw.maxAgeHours !== undefined) {
     if (typeof raw.maxAgeHours !== 'number' || !Number.isFinite(raw.maxAgeHours) || raw.maxAgeHours <= 0 || raw.maxAgeHours > 8760) {
-      throw invalid('definition.filters.maxAgeHours must be a number between 0 and 8760')
+      throw invalid('definition.filters.maxAgeHours must be a number greater than 0 and at most 8760')
     }
     filters.maxAgeHours = raw.maxAgeHours
   }
   if (raw.excludeAuthors !== undefined) {
     filters.excludeAuthors = boundedStringArray(raw.excludeAuthors, 'definition.filters.excludeAuthors', 100)
+    for (const authorId of filters.excludeAuthors) {
+      if (!ACTOR_ID_PATTERN.test(authorId)) throw invalid('definition.filters.excludeAuthors entries must be actor ids')
+    }
   }
   return Object.keys(filters).length > 0 ? filters : undefined
 }
@@ -247,17 +250,17 @@ export function validateCustomFeedMeta(raw: unknown): {title: string; descriptio
   }
   let description = ''
   if (raw.description !== undefined) {
-    if (typeof raw.description !== 'string' || raw.description.length > MAX_CUSTOM_FEED_DESCRIPTION_LENGTH) {
+    if (typeof raw.description !== 'string' || raw.description.trim().length > MAX_CUSTOM_FEED_DESCRIPTION_LENGTH) {
       throw invalid(`description must be at most ${MAX_CUSTOM_FEED_DESCRIPTION_LENGTH} characters`)
     }
-    description = raw.description
+    description = raw.description.trim()
   }
   let icon: string | null = null
   if (raw.icon !== undefined && raw.icon !== null) {
-    if (typeof raw.icon !== 'string' || raw.icon.trim().length < 1 || raw.icon.length > 200) {
+    if (typeof raw.icon !== 'string' || raw.icon.trim().length < 1 || raw.icon.trim().length > 200) {
       throw invalid('icon must be a non-empty string of at most 200 characters')
     }
-    icon = raw.icon
+    icon = raw.icon.trim()
   }
   return {title: title.trim(), description, icon}
 }

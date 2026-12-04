@@ -269,7 +269,7 @@ describeIfDb('Nodus Kaizen integration', () => {
     await db?.destroy()
   })
 
-  it('runs the migration chain to tip 135', async () => {
+  it('runs the migration chain to tip 136', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
     expect(version.value).toBe('136')
     const client = new pg.Client({connectionString: databaseUrl!})

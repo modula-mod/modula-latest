@@ -981,6 +981,7 @@ jobs:
           CI=true pnpm --filter @modula/greenfield-api exec vitest run
           tests/feeds-routes.test.ts
           tests/feeds-service.test.ts
+          tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
           --maxWorkers=1 --no-file-parallelism
@@ -989,6 +990,7 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/feeds-service-vitest.json
           tests/feeds-routes.test.ts
           tests/feeds-service.test.ts
+          tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
       # Builder Programme step 8: the newsroom contribution group import
