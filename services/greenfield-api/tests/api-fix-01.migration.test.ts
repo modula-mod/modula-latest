@@ -177,6 +177,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '133_trending_topics_score',
       '134_creator_view_tracking',
       '135_foundry_provenance',
+      '136_custom_feeds',
       '138_browser_extension_contribution_type',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -229,10 +230,12 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
 
     // 138 is reversible (browser-extension contribution type): the first
-    // migrateDown rolls it back to 135; 135 is forward-only (Foundry
-    // provenance + the R7 backfill must never be auto-discarded), so the
-    // next migrateDown refuses and the chain stays at 135.
+    // migrateDown rolls it back to 136; 136 is reversible (custom feeds),
+    // so the second migrateDown rolls it back to 135; 135 is forward-only
+    // (Foundry provenance + the R7 backfill must never be auto-discarded),
+    // so the next migrateDown refuses and the chain stays at 135.
     expect(await migrateDown(freshUrl)).toBe('138_browser_extension_contribution_type')
+    expect(await migrateDown(freshUrl)).toBe('136_custom_feeds')
     await expect(migrateDown(freshUrl)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const hardened135 = new pg.Client({connectionString: freshUrl})
     await hardened135.connect()
@@ -575,6 +578,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '133_trending_topics_score',
       '134_creator_view_tracking',
       '135_foundry_provenance',
+      '136_custom_feeds',
       '138_browser_extension_contribution_type',
     ])
     const status = await migrateStatus(qaUrl)
