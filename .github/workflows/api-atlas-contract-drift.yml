@@ -488,12 +488,13 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 136
+      - name: Primary CI database remains at schema 137
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 137_post_polls
+
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -984,6 +985,7 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/feeds-service-vitest.json
@@ -993,6 +995,7 @@ jobs:
           tests/feeds-custom.test.ts
           tests/feeds-uninstall-pins.test.ts
           tests/module-update-feed.test.ts
+          tests/post-polls.test.ts
       # Builder Programme step 8: the newsroom contribution group import
       # proof (migration 130 CHECK + release-service map + DB type) is
       # DB-gated and would silently skip in the blanket pnpm api:test step
@@ -1052,4 +1055,5 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 136_custom_feeds
+          scripts/verify-migration-tip.ts 137_post_polls
+
