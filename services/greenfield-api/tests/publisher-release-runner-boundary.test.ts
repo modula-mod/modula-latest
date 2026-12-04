@@ -933,5 +933,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       await scratchPool.end()
       await fs.rm(scratchDir, {recursive: true, force: true})
     }
+    // Re-apply 136 so the shared primary database is left at the tip the
+    // later workflow steps expect.
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds'])
+    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
+    expect(restoredTip.rows[0]?.id).toBe('136_custom_feeds')
+    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
+    expect(restoredVersion.rows[0]?.value).toBe('136')
   }, 180_000)
 })

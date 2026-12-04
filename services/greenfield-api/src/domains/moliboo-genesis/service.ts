@@ -105,6 +105,17 @@ export type GenesisCompanion = {
   }
 }
 
+/**
+ * The identity-relevant companion data the AI gateway needs: registry id,
+ * name, and DNA. Deliberately no certificate — the identity fragment
+ * never uses it.
+ */
+export type GenesisCompanionIdentity = {
+  registryId: string
+  name: string | null
+  dna: GenesisCompanion['dna']
+}
+
 export type GenesisCertificate = {
   registryId: string
   instanceRegistryId: string
@@ -305,6 +316,41 @@ export class MolibooGenesisService {
       .executeTakeFirst()
     if (!instance) return null
     return this.loadCompanion(instance as InstanceRow)
+  }
+
+  /**
+   * Load the identity-relevant companion data for the AI gateway in a
+   * single query: instance + DNA. The certificate is deliberately not
+   * loaded — the identity fragment never uses it, so loading it on every
+   * cloud AI execution was pure overhead (3 queries -> 1).
+   *
+   * Returns null when the account has no companion (the honest notBorn
+   * state). Throws when the instance exists but its DNA row is missing —
+   * a corrupt record; the caller degrades to no identity rather than
+   * failing the request (same as the old `loadCompanion` throw).
+   */
+  async getCompanionIdentityForAccount(accountId: string): Promise<GenesisCompanionIdentity | null> {
+    const row = await this.exec
+      .selectFrom('greenfield_moliboo_genesis_instances as instance')
+      .leftJoin('greenfield_moliboo_genesis_dna as dna', 'dna.instance_id', 'instance.instance_id')
+      .select(['instance.registry_id as registryId', 'instance.name as name'])
+      .selectAll('dna')
+      .where('instance.account_id', '=', accountId)
+      .executeTakeFirst()
+    if (!row) return null
+    if (row.dna_version == null) fail('SERVER_ERROR', 'Genesis companion DNA is missing for a born instance')
+    return {
+      registryId: row.registryId,
+      name: row.name,
+      dna: {
+        version: row.dna_version,
+        appearance: row.appearance,
+        temperament: row.temperament,
+        personality: row.personality,
+        aptitudes: row.aptitudes,
+        lineage: row.lineage,
+      },
+    }
   }
 
   private async loadCompanion(instance: InstanceRow): Promise<GenesisCompanion> {
