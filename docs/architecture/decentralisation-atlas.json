@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationsTreeSha": "e3a1c6185d0cc1d9dd6d9de6ca257d1f1bd2b163",
+    "migrationTip": "141_forge_draft_assets",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 463,
       "byPrivacy": {
         "public": 81,
-        "account-private": 201,
+        "account-private": 202,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 114,
+        "replicable": 115,
         "metadata-only": 87,
         "non-replicable": 261
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 353,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -43,7 +43,7 @@
         "mail": 9,
         "media": 2,
         "messaging": 14,
-        "modules": 95,
+        "modules": 96,
         "moliboo": 30,
         "newsroom": 3,
         "notifications": 11,
@@ -579,6 +579,19 @@
       "classificationRule": "R-follows",
       "classificationSource": "rule",
       "notes": "The social graph moves with the account (in-app MX-00 copy; V3 EXT-018)."
+    },
+    {
+      "table": "forge_draft_assets",
+      "introducedIn": "141_forge_draft_assets.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-forge-draft-assets",
+      "classificationSource": "rule",
+      "notes": "Author-owned opening-media uploads for an unpublished draft; the bytes move with the draft."
     },
     {
       "table": "forge_drafts",
