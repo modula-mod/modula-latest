@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/browser-extensions",
-      "sourceSha256": "05e66a9d79b09f71c97a6788f3d97bbddd5f251594edc5521b04caffc9d2e573",
-      "capturedAt": "2026-12-04T02:28:02.367Z",
+      "sourceSha256": "99116f8c89cb2eef282dcf57badf1f437485ccdff785411640ffe4f1521d76d3",
+      "capturedAt": "2026-12-04T03:12:44.585Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -46480,6 +46480,7 @@
           "greenfield_release_asset_blobs"
         ],
         "evidence": [
+          "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
           "services/greenfield-api/src/forge/service.ts#loadDraft",
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
@@ -145066,6 +145067,7 @@
       ],
       "migrationIntroduced": "001_init_schema.sql",
       "sourceReads": [
+        "services/greenfield-api/src/federation/delivery-store.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "sourceWrites": [
