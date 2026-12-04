@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/dockerfile-delivery-package",
-      "sourceSha256": "9b2512f9d76f83094e18ca1435da9f74aed8b3af20e41a1721f1f6c2a14465b0",
-      "capturedAt": "2026-12-04T11:50:05.816Z",
+      "branch": "server/mps-record-union-projection",
+      "sourceSha256": "e31c17d8b1a1b053cca1e879f7872b8c61da41e4c5cd6278e8e87fdcb8d4e9c5",
+      "capturedAt": "2026-12-04T12:31:24.423Z",
       "routeCount": 1229
     },
     "status": "PASS"
