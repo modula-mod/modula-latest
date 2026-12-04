@@ -1066,8 +1066,8 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-codegen-publish-vitest.json
           tests/forge-codegen-publish.test.ts
           && node -e "const report=require('/tmp/forge-codegen-publish-vitest.json');
-          if(report.numTotalTests!==13||report.numPassedTests!==13||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected Forge codegen publish result 13 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==14||report.numPassedTests!==14||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected Forge codegen publish result 14 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test

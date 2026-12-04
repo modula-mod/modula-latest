@@ -30,6 +30,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {buildPublisherReleaseStatement, parsePublisherPublicKey, statementBytes} from '../src/modules/release-signing.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {ForgeCodegenError, generateForgeModule, parseForgeDraftInput, validateGeneratedModule} from '../src/forge/codegen.js'
+import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
 import {registerForgeRoutes} from '../src/forge/routes.js'
 import {adapterManifest, evidenceFor} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
@@ -430,9 +431,42 @@ describeIfDb('forge codegen + publish', () => {
     const artifact = await db.selectFrom('greenfield_release_artifacts').selectAll().where('release_id', '=', release!.releaseId).where('kind', '=', 'module-package').executeTakeFirst()
     expect(artifact?.sha256).toBe(packageSha256)
 
+    // Forge publish runs MPS ingest: the ingestion + frontend rows the
+    // install-time trust check compares the signed statement against.
+    // Without them the release is 'invalid' and cannot be installed.
+    const gen = generateForgeModule(parseForgeDraftInput(input))
+    const ingestion = await db.selectFrom('greenfield_mps_ingestions').select(['manifest_sha256', 'release_id']).where('release_id', '=', release!.releaseId).executeTakeFirst()
+    expect(ingestion?.manifest_sha256).toBe(gen.productManifestSha256)
+    const frontend = await db.selectFrom('greenfield_release_frontends').select(['artifact_sha256', 'release_id']).where('release_id', '=', release!.releaseId).executeTakeFirst()
+    expect(frontend?.artifact_sha256).toBe(gen.frontendSha256)
+
     // Second publish of the same version is refused.
     const again = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/publish`, headers: owner(), payload: {signature: signFor(input)}})
     expect(again.statusCode).toBe(409)
+  })
+
+  it('generated frontend artifact passes the MPS 1.0 frontend validator', async () => {
+    // Regression: codegen used to emit schemaVersion/entryView keys, views
+    // without kind/root and no routes, which the MPS validator rejects
+    // with MPS-FRONTEND-100 — and every Forge-published module was then
+    // un-installable (install trust: invalid, no ingestion rows).
+    const gen = generateForgeModule(parseForgeDraftInput(draftInput({moduleId: nextModuleId()})))
+    const artifact = (gen.productManifest.frontend as {artifact: {path: string; mediaType: string; sha256: string; schemaVersion: string; entryView?: string}}).artifact
+    const result = validateMpsFrontendArtifact({
+      bytes: gen.frontendBytes,
+      metadata: {
+        path: artifact.path,
+        mediaType: 'application/vnd.modula.frontend+json',
+        sha256: artifact.sha256,
+        schemaVersion: artifact.schemaVersion,
+        entryView: artifact.entryView,
+      },
+      productId: gen.manifest.moduleId,
+      version: gen.manifest.version,
+      mode: 'declarative',
+    })
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true)
+    expect(result.artifact?.entry).toBe('home')
   })
 
   it('approval goes stale on edit, and publish refuses a stale approval', async () => {
@@ -561,7 +595,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
     expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
     expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
-    expect(first.templatePin).toBe(`v3:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v4:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
