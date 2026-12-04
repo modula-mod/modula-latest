@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
+import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {manifestChecksum, type GreenfieldModuleManifestV1} from '@modula/greenfield-module-manifest'
 import {sql} from 'kysely'
 import {loadConfig, type AppConfig} from '../src/config/env.js'
@@ -306,6 +306,44 @@ describeIfDb('Moliboo identity runtime (Genesis companion → AI gateway)', () =
     const execution = await db.selectFrom('ai_executions').selectAll().where('execution_id', '=', result.executionId).executeTakeFirstOrThrow()
     const metadata = execution.request_metadata as {context?: {molibooIdentityAttached?: boolean}}
     expect(metadata.context?.molibooIdentityAttached).toBe(false)
+  })
+
+  it('loads identity data in one query: instance + DNA, no certificate', async () => {
+    const identity = await genesis.getCompanionIdentityForAccount(companionAccountId)
+    expect(identity).not.toBeNull()
+    expect(identity!.registryId).toBe(companionRegistryId)
+    expect(identity!.name).toBe('Nebbi')
+    expect(identity!.dna.version).toBe(1)
+    expect(identity).not.toHaveProperty('certificate')
+    const companion = await genesis.getGenesisForAccount(companionAccountId)
+    expect(identity!.dna).toEqual(companion!.dna)
+  })
+
+  it('returns null from the identity read for an account with no companion', async () => {
+    await expect(genesis.getCompanionIdentityForAccount(plainAccountId)).resolves.toBeNull()
+  })
+
+  it('throws from the identity read for a corrupt instance with no DNA', async () => {
+    await expect(genesis.getCompanionIdentityForAccount(corruptAccountId)).rejects.toThrow()
+  })
+
+  it('logs the loader failure when degrading to no identity', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const result = await runtime.executeModuleRequest(baseRequest({
+        requestId: `moliboo-runtime-corrupt-log-${randomUUID()}`,
+        accountId: corruptAccountId,
+        actorId: corruptActorId,
+        installationId: corruptInstallationId,
+      }))
+      expect(result.status).toBe('completed')
+      expect(spy).toHaveBeenCalledWith(
+        expect.stringContaining('moliboo companion identity load failed'),
+        expect.anything(),
+      )
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   function baseRequest(overrides: Partial<Parameters<GreenfieldAIProviderRuntimeService['executeModuleRequest']>[0]> = {}) {
