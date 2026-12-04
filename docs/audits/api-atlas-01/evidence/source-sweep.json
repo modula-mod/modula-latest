@@ -31,7 +31,7 @@
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1116,
+      "line": 1124,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"
@@ -3078,7 +3078,7 @@
     },
     {
       "file": "services/greenfield-api/src/ai/provider-runtime-service.ts",
-      "line": 1116,
+      "line": 1124,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "if (providerId === 'provider:development-mock') return [{scopeType: 'development'}, {scopeType: 'platform'}]"

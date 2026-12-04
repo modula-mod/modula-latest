@@ -1,5 +1,5 @@
 import type {ModulaDb} from '../database/client.js'
-import {MolibooGenesisService, type GenesisCompanion} from '../domains/moliboo-genesis/service.js'
+import {MolibooGenesisService, type GenesisCompanionIdentity} from '../domains/moliboo-genesis/service.js'
 import {buildMolibooIdentityFragment, type MolibooCompanionIdentity} from './moliboo-identity.js'
 
 /**
@@ -18,7 +18,7 @@ import {buildMolibooIdentityFragment, type MolibooCompanionIdentity} from './mol
  * - `persona` is undefined — no server store for a user persona exists;
  *   the native client sets its own per-conversation persona string.
  */
-export function molibooIdentityForCompanion(companion: GenesisCompanion): MolibooCompanionIdentity {
+export function molibooIdentityForCompanion(companion: GenesisCompanionIdentity): MolibooCompanionIdentity {
   const dna = companion.dna
   const firstAptitude = dna.aptitudes.length > 0 ? dna.aptitudes[0] : undefined
   return {
@@ -39,11 +39,13 @@ export function molibooIdentityForCompanion(companion: GenesisCompanion): Molibo
  * or undefined when the account has no companion (the honest notBorn state).
  *
  * Read-only: never births a companion as a side effect of an AI request.
+ * Reads instance + DNA in a single query; the certificate is never loaded
+ * — the fragment does not use it.
  * Throws on loader failure — the caller (the AI gateway) degrades to no
  * identity rather than failing an unrelated AI request.
  */
 export async function loadMolibooIdentityFragment(db: ModulaDb, accountId: string): Promise<string | undefined> {
-  const companion = await new MolibooGenesisService(db).getGenesisForAccount(accountId)
-  if (!companion) return undefined
-  return buildMolibooIdentityFragment(molibooIdentityForCompanion(companion))
+  const identity = await new MolibooGenesisService(db).getCompanionIdentityForAccount(accountId)
+  if (!identity) return undefined
+  return buildMolibooIdentityFragment(molibooIdentityForCompanion(identity))
 }

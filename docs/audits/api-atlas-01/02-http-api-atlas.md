@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T01:33:47.590Z for branch `server/mps-vault-compat`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-04T01:36:13.032Z for branch `server/mps-vault-compat`; this does not claim deployment.
 
 - Runtime method routes: 1193
 - Application routes: 837

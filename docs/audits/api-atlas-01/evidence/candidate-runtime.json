@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T01:33:47.590Z",
+  "capturedAt": "2026-12-04T01:36:13.032Z",
   "source": {
     "branch": "server/mps-vault-compat",
-    "headAtCapture": "e07dd535c1468ffd804d633f7abc0df74185534e",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "0f66bc1645af87d50bfeec63200168951f00726055ded6d7269013be20dccf11"
+    "headAtCapture": "eca270b5fa3657483bdca3a28c69c80a3717c88e",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "a360d43792b5d6253e563a5ffcf787e06bb182e8b0ea432ba981e2d94b5e9342"
   },
   "runtimeRoutes": [
     {
