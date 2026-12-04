@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "7b4497f0bfd36b6fe90b4224210c4a14aea8a8ff",
-    "migrationTip": "138_browser_extension_contribution_type",
+    "migrationsTreeSha": "3326da493895df2fd2fc46cc9489e0927e1bce60",
+    "migrationTip": "137_post_polls",
     "migrationCount": 137,
     "counts": {
-      "tables": 458,
+      "tables": 461,
       "byPrivacy": {
-        "public": 79,
-        "account-private": 199,
+        "public": 81,
+        "account-private": 200,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 112,
+        "replicable": 114,
         "metadata-only": 87,
-        "non-replicable": 259
+        "non-replicable": 260
       },
       "byWriter": {
-        "greenfield-api": 349,
+        "greenfield-api": 352,
         "greenfield-worker": 27,
         "api+worker": 55,
         "system": 27
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 48,
+        "social": 51,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 30,
+      "withRowLevel": 32,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -4020,6 +4020,45 @@
       "classificationRule": "R-post-drafts",
       "classificationSource": "rule",
       "notes": "Drafts move with the account (in-app MX-00 copy)."
+    },
+    {
+      "table": "greenfield_post_poll_options",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-poll-options",
+      "classificationSource": "rule",
+      "rowLevel": "only options of polls of public posts replicate"
+    },
+    {
+      "table": "greenfield_post_poll_votes",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-post-poll-votes",
+      "classificationSource": "rule",
+      "notes": "Votes are sensitive even when the poll is public."
+    },
+    {
+      "table": "greenfield_post_polls",
+      "introducedIn": "137_post_polls.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-polls",
+      "classificationSource": "rule",
+      "rowLevel": "only polls of public posts replicate"
     },
     {
       "table": "greenfield_post_shares",

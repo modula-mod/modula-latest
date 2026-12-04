@@ -865,20 +865,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
 
   it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
     // 138 is reversible (browser-extension contribution type): the first
-    // migrateDown rolls it back to 136; 136 is reversible (custom feeds),
-    // so the second migrateDown rolls it back to 135; 135 is forward-only
-    // (Foundry provenance + the R7 backfill must never be auto-discarded),
-    // so the next migrateDown refuses and the chain stays at 135. 136 and
-    // 138 are re-applied at the end so the shared primary database is left
-    // at the tip the later workflow steps expect.
+    // migrateDown rolls it back to 137; 137 is reversible (post polls),
+    // so the second migrateDown rolls it back to 136; 136 is reversible
+    // (custom feeds), so the third migrateDown rolls it back to 135; 135
+    // is forward-only (Foundry provenance + the R7 backfill must never be
+    // auto-discarded), so the next migrateDown refuses and the chain stays
+    // at 135. 136, 137 and 138 are re-applied at the end so the shared
+    // primary database is left at the tip the later workflow steps expect.
     expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
+    expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
     expect(await migrateDown(adminUrl!)).toBe('136_custom_feeds')
     await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '138_browser_extension_contribution_type'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(restoredTip.rows[0]?.id).toBe('138_browser_extension_contribution_type')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
@@ -936,4 +938,5 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       await fs.rm(scratchDir, {recursive: true, force: true})
     }
   }, 180_000)
+
 })
