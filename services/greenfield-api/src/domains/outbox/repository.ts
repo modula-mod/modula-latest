@@ -18,6 +18,7 @@ export type OutboxEventType =
   | 'plugin.disable'
   | 'plugin.configure'
   | 'plugin.uninstall'
+  | 'plugin.hook'
   | 'function.invoke'
   | 'search.index.post'
   | 'search.index.profile'

@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 import {PermanentJobError} from '../jobs/errors.js'
+import {applyPluginLifecycleTransition, type PluginLifecycleAction} from '../modules/plugin-host-cascade.js'
 
 const PLUGIN_TIMEOUT_MS = 5_000
 
@@ -20,6 +21,7 @@ export async function handlePluginLifecycle(
   const payload = rawPayload as {
     accountId?: string
     extensionId?: string
+    installationId?: string
     backgroundJobId?: string
     simulateFailure?: boolean
     simulateTimeout?: boolean
@@ -30,7 +32,7 @@ export async function handlePluginLifecycle(
 
   try {
     await Promise.race([
-      runHook(jobType, payload),
+      runHook(db, jobType, {accountId: payload.accountId!, extensionId: payload.extensionId!, installationId: payload.installationId, simulateFailure: payload.simulateFailure, simulateTimeout: payload.simulateTimeout}),
       new Promise((_, reject) => {
         setTimeout(() => reject(Object.assign(new Error('Plugin timed out'), {code: 'PLUGIN_TIMEOUT'})), PLUGIN_TIMEOUT_MS)
       }),
@@ -64,14 +66,95 @@ export async function handlePluginLifecycle(
   }
 }
 
-async function runHook(jobType: string, payload: {simulateFailure?: boolean; simulateTimeout?: boolean}) {
+async function runHook(
+  db: ModulaWorkerDb,
+  jobType: string,
+  payload: {accountId: string; extensionId: string; installationId?: string; simulateFailure?: boolean; simulateTimeout?: boolean},
+) {
   if (payload.simulateTimeout) {
     await new Promise(resolve => setTimeout(resolve, PLUGIN_TIMEOUT_MS * 2))
   }
   if (payload.simulateFailure) {
     throw Object.assign(new Error(`Plugin ${jobType} failed intentionally`), {code: 'PLUGIN_FAILED'})
   }
-  // First-party plugins currently have no executable side effects beyond audit/outbox ack.
+  // Real dispatch: resolve the plugin + installation, then apply the lifecycle
+  // transition (hook-subscription reconcile + runtime projection). A plugin
+  // with no declaration or no installation completes as a no-op — first-party
+  // fixtures have no executable side effects beyond audit/outbox ack.
+  const action = jobType.replace('plugin.', '') as PluginLifecycleAction
+  if (!['install', 'enable', 'disable', 'configure', 'uninstall'].includes(action)) return
+  const workerDb = db as any
+  const pluginRow = await workerDb
+    .selectFrom('greenfield_plugins')
+    .select(['plugin_id', 'extension_version_id'])
+    .where('plugin_id', '=', payload.extensionId)
+    .executeTakeFirst()
+  const installation = await resolvePluginInstallation(workerDb, payload, pluginRow?.extension_version_id ?? null)
+  if (!installation) return
+  const hostModuleId = await resolveHostModuleId(workerDb, installation.installation_id, pluginRow?.extension_version_id ?? null)
+  await applyPluginLifecycleTransition(db, {
+    accountId: payload.accountId,
+    pluginId: pluginRow?.plugin_id ?? payload.extensionId,
+    installationId: installation.installation_id,
+    hostModuleId,
+    action,
+  })
+}
+
+async function resolvePluginInstallation(
+  workerDb: any,
+  payload: {accountId: string; extensionId: string; installationId?: string},
+  extensionVersionId: string | null,
+): Promise<{installation_id: string} | undefined> {
+  if (payload.installationId) {
+    return workerDb
+      .selectFrom('greenfield_extension_installations')
+      .select(['installation_id'])
+      .where('installation_id', '=', payload.installationId)
+      .where('account_id', '=', payload.accountId)
+      .executeTakeFirst()
+  }
+  if (extensionVersionId) {
+    const byVersion = await workerDb
+      .selectFrom('greenfield_extension_installations')
+      .select(['installation_id'])
+      .where('extension_version_id', '=', extensionVersionId)
+      .where('account_id', '=', payload.accountId)
+      .executeTakeFirst()
+    if (byVersion) return byVersion
+  }
+  return workerDb
+    .selectFrom('greenfield_extension_installations')
+    .innerJoin('greenfield_extension_versions', 'greenfield_extension_versions.extension_version_id', 'greenfield_extension_installations.extension_version_id')
+    .innerJoin('greenfield_extensions', 'greenfield_extensions.extension_id', 'greenfield_extension_versions.extension_id')
+    .select(['greenfield_extension_installations.installation_id as installation_id'])
+    .where('greenfield_extension_installations.account_id', '=', payload.accountId)
+    .where((eb: any) => eb.or([eb('greenfield_extensions.slug', '=', payload.extensionId), eb('greenfield_extensions.extension_id', '=', payload.extensionId)]))
+    .executeTakeFirst()
+}
+
+async function resolveHostModuleId(workerDb: any, installationId: string, extensionVersionId: string | null): Promise<string> {
+  if (extensionVersionId) {
+    const release = await workerDb
+      .selectFrom('greenfield_module_releases')
+      .select('release_id')
+      .where('extension_version_id', '=', extensionVersionId)
+      .executeTakeFirst()
+    if (release) {
+      const target = await workerDb
+        .selectFrom('greenfield_extension_targets')
+        .select('target_product_id')
+        .where('release_id', '=', release.release_id)
+        .executeTakeFirst()
+      if (target?.target_product_id) return target.target_product_id
+    }
+  }
+  const edge = await workerDb
+    .selectFrom('greenfield_extension_installation_edges')
+    .select('target_product_id')
+    .where('source_installation_id', '=', installationId)
+    .executeTakeFirst()
+  return edge?.target_product_id ?? ''
 }
 
 async function recordExtensionFailure(
