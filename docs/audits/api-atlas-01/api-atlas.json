@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/mps-record-union-projection",
-      "sourceSha256": "20968450974f57d747415c002e8c35378d4bf64625930dace8c2f48a5e84fdcc",
-      "capturedAt": "2026-12-04T03:05:38.310Z",
+      "sourceSha256": "09c73fc46b5766e80aecc5f240ed4cb6be234c16b53473a3be37c90697f15576",
+      "capturedAt": "2026-12-04T03:18:49.784Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -46493,6 +46493,7 @@
           "greenfield_release_asset_blobs"
         ],
         "evidence": [
+          "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
           "services/greenfield-api/src/forge/service.ts#loadDraft",
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
