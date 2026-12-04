@@ -1,3 +1,6 @@
+import {readFileSync, readdirSync} from 'node:fs'
+import {dirname, join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {describe, expect, it} from 'vitest'
 import {projectMpsRecordCollections} from '../src/product-standard/record-projection.js'
 
@@ -138,5 +141,115 @@ describe('MPS record runtime projection', () => {
         }),
       }],
     })).toThrow(/Unsafe MPS record schema field reference/)
+  })
+})
+
+describe('MPS record union projection', () => {
+  const unionManifest = {
+    backend: {
+      mode: 'greenfield-records',
+      records: [{id: 'note', schemaPath: 'schemas/note.schema.json'}],
+    },
+  }
+
+  const projectUnion = (properties: Record<string, unknown>) => {
+    const unionSchema = {
+      type: 'object',
+      additionalProperties: false,
+      required: [],
+      properties,
+    }
+    const [collection] = projectMpsRecordCollections({
+      manifest: unionManifest,
+      frontend: null,
+      schemas: [{path: 'schemas/note.schema.json', bytes: JSON.stringify(unionSchema)}],
+    })
+    return collection
+  }
+
+  it('projects oneOf string-or-recordReference (nullable) as recordReference', () => {
+    const collection = projectUnion({
+      folderId: {oneOf: [{type: 'string', maxLength: 120}, {$ref: '#/$defs/recordReference'}, {type: 'null'}]},
+      templateId: {oneOf: [{type: 'string', maxLength: 120}, {$ref: '#/$defs/recordReference'}]},
+    })
+    expect(collection.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({fieldId: 'folderId', type: 'recordReference'}),
+      expect.objectContaining({fieldId: 'templateId', type: 'recordReference'}),
+    ]))
+    expect(collection.referenceFields).toEqual(expect.arrayContaining(['folderId', 'templateId']))
+  })
+
+  it('projects nullable scalar unions as their scalar type', () => {
+    const collection = projectUnion({
+      nickname: {oneOf: [{type: 'string', maxLength: 80}, {type: 'null'}]},
+      note: {anyOf: [{type: 'string', maxLength: 4000}, {type: 'null'}]},
+      due: {oneOf: [{type: 'string', format: 'date'}, {type: 'null'}]},
+      level: {oneOf: [{type: 'string', enum: ['low', 'high']}, {type: 'null'}]},
+      score: {type: ['number', 'null']},
+    })
+    expect(collection.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({fieldId: 'nickname', type: 'text'}),
+      expect.objectContaining({fieldId: 'note', type: 'multilineText'}),
+      expect.objectContaining({fieldId: 'due', type: 'date'}),
+      expect.objectContaining({fieldId: 'level', type: 'singleSelect'}),
+      expect.objectContaining({fieldId: 'score', type: 'number'}),
+    ]))
+  })
+
+  it('projects nested unions', () => {
+    const collection = projectUnion({
+      alias: {oneOf: [{oneOf: [{type: 'string', maxLength: 40}, {type: 'null'}]}, {type: 'null'}]},
+    })
+    expect(collection.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({fieldId: 'alias', type: 'text'}),
+    ]))
+  })
+
+  it('rejects unions with no faithful field type', () => {
+    expect(() => projectUnion({
+      mixed: {oneOf: [{type: 'string'}, {type: 'number'}]},
+    })).toThrow(/Unsupported MPS record schema field type/)
+    expect(() => projectUnion({
+      refMixed: {oneOf: [{type: 'number'}, {$ref: '#/$defs/recordReference'}]},
+    })).toThrow(/Unsupported MPS record schema field type/)
+    expect(() => projectUnion({
+      nullOnly: {oneOf: [{type: 'null'}]},
+    })).toThrow(/Unsupported MPS record schema field type/)
+    expect(() => projectUnion({
+      unsafe: {oneOf: [{type: 'string'}, {$ref: 'https://untrusted.example/ref.json'}]},
+    })).toThrow(/Unsafe MPS record schema field reference/)
+  })
+})
+
+describe('certified Vault Notes pack regression', () => {
+  const packRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/mps/vault-notes-2.1.0-rc.6')
+  const packManifest = JSON.parse(readFileSync(join(packRoot, 'modula.product.json'), 'utf8')) as Record<string, unknown>
+  const packSchemas = readdirSync(join(packRoot, 'schemas'))
+    .filter(name => name.endsWith('.schema.json'))
+    .sort()
+    .map(name => ({path: `schemas/${name}`, bytes: readFileSync(join(packRoot, 'schemas', name), 'utf8')}))
+
+  it('projects the certified Vault Notes 2.1.0-rc.6 pack cleanly', () => {
+    // Pin the fixture to the union shape that blocked the publish: if the
+    // fixture were flattened, this test would stop proving anything.
+    const noteSchema = JSON.parse(readFileSync(join(packRoot, 'schemas', 'note.schema.json'), 'utf8')) as {
+      properties: Record<string, {oneOf?: unknown[]}>
+    }
+    expect(noteSchema.properties.folderId?.oneOf).toHaveLength(3)
+    expect(noteSchema.properties.templateId?.oneOf).toHaveLength(2)
+
+    const collections = projectMpsRecordCollections({manifest: packManifest, frontend: null, schemas: packSchemas})
+    expect(collections).toHaveLength(9)
+    expect(collections.map(collection => collection.collection)).toEqual([
+      'note', 'folder', 'tag', 'note-link', 'note-version', 'saved-source', 'attachment', 'template', 'saved-search',
+    ])
+    const note = collections.find(collection => collection.collection === 'note')!
+    expect(note.fields).toHaveLength(25)
+    expect(note.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({fieldId: 'folderId', type: 'recordReference'}),
+      expect.objectContaining({fieldId: 'templateId', type: 'recordReference'}),
+      expect.objectContaining({fieldId: 'source', type: 'json'}),
+    ]))
+    expect(note.referenceFields).toEqual(expect.arrayContaining(['folderId', 'templateId']))
   })
 })

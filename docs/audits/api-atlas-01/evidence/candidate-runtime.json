@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T11:50:05.816Z",
+  "capturedAt": "2026-12-04T12:31:24.423Z",
   "source": {
-    "branch": "server/dockerfile-delivery-package",
-    "headAtCapture": "2c025525d00c4412b301405b9c021ff59cc22550",
+    "branch": "server/mps-record-union-projection",
+    "headAtCapture": "63adca05bab6a7f5d3b22bb33b942b126f37fcc1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9b2512f9d76f83094e18ca1435da9f74aed8b3af20e41a1721f1f6c2a14465b0"
+    "apiSourceSha256": "e31c17d8b1a1b053cca1e879f7872b8c61da41e4c5cd6278e8e87fdcb8d4e9c5"
   },
   "runtimeRoutes": [
     {
