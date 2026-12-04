@@ -156,7 +156,55 @@ function schemaFieldType(schema: Record<string, unknown>): GreenfieldModuleField
   if (schema.type === 'string') return typeof schema.maxLength === 'number' && schema.maxLength > 500 ? 'multilineText' : 'text'
   if (schema.type === 'array' && asRecord(schema.items).type === 'string') return Array.isArray(asRecord(schema.items).enum) ? 'multiSelect' : 'tags'
   if (schema.type === 'object') return 'json'
+  const unionType = unionFieldType(schema)
+  if (unionType) return unionType
   throw moduleError('VALIDATION_FAILED', `Unsupported MPS record schema field type ${String(schema.type)}`)
+}
+
+const RECORD_REFERENCE_FRAGMENT = '/$defs/recordReference'
+
+// Resolves a union property (oneOf / anyOf, or an array-form type) to a
+// single projectable field type, or null when no faithful projection exists.
+//
+// - Null-only members are ignored: nullability is orthogonal to the field
+//   type (record validation already skips null values).
+// - A union whose members are all record references, or record references
+//   plus plain strings, projects as recordReference: the string form is
+//   the id shorthand for a reference, and record validation accepts both
+//   forms for that type.
+// - A union whose members all resolve to the same scalar type projects as
+//   that type.
+// - Anything else (heterogeneous scalars, a reference mixed with a
+//   non-string member) has no faithful field type and stays rejected by the
+//   caller, keeping the previous fail-closed behaviour.
+function unionFieldType(schema: Record<string, unknown>): GreenfieldModuleFieldType | null {
+  const branches: Record<string, unknown>[] = []
+  for (const keyword of ['oneOf', 'anyOf'] as const) {
+    if (Array.isArray(schema[keyword])) branches.push(...schema[keyword].filter(isRecord))
+  }
+  if (Array.isArray(schema.type)) {
+    for (const type of schema.type) {
+      if (typeof type === 'string') branches.push({...schema, type})
+    }
+  }
+  if (branches.length === 0) return null
+  const meaningful = branches.filter(branch => branch.type !== 'null' && branch.const !== null)
+  if (meaningful.length === 0) return null
+  const resolved = meaningful.map(branch => (isRecordReferenceSchema(branch) ? 'recordReference' : schemaFieldType(branch)))
+  if (resolved.includes('recordReference')) {
+    return resolved.every(type => type === 'recordReference' || type === 'text' || type === 'multilineText')
+      ? 'recordReference'
+      : null
+  }
+  return resolved.every(type => type === resolved[0]) ? resolved[0]! : null
+}
+
+function isRecordReferenceSchema(schema: Record<string, unknown>): boolean {
+  if (typeof schema.$ref !== 'string') return false
+  const [path] = schema.$ref.split('#', 1)
+  const safeLocalReference = path ? SAFE_PATH.test(path) : schema.$ref.startsWith('#/')
+  if (!safeLocalReference) return false
+  return schema.$ref.split('#')[1] === RECORD_REFERENCE_FRAGMENT
 }
 
 function collectFrontendFields(frontend: Record<string, unknown> | null): Map<string, Map<string, Record<string, unknown>>> {

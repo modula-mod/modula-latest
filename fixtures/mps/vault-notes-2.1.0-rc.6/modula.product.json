@@ -1,0 +1,525 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0",
+  "identity": {
+    "id": "digital.modula.vault-notes",
+    "kind": "module",
+    "version": "2.1.0-rc.6",
+    "displayName": "Vault Notes",
+    "slug": "vault-notes",
+    "subtitle": "Your private knowledge space.",
+    "description": "Portable private notes for Modula with folders, tags, templates, daily notes, typed properties, stable relationships, attachment metadata, history, import/export, sensitive-note policy, and governed extension points.",
+    "status": "beta",
+    "visibility": "beta",
+    "aliases": [
+      "modula.vault-notes"
+    ]
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital",
+    "supportUrl": "https://modula.digital/support"
+  },
+  "source": {
+    "repository": "modula-mod/modula-vault-notes",
+    "commit": "4b3995a1e34b453bf229b171fdbc8c1d0127169d",
+    "manifestPath": "modula.product.json",
+    "provider": "github"
+  },
+  "licence": {
+    "spdx": "LicenseRef-Modula-First-Party",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "beta",
+    "notes": "Vault Notes 2.1.0-rc.6 renders Share on the open note, makes restore the Trash row action, and states host filter limits on the Folder, Tag, History, and Saved Searches screens. Signed QA and founder visual review remain required before stable release.",
+    "builder": "modula-product-release",
+    "provenance": {
+      "manifestSha256": "b9b2fa89b768004e1de209503d6571132d178a20281c4231870dca0c74ff37da",
+      "frontendSha256": "9761038498c8c73651f9878ca5cb94069cd10fb16eef3fb245ef5b3bd92aff33",
+      "sourceCommit": "4b3995a1e34b453bf229b171fdbc8c1d0127169d",
+      "frontendCommit": "4b3995a1e34b453bf229b171fdbc8c1d0127169d"
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "presentation": {
+    "icon": {
+      "role": "product.icon",
+      "path": "assets/icon/icon-1024.png",
+      "mediaType": "image/png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "77bf6a7d8f645bbbe3be540c794624fa0cf23934aef1b452b333bda9c36f22fd",
+      "developmentAsset": false,
+      "alt": "Vault Notes icon: a checklist note with a padlock badge on a teal tile"
+    },
+    "cover": {
+      "role": "product.cover",
+      "path": "assets/cover.png",
+      "mediaType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "sha256": "a52a052d0b81331904e0e36824beacbcaa1e50bf4ef1ada6aabc4ac5ae4f551b",
+      "developmentAsset": true,
+      "alt": "Vault Notes cover: a floating folded ivory page with teal ink over a deep midnight field"
+    },
+    "screenshots": [
+      {
+        "role": "product.screenshot",
+        "path": "assets/screenshots/notes-home.png",
+        "mediaType": "image/png",
+        "width": 780,
+        "height": 1688,
+        "sha256": "d420ea84c62525e20f63b8e8b15121a019a957e19cc425d83e5ddf2984977874",
+        "developmentAsset": true,
+        "alt": "Vault Notes home: search, new note, and a list of notes"
+      },
+      {
+        "role": "product.screenshot",
+        "path": "assets/screenshots/notes-open.png",
+        "mediaType": "image/png",
+        "width": 780,
+        "height": 1688,
+        "sha256": "9a158dab2b4b94fb817c44c606403edb705ce2e62820ffdc6b5116f404dc8bcf",
+        "developmentAsset": true,
+        "alt": "An open Vault Note with its title, text, and edit and trash actions"
+      },
+      {
+        "role": "product.screenshot",
+        "path": "assets/screenshots/notes-editor.png",
+        "mediaType": "image/png",
+        "width": 780,
+        "height": 1688,
+        "sha256": "a731d7c2008110e46f43baf3cf0de954f425c9d70ab8884d228b12257933360a",
+        "developmentAsset": true,
+        "alt": "The Vault Notes editor with a title, body, and save button"
+      }
+    ]
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.1.0",
+    "moduleProfile": "^2.1.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
+  },
+  "marketplace": {
+    "category": "productivity"
+  },
+  "telemetry": {
+    "destinationClass": "none",
+    "optOut": "not-applicable",
+    "purpose": "none"
+  },
+  "network": {
+    "class": "none"
+  },
+  "family": {
+    "id": "digital.modula.vault",
+    "role": "root"
+  },
+  "relationships": [
+    {
+      "type": "belongsToFamily",
+      "productId": "digital.modula.vault"
+    },
+    {
+      "type": "compatibleWith",
+      "productId": "digital.modula.vault-notes.formatting",
+      "versionRange": ">=0.1.0"
+    },
+    {
+      "type": "compatibleWith",
+      "productId": "digital.modula.vault-notes.ai",
+      "versionRange": ">=0.1.0"
+    },
+    {
+      "type": "compatibleWith",
+      "productId": "digital.modula.vault-notes.voice",
+      "versionRange": ">=0.1.0"
+    }
+  ],
+  "frontend": {
+    "mode": "declarative",
+    "artifact": {
+      "path": "frontend/frontend.manifest.json",
+      "mediaType": "application/vnd.modula.frontend+json",
+      "sha256": "9761038498c8c73651f9878ca5cb94069cd10fb16eef3fb245ef5b3bd92aff33",
+      "schemaVersion": "1.0.0",
+      "entryView": "home"
+    }
+  },
+  "backend": {
+    "mode": "greenfield-records",
+    "records": [
+      {
+        "id": "note",
+        "schemaPath": "schemas/note.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Note"
+      },
+      {
+        "id": "folder",
+        "schemaPath": "schemas/folder.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Folder"
+      },
+      {
+        "id": "tag",
+        "schemaPath": "schemas/tag.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Tag"
+      },
+      {
+        "id": "note-link",
+        "schemaPath": "schemas/note-link.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Note link"
+      },
+      {
+        "id": "note-version",
+        "schemaPath": "schemas/note-version.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Note version"
+      },
+      {
+        "id": "saved-source",
+        "schemaPath": "schemas/saved-source.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Saved source"
+      },
+      {
+        "id": "attachment",
+        "schemaPath": "schemas/attachment.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Attachment metadata"
+      },
+      {
+        "id": "template",
+        "schemaPath": "schemas/template.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Template"
+      },
+      {
+        "id": "saved-search",
+        "schemaPath": "schemas/saved-search.schema.json",
+        "schemaVersion": "1.0.0",
+        "title": "Saved search"
+      }
+    ]
+  },
+  "storage": {
+    "mode": "greenfield-records"
+  },
+  "data": {
+    "resources": [
+      {
+        "id": "notes",
+        "type": "greenfield-records",
+        "owner": "GREENFIELD_HOSTED_DATA",
+        "schemaVersion": "1.0.0",
+        "schemaPath": "schemas/note.schema.json",
+        "retention": "account-lifetime",
+        "backupOwner": "greenfield",
+        "backupMethodClass": "platform",
+        "exportOwner": "greenfield",
+        "exportFormat": "application/json",
+        "exportSupported": true,
+        "deleteOwner": "greenfield",
+        "sensitivity": "private",
+        "encryption": "platform-default"
+      },
+      {
+        "id": "folders",
+        "type": "greenfield-records",
+        "owner": "GREENFIELD_HOSTED_DATA",
+        "schemaVersion": "1.0.0",
+        "schemaPath": "schemas/folder.schema.json",
+        "retention": "account-lifetime",
+        "backupOwner": "greenfield",
+        "backupMethodClass": "platform",
+        "exportSupported": true,
+        "deleteOwner": "greenfield",
+        "sensitivity": "private",
+        "encryption": "platform-default"
+      }
+    ],
+    "uninstall": {
+      "keepData": true,
+      "deleteData": true,
+      "accountDeletion": "delete"
+    },
+    "export": {
+      "supported": true,
+      "format": "application/json",
+      "owner": "greenfield",
+      "handler": "greenfield.export"
+    }
+  },
+  "permissions": [
+    {
+      "id": "notes.read.selected",
+      "reason": "Read notes you explicitly open.",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "notes.write",
+      "reason": "Create and update your notes, folders and tags.",
+      "category": "records",
+      "required": true,
+      "risk": "medium"
+    },
+    {
+      "id": "notes.delete",
+      "reason": "Trash, restore, or permanently delete your notes.",
+      "category": "records",
+      "required": true,
+      "risk": "high"
+    },
+    {
+      "id": "notes.search.publish",
+      "reason": "Publish account-scoped search projections for your notes.",
+      "category": "records",
+      "required": true,
+      "risk": "medium"
+    },
+    {
+      "id": "notes.export",
+      "reason": "Create an account-authorized export of your notes.",
+      "category": "records",
+      "required": true,
+      "risk": "high"
+    }
+  ],
+  "capabilities": {
+    "provides": [
+      "notes.provider",
+      "notes.create",
+      "notes.search",
+      "notes.read",
+      "notes.update",
+      "notes.editor.contribute",
+      "notes.actions.contribute",
+      "notes.attachments.create",
+      "notes.attachments.read",
+      "notes.relationships.read",
+      "notes.relationships.manage",
+      "notes.properties",
+      "notes.templates",
+      "notes.daily",
+      "notes.history",
+      "notes.import",
+      "notes.sensitive",
+      "notes.events.subscribe"
+    ],
+    "requires": [],
+    "requests": [],
+    "providerRoles": [
+      "notes.provider"
+    ]
+  },
+  "extensionPoints": [
+    {
+      "id": "digital.modula.vault-notes/home.section@1",
+      "title": "Vault Notes home section",
+      "contributionKinds": [
+        "home.section",
+        "widget"
+      ],
+      "maxContributions": 20
+    },
+    {
+      "id": "digital.modula.vault-notes/editor.toolbar@1",
+      "title": "Vault Notes editor toolbar",
+      "contributionKinds": [
+        "toolbar.action"
+      ],
+      "maxContributions": 20,
+      "requiredCapability": "notes.editor.contribute"
+    },
+    {
+      "id": "digital.modula.vault-notes/editor.command@1",
+      "title": "Vault Notes editor commands",
+      "contributionKinds": [
+        "editor.command"
+      ],
+      "maxContributions": 40,
+      "requiredCapability": "notes.editor.contribute"
+    },
+    {
+      "id": "digital.modula.vault-notes/editor.attachment@1",
+      "title": "Vault Notes editor attachments",
+      "contributionKinds": [
+        "editor.attachment"
+      ],
+      "maxContributions": 20,
+      "requiredCapability": "notes.attachments.create"
+    },
+    {
+      "id": "digital.modula.vault-notes/note.actions@1",
+      "title": "Vault Notes note actions",
+      "contributionKinds": [
+        "menu.item"
+      ],
+      "maxContributions": 40,
+      "requiredCapability": "notes.actions.contribute"
+    },
+    {
+      "id": "digital.modula.vault-notes/note.context-menu@1",
+      "title": "Vault Notes note context menu",
+      "contributionKinds": [
+        "contextMenu.item"
+      ],
+      "maxContributions": 40,
+      "requiredCapability": "notes.actions.contribute"
+    },
+    {
+      "id": "digital.modula.vault-notes/note.inspector@1",
+      "title": "Vault Notes note inspector",
+      "contributionKinds": [
+        "view.section",
+        "record.decorator"
+      ],
+      "maxContributions": 20
+    },
+    {
+      "id": "digital.modula.vault-notes/note.after-save@1",
+      "title": "Vault Notes after-save actions",
+      "contributionKinds": [
+        "background.action"
+      ],
+      "maxContributions": 20,
+      "requiredCapability": "notes.events.subscribe"
+    },
+    {
+      "id": "digital.modula.vault-notes/collection.actions@1",
+      "title": "Vault Notes collection actions",
+      "contributionKinds": [
+        "menu.item"
+      ],
+      "maxContributions": 20,
+      "requiredCapability": "notes.actions.contribute"
+    },
+    {
+      "id": "digital.modula.vault-notes/search.provider@1",
+      "title": "Vault Notes search providers",
+      "contributionKinds": [
+        "search.provider"
+      ],
+      "maxContributions": 10,
+      "requiredCapability": "notes.search"
+    },
+    {
+      "id": "digital.modula.vault-notes/composer.tool@1",
+      "title": "Vault Notes composer tools",
+      "contributionKinds": [
+        "composer.tool"
+      ],
+      "maxContributions": 20
+    },
+    {
+      "id": "digital.modula.vault-notes/settings.section@1",
+      "title": "Vault Notes settings sections",
+      "contributionKinds": [
+        "settings.section"
+      ],
+      "maxContributions": 20
+    }
+  ],
+  "events": [
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.note.created.v1",
+      "schemaVersion": "1.0.0"
+    },
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.note.updated.v1",
+      "schemaVersion": "1.0.0"
+    },
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.note.archived.v1",
+      "schemaVersion": "1.0.0"
+    },
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.note.deleted.v1",
+      "schemaVersion": "1.0.0"
+    },
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.note.restored.v1",
+      "schemaVersion": "1.0.0"
+    },
+    {
+      "direction": "produces",
+      "type": "digital.modula.vault-notes.folder.created.v1",
+      "schemaVersion": "1.0.0"
+    }
+  ],
+  "privacy": {
+    "dataAccessed": [
+      "user-authored notes, folders, tags, properties, relationship references, attachment metadata, templates, saved searches, and saved-source references"
+    ],
+    "dataCreated": [
+      "notes",
+      "folders",
+      "tags",
+      "note links",
+      "note versions",
+      "attachment metadata",
+      "templates",
+      "saved searches"
+    ],
+    "dataTransmitted": [
+      "none-by-default"
+    ],
+    "retention": "until uninstall deleteData or account deletion",
+    "export": "Versioned JSON, Markdown, plain-text, and archive export without credentials or private signing material",
+    "deletion": "uninstall keepData or deleteData; permanent delete requires confirmation",
+    "analytics": "none",
+    "telemetry": "none"
+  },
+  "accessibility": {
+    "screenReader": true,
+    "scalableText": true,
+    "reduceMotion": true,
+    "keyboardNavigation": true,
+    "highContrast": true
+  },
+  "localization": {
+    "defaultLocale": "en",
+    "locales": [
+      "en"
+    ]
+  },
+  "support": {
+    "documentation": "https://modula.digital/docs",
+    "support": "https://modula.digital/support",
+    "privacy": "https://modula.digital/privacy",
+    "securityContact": "https://modula.digital/security",
+    "publisherContact": "https://modula.digital/support"
+  },
+  "offers": [
+    {
+      "model": "free"
+    }
+  ]
+}
