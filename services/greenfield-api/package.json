@@ -54,6 +54,8 @@
     "@modula/dimon-contracts": "workspace:*",
     "@modula/greenfield-connector-contracts": "workspace:*",
     "@modula/greenfield-contracts": "workspace:*",
+    "@modula/greenfield-federation": "workspace:*",
+    "@modula/greenfield-identity": "workspace:*",
     "@modula/greenfield-module-engine-contracts": "workspace:*",
     "@modula/greenfield-module-manifest": "workspace:*",
     "@modula/greenfield-module-registry-contracts": "workspace:*",
