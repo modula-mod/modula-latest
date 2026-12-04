@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "bcd9ea5df5ef2fed6a88cbd45e0287a935e696c4",
-    "migrationTip": "136_composer_panel_contributions",
+    "migrationsTreeSha": "8f628922345e3ff19ff7969dc6e7defe9ffbc7f2",
+    "migrationTip": "139_composer_panel_contributions",
     "migrationCount": 136,
     "counts": {
       "tables": 457,
@@ -2837,7 +2837,7 @@
     },
     {
       "table": "greenfield_module_contribution_states",
-      "introducedIn": "136_composer_panel_contributions.sql",
+      "introducedIn": "139_composer_panel_contributions.sql",
       "source": "migration",
       "owner": "modules",
       "writer": "greenfield-api",
