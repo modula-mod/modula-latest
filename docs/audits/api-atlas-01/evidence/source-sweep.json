@@ -1766,6 +1766,27 @@
       "excerpt": "throw new Error(`Invalid runtime session transition: ${from} -> ${to}`)"
     },
     {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 291,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "for (const placeholder of placeholders) {"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 292,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (!BROWSER_URL_PLACEHOLDERS.has(placeholder)) {"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 293,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "add(path, 'INVALID_BROWSER_PAGE_ACTION_TEMPLATE', `Browser page action urlTemplate allows only {url}, {host} and {title} placeholders, got {${placeholder}}`)"
+    },
+    {
       "file": "packages/greenfield-module-manifest/src/compatibility.ts",
       "line": 47,
       "marker": "throw new Error",
@@ -4811,6 +4832,27 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid runtime session transition: ${from} -> ${to}`)"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 291,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "for (const placeholder of placeholders) {"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 292,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (!BROWSER_URL_PLACEHOLDERS.has(placeholder)) {"
+    },
+    {
+      "file": "packages/greenfield-module-manifest/src/browser.ts",
+      "line": 293,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "add(path, 'INVALID_BROWSER_PAGE_ACTION_TEMPLATE', `Browser page action urlTemplate allows only {url}, {host} and {title} placeholders, got {${placeholder}}`)"
     },
     {
       "file": "packages/greenfield-module-manifest/src/compatibility.ts",

@@ -38,8 +38,11 @@ import {
   createDefaultModuleSectionVersions,
   isSupportedModulePermission,
   manifestChecksum,
+  validateBrowserExtensionDeclaration,
   validateGreenfieldModuleManifest,
   validatePermissionRequest,
+  type GreenfieldBrowserExtensionPageAction,
+  type GreenfieldBrowserExtensionReaderTweaks,
   type GreenfieldModuleManifest,
   type GreenfieldModulePlatform,
 } from '@modula/greenfield-module-manifest'
@@ -52,8 +55,10 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * before it can validate or publish.
  * v3: Forge emits the optional newsroom contribution group and honours a
  * per-draft sourceRepository (Builder Programme step 9, Route A).
+ * v4: Forge emits the optional browserExtensions contribution group and the
+ * top-level `browser` manifest section (browser extensions framework).
  */
-export const FORGE_TEMPLATE_PIN = `v3:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v4:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
@@ -110,6 +115,39 @@ export type ForgeDraftNewsroomEditor = {
   blocks: Array<'wordmark' | 'headline' | 'standfirst' | 'story' | 'summary' | 'button'>
 }
 
+export type ForgeDraftPageAction = GreenfieldBrowserExtensionPageAction
+export type ForgeDraftReaderTweaks = GreenfieldBrowserExtensionReaderTweaks
+
+/**
+ * A browser extension declared by a Forge draft. Mirrors
+ * GreenfieldModuleBrowserExtensionContribution: the same base fields
+ * (id/title/description/platforms/enabledByDefault) plus extensionId and
+ * the browser-declaration fields (matches, blockRules, css, pageActions,
+ * reader). `id` is optional here because codegen derives it from moduleId
+ * + extensionId; a draft-supplied id must agree with the derived id or
+ * parsing fails closed. publisherName / summary are module-level: codegen
+ * derives them for the top-level `browser` section from the Forge publisher
+ * and the entry's description/title.
+ *
+ * Forge v1 supports a single browser extension per module: the top-level
+ * `browser` manifest section is singular, so a draft declaring more than
+ * one fails closed at parse time. A module needing several extensions
+ * declares them as separate modules.
+ */
+export type ForgeDraftBrowserExtension = {
+  id?: string
+  title: string
+  description?: string
+  platforms?: GreenfieldModulePlatform[]
+  enabledByDefault?: boolean
+  extensionId: string
+  matches: string[]
+  blockRules?: unknown[]
+  css?: string
+  pageActions?: ForgeDraftPageAction[]
+  reader?: ForgeDraftReaderTweaks
+}
+
 export type ForgeDraftInput = {
   moduleId: string
   version: string
@@ -120,6 +158,8 @@ export type ForgeDraftInput = {
   functions?: ForgeDraftFunction[]
   /** Optional Newsroom editors: emitted as contributions.newsroom. */
   newsroom?: ForgeDraftNewsroomEditor[]
+  /** Optional browser extensions: emitted as contributions.browserExtensions + the top-level `browser` section. */
+  browserExtensions?: ForgeDraftBrowserExtension[]
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
 }
@@ -175,7 +215,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'sourceRepository'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -359,6 +399,83 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       seenEditorIds.add(editorId)
     }
   }
+  let browserExtensions: ForgeDraftBrowserExtension[] | undefined
+  if (draft.browserExtensions !== undefined) {
+    if (!Array.isArray(draft.browserExtensions)) fail('FORGE_UNGENERATABLE', 'Draft browserExtensions must be an array')
+    // Forge v1 supports a single browser extension per module: the
+    // top-level `browser` manifest section is singular, so a draft
+    // declaring more than one fails closed at parse time.
+    if (draft.browserExtensions.length > 1) {
+      fail('FORGE_UNGENERATABLE', 'Forge v1 supports a single browser extension per module; declare additional extensions as separate modules')
+    }
+    browserExtensions = draft.browserExtensions.map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}] must be an object`)
+      }
+      const record = entry as Record<string, unknown>
+      // Same field set the manifest validator enforces for a browserExtensions
+      // contribution (BROWSER_EXTENSION_CONTRIBUTION_FIELDS in browser.ts).
+      for (const key of Object.keys(record)) {
+        if (!['id', 'title', 'description', 'platforms', 'enabledByDefault', 'extensionId', 'matches', 'blockRules', 'css', 'pageActions', 'reader'].includes(key)) {
+          fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}] has unknown field: ${key}`)
+        }
+      }
+      if (typeof record.extensionId !== 'string' || record.extensionId.length > 80 || !LOCAL_ID.test(record.extensionId)) {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].extensionId must be a lowercase slug (a-z, 0-9, hyphens), at most 80 characters`)
+      }
+      // The emitted contribution id is derived from moduleId + extensionId
+      // so ids cannot collide across modules. A draft-supplied id must
+      // agree with the derived id; anything else fails closed.
+      const derivedId = `${moduleId}.browser.${record.extensionId}`
+      if (record.id !== undefined && (typeof record.id !== 'string' || record.id !== derivedId)) {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].id must be ${derivedId}`)
+      }
+      if (typeof record.title !== 'string' || record.title.length < 1 || record.title.length > 120) {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].title must be 1..120 characters`)
+      }
+      if (record.description !== undefined && (typeof record.description !== 'string' || record.description.length < 1 || record.description.length > 1000)) {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].description must be 1..1000 characters`)
+      }
+      if (record.platforms !== undefined) {
+        if (
+          !Array.isArray(record.platforms) ||
+          record.platforms.length < 1 ||
+          record.platforms.length > 5 ||
+          record.platforms.some(platform => typeof platform !== 'string' || !NEWSROOM_PLATFORMS.has(platform))
+        ) {
+          fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].platforms must be 1..5 of ios, android, web, desktop, server`)
+        }
+      }
+      if (record.enabledByDefault !== undefined && typeof record.enabledByDefault !== 'boolean') {
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}].enabledByDefault must be a boolean`)
+      }
+      // The browser-declaration fields follow the same §3.1 rules the live
+      // registry validator enforces (single implementation in browser.ts).
+      const browserIssues: Array<{path: string; code: string; message: string}> = []
+      validateBrowserExtensionDeclaration(
+        {matches: record.matches, blockRules: record.blockRules, css: record.css, pageActions: record.pageActions, reader: record.reader},
+        `browserExtensions[${index}]`,
+        (path, code, message) => browserIssues.push({path, code, message}),
+      )
+      if (browserIssues.length > 0) {
+        const first = browserIssues[0]!
+        fail('FORGE_UNGENERATABLE', `Draft browserExtensions[${index}] ${first.code} at ${first.path}: ${first.message}`)
+      }
+      return {
+        ...(record.id !== undefined ? {id: record.id as string} : {}),
+        title: record.title as string,
+        ...(record.description !== undefined ? {description: record.description as string} : {}),
+        ...(record.platforms !== undefined ? {platforms: record.platforms as GreenfieldModulePlatform[]} : {}),
+        ...(record.enabledByDefault !== undefined ? {enabledByDefault: record.enabledByDefault as boolean} : {}),
+        extensionId: record.extensionId as string,
+        matches: [...(record.matches as string[])],
+        ...(record.blockRules !== undefined ? {blockRules: record.blockRules as unknown[]} : {}),
+        ...(record.css !== undefined ? {css: record.css as string} : {}),
+        ...(record.pageActions !== undefined ? {pageActions: record.pageActions as ForgeDraftPageAction[]} : {}),
+        ...(record.reader !== undefined ? {reader: record.reader as ForgeDraftReaderTweaks} : {}),
+      }
+    })
+  }
   let sourceRepository: string | undefined
   if (draft.sourceRepository !== undefined) {
     if (typeof draft.sourceRepository !== 'string' || !SOURCE_REPOSITORY.test(draft.sourceRepository)) {
@@ -366,7 +483,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     sourceRepository = draft.sourceRepository
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, sourceRepository}
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, sourceRepository}
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {
@@ -443,6 +560,7 @@ export function generateForgeModule(
   }
 
   const collections = input.collections ?? []
+  const browserExtension = input.browserExtensions?.[0]
   const manifest = {
     manifestVersion: GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION,
     moduleId,
@@ -502,7 +620,43 @@ export function generateForgeModule(
             })),
           }
         : {}),
+      ...(input.browserExtensions?.length && browserExtension
+        ? {
+            browserExtensions: input.browserExtensions.map(extension => ({
+              id: `${moduleId}.browser.${extension.extensionId}`,
+              title: extension.title,
+              ...(extension.description !== undefined ? {description: extension.description} : {}),
+              ...(extension.platforms !== undefined ? {platforms: extension.platforms} : {}),
+              ...(extension.enabledByDefault !== undefined ? {enabledByDefault: extension.enabledByDefault} : {}),
+              extensionId: extension.extensionId,
+              matches: [...extension.matches],
+              ...(extension.blockRules !== undefined ? {blockRules: [...extension.blockRules]} : {}),
+              ...(extension.css !== undefined ? {css: extension.css} : {}),
+              ...(extension.pageActions !== undefined ? {pageActions: [...extension.pageActions]} : {}),
+              ...(extension.reader !== undefined ? {reader: {...extension.reader}} : {}),
+            })),
+          }
+        : {}),
     },
+    // The top-level `browser` section is the canonical runtime source the
+    // catalogue projection reads; the contribution entry is the Forge/review
+    // record. Forge v1 emits one browser extension per module (parse fails
+    // closed on more), so the section is that entry's declaration, with the
+    // module-level display fields derived from the Forge publisher and the
+    // entry itself.
+    ...(browserExtension
+      ? {
+          browser: {
+            matches: [...browserExtension.matches],
+            ...(browserExtension.blockRules !== undefined ? {blockRules: [...browserExtension.blockRules]} : {}),
+            ...(browserExtension.css !== undefined ? {css: browserExtension.css} : {}),
+            ...(browserExtension.pageActions !== undefined ? {pageActions: [...browserExtension.pageActions]} : {}),
+            ...(browserExtension.reader !== undefined ? {reader: {...browserExtension.reader}} : {}),
+            publisherName: FORGE_PUBLISHER_DISPLAY_NAME,
+            summary: browserExtension.description ?? browserExtension.title,
+          },
+        }
+      : {}),
     dependencyGraph: {version: '2.0.0', requires: [], optional: [], recommended: [], conflicts: [], replaces: [], provides: []},
     capabilityDiscovery: {version: '2.0.0'},
     serviceRegistry: {version: '2.0.0', items: []},
@@ -723,6 +877,58 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     }
     if ((generated.manifest.contributions?.newsroom?.length ?? 0) !== (input.newsroom?.length ?? 0)) {
       failures.push('Generated manifest newsroom group does not match the draft-declared editors')
+    }
+    // A draft-declared browser extension must survive generation unchanged:
+    // same matches/blockRules/css/pageActions/reader, id derived from the
+    // module id + extensionId, and the top-level `browser` section must
+    // carry the same declaration (it is the canonical runtime source the
+    // catalogue projection reads). The live manifest validator (check 1)
+    // already proves the section and the group are valid; this proves
+    // codegen did not drop or rewrite them.
+    for (const extension of input.browserExtensions ?? []) {
+      const emitted = generated.manifest.contributions?.browserExtensions?.find(candidate => candidate.extensionId === extension.extensionId)
+      if (!emitted) {
+        failures.push(`Draft-declared browser extension '${extension.extensionId}' is missing from the generated manifest`)
+        continue
+      }
+      if (emitted.id !== `${input.moduleId}.browser.${extension.extensionId}`) {
+        failures.push(`Browser extension '${extension.extensionId}' has id '${emitted.id}', expected '${input.moduleId}.browser.${extension.extensionId}'`)
+      }
+      if (JSON.stringify(emitted.matches) !== JSON.stringify(extension.matches)) {
+        failures.push(`Browser extension '${extension.extensionId}' matches changed during generation`)
+      }
+      if (JSON.stringify(emitted.blockRules ?? null) !== JSON.stringify(extension.blockRules ?? null)) {
+        failures.push(`Browser extension '${extension.extensionId}' blockRules changed during generation`)
+      }
+      if (emitted.css !== extension.css) {
+        failures.push(`Browser extension '${extension.extensionId}' css changed during generation`)
+      }
+      if (JSON.stringify(emitted.pageActions ?? null) !== JSON.stringify(extension.pageActions ?? null)) {
+        failures.push(`Browser extension '${extension.extensionId}' pageActions changed during generation`)
+      }
+      if (JSON.stringify(emitted.reader ?? null) !== JSON.stringify(extension.reader ?? null)) {
+        failures.push(`Browser extension '${extension.extensionId}' reader changed during generation`)
+      }
+      const browser = generated.manifest.browser
+      if (!browser) {
+        failures.push(`Generated manifest has no top-level browser section for '${extension.extensionId}'`)
+      } else {
+        if (JSON.stringify(browser.matches) !== JSON.stringify(extension.matches)) {
+          failures.push(`Top-level browser section matches do not match the draft for '${extension.extensionId}'`)
+        }
+        if (JSON.stringify(browser.blockRules ?? null) !== JSON.stringify(extension.blockRules ?? null)) {
+          failures.push(`Top-level browser section blockRules do not match the draft for '${extension.extensionId}'`)
+        }
+        if (browser.publisherName !== FORGE_PUBLISHER_DISPLAY_NAME) {
+          failures.push(`Top-level browser section publisherName must be ${FORGE_PUBLISHER_DISPLAY_NAME}`)
+        }
+        if (browser.summary !== (extension.description ?? extension.title)) {
+          failures.push(`Top-level browser section summary does not match the draft for '${extension.extensionId}'`)
+        }
+      }
+    }
+    if ((generated.manifest.contributions?.browserExtensions?.length ?? 0) !== (input.browserExtensions?.length ?? 0)) {
+      failures.push('Generated manifest browserExtensions group does not match the draft-declared extensions')
     }
     check('generated-module-tests', 'Generated-module tests (parse, resolve, determinism)', failures)
   }

@@ -1,5 +1,9 @@
 import type {GreenfieldModulePlatform} from './compatibility.js'
 import type {GreenfieldJsonSchema, GreenfieldGovernedFunctionExecutionMode} from '@modula/greenfield-contracts'
+import type {
+  GreenfieldBrowserExtensionPageAction,
+  GreenfieldBrowserExtensionReaderTweaks,
+} from './browser.js'
 
 export type GreenfieldModuleContributionBase = {
   id: string
@@ -152,6 +156,23 @@ export type GreenfieldModuleNewsroomContribution = GreenfieldModuleContributionB
   blocks: GreenfieldModuleNewsroomBlock[]
 }
 
+/**
+ * A browser extension declared by a module (Standard 2.1, mirroring
+ * `newsroom`). The entry carries the same browser-declaration fields as the
+ * top-level `browser` manifest section (matches, blockRules, css,
+ * pageActions, reader); publisherName / summary are module-level and live
+ * on the `browser` section, not on an entry. `id` is derived:
+ * `${moduleId}.browser.${extensionId}`.
+ */
+export type GreenfieldModuleBrowserExtensionContribution = GreenfieldModuleContributionBase & {
+  extensionId: string
+  matches: string[]
+  blockRules?: unknown[]
+  css?: string
+  pageActions?: GreenfieldBrowserExtensionPageAction[]
+  reader?: GreenfieldBrowserExtensionReaderTweaks
+}
+
 export type GreenfieldModuleContributions = {
   routes?: GreenfieldModuleRouteContribution[]
   profileTabs?: GreenfieldModuleProfileTabContribution[]
@@ -168,6 +189,7 @@ export type GreenfieldModuleContributions = {
   events?: GreenfieldModuleEventContribution[]
   feeds?: GreenfieldModuleFeedContribution[]
   newsroom?: GreenfieldModuleNewsroomContribution[]
+  browserExtensions?: GreenfieldModuleBrowserExtensionContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -186,6 +208,7 @@ export const CONTRIBUTION_GROUPS = [
   'events',
   'feeds',
   'newsroom',
+  'browserExtensions',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]
