@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/mps-vault-compat",
-      "sourceSha256": "db8faff138a3580cbea4d246f4ac1591b320e5a6adb6f2574203f2340d759bcf",
-      "capturedAt": "2026-12-04T02:09:20.207Z",
+      "branch": "gf-d05-01",
+      "sourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5",
+      "capturedAt": "2026-12-04T02:23:27.342Z",
       "routeCount": 1200
     },
     "status": "PASS"
@@ -145077,6 +145077,7 @@
       ],
       "migrationIntroduced": "001_init_schema.sql",
       "sourceReads": [
+        "services/greenfield-api/src/federation/delivery-store.ts",
         "services/greenfield-worker/src/outbox/drain.ts"
       ],
       "sourceWrites": [

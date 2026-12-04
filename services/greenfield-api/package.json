@@ -55,6 +55,7 @@
     "@modula/greenfield-connector-contracts": "workspace:*",
     "@modula/greenfield-contracts": "workspace:*",
     "@modula/greenfield-federation": "workspace:*",
+    "@modula/greenfield-federation-delivery": "workspace:*",
     "@modula/greenfield-identity": "workspace:*",
     "@modula/greenfield-module-engine-contracts": "workspace:*",
     "@modula/greenfield-module-manifest": "workspace:*",
