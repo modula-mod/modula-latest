@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T02:23:27.342Z",
+  "capturedAt": "2026-12-04T03:04:33.754Z",
   "source": {
-    "branch": "gf-d05-01",
-    "headAtCapture": "7b57be487906aa63a3e5ee779784616bbc589a57",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "7cce8e299772a160fa49f9bdf4a9a209de56ab4b687ea2791d83c1b1744840c5"
+    "branch": "server/panel-extensions",
+    "headAtCapture": "d8318a1db8cdd2c632e40e651bf359bdaf85f064",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "9d3bb418cb53ccd7c5674aa1d056a9fd9be42ea68b4081c17ac5d25ec21b0aff"
   },
   "runtimeRoutes": [
     {
@@ -3666,6 +3666,24 @@
       "method": "HEAD",
       "url": "/v1/modules/contributions",
       "path": "/v1/modules/contributions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "path": "/v1/modules/:moduleId/contributions/:contributionKey/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/modules/:moduleId/contributions/:contributionKey/disable",
+      "path": "/v1/modules/:moduleId/contributions/:contributionKey/disable",
       "prefix": "",
       "schema": null,
       "config": null,
