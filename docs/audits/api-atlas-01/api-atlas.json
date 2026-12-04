@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/feeds-create-p3",
+      "branch": "server/mps-vault-compat",
       "sourceSha256": "db8faff138a3580cbea4d246f4ac1591b320e5a6adb6f2574203f2340d759bcf",
-      "capturedAt": "2026-12-04T01:29:02.025Z",
+      "capturedAt": "2026-12-04T02:09:20.207Z",
       "routeCount": 1200
     },
     "status": "PASS"
