@@ -10,7 +10,7 @@ import {
   runtimeSupportDiagnosticsForManifest,
   validateGreenfieldModuleManifest,
 } from '../src/index.js'
-import type {GreenfieldModuleBrowserExtensionContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
+import type {GreenfieldModuleBrowserExtensionContribution, GreenfieldModuleComposerPanelContribution, GreenfieldModuleFeedContribution, GreenfieldModuleNewsroomContribution} from '../src/index.js'
 
 function validManifest(overrides: Record<string, unknown> = {}) {
   return {
@@ -1109,6 +1109,114 @@ describe('Greenfield Module Manifest browser extension (Standard 2.1)', () => {
 
   it('rejects cross-namespace browser ids through the shared contribution checks', () => {
     const result = validateGreenfieldModuleManifest(validBrowserManifest({}, {id: 'digital.modula.other.browser.tracker-block'}))
+    expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
+  })
+})
+describe('Greenfield Module Manifest composerPanels contribution group (Standard 2.1)', () => {
+  function validPanel(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'digital.modula.vault-notes.composerPanels.polls',
+      title: 'Polls',
+      surface: 'chat',
+      systemImage: 'chart.bar',
+      capabilities: ['composer.insertText', 'composer.insertMedia'],
+      items: [
+        {id: 'yes', title: 'Yes', kind: 'text', text: 'Yes'},
+        {id: 'logo', title: 'Logo', kind: 'media', imageURL: 'https://modula.digital/logo.png'},
+      ],
+      ...overrides,
+    }
+  }
+
+  function validPanelManifest(panelOverrides: Record<string, unknown> = {}, manifestOverrides: Record<string, unknown> = {}) {
+    return validStandard20Manifest({
+      standardVersion: '2.1.0',
+      sectionVersions: createDefaultModuleSectionVersions('2.1.0'),
+      contributions: {composerPanels: [validPanel(panelOverrides)]},
+      ...manifestOverrides,
+    })
+  }
+
+  function codes(result: {issues: {code: string}[]}): string[] {
+    return result.issues.map(issue => issue.code)
+  }
+
+  it('accepts a valid chat panel with text and media items', () => {
+    const result = validateGreenfieldModuleManifest(validPanelManifest())
+    expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+  })
+
+  it('accepts the other surfaces and an empty items list', () => {
+    for (const surface of ['comments', 'creation', 'stories']) {
+      const result = validateGreenfieldModuleManifest(validPanelManifest({surface, items: []}))
+      expect(result.valid, result.issues.map(issue => `${issue.code} ${issue.path}`).join('\n')).toBe(true)
+    }
+  })
+
+  it('wires composerPanels through the shared contribution helpers', () => {
+    const panel = validPanel() as unknown as GreenfieldModuleComposerPanelContribution
+    expect(flattenContributionIds({composerPanels: [panel]})).toEqual(['digital.modula.vault-notes.composerPanels.polls'])
+    expect(contributionCounts({composerPanels: [panel]}).composerPanels).toBe(1)
+  })
+
+  it('requires Standard 2.1 for composerPanels contributions', () => {
+    const on20 = validateGreenfieldModuleManifest(
+      validPanelManifest({}, {standardVersion: '2.0.0', sectionVersions: createDefaultModuleSectionVersions('2.0.0')}),
+    )
+    expect(codes(on20)).toContain('COMPOSER_PANELS_REQUIRE_STANDARD_2_1')
+    const onV1 = validateGreenfieldModuleManifest(validManifest({contributions: {composerPanels: [validPanel()]}}))
+    expect(codes(onV1)).toContain('COMPOSER_PANELS_REQUIRE_STANDARD_2_1')
+  })
+
+  it('rejects unknown fields on the panel and on items', () => {
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({surprise: true})))).toContain('UNKNOWN_COMPOSER_PANEL_FIELD')
+    const badItem = validPanel()
+    badItem.items = [{id: 'yes', title: 'Yes', kind: 'text', text: 'Yes', surprise: true} as unknown as never]
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({}, {contributions: {composerPanels: [badItem]}})))).toContain(
+      'UNKNOWN_COMPOSER_PANEL_FIELD',
+    )
+  })
+
+  it('rejects bad surface, capability and duplicate values', () => {
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({surface: 'keyboard'})))).toContain('INVALID_COMPOSER_PANEL_SURFACE')
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({capabilities: ['composer.readText']})))).toContain(
+      'INVALID_COMPOSER_PANEL_CAPABILITY',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({capabilities: []})))).toContain('INVALID_COMPOSER_PANEL_CAPABILITIES')
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({capabilities: ['composer.insertText', 'composer.insertText']})))).toContain(
+      'DUPLICATE_COMPOSER_PANEL_CAPABILITY',
+    )
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({systemImage: ''})))).toContain('INVALID_COMPOSER_PANEL_SYSTEM_IMAGE')
+  })
+
+  it('rejects bad items', () => {
+    const textWithoutText = validPanel()
+    textWithoutText.items = [{id: 'yes', title: 'Yes', kind: 'text'} as unknown as never]
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({}, {contributions: {composerPanels: [textWithoutText]}})))).toContain(
+      'INVALID_COMPOSER_PANEL_ITEM_TEXT',
+    )
+    const mediaHttp = validPanel()
+    mediaHttp.items = [{id: 'logo', title: 'Logo', kind: 'media', imageURL: 'http://modula.digital/logo.png'} as unknown as never]
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({}, {contributions: {composerPanels: [mediaHttp]}})))).toContain(
+      'INVALID_COMPOSER_PANEL_ITEM_IMAGE_URL',
+    )
+    const dupItems = validPanel()
+    dupItems.items = [
+      {id: 'yes', title: 'Yes', kind: 'text', text: 'Yes'},
+      {id: 'yes', title: 'Yes again', kind: 'text', text: 'Yes'},
+    ]
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({}, {contributions: {composerPanels: [dupItems]}})))).toContain(
+      'DUPLICATE_COMPOSER_PANEL_ITEM_ID',
+    )
+    const badKind = validPanel()
+    badKind.items = [{id: 'x', title: 'X', kind: 'widget'} as unknown as never]
+    expect(codes(validateGreenfieldModuleManifest(validPanelManifest({}, {contributions: {composerPanels: [badKind]}})))).toContain(
+      'INVALID_COMPOSER_PANEL_ITEM_KIND',
+    )
+  })
+
+  it('rejects cross-namespace panel ids through the shared contribution checks', () => {
+    const result = validateGreenfieldModuleManifest(validPanelManifest({id: 'digital.modula.other.composerPanels.polls'}))
     expect(codes(result)).toContain('CONTRIBUTION_OUTSIDE_NAMESPACE')
   })
 })

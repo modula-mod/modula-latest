@@ -43,6 +43,7 @@ type ContributionType =
   | 'feed'
   | 'newsroom'
   | 'browserExtension'
+  | 'composerPanel'
 
 export type GreenfieldModuleReleaseEvidence = {
   repository: string
@@ -86,6 +87,7 @@ const CONTRIBUTION_TYPE_BY_GROUP: Record<keyof GreenfieldModuleContributions, Co
   feeds: 'feed',
   newsroom: 'newsroom',
   browserExtensions: 'browserExtension',
+  composerPanels: 'composerPanel',
 }
 
 export class GreenfieldModuleReleaseService {

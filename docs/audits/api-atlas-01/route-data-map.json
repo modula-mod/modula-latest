@@ -9484,6 +9484,38 @@
       "services/greenfield-api/src/modules/backend/webhook-service.ts#receive"
     ]
   },
+  "POST /v1/modules/:moduleId/contributions/:contributionKey/disable": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_contributions",
+      "greenfield_module_releases"
+    ],
+    "writes": [
+      "greenfield_module_contribution_states"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/contribution-service.ts#setEnabled"
+    ]
+  },
+  "POST /v1/modules/:moduleId/contributions/:contributionKey/enable": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_contributions",
+      "greenfield_module_releases"
+    ],
+    "writes": [
+      "greenfield_module_contribution_states"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/contribution-service.ts#setEnabled"
+    ]
+  },
   "GET /v1/modules/:moduleId/data-resources": {
     "reads": [
       "greenfield_data_backup_policies",
@@ -10850,6 +10882,7 @@
   "GET /v1/modules/contributions": {
     "reads": [
       "greenfield_extension_installations",
+      "greenfield_module_contribution_states",
       "greenfield_module_contributions",
       "greenfield_module_releases"
     ],

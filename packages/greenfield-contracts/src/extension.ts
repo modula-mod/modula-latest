@@ -27,6 +27,9 @@ export type GreenfieldExtensionContributionKind =
   | 'widget'
   | 'record.decorator'
   | 'search.provider'
+  // Panel tabs are NOT registered here: System A owns them (module
+  // contributions, contribution_type 'composerPanel'). A `composer.tool`
+  // registration must never be treated as a composer panel tab (S6).
   | 'composer.tool'
   | 'background.action'
 
