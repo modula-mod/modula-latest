@@ -1,12 +1,19 @@
+import {sql} from 'kysely'
 import {
   DELIVERY_MAX_ATTEMPTS,
+  DELIVERY_MAX_CONCURRENT_PER_PEER,
+  DurableQuotaStore,
+  QuotaStoreUnavailableError,
+  authorityEventKindForPayload,
   backoffMsForAttempt,
   generateTransportNonce,
   isRetryableRejectionReason,
   isTerminalRejectionReason,
   resolvePeer,
   verifyAck,
+  verifyBeforeAuthorityEvent,
   verifyDiscoveryRecord,
+  type AuthorityAuditEntry,
   type DeliveryFrame,
   type DirectoryDocument,
   type DiscoveryRecord,
@@ -41,6 +48,19 @@ import type {ModulaDb} from '../database/client.js'
  * The engine never sleeps: retries are scheduled via next_attempt_at,
  * and the next deliverBatch call picks them up. Tests inject a zero
  * backoff; production uses the D05-5 schedule.
+ *
+ * GF-D06-01 additions:
+ * - Authority choke point (decision U12): an envelope whose payload is
+ *   an authority-changing event (cutover, delegation acceptance,
+ *   fencing) goes through verifyBeforeAuthorityEvent() — a FRESH
+ *   directory re-fetch, never the batch's document — before anything is
+ *   POSTed. The fresh record's digest is logged with the decision (an
+ *   audit row in federation_authority_verifications, proof DDL 003).
+ * - Durable sender quota (decision U10): before POSTing, the engine
+ *   claims one token per destination peer from a DurableQuotaStore
+ *   (10/s, burst 20 — the D05-7 numbers). A down store fails closed
+ *   (retryable, never dead). The in-flight cap (max 4 concurrent per
+ *   peer) is enforced alongside the claim.
  */
 
 export type PeerDirectoryInput = {
@@ -62,6 +82,24 @@ export type DeliveryEngineOptions = {
   now?: () => Date
   /** Backoff override for tests (defaults to the D05-5 schedule). */
   retryDelayMs?: (attempt: number) => number | null
+  /**
+   * Durable sender quota store (D06, AC8). When set, one token per
+   * destination peer is claimed before each POST; without it the engine
+   * sends unthrottled (the D05 behaviour — M2 wires the store).
+   */
+  senderQuotaStore?: DurableQuotaStore
+  /**
+   * Fresh directory fetch for the authority choke point (D06, U12).
+   * Defaults to loadPeerDirectory; the choke point must call its own
+   * fetch per authority event so a stale batch document can never
+   * authorise one.
+   */
+  refetchPeerDirectory?: () => PeerDirectoryInput | Promise<PeerDirectoryInput>
+  /**
+   * Audit sink for authority decisions (D06, U12). Defaults to an
+   * insert into federation_authority_verifications (proof DDL 003).
+   */
+  recordAuthorityAudit?: (entry: AuthorityAuditEntry) => Promise<void> | void
 }
 
 export type DeliveryAttemptResult = {
@@ -102,6 +140,10 @@ export class FederationDeliveryEngine {
   private readonly postFrame: PostFrame
   private readonly now: () => Date
   private readonly retryDelayMs: (attempt: number) => number | null
+  private readonly senderQuotaStore?: DurableQuotaStore
+  private readonly refetchPeerDirectory: () => PeerDirectoryInput | Promise<PeerDirectoryInput>
+  private readonly recordAuthorityAudit: (entry: AuthorityAuditEntry) => Promise<void> | void
+  private readonly inFlightByPeer = new Map<string, number>()
 
   constructor(options: DeliveryEngineOptions) {
     this.db = options.db
@@ -111,6 +153,20 @@ export class FederationDeliveryEngine {
     this.postFrame = options.postFrame
     this.now = options.now ?? (() => new Date())
     this.retryDelayMs = options.retryDelayMs ?? backoffMsForAttempt
+    this.senderQuotaStore = options.senderQuotaStore
+    this.refetchPeerDirectory = options.refetchPeerDirectory ?? options.loadPeerDirectory
+    this.recordAuthorityAudit =
+      options.recordAuthorityAudit ?? (entry => this.insertAuthorityAudit(entry))
+  }
+
+  /** Default authority-audit sink: the D06 proof table (DDL 003). */
+  private async insertAuthorityAudit(entry: AuthorityAuditEntry): Promise<void> {
+    await sql`
+      INSERT INTO federation_authority_verifications
+        (event_id, event_kind, subject_node_id, decision, reason, record_digest, directory_digest, checked_at)
+      VALUES (${entry.eventId}, ${entry.eventKind}, ${entry.subjectNodeId}, ${entry.decision},
+        ${entry.reason}, ${entry.recordDigest}, ${entry.directoryDigest}, ${entry.checkedAt})
+    `.execute(this.db)
   }
 
   /** Deliver one batch (default 10 envelopes, first-per-aggregate). */
@@ -230,6 +286,28 @@ export class FederationDeliveryEngine {
         }
         return this.deadNow(item, discoveryVerification.reason, discoveryVerification.detail, now)
       }
+      // Authority choke point (D06, U12): an authority-changing event
+      // (cutover, delegation acceptance, fencing) is verified against a
+      // FRESHLY re-fetched directory before anything is sent. A stale
+      // batch document can never authorise one; an unreachable directory
+      // fails closed (retryable), a revoked/suspended peer is terminal.
+      const authorityKind = authorityEventKindForPayload(payloadRecord)
+      if (authorityKind !== null) {
+        const verification = await verifyBeforeAuthorityEvent({
+          eventKind: authorityKind,
+          eventId: item.eventId,
+          subjectNodeId: discovery.home_node_id,
+          fetchFreshDirectory: () => this.refetchPeerDirectory(),
+          audit: entry => this.recordAuthorityAudit(entry),
+          now,
+        })
+        if (!verification.allowed) {
+          if (TERMINAL_PEER_REASONS.has(verification.reason)) {
+            return this.deadNow(item, verification.reason, verification.detail, now)
+          }
+          return this.retryOrDead(item, verification.reason, verification.detail, now)
+        }
+      }
       peer = resolvePeer(discovery.home_node_id, directory.document, directory.manifests, directory.trustRoots, {now})
       keyDirectory = peer.keyDirectory
     } catch (error) {
@@ -245,12 +323,44 @@ export class FederationDeliveryEngine {
     // POST the frame with a fresh transport nonce.
     const transportNonce = generateTransportNonce()
     const frame = this.frameFor(item, transportNonce)
+    // Durable sender quota (D06, AC8): claim one token for the
+    // destination peer before POSTing. A down store fails closed
+    // (retryable); an exhausted budget is retryable, never terminal.
+    if (this.senderQuotaStore) {
+      try {
+        const claim = await this.senderQuotaStore.tryConsume('sender', peer.nodeId, now)
+        if (!claim.allowed) {
+          return this.retryOrDead(item, 'QUOTA_EXCEEDED', `Sender delivery quota exceeded for peer ${peer.nodeId}`, now)
+        }
+      } catch (error) {
+        if (error instanceof QuotaStoreUnavailableError) {
+          return this.retryOrDead(item, 'QUOTA_STORE_UNAVAILABLE', error.message, now)
+        }
+        throw error
+      }
+    }
+    // Max concurrent in-flight deliveries per peer (D05-7: 4). The
+    // claim above bounds the rate; this bounds the flight.
+    const inFlight = this.inFlightByPeer.get(peer.nodeId) ?? 0
+    if (inFlight >= DELIVERY_MAX_CONCURRENT_PER_PEER) {
+      return this.retryOrDead(
+        item,
+        'QUOTA_EXCEEDED',
+        `Max ${DELIVERY_MAX_CONCURRENT_PER_PEER} concurrent deliveries to peer ${peer.nodeId} in flight`,
+        now,
+      )
+    }
+    this.inFlightByPeer.set(peer.nodeId, inFlight + 1)
     let response: {status: number; body: Buffer}
     try {
       response = await this.postFrame(peer, JSON.stringify(frame), transportNonce)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       return this.retryOrDead(item, 'TRANSPORT_ERROR', message, now)
+    } finally {
+      const remaining = (this.inFlightByPeer.get(peer.nodeId) ?? 1) - 1
+      if (remaining <= 0) this.inFlightByPeer.delete(peer.nodeId)
+      else this.inFlightByPeer.set(peer.nodeId, remaining)
     }
     // 200: verify the signed ack before marking anything delivered.
     if (response.status === 200) {
