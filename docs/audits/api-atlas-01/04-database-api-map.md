@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 140 ordered up migrations, latest `140_gubic_retro_emulation_runtime_category.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 141 ordered up migrations, latest `141_forge_draft_assets.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 462
-- Tables with API/worker source references: 439
+- Production tables: 463
+- Tables with API/worker source references: 440
 - Orphan candidates requiring manual confirmation: 23
 - Write-only candidates: 41
 - Read-only candidates: 34
@@ -524,6 +524,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/domains/moderation/repository.ts`, `services/greenfield-api/src/domains/profiles/writes.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `forge_draft_assets`
+
+- Purpose: application state for forge draft assets
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `141_forge_draft_assets.sql`
+- Routes reading: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts/:id/assets`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
+- Routes writing: `POST /v1/forge/drafts/:id/assets`
+- API/worker source reads: `services/greenfield-api/src/forge/service.ts`
+- API/worker source writes: `services/greenfield-api/src/forge/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `forge_drafts`
 
 - Purpose: application state for forge drafts
@@ -535,7 +552,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `107_forge_codegen_publish.sql`
-- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
+- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/assets`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
 - Routes writing: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
 - API/worker source reads: `services/greenfield-api/src/forge/service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`
@@ -6044,7 +6061,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: `created_at`
 - Migration introduced: `059_registry_release_assets.sql`
 - Routes reading: `POST /v1/admin/qa/moliboos/packs/:packId/restore`, `POST /v1/admin/qa/moliboos/packs/:packId/withdraw`, `GET /v1/admin/registry/artifacts/orphans`, `GET /v1/gubic/categories`, `GET /v1/gubic/featured`, `GET /v1/gubic/games`, `GET /v1/gubic/games/:gameId`, `GET /v1/gubic/games/:gameId/eligibility`, `POST /v1/gubic/games/:gameId/install-plan`, `GET /v1/gubic/games/:gameId/versions`, `GET /v1/gubic/my-games`, `GET /v1/gubic/new-releases`, `GET /v1/gubic/publishers/:publisherId`, `POST /v1/modules/:moduleId/install`, `POST /v1/modules/:moduleId/install-plan`, `GET /v1/modules/:moduleId/installation-descriptor`, `POST /v1/modules/:moduleId/package-install-plan`, `POST /v1/modules/:moduleId/rollback`, `POST /v1/modules/:moduleId/update`, `POST /v1/modules/:moduleId/update-plan`, `PATCH /v1/modules/installations/:installationId/update-policy`, `GET /v1/modules/updates`, `GET /v1/moliboos/packs`, `GET /v1/moliboos/packs/:packId/download`, `GET /v1/moliboos/packs/:packId/manifest`, `GET /v1/moliboos/packs/catalog.json`, `GET /v1/registry/artifacts/:sha256`, `GET /v1/registry/modules`, `GET /v1/registry/modules/:moduleId`, `GET /v1/registry/products`, `GET /v1/registry/products/:productId`, `GET /v1/registry/releases/:releaseId/artifact`, `GET /v1/registry/releases/:releaseId/assets/:assetId`, `GET /v1/registry/releases/:releaseId/descriptor`
-- Routes writing: `POST /v1/admin/registry/sync`, `POST /v1/forge/drafts/:id/publish`
+- Routes writing: `POST /v1/admin/registry/sync`, `POST /v1/forge/drafts/:id/assets`, `POST /v1/forge/drafts/:id/publish`
 - API/worker source reads: `services/greenfield-api/src/domains/comments/sticker-service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`, `services/greenfield-api/src/modules/artifact-closure-service.ts`, `services/greenfield-api/src/modules/distribution-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/modules/install-descriptor-service.ts`, `services/greenfield-api/src/modules/presentation-blob-gaps.ts`, `services/greenfield-api/src/modules/registry-presentation-service.ts`, `services/greenfield-api/src/modules/registry-service.ts`, `services/greenfield-api/src/product-standard/ingest-service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`, `services/greenfield-api/src/modules/github-release-sync-service.ts`, `services/greenfield-api/src/product-standard/ingest-service.ts`
 - Disposition: active read/write or ledger/schema table
