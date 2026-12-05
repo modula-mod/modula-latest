@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-05T00:05:27.730Z for branch `server/p5-audio-rooms`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T00:35:28.193Z for branch `server/p5-audio-rooms`; this does not claim deployment.
 
 - Runtime method routes: 1267
 - Application routes: 895

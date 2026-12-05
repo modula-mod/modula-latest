@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:05:27.730Z",
+  "capturedAt": "2026-12-05T00:35:28.193Z",
   "source": {
     "branch": "server/p5-audio-rooms",
-    "headAtCapture": "8d5b9ec22a7f85ec40afabcc113ff2320b52a9b8",
+    "headAtCapture": "f22d1d26430f87fe414216ac3161ae0797f90b02",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "2b664c051466baf87953b9f80cdcea888f537b9e429a3f4b64eae5770689e6d6"
   },

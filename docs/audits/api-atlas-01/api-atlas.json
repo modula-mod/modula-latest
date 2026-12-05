@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/p5-audio-rooms",
       "sourceSha256": "2b664c051466baf87953b9f80cdcea888f537b9e429a3f4b64eae5770689e6d6",
-      "capturedAt": "2026-12-05T00:05:27.730Z",
+      "capturedAt": "2026-12-05T00:35:28.193Z",
       "routeCount": 1267
     },
     "status": "PASS"
