@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-05T15:33:50.637Z for branch `server/monetisation-m1`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T16:41:23.554Z for branch `server/monetisation-m1`; this does not claim deployment.
 
 - Runtime method routes: 1230
 - Application routes: 867

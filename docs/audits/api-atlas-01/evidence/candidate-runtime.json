@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T15:33:50.637Z",
+  "capturedAt": "2026-12-05T16:41:23.554Z",
   "source": {
     "branch": "server/monetisation-m1",
-    "headAtCapture": "902d96901fe0013888255fd0c4c57e86d5df0561",
+    "headAtCapture": "0e1c006b3f699841da865c9ba0c7af07e19287d6",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "c79b442355081375fc589c04b8bcfb201bd6739f1c8ca42ef5806102b6ad9038"
   },
