@@ -367,14 +367,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 312,
+      "line": 332,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 328,
+      "line": 348,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
@@ -1032,21 +1032,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 217,
+      "line": 221,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 235,
+      "line": 239,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 237,
+      "line": 241,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3561,14 +3561,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 312,
+      "line": 332,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 328,
+      "line": 348,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
@@ -4226,21 +4226,21 @@
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 217,
+      "line": 221,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula worker configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 235,
+      "line": 239,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-worker/src/config.ts",
-      "line": 237,
+      "line": 241,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"

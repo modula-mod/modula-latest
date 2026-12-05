@@ -115,6 +115,7 @@ import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerPostComposerRoutes} from './register-post-composer-routes.js'
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
 import {nativeEndpointOptionsFromEnv, registerNativeEndpointRoutes} from './register-native-endpoint-routes.js'
 import {createNodusModelReleaseStore, registerNodusModelReleaseRoutes} from './nodus-model-releases.js'
@@ -339,6 +340,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
 
   app.get('/version.json', healthConfig, async (_request, reply) => {
     return reply.header('Cache-Control', 'no-store').send(releaseIdentity(config))
