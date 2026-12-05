@@ -6,8 +6,8 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "e3a1c6185d0cc1d9dd6d9de6ca257d1f1bd2b163",
-    "migrationTip": "141_forge_draft_assets",
-    "migrationCount": 141,
+    "migrationTip": "145_registry_product_monetisation",
+    "migrationCount": 142,
     "counts": {
       "tables": 463,
       "byPrivacy": {

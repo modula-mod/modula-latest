@@ -174,6 +174,51 @@ const DRAFT_BODY_SCHEMA = {
         replay: {type: 'object'},
       },
     },
+    // Monetisation declaration (Monetisation §2.1, Phase M1). Coarse gate
+    // only — the parser (codegen.ts) is the strict gate: the mode/section
+    // consistency, price bounds, slot format and entitlement rules all live
+    // there, mirroring the opening entry above. The route schema must admit
+    // the block, or Fastify strips it before the parser ever sees it.
+    monetisation: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['mode'],
+      properties: {
+        mode: {type: 'string', enum: ['free', 'ads', 'premium', 'ads+premium']},
+        ads: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            slots: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['id', 'format'],
+                properties: {
+                  id: {type: 'string', minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+                  format: {type: 'string', enum: ['banner', 'interstitial', 'rewarded']},
+                  placement: {type: 'string', minLength: 1, maxLength: 200},
+                },
+              },
+            },
+            provider: {type: 'string', enum: ['modula-house']},
+          },
+        },
+        premium: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            priceMinor: {type: 'integer'},
+            currency: {type: 'string', pattern: '^[A-Z]{3}$'},
+            model: {type: 'string', enum: ['one-time', 'subscription']},
+            trialDays: {type: 'integer', minimum: 0, maximum: 365},
+            entitlement: {type: 'string', minLength: 1, maxLength: 220},
+            removesAds: {type: 'boolean'},
+          },
+        },
+      },
+    },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
   },
 }

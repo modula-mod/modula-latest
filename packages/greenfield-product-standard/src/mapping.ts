@@ -27,6 +27,8 @@ export type GreenfieldProductProjection = {
   privacy: Record<string, unknown> | null
   marketplace: Record<string, unknown> | null
   compatibility: NormalizedMpsProduct['compatibility']
+  /** Declared monetisation (M1): the product manifest's block, or null when free. */
+  monetisation: NormalizedMpsProduct['monetisation']
   testFixture: boolean
   visibility: string
   protocol: string
@@ -59,6 +61,7 @@ export function projectGreenfieldProduct(product: NormalizedMpsProduct): Greenfi
     privacy: product.privacy,
     marketplace: product.marketplace,
     compatibility: product.compatibility,
+    monetisation: product.monetisation,
     testFixture: product.testFixture,
     visibility: product.visibility,
     protocol: product.compatibility.greenfieldProtocol ?? 'greenfield.v1',
