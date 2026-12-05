@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/d1-governed-invoke",
       "sourceSha256": "e567f14beba44c13449fa10800fd6400a98abf2a1a4dbe6dc2e0f7fd062a816e",
-      "capturedAt": "2026-12-05T14:41:30.439Z",
+      "capturedAt": "2026-12-05T15:21:59.116Z",
       "routeCount": 1230
     },
     "status": "PASS"

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T14:41:30.439Z",
+  "capturedAt": "2026-12-05T15:21:59.116Z",
   "source": {
     "branch": "server/d1-governed-invoke",
-    "headAtCapture": "5c70f5c1b5a9a02fde288153db9d3aa89073e31a",
+    "headAtCapture": "d5cc2e15b05cd48b1f6f5c7dfeb4af4539aa73de",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "e567f14beba44c13449fa10800fd6400a98abf2a1a4dbe6dc2e0f7fd062a816e"
   },
