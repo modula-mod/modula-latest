@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T22:15:25.765Z",
+  "capturedAt": "2026-12-05T00:16:29.291Z",
   "source": {
-    "branch": "module-opening-schema",
-    "headAtCapture": "647098cf1ed606787fe64f62be17efbafd5c1508",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9e637c3a9926a29ac96129bf26352dc367783b94f1a5a58f0be501623900c84e"
+    "branch": "server/p12-long-form",
+    "headAtCapture": "bc0c1f8f1dc0d5e80d00c613376f76c85bc6a29b",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "a4df494e872dab806a4407f1ef0396bf866cf4714a57dfc6f307df4ce47a58a7"
   },
   "runtimeRoutes": [
     {
@@ -7315,6 +7315,33 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/poll",
       "path": "/v1/posts/:postId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/article",
+      "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/article",
+      "path": "/v1/posts/:postId/article",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/posts/:postId/article",
+      "path": "/v1/posts/:postId/article",
       "prefix": "",
       "schema": null,
       "config": null,

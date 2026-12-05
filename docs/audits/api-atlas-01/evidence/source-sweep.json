@@ -367,14 +367,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 312,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 328,
+      "line": 360,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
@@ -3547,14 +3547,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 312,
+      "line": 344,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Failed to load idempotent post replay')"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
-      "line": 328,
+      "line": 360,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"

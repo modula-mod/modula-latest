@@ -8,6 +8,7 @@ import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
+import {excerptFor} from './article-content.js'
 
 type PostRow = Database['posts']
 type CommentRow = Database['greenfield_comments']
@@ -849,6 +850,46 @@ export class PostRepository {
           name: row.module_name ?? 'Module',
           actionLabel: row.module_action_label ?? 'Open',
           status: row.module_status ?? 'Preview',
+        },
+      }
+    }
+    // P12 long post (Threads Snippets model): same card as a text post,
+    // the 10,000-character text, flagged so the client can expand it.
+    if (row.kind === 'long') {
+      return {...base, kind: 'long', text: row.text ?? ''}
+    }
+    // P12 article (X Articles model): the feed/profile card carries the
+    // summary only — title, header image, excerpt, reading time. The
+    // full body is behind GET /v1/posts/:postId/article, and `text` is
+    // the same excerpt so existing clients degrade to a card.
+    if (row.kind === 'article') {
+      const article = await this.db
+        .selectFrom('greenfield_post_articles')
+        .selectAll()
+        .where('post_id', '=', row.id)
+        .executeTakeFirst()
+      if (!article) {
+        return {...base, kind: 'article', text: excerptFor(row.text ?? '')}
+      }
+      let headerImageUrl: string | undefined
+      if (article.header_image_attachment_id) {
+        const attachment = await this.db
+          .selectFrom('attachments')
+          .selectAll()
+          .where('attachment_id', '=', article.header_image_attachment_id)
+          .executeTakeFirst()
+        if (attachment) headerImageUrl = attachmentDto(attachment, this.publicApiUrl).originalURL
+      }
+      return {
+        ...base,
+        kind: 'article',
+        text: excerptFor(article.body_text),
+        article: {
+          title: article.title,
+          headerImageUrl,
+          excerpt: excerptFor(article.body_text),
+          readingTimeMinutes: article.reading_time_minutes,
+          wordCount: article.word_count,
         },
       }
     }

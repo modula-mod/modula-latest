@@ -7,6 +7,7 @@ import {
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
+  type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
   type UpdatePostInput,
@@ -42,6 +43,7 @@ import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
+import {PostArticleService} from '../domains/posts/articles.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -239,6 +241,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
+  const postArticles = new PostArticleService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -2097,6 +2100,37 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
+    }
+  })
+
+  // Posts P12 (long-form posts / Articles, migration 150): the article
+  // is created inline with its post (POST /v1/posts with `article`).
+  // These routes read the full article (blocks + server-rendered HTML)
+  // and let the author edit it. Anyone who can read the post can read
+  // its article; only the author can edit it.
+  app.get('/v1/posts/:postId/article', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(article, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load post article')
+    }
+  })
+
+  app.patch('/v1/posts/:postId/article', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const updated = await postArticles.updateArticle(auth.actorId, postId, request.body as PostArticlePatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update post article')
     }
   })
 
