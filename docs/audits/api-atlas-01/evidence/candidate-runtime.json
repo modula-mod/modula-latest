@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:48:59.570Z",
+  "capturedAt": "2026-12-05T01:19:29.899Z",
   "source": {
-    "branch": "server/github-sync-timeout",
-    "headAtCapture": "239e90483e496b7316d0b89c6d79243e22a14bf1",
+    "branch": "server/compose-publisher-processes",
+    "headAtCapture": "62cacc0fb99f63461d7679cbb3c3c793a04f0128",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9d18cbd3f32d62c8afeac7221ec4bf0d75cbc47b9ee4c451baf5c5a9906a9590"
+    "apiSourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688"
   },
   "runtimeRoutes": [
     {

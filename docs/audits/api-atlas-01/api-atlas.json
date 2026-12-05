@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/github-sync-timeout",
-      "sourceSha256": "9d18cbd3f32d62c8afeac7221ec4bf0d75cbc47b9ee4c451baf5c5a9906a9590",
-      "capturedAt": "2026-12-05T00:48:59.570Z",
+      "branch": "server/compose-publisher-processes",
+      "sourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688",
+      "capturedAt": "2026-12-05T01:19:29.899Z",
       "routeCount": 1229
     },
     "status": "PASS"
