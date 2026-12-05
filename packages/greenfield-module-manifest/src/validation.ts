@@ -21,6 +21,7 @@ import {validateGreenfieldModuleAi} from './ai.js'
 import {canPublisherUseNamespace, isGreenfieldModuleId} from './identity.js'
 import {isSha256, stableJson} from './integrity.js'
 import {GREENFIELD_MODULE_MANIFEST_STANDARD_2_VERSION, GREENFIELD_MODULE_MANIFEST_VERSION, type GreenfieldModuleManifest} from './manifest.js'
+import {validateGreenfieldModuleMonetisation} from './monetisation.js'
 import {validatePermissionRequest} from './permissions.js'
 import {isGitHubRepository, isImmutableGitCommit, isMutableGitReference, isSafeManifestPath} from './source.js'
 
@@ -53,6 +54,7 @@ const ROOT_KEYS = new Set([
   'lifecycle',
   'backend',
   'ai',
+  'monetisation',
   'integrity',
   'extensions',
   'browser',
@@ -198,6 +200,9 @@ export function validateGreenfieldModuleManifest(
   for (const issue of validateGreenfieldModuleAi(manifest.ai, {moduleId: manifest.moduleId})) {
     add(issue.path, issue.code, issue.message)
   }
+  // Monetisation declaration (§2.1): optional, opt-in. The validator is
+  // the single rule set Forge draft parsing and MPS ingest share.
+  validateGreenfieldModuleMonetisation(manifest.monetisation, '$.monetisation', add)
   validateIntegrity(manifest.integrity, add)
   validateStandard20Extensions(manifest, add)
 

@@ -1,5 +1,14 @@
-import type {GreenfieldModulePlatform, ModuleStandardRuntimeSupportState} from '@modula/greenfield-module-manifest'
+import type {GreenfieldModulePlatform, GreenfieldModuleMonetisation, ModuleStandardRuntimeSupportState} from '@modula/greenfield-module-manifest'
 import type {GreenfieldModuleReleaseStatus} from './release.js'
+
+/**
+ * Declared monetisation as served in listings (M1): the registry stores
+ * the declaration with the product record and serves it here, so clients
+ * never trust the package's self-report. Absent / free means the product
+ * earns nothing (today's behaviour). A premium product lists with price +
+ * model; an ad-supported product lists with its declared slots.
+ */
+export type GreenfieldRegistryMonetisation = GreenfieldModuleMonetisation
 
 export type GreenfieldRegistryModuleSummary = {
   moduleId: string
@@ -24,6 +33,8 @@ export type GreenfieldRegistryModuleSummary = {
   platforms: GreenfieldModulePlatform[]
   permissionRequirements?: Array<{permission: string; reason?: string; risk?: string}>
   compatibility?: Record<string, unknown>
+  /** Declared monetisation (M1); always present, `free` when undeclared. */
+  monetisation?: GreenfieldRegistryMonetisation
   presentation?: unknown
   trustSummary?: unknown
   standard?: GreenfieldRegistryStandardMetadata

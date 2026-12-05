@@ -387,6 +387,9 @@ importers:
 
   packages/greenfield-product-standard:
     dependencies:
+      '@modula/greenfield-module-manifest':
+        specifier: workspace:*
+        version: link:../greenfield-module-manifest
       '@modula/greenfield-module-ui-contracts':
         specifier: workspace:*
         version: link:../greenfield-module-ui-contracts

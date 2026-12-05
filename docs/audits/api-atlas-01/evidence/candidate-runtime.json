@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T15:21:59.116Z",
+  "capturedAt": "2026-12-05T15:33:50.637Z",
   "source": {
-    "branch": "server/d1-governed-invoke",
-    "headAtCapture": "d5cc2e15b05cd48b1f6f5c7dfeb4af4539aa73de",
+    "branch": "server/monetisation-m1",
+    "headAtCapture": "902d96901fe0013888255fd0c4c57e86d5df0561",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "e567f14beba44c13449fa10800fd6400a98abf2a1a4dbe6dc2e0f7fd062a816e"
+    "apiSourceSha256": "c79b442355081375fc589c04b8bcfb201bd6739f1c8ca42ef5806102b6ad9038"
   },
   "runtimeRoutes": [
     {
@@ -17559,6 +17559,101 @@
                 }
               }
             },
+            "monetisation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "ads",
+                    "premium",
+                    "ads+premium"
+                  ]
+                },
+                "ads": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "format"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-z][a-z0-9-]*$"
+                          },
+                          "format": {
+                            "type": "string",
+                            "enum": [
+                              "banner",
+                              "interstitial",
+                              "rewarded"
+                            ]
+                          },
+                          "placement": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        }
+                      }
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "modula-house"
+                      ]
+                    }
+                  }
+                },
+                "premium": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "priceMinor": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    "model": {
+                      "type": "string",
+                      "enum": [
+                        "one-time",
+                        "subscription"
+                      ]
+                    },
+                    "trialDays": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 365
+                    },
+                    "entitlement": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 220
+                    },
+                    "removesAds": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
             "sourceRepository": {
               "type": "string",
               "minLength": 1,
@@ -18016,6 +18111,101 @@
                 },
                 "replay": {
                   "type": "object"
+                }
+              }
+            },
+            "monetisation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "ads",
+                    "premium",
+                    "ads+premium"
+                  ]
+                },
+                "ads": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "slots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "format"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[a-z][a-z0-9-]*$"
+                          },
+                          "format": {
+                            "type": "string",
+                            "enum": [
+                              "banner",
+                              "interstitial",
+                              "rewarded"
+                            ]
+                          },
+                          "placement": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        }
+                      }
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "modula-house"
+                      ]
+                    }
+                  }
+                },
+                "premium": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "priceMinor": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    "model": {
+                      "type": "string",
+                      "enum": [
+                        "one-time",
+                        "subscription"
+                      ]
+                    },
+                    "trialDays": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 365
+                    },
+                    "entitlement": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 220
+                    },
+                    "removesAds": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             },

@@ -7,6 +7,7 @@ import type {GreenfieldModulePermission} from './permissions.js'
 import type {GreenfieldGitHubModuleSource} from './source.js'
 import type {GreenfieldModuleBackendDefinition} from './backend.js'
 import type {GreenfieldModuleAiDeclaration} from './ai.js'
+import type {GreenfieldModuleMonetisation} from './monetisation.js'
 import type {GreenfieldBrowserExtensionDeclaration} from './browser.js'
 import type {GreenfieldModuleOpening, GreenfieldModuleOnboardingSection} from './opening.js'
 import type {ModulaExtensionProduct, ModuleStandard20ManifestExtensions, ModuleStandard20SectionVersions} from '@modula/module-standard'
@@ -87,6 +88,14 @@ export type GreenfieldModuleManifestV1 = {
   lifecycle?: GreenfieldModuleLifecycleManifest
   backend?: GreenfieldModuleBackendDefinition
   ai?: GreenfieldModuleAiDeclaration
+  /**
+   * Monetisation declaration (Monetisation Programme §2.1, Phase M1).
+   * Optional and opt-in: absent means `free` (today's behaviour,
+   * unchanged). A contribution that declares `ads` or `premium` may show
+   * ads or gate content only as declared; the validator enforces the
+   * field rules and the registry stores the declared mode.
+   */
+  monetisation?: GreenfieldModuleMonetisation
   integrity: GreenfieldModuleIntegrity
   extensions?: Record<string, unknown>
 }

@@ -6805,6 +6805,7 @@
     ],
     "writes": [
       "forge_drafts",
+      "forge_reviews",
       "greenfield_release_artifacts",
       "greenfield_release_asset_blobs"
     ],
