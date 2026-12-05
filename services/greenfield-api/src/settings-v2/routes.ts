@@ -4,6 +4,7 @@ import type {ModulaDb} from '../database/client.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 import {SettingsV2Service} from './service.js'
+import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 
 type Access = NonNullable<Awaited<ReturnType<GreenfieldSessionService['resolveAccess']>>>
 
@@ -13,8 +14,22 @@ export async function registerSettingsV2Routes(
   config: AppConfig,
   sessions: GreenfieldSessionService,
   routeConfig: {profileConfig: Record<string, unknown>; writeConfig: Record<string, unknown>},
+  // Resolved payment provider (the same instance the monetisation
+  // domain uses). When omitted, payout status falls back to the
+  // config-derived Stripe check. The monetisation config itself is
+  // read defensively: direct callers may pass a partial config.
+  options: {monetisationProvider?: PaymentProvider} = {},
 ) {
-  const service = new SettingsV2Service(db, sessions)
+  const monetisation = config.monetisation
+  const provider = options.monetisationProvider
+  // The provider is named only when it can actually move money
+  // (enabled AND provider configured); otherwise payouts report null.
+  const payoutsEnabled = Boolean(monetisation?.enabled) && (provider ? provider.configured : Boolean(monetisation?.stripe.configured))
+  const service = new SettingsV2Service(db, sessions, {
+    provider: payoutsEnabled ? (provider?.id ?? monetisation.provider) : null,
+    payoutsEnabled,
+    payoutThresholdMinor: monetisation?.payoutThresholdMinor ?? null,
+  })
   const authenticate = async (request: any, reply: any) => {
     const header = request.headers.authorization
     const auth = header?.startsWith('Bearer ') ? await sessions.resolveAccess(header.slice(7).trim()) : null
