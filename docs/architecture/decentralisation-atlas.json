@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationTip": "152_community_notes",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 464,
       "byPrivacy": {
-        "public": 81,
-        "account-private": 201,
+        "public": 82,
+        "account-private": 202,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 114,
+        "replicable": 115,
         "metadata-only": 87,
-        "non-replicable": 261
+        "non-replicable": 262
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 354,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 51,
+        "social": 53,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 32,
+      "withRowLevel": 33,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -1332,6 +1332,32 @@
       "classificationRule": "R-community-memberships",
       "classificationSource": "rule",
       "notes": "Memberships move as the account-owned edges; roles are re-granted at the destination."
+    },
+    {
+      "table": "greenfield_community_note_ratings",
+      "introducedIn": "152_community_notes.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-community-note-ratings",
+      "classificationSource": "rule",
+      "notes": "Ratings are sensitive even when the note is public; the open dataset publishes them under a hashed rater pseudonym."
+    },
+    {
+      "table": "greenfield_community_notes",
+      "introducedIn": "152_community_notes.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-community-notes",
+      "classificationSource": "rule",
+      "rowLevel": "only notes of public posts replicate"
     },
     {
       "table": "greenfield_community_poll_options",

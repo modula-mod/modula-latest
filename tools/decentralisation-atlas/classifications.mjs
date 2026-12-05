@@ -289,6 +289,8 @@ export const RULES = [
   {id: "R-post-polls", prefix: "greenfield_post_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public posts replicate"},
   {id: "R-post-poll-options", prefix: "greenfield_post_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public posts replicate"},
   {id: "R-post-poll-votes", prefix: "greenfield_post_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},
+  {id: "R-community-notes", prefix: "greenfield_community_notes", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only notes of public posts replicate"},
+  {id: "R-community-note-ratings", prefix: "greenfield_community_note_ratings", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Ratings are sensitive even when the note is public; the open dataset publishes them under a hashed rater pseudonym."},
   {id: "R-community-settings", prefix: "greenfield_community_settings", owner: "social", privacy: "internal", replication: "non-replicable"},
   {id: "R-community-general", prefix: "greenfield_community_", owner: "social", privacy: "account-private", replication: "non-replicable"},
   {id: "R-saved-collections", prefix: "greenfield_saved_collection", owner: "social", privacy: "account-private", replication: "replicable", notes: "The account-owned collections move with it."},
