@@ -289,6 +289,7 @@ export const RULES = [
   {id: "R-post-polls", prefix: "greenfield_post_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public posts replicate"},
   {id: "R-post-poll-options", prefix: "greenfield_post_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public posts replicate"},
   {id: "R-post-poll-votes", prefix: "greenfield_post_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},
+  {id: "R-year-recaps", prefix: "greenfield_year_recaps", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "A recap is the owner's private year summary; a shared recap moves only via its unguessable share token, never as a replicated row."},
   {id: "R-community-settings", prefix: "greenfield_community_settings", owner: "social", privacy: "internal", replication: "non-replicable"},
   {id: "R-community-general", prefix: "greenfield_community_", owner: "social", privacy: "account-private", replication: "non-replicable"},
   {id: "R-saved-collections", prefix: "greenfield_saved_collection", owner: "social", privacy: "account-private", replication: "replicable", notes: "The account-owned collections move with it."},
