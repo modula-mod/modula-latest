@@ -4,6 +4,8 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {sql} from 'kysely'
 import {decodeRankedCursor} from './ranked-cursor.js'
+import {TOPIC_LESS_DEMOTE, TOPIC_MORE_BOOST, type AlgorithmControlMap} from '../discovery/algorithm-controls.js'
+import {hashtagMatchPattern} from '../discovery/hashtag-utils.js'
 import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
@@ -309,6 +311,193 @@ export class PostRepository {
     }
     if (conditions.length === 0) return []
     query = query.where(eb => eb.or(conditions.map(condition => condition(eb))))
+
+    if (cursor) {
+      if (ranked && decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        const SCORE_EPSILON = 1e-6
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb(scoreSql(ref), '<', score - SCORE_EPSILON),
+            and([
+              eb(scoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(scoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
+            ]),
+          ]),
+        )
+      } else if (ranked && decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else if (!ranked) {
+        const [createdAt, id] = cursor.split('|')
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
+          throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+        }
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
+   * Explore grid collect (P10, migration 141): public posts with a ready
+   * image or video attachment (the same ready-media rule listReels uses
+   * for video), scored by ranking-v1 against a frozen reference time and
+   * adjusted by the viewer's "Your Algorithm" topic controls — muted tags
+   * excluded, `more` x1.5, `less` x0.25 (see algorithm-controls.ts; the
+   * SQL CASE below and the JS mirror exploreMultiplierForText must stay
+   * identical). The ranked cursor protocol is listHomeForYou's, including
+   * the SCORE_EPSILON band, with the control-adjusted score in place of
+   * the plain ranking-v1 score. Chrono cursors decode as `chrono`
+   * (listCustomFeed accepts the same fallback) and page on createdAt|id.
+   */
+  async listExplore(
+    limit: number,
+    cursor: string | null,
+    excludedActorIds: string[] = [],
+    viewerActorId: string | null = null,
+    controls: AlgorithmControlMap = {more: [], less: [], muted: []},
+    rankedReferenceTime?: Date,
+  ): Promise<SocialPostDto[]> {
+    const decoded = decodeRankedCursor(cursor)
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (rankedReferenceTime ?? new Date())
+    const morePattern = controls.more.length > 0 ? hashtagMatchPattern(controls.more) : null
+    const lessPattern = controls.less.length > 0 ? hashtagMatchPattern(controls.less) : null
+    // A fresh multiplier fragment per call — the same rule as
+    // rankingV1ScoreSql: no shared parameter node across select/orderBy/where.
+    const multiplierSql = () => {
+      if (morePattern && lessPattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${morePattern} THEN ${TOPIC_MORE_BOOST} WHEN "posts"."text" ~* ${lessPattern} THEN ${TOPIC_LESS_DEMOTE} ELSE 1.0 END)`
+      }
+      if (morePattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${morePattern} THEN ${TOPIC_MORE_BOOST} ELSE 1.0 END)`
+      }
+      if (lessPattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${lessPattern} THEN ${TOPIC_LESS_DEMOTE} ELSE 1.0 END)`
+      }
+      return sql<number>`1.0`
+    }
+    const adjustedScoreSql = (referenceTime: Date) =>
+      sql<number>`(${rankingV1ScoreSql(referenceTime)} * ${multiplierSql()})`
+
+    let query = this.db
+      .selectFrom('posts')
+      .selectAll()
+      .where('deleted_at', 'is', null)
+      .where('audience', '=', 'public')
+      .where('feed', 'in', ['forYou', 'following'])
+      .where(({exists, selectFrom}) => exists(selectFrom('post_content as c')
+        .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
+        .select('c.content_id').whereRef('c.post_id', '=', 'posts.id')
+        .where('c.content_type', 'in', ['image', 'video']).where('a.status', '=', 'ready')))
+      .orderBy(adjustedScoreSql(ref), 'desc')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(limit + 1)
+
+    if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
+    if (controls.muted.length > 0) {
+      query = query.where(eb => eb('text', '!~*', hashtagMatchPattern(controls.muted)))
+    }
+
+    if (cursor) {
+      if (decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        const SCORE_EPSILON = 1e-6
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb(adjustedScoreSql(ref), '<', score - SCORE_EPSILON),
+            and([
+              eb(adjustedScoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(adjustedScoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
+            ]),
+          ]),
+        )
+      } else if (decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
+   * Local topic-feed collect (P10, migration 141): public posts by authors
+   * whose public profile location matches the viewer's location label
+   * (case-insensitive, trimmed). Only authors with a `public` location
+   * visibility match — a followers- or private-visibility location never
+   * places a post in anyone's Local feed. Ranking and cursors mirror
+   * listCustomFeed exactly.
+   */
+  async listLocalFeed(
+    locationLabel: string,
+    limit: number,
+    cursor: string | null,
+    excludedActorIds: string[] = [],
+    viewerActorId: string | null = null,
+    options: {ranked: boolean; rankedReferenceTime?: Date} = {ranked: false},
+  ): Promise<SocialPostDto[]> {
+    const normalized = locationLabel.trim().toLowerCase()
+    if (!normalized) return []
+    const ranked = options.ranked
+    const decoded = ranked ? decodeRankedCursor(cursor) : null
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (options.rankedReferenceTime ?? new Date())
+    const scoreSql = rankingV1ScoreSql
+
+    let query = this.db
+      .selectFrom('posts')
+      .selectAll()
+      .where('deleted_at', 'is', null)
+      .where('audience', '=', 'public')
+      .where('feed', 'in', ['forYou', 'following'])
+      .where('author_actor_id', 'in', (sub: any) =>
+        sub
+          .selectFrom('profiles')
+          .select('actor_id')
+          .where('deleted_at', 'is', null)
+          .where('location_visibility', '=', 'public')
+          .where(sql`lower(btrim(location_label)) = ${normalized}`),
+      )
+      .limit(limit + 1)
+
+    if (ranked) {
+      query = query
+        .select(scoreSql(ref).as('ranking_score'))
+        .orderBy(scoreSql(ref), 'desc')
+        .orderBy('created_at', 'desc')
+        .orderBy('id', 'desc')
+    } else {
+      query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
+    }
+
+    if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
 
     if (cursor) {
       if (ranked && decoded?.kind === 'ranked') {

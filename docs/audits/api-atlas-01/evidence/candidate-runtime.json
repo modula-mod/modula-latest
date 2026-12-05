@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T22:15:25.765Z",
+  "capturedAt": "2026-12-05T00:28:16.336Z",
   "source": {
-    "branch": "module-opening-schema",
-    "headAtCapture": "647098cf1ed606787fe64f62be17efbafd5c1508",
+    "branch": "server/p10-discovery",
+    "headAtCapture": "4223f577706e12a21d0c7db24dec245a492300fa",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9e637c3a9926a29ac96129bf26352dc367783b94f1a5a58f0be501623900c84e"
+    "apiSourceSha256": "22b2038d18f03142fab4a07aaf697c546b8d00b85818782b0dd1fc23000c94ae"
   },
   "runtimeRoutes": [
     {
@@ -8006,6 +8006,168 @@
       "method": "HEAD",
       "url": "/v1/reels",
       "path": "/v1/reels",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/hashtags/following",
+      "path": "/v1/hashtags/following",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/hashtags/following",
+      "path": "/v1/hashtags/following",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/hashtags/:tag",
+      "path": "/v1/hashtags/:tag",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/hashtags/:tag",
+      "path": "/v1/hashtags/:tag",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/hashtags/:tag/follow",
+      "path": "/v1/hashtags/:tag/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/hashtags/:tag/follow",
+      "path": "/v1/hashtags/:tag/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/discover/explore",
+      "path": "/v1/discover/explore",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/discover/explore",
+      "path": "/v1/discover/explore",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/topics",
+      "path": "/v1/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/topics",
+      "path": "/v1/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/topics/:slug",
+      "path": "/v1/topics/:slug",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/topics/:slug",
+      "path": "/v1/topics/:slug",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/topics/:slug/items",
+      "path": "/v1/topics/:slug/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/topics/:slug/items",
+      "path": "/v1/topics/:slug/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/algorithm/topics",
+      "path": "/v1/me/algorithm/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/algorithm/topics",
+      "path": "/v1/me/algorithm/topics",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/algorithm/topics/:tag",
+      "path": "/v1/me/algorithm/topics/:tag",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/algorithm/topics/:tag",
+      "path": "/v1/me/algorithm/topics/:tag",
       "prefix": "",
       "schema": null,
       "config": null,
