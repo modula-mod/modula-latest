@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/p7-reels",
       "sourceSha256": "b2dff492a4a4373058d501977dc9f6045a7ca6610019d20fdca89779678b721c",
-      "capturedAt": "2026-12-05T00:35:42.389Z",
+      "capturedAt": "2026-12-05T00:42:41.060Z",
       "routeCount": 1261
     },
     "status": "PASS"
