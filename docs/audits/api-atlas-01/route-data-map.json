@@ -8938,6 +8938,201 @@
       "services/greenfield-api/src/domains/nodus-backup/service.ts#upsertSnapshot"
     ]
   },
+  "GET /v1/me/recap": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_year_recaps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#listRecapYears"
+    ]
+  },
+  "GET /v1/me/recap/:year": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_comments",
+      "greenfield_creator_post_views",
+      "greenfield_game_catalogue_entries",
+      "greenfield_gubic_play_sessions",
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_events",
+      "greenfield_moliboo_genesis_instances",
+      "greenfield_reactions",
+      "greenfield_story_groups",
+      "greenfield_year_recaps",
+      "posts",
+      "profiles",
+      "reels"
+    ],
+    "writes": [
+      "greenfield_year_recaps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#actorIdsForAccount",
+      "services/greenfield-api/src/domains/recap/service.ts#computeCards",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsWritten",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsGiven",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countReels",
+      "services/greenfield-api/src/domains/recap/service.ts#countStories",
+      "services/greenfield-api/src/domains/recap/service.ts#firstOwnPost",
+      "services/greenfield-api/src/domains/recap/service.ts#generateAndStore",
+      "services/greenfield-api/src/domains/recap/service.ts#getRecap",
+      "services/greenfield-api/src/domains/recap/service.ts#handlesForActors",
+      "services/greenfield-api/src/domains/recap/service.ts#listCareActions",
+      "services/greenfield-api/src/domains/recap/service.ts#listFollows",
+      "services/greenfield-api/src/domains/recap/service.ts#listMolibooEvents",
+      "services/greenfield-api/src/domains/recap/service.ts#listOwnPostDates",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopGames",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopPosts",
+      "services/greenfield-api/src/domains/recap/service.ts#listViews",
+      "services/greenfield-api/src/domains/recap/service.ts#loadGenesis",
+      "services/greenfield-api/src/domains/recap/service.ts#loadStored",
+      "services/greenfield-api/src/domains/recap/service.ts#molibooCard",
+      "services/greenfield-api/src/domains/recap/service.ts#toDto",
+      "services/greenfield-api/src/domains/recap/service.ts#toStored",
+      "services/greenfield-api/src/domains/recap/service.ts#topFans",
+      "services/greenfield-api/src/domains/recap/service.ts#topHashtags",
+      "services/greenfield-api/src/domains/recap/service.ts#topReel",
+      "services/greenfield-api/src/domains/recap/service.ts#viewTrackingSince"
+    ]
+  },
+  "POST /v1/me/recap/:year/regenerate": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_comments",
+      "greenfield_creator_post_views",
+      "greenfield_game_catalogue_entries",
+      "greenfield_gubic_play_sessions",
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_events",
+      "greenfield_moliboo_genesis_instances",
+      "greenfield_reactions",
+      "greenfield_story_groups",
+      "greenfield_year_recaps",
+      "posts",
+      "profiles",
+      "reels"
+    ],
+    "writes": [
+      "greenfield_year_recaps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#actorIdsForAccount",
+      "services/greenfield-api/src/domains/recap/service.ts#computeCards",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsWritten",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsGiven",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countReels",
+      "services/greenfield-api/src/domains/recap/service.ts#countStories",
+      "services/greenfield-api/src/domains/recap/service.ts#firstOwnPost",
+      "services/greenfield-api/src/domains/recap/service.ts#generateAndStore",
+      "services/greenfield-api/src/domains/recap/service.ts#handlesForActors",
+      "services/greenfield-api/src/domains/recap/service.ts#listCareActions",
+      "services/greenfield-api/src/domains/recap/service.ts#listFollows",
+      "services/greenfield-api/src/domains/recap/service.ts#listMolibooEvents",
+      "services/greenfield-api/src/domains/recap/service.ts#listOwnPostDates",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopGames",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopPosts",
+      "services/greenfield-api/src/domains/recap/service.ts#listViews",
+      "services/greenfield-api/src/domains/recap/service.ts#loadGenesis",
+      "services/greenfield-api/src/domains/recap/service.ts#loadStored",
+      "services/greenfield-api/src/domains/recap/service.ts#molibooCard",
+      "services/greenfield-api/src/domains/recap/service.ts#regenerateRecap",
+      "services/greenfield-api/src/domains/recap/service.ts#toStored",
+      "services/greenfield-api/src/domains/recap/service.ts#topFans",
+      "services/greenfield-api/src/domains/recap/service.ts#topHashtags",
+      "services/greenfield-api/src/domains/recap/service.ts#topReel",
+      "services/greenfield-api/src/domains/recap/service.ts#viewTrackingSince"
+    ]
+  },
+  "DELETE /v1/me/recap/:year/share": {
+    "reads": [
+      "greenfield_year_recaps"
+    ],
+    "writes": [
+      "greenfield_year_recaps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#loadStored",
+      "services/greenfield-api/src/domains/recap/service.ts#revokeShare",
+      "services/greenfield-api/src/domains/recap/service.ts#toDto",
+      "services/greenfield-api/src/domains/recap/service.ts#toStored"
+    ]
+  },
+  "POST /v1/me/recap/:year/share": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_comments",
+      "greenfield_creator_post_views",
+      "greenfield_game_catalogue_entries",
+      "greenfield_gubic_play_sessions",
+      "greenfield_moliboo_care_actions",
+      "greenfield_moliboo_events",
+      "greenfield_moliboo_genesis_instances",
+      "greenfield_reactions",
+      "greenfield_story_groups",
+      "greenfield_year_recaps",
+      "posts",
+      "profiles",
+      "reels"
+    ],
+    "writes": [
+      "greenfield_year_recaps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#actorIdsForAccount",
+      "services/greenfield-api/src/domains/recap/service.ts#computeCards",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countCommentsWritten",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsGiven",
+      "services/greenfield-api/src/domains/recap/service.ts#countReactionsReceived",
+      "services/greenfield-api/src/domains/recap/service.ts#countReels",
+      "services/greenfield-api/src/domains/recap/service.ts#countStories",
+      "services/greenfield-api/src/domains/recap/service.ts#createShare",
+      "services/greenfield-api/src/domains/recap/service.ts#firstOwnPost",
+      "services/greenfield-api/src/domains/recap/service.ts#generateAndStore",
+      "services/greenfield-api/src/domains/recap/service.ts#getRecap",
+      "services/greenfield-api/src/domains/recap/service.ts#handlesForActors",
+      "services/greenfield-api/src/domains/recap/service.ts#listCareActions",
+      "services/greenfield-api/src/domains/recap/service.ts#listFollows",
+      "services/greenfield-api/src/domains/recap/service.ts#listMolibooEvents",
+      "services/greenfield-api/src/domains/recap/service.ts#listOwnPostDates",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopGames",
+      "services/greenfield-api/src/domains/recap/service.ts#listTopPosts",
+      "services/greenfield-api/src/domains/recap/service.ts#listViews",
+      "services/greenfield-api/src/domains/recap/service.ts#loadGenesis",
+      "services/greenfield-api/src/domains/recap/service.ts#loadStored",
+      "services/greenfield-api/src/domains/recap/service.ts#molibooCard",
+      "services/greenfield-api/src/domains/recap/service.ts#toDto",
+      "services/greenfield-api/src/domains/recap/service.ts#toStored",
+      "services/greenfield-api/src/domains/recap/service.ts#topFans",
+      "services/greenfield-api/src/domains/recap/service.ts#topHashtags",
+      "services/greenfield-api/src/domains/recap/service.ts#topReel",
+      "services/greenfield-api/src/domains/recap/service.ts#viewTrackingSince"
+    ]
+  },
   "GET /v1/me/saved-items": {
     "reads": [
       "greenfield_saved_items"
@@ -13325,6 +13520,21 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/push/web-push.ts#subscribe"
+    ]
+  },
+  "GET /v1/recap/share/:shareToken": {
+    "reads": [
+      "greenfield_year_recaps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/recap/service.ts#getSharedRecap",
+      "services/greenfield-api/src/domains/recap/service.ts#loadStoredByShareToken",
+      "services/greenfield-api/src/domains/recap/service.ts#toDto",
+      "services/greenfield-api/src/domains/recap/service.ts#toStored"
     ]
   },
   "GET /v1/reels": {
