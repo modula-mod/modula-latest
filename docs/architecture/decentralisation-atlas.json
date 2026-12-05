@@ -6,25 +6,25 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationTip": "141_live_streaming",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 473,
       "byPrivacy": {
-        "public": 81,
-        "account-private": 201,
+        "public": 84,
+        "account-private": 203,
         "secret": 28,
-        "internal": 152
+        "internal": 158
       },
       "byReplication": {
         "replicable": 114,
         "metadata-only": 87,
-        "non-replicable": 261
+        "non-replicable": 272
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 361,
         "greenfield-worker": 27,
-        "api+worker": 56,
+        "api+worker": 58,
         "system": 27
       },
       "byOwner": {
@@ -40,6 +40,7 @@
         "discovery": 5,
         "gubic": 9,
         "intelligence": 32,
+        "live": 11,
         "mail": 9,
         "media": 2,
         "messaging": 14,
@@ -56,7 +57,7 @@
       },
       "withRowLevel": 32,
       "withNeedsDecision": 9,
-      "writerFromFallback": 57
+      "writerFromFallback": 59
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -101,6 +102,7 @@
       "discovery",
       "gubic",
       "intelligence",
+      "live",
       "mail",
       "media",
       "messaging",
@@ -5348,6 +5350,151 @@
       "replication": "non-replicable",
       "classificationRule": "R-job-failures",
       "classificationSource": "rule"
+    },
+    {
+      "table": "live_age_declarations",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-live-age",
+      "classificationSource": "rule",
+      "notes": "Self-declared birthdate for the 18+ go-live gate (honour system in v1; no date-of-birth field exists elsewhere). Immutable; never leaves the home node."
+    },
+    {
+      "table": "live_chat_messages",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-live-chat",
+      "classificationSource": "rule",
+      "notes": "Public chat of a public stream; history kept 24 h after end, then gone."
+    },
+    {
+      "table": "live_stream_bans",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_stream_cohosts",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "fallback",
+      "writerFallbackReason": "v2 reserved shape (migration 141); no cohost endpoints yet, so no write site exists. The future cohost endpoints will live in the API live domain.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_stream_keyword_filters",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_stream_moderators",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_stream_mutes",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_stream_reactions",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-live-reactions",
+      "classificationSource": "rule",
+      "notes": "Aggregated per-emoji counters, not per-reaction rows."
+    },
+    {
+      "table": "live_stream_reminders",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "greenfield-api",
+      "writerSource": "fallback",
+      "writerFallbackReason": "v2 reserved shape (migration 141); no reminder endpoints yet, so no write site exists. The future reminder endpoints will live in the API live domain.",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-live-reminders",
+      "classificationSource": "rule",
+      "notes": "Per-viewer go-live reminders (v2 reserved shape; no endpoints yet)."
+    },
+    {
+      "table": "live_stream_viewers",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-live",
+      "classificationSource": "rule",
+      "notes": "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."
+    },
+    {
+      "table": "live_streams",
+      "introducedIn": "141_live_streaming.sql",
+      "source": "migration",
+      "owner": "live",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-live-streams",
+      "classificationSource": "rule",
+      "notes": "Public stream metadata (title, status, viewer counts). Ephemeral: a stream lives at most 4 h and its room closes on end; replay is a P7 Reel, not this row."
     },
     {
       "table": "moderation_actions",

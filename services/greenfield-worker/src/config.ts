@@ -38,6 +38,12 @@ const envSchema = z.object({
   // Creator Studio foundations (b): how often the trending-topics pass
   // recomputes `trending_topics` from real post activity.
   MODULA_WORKER_TRENDING_INTERVAL_MS: z.coerce.number().int().positive().default(TRENDING_REFRESH_INTERVAL_MS),
+  // P1 LIVE: how often the live sweeper ends over-long streams and
+  // auto-cancels stale scheduled streams (default 60 s).
+  MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+  // P1 LIVE: max live duration in minutes (default 240, IG parity; must
+  // match the API's MODULA_LIVE_MAX_DURATION_MINUTES).
+  MODULA_WORKER_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -158,6 +164,8 @@ export type WorkerConfig = {
   newsSources: string[]
   newsIngestIntervalMs: number
   trendingIntervalMs: number
+  liveSweepIntervalMs: number
+  liveMaxDurationMinutes: number
   mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
@@ -353,6 +361,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     newsSources: parseNewsSources(raw.MODULA_NEWS_SOURCES),
     newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
+    liveSweepIntervalMs: raw.MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS,
+    liveMaxDurationMinutes: raw.MODULA_WORKER_LIVE_MAX_DURATION_MINUTES,
     mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,

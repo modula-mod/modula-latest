@@ -39,7 +39,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -258,6 +258,11 @@ export type CallTerminalReason =
 export type CallEventType =
   | 'started' | 'accepted' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed'
   | 'media_connected' | 'media_disconnected' | 'reconnected'
+
+/** P1 LIVE streaming (migration 141): scheduled -> live -> ended; scheduled -> cancelled. Terminal states have no exits. */
+export type LiveStreamStatus = 'scheduled' | 'live' | 'ended' | 'cancelled'
+export type LiveChatMode = 'open' | 'slow' | 'followers' | 'off'
+export type LiveCohostStatus = 'invited' | 'accepted' | 'removed'
 
 export interface Database {
   schema_metadata: {
@@ -837,6 +842,7 @@ export interface Database {
     stories_enabled: boolean
     moliboo_care_enabled: boolean
     gubic_invites_enabled: boolean
+    live_enabled: boolean
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
@@ -932,6 +938,7 @@ export interface Database {
     module_event_enabled: boolean
     extension_enabled: boolean
     admin_announcement_enabled: boolean
+    live_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean
@@ -1769,6 +1776,87 @@ export interface Database {
     revoked_at: Date | null
     revoked_reason: 'user_removed' | null
     released_at: Date | null
+  }
+  live_streams: {
+    id: string
+    host_actor_id: string
+    title: string
+    status: LiveStreamStatus
+    audience: 'public'
+    scheduled_for: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    viewer_count: number
+    peak_viewers: number
+    chat_mode: LiveChatMode
+    recording_url: string | null
+    replay_reel_id: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  live_chat_messages: {
+    id: string
+    stream_id: string
+    actor_id: string
+    body: string
+    created_at: Date
+    deleted_at: Date | null
+    deleted_by: string | null
+  }
+  live_stream_moderators: {
+    stream_id: string
+    actor_id: string
+    granted_by: string
+    granted_at: Date
+  }
+  live_stream_bans: {
+    stream_id: string
+    actor_id: string
+    banned_by: string
+    reason: string | null
+    expires_at: Date | null
+    created_at: Date
+  }
+  live_stream_mutes: {
+    stream_id: string
+    actor_id: string
+    muted_by: string
+    expires_at: Date
+    created_at: Date
+  }
+  live_stream_viewers: {
+    stream_id: string
+    actor_id: string
+    joined_at: Date
+    last_heartbeat_at: Date
+  }
+  live_stream_reactions: {
+    stream_id: string
+    emoji: string
+    count: number
+    updated_at: Date
+  }
+  live_stream_cohosts: {
+    stream_id: string
+    actor_id: string
+    status: LiveCohostStatus
+    invited_at: Date
+  }
+  live_stream_reminders: {
+    stream_id: string
+    actor_id: string
+    created_at: Date
+  }
+  live_stream_keyword_filters: {
+    stream_id: string
+    keyword: string
+    created_by: string
+    created_at: Date
+  }
+  live_age_declarations: {
+    actor_id: string
+    birthdate: Date
+    declared_at: Date
   }
   greenfield_communities: {
     community_id: string

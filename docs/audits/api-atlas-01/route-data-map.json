@@ -3184,6 +3184,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -4394,13 +4395,11 @@
     "reads": [
       "actors",
       "attachments",
-      "blocks",
       "greenfield_comment_poll_votes",
       "greenfield_comment_reactions",
       "greenfield_comments",
       "greenfield_handles",
       "greenfield_mentions",
-      "mutes",
       "posts",
       "profiles"
     ],
@@ -4412,10 +4411,8 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
-      "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
-      "services/greenfield-api/src/domains/comments/live.ts#publish",
       "services/greenfield-api/src/domains/comments/service.ts#create",
       "services/greenfield-api/src/domains/comments/service.ts#createReply",
       "services/greenfield-api/src/domains/comments/service.ts#withAuthors",
@@ -8125,6 +8122,228 @@
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
+    "evidence": []
+  },
+  "GET /v1/live/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "PATCH /v1/live/streams/:id": {
+    "reads": [],
+    "writes": [
+      "live"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "direct-handler-only",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/ban": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/cancel": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id/chat": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/chat": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "DELETE /v1/live/streams/:id/chat/:messageId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/end": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/go-live": {
+    "reads": [
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "direct-handler-only",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/heartbeat": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/join": {
+    "reads": [
+      "live"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "direct-handler-only",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id/keyword-filters": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/keyword-filters": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/leave": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id/moderators": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/moderators": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "DELETE /v1/live/streams/:id/moderators/:actorId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/mute": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id/reactions": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/reactions": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/report": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/token": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "POST /v1/live/streams/:id/unban": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/live/streams/:id/viewers": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
     "evidence": []
   },
   "GET /v1/me/call-settings": {
@@ -11941,13 +12160,11 @@
     "reads": [
       "actors",
       "attachments",
-      "blocks",
       "greenfield_comment_poll_votes",
       "greenfield_comment_reactions",
       "greenfield_comments",
       "greenfield_handles",
       "greenfield_mentions",
-      "mutes",
       "posts",
       "profiles"
     ],
@@ -11959,10 +12176,8 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
-      "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
-      "services/greenfield-api/src/domains/comments/live.ts#publish",
       "services/greenfield-api/src/domains/comments/service.ts#create",
       "services/greenfield-api/src/domains/comments/service.ts#createComment",
       "services/greenfield-api/src/domains/comments/service.ts#resolveQuote",
@@ -12144,9 +12359,7 @@
   },
   "DELETE /v1/posts/:postId/reaction": {
     "reads": [
-      "blocks",
       "greenfield_reactions",
-      "mutes",
       "posts"
     ],
     "writes": [
@@ -12155,10 +12368,8 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
-      "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
-      "services/greenfield-api/src/domains/comments/live.ts#publish",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
       "services/greenfield-api/src/domains/reactions/service.ts#setReaction"
@@ -12166,9 +12377,7 @@
   },
   "PUT /v1/posts/:postId/reaction": {
     "reads": [
-      "blocks",
       "greenfield_reactions",
-      "mutes",
       "posts"
     ],
     "writes": [
@@ -12177,10 +12386,8 @@
     ],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "partial-static",
     "evidence": [
-      "services/greenfield-api/src/domains/comments/live.ts#excludedFollowers",
-      "services/greenfield-api/src/domains/comments/live.ts#publish",
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost",
       "services/greenfield-api/src/domains/reactions/service.ts#setReaction"
@@ -12471,6 +12678,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -12495,6 +12703,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -12520,6 +12729,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -12666,6 +12876,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -12694,6 +12905,7 @@
       "follows",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -12753,6 +12965,7 @@
       "greenfield_accounts",
       "greenfield_comments",
       "greenfield_reactions",
+      "live_streams",
       "posts",
       "profile_links",
       "profiles"
@@ -13653,6 +13866,7 @@
       "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
+      "live_streams",
       "posts",
       "profiles",
       "reports"

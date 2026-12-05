@@ -60,7 +60,7 @@ export const WRITERS = ["greenfield-api", "greenfield-worker", "api+worker", "sy
 
 export const OWNERS = [
   "accounts", "ai", "atproto", "auth", "billing", "calls", "connections",
-  "data-platform", "developer", "discovery", "gubic", "intelligence", "mail",
+  "data-platform", "developer", "discovery", "gubic", "intelligence", "live", "mail",
   "media", "messaging", "modules", "moliboo", "newsroom", "notifications",
   "platform", "registry", "search", "social", "support", "system",
 ];
@@ -164,6 +164,16 @@ export const RULES = [
   {id: "R-call-ids", prefix: "greenfield_call_ids", owner: "calls", privacy: "account-private", replication: "non-replicable", notes: "Addressable call codes are re-issued at the destination."},
   {id: "R-calls", prefix: "greenfield_call", owner: "calls", privacy: "account-private", replication: "non-replicable"},
   {id: "R-greenfield-calls", prefix: "greenfield_calls", owner: "calls", privacy: "account-private", replication: "non-replicable"},
+  // P1 LIVE streaming (migration 141). Streams are public and ephemeral
+  // (4 h max); chat and reaction counters are public content of a public
+  // stream; moderation/presence state is internal room state. The age
+  // declaration is the account's own birthdate, immutable, honour-system.
+  {id: "R-live-streams", exact: "live_streams", owner: "live", privacy: "public", replication: "non-replicable", notes: "Public stream metadata (title, status, viewer counts). Ephemeral: a stream lives at most 4 h and its room closes on end; replay is a P7 Reel, not this row."},
+  {id: "R-live-chat", exact: "live_chat_messages", owner: "live", privacy: "public", replication: "non-replicable", notes: "Public chat of a public stream; history kept 24 h after end, then gone."},
+  {id: "R-live-reactions", exact: "live_stream_reactions", owner: "live", privacy: "public", replication: "non-replicable", notes: "Aggregated per-emoji counters, not per-reaction rows."},
+  {id: "R-live-age", exact: "live_age_declarations", owner: "live", privacy: "account-private", replication: "non-replicable", notes: "Self-declared birthdate for the 18+ go-live gate (honour system in v1; no date-of-birth field exists elsewhere). Immutable; never leaves the home node."},
+  {id: "R-live-reminders", exact: "live_stream_reminders", owner: "live", privacy: "account-private", replication: "non-replicable", notes: "Per-viewer go-live reminders (v2 reserved shape; no endpoints yet)."},
+  {id: "R-live", prefix: "live_", owner: "live", privacy: "internal", replication: "non-replicable", notes: "Live moderation and presence state (moderators, bans, mutes, keyword filters, heartbeat presence, cohost grants). Ephemeral room state; never replicated."},
   {id: "R-session-tokens", prefix: "greenfield_session_tokens", owner: "auth", privacy: "secret", replication: "non-replicable"},
   {id: "R-greenfield-sessions", prefix: "greenfield_sessions", owner: "auth", privacy: "account-private", replication: "non-replicable", notes: "Sessions are never copied (in-app MX-00 copy; V2 reauthorise list)."},
   {id: "R-session-events", prefix: "greenfield_session_events", owner: "auth", privacy: "internal", replication: "non-replicable"},
@@ -498,6 +508,8 @@ export const WRITER_FALLBACKS = {
   greenfield_function_implementations: {writer: "greenfield-api", reason: "Mentioned in modules/governed-function-service.ts; no write site matched by the usage scan."},
   greenfield_link_blocklist: {writer: "greenfield-api", reason: "Owned by domains/link-previews/safety.ts (reads); no write site matched. Operator list managed via the API."},
   greenfield_notification_batches: {writer: "greenfield-api", reason: "Only a type reference in source; batching lives in the API notification path."},
+  live_stream_cohosts: {writer: "greenfield-api", reason: "v2 reserved shape (migration 141); no cohost endpoints yet, so no write site exists. The future cohost endpoints will live in the API live domain."},
+  live_stream_reminders: {writer: "greenfield-api", reason: "v2 reserved shape (migration 141); no reminder endpoints yet, so no write site exists. The future reminder endpoints will live in the API live domain."},
   greenfield_checkpoints: {writer: "greenfield-api", reason: "Only a type reference in source; written by the repository export flow in the API."},
   greenfield_connection_sync_state: {writer: "greenfield-api", reason: "Only a type reference in source; owned by the connections domain in the API."},
   greenfield_connector_providers: {writer: "greenfield-api", reason: "Only a type reference in source; provider registry is read by the API."},

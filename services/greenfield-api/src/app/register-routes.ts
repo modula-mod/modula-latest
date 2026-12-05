@@ -84,6 +84,8 @@ import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
+import {registerLiveRoutes} from './register-live-routes.js'
+import {LiveService} from '../domains/live/service.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
@@ -235,7 +237,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const discovery = new DiscoveryRepository(db, config.publicApiUrl)
-  const feeds = new FeedService(db, config.publicApiUrl)
+  const liveService = new LiveService(db, config.live)
+  const feeds = new FeedService(db, config.publicApiUrl, {live: liveService})
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
@@ -3213,6 +3216,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCallsRoutes(app, db, {
     config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, bundleId: config.pushBundleId,
     messagingHub, hooks: callHooks,
+  })
+  await registerLiveRoutes(app, db, {
+    config: config.live, feedConfig, writeConfig, messagingHub, live: liveService,
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})

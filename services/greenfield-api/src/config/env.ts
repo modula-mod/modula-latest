@@ -265,6 +265,32 @@ const envSchema = z.object({
   MODULA_CALLS_TICKET_PEPPER: z.string().min(32).optional(),
   /** Base64 32-byte AES-256-GCM key for PushKit VoIP tokens at rest. VoIP push is off without it. */
   MODULA_CALLS_VOIP_TOKEN_KEY: z.string().optional(),
+  /**
+   * P1 LIVE streaming. Off by default. Even when true, live is only
+   * reported as enabled when the LiveKit server URL, API key and API
+   * secret are all configured; nothing is advertised that cannot work.
+   * The media plane itself is NOT deployed with this flag — see
+   * docs/ops/live-livekit.md; the token-mint -> publish -> subscribe
+   * round-trip is verified after the deploy go.
+   */
+  MODULA_LIVE_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** LiveKit server URL (wss://livekit.modula.digital). */
+  MODULA_LIVEKIT_URL: z.string().optional(),
+  /** LiveKit API key (issued by the LiveKit server; sent as the JWT iss). */
+  MODULA_LIVEKIT_API_KEY: z.string().optional(),
+  /** LiveKit API secret (HS256 signing key for minted tokens). Never sent to clients. */
+  MODULA_LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  /** Follower threshold to go live (default 1000, TikTok/IG norm). 0 disables the threshold. */
+  MODULA_LIVE_MIN_FOLLOWERS: z.coerce.number().int().min(0).max(1_000_000).default(1000),
+  /** Maximum live duration in minutes (default 240, IG parity). The worker ends over-long streams. */
+  MODULA_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
+  /** Per-room viewer cap (SFU fan-out bound; default 500, measured before raising). */
+  MODULA_LIVE_MAX_VIEWERS: z.coerce.number().int().min(1).max(100_000).default(500),
+  /** Minimum age to go live (default 18). */
+  MODULA_LIVE_MIN_AGE: z.coerce.number().int().min(13).max(21).default(18),
   /** Modula Premium entitlement routes and public badge fields. Off by default. */
   MODULA_PREMIUM_ENTITLEMENTS_ENABLED: z
     .string()
@@ -414,6 +440,8 @@ export type AppConfig = {
     mediaEnabled: boolean
   }
   calls: CallsConfig
+  /** P1 LIVE streaming (LiveKit SFU ingest). Off unless fully configured. */
+  live: LiveConfig
   /** Additive social features; each is advertised through a capability flag. */
   social: SocialFeaturesConfig
   /** Messaging features 4; each is advertised in /v1/messaging/capabilities. */
@@ -753,6 +781,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     calls: callsConfig(raw),
+    live: liveConfig(raw),
     social: {
       markUnread: raw.MODULA_MESSAGING_MARK_UNREAD_ENABLED === true,
       storyViewers: raw.MODULA_STORY_VIEWERS_ENABLED === true,
@@ -831,6 +860,40 @@ export const SOCIAL_FEATURES_ALL_OFF: SocialFeaturesConfig = {
 /** Effective social feature switches; hand-built configs without `social` get the defaults (all off). */
 export function socialFeatures(config: {social?: Partial<SocialFeaturesConfig>}): SocialFeaturesConfig {
   return {...SOCIAL_FEATURES_ALL_OFF, ...(config.social ?? {})}
+}
+
+export type LiveConfig = {
+  /** Effective switch: the flag AND every prerequisite below. */
+  enabled: boolean
+  /** Why live is off when the flag is on (for startup logs; never sent to clients). */
+  disabledReason: string | null
+  livekitUrl: string | null
+  livekitApiKey: string | null
+  livekitApiSecret: string | null
+  minFollowers: number
+  maxDurationMinutes: number
+  maxViewers: number
+  minAge: number
+}
+
+function liveConfig(raw: z.infer<typeof envSchema>): LiveConfig {
+  const url = (raw.MODULA_LIVEKIT_URL ?? '').trim() || null
+  let disabledReason: string | null = null
+  if (!raw.MODULA_LIVE_ENABLED) disabledReason = 'MODULA_LIVE_ENABLED is not true'
+  else if (!url || !url.startsWith('wss://')) disabledReason = 'LiveKit URL is not configured (MODULA_LIVEKIT_URL, wss://)'
+  else if (!raw.MODULA_LIVEKIT_API_KEY) disabledReason = 'LiveKit API key is not configured (MODULA_LIVEKIT_API_KEY)'
+  else if (!raw.MODULA_LIVEKIT_API_SECRET) disabledReason = 'LiveKit API secret is not configured (MODULA_LIVEKIT_API_SECRET)'
+  return {
+    enabled: disabledReason === null,
+    disabledReason,
+    livekitUrl: url,
+    livekitApiKey: raw.MODULA_LIVEKIT_API_KEY ?? null,
+    livekitApiSecret: raw.MODULA_LIVEKIT_API_SECRET ?? null,
+    minFollowers: raw.MODULA_LIVE_MIN_FOLLOWERS,
+    maxDurationMinutes: raw.MODULA_LIVE_MAX_DURATION_MINUTES,
+    maxViewers: raw.MODULA_LIVE_MAX_VIEWERS,
+    minAge: raw.MODULA_LIVE_MIN_AGE,
+  }
 }
 
 export type CallsConfig = {

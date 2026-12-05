@@ -1,0 +1,43 @@
+# LiveKit server config template for Modula P1 LIVE streaming.
+# Copy to /etc/modula/livekit.yaml on the VPS and fill the two placeholders.
+# The API key/secret come from the environment (see livekit.env.template);
+# they are NOT written here.
+#
+# Status: template only — nothing deployed. See docs/ops/live-livekit.md.
+port: 7880
+
+rtc:
+  # Clients reach the VPS on its public IP; LiveKit advertises it in ICE.
+  use_external_ip: true
+  # Single-node today: do not bind a separate node IP.
+  port_range_start: 50000
+  port_range_end: 60000
+  # TCP fallback for networks that block UDP (same port LiveKit listens on).
+  tcp_port: 7881
+
+redis:
+  address: localhost:6379
+
+room:
+  # A room with no participants closes after 5 minutes; a live stream's
+  # room is created on go-live and torn down when the stream ends.
+  empty_timeout: 300
+  max_participants: 500
+  # P1 is video + audio; data packets carry chat/reactions only as a
+  # fallback — the API is the source of truth for chat state.
+  enable_remote_unmute: false
+
+# TURN: the coturn service from docs/ops/calls-coturn.md, once deployed.
+# Until then this section stays commented out — clients behind symmetric
+# NATs will fail ICE and fall back to the TCP port above.
+# turn:
+#   enabled: true
+#   domain: turn.modula.digital
+#   cert_file: /etc/modula/turn-tls/fullchain.pem
+#   key_file: /etc/modula/turn-tls/privkey.pem
+#   tls_port: 5349
+#   udp_port: 3478
+
+keys:
+  # Filled from the environment at container start; keep the shape.
+  # LIVEKIT_API_KEY: LIVEKIT_API_SECRET
