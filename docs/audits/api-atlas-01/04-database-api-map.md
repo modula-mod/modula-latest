@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 141 ordered up migrations, latest `152_community_notes.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 141 ordered up migrations, latest `141_community_notes.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -1537,7 +1537,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `152_community_notes.sql`
+- Migration introduced: `141_community_notes.sql`
 - Routes reading: `GET /v1/community-notes/:noteId`, `DELETE /v1/community-notes/:noteId/ratings`, `POST /v1/community-notes/:noteId/ratings`, `GET /v1/community-notes/open-data`, `GET /v1/posts/:postId/community-notes`, `POST /v1/posts/:postId/community-notes`, `GET /v1/posts/:postId/community-notes/display`
 - Routes writing: `DELETE /v1/community-notes/:noteId/ratings`, `POST /v1/community-notes/:noteId/ratings`
 - API/worker source reads: `services/greenfield-api/src/domains/community-notes/service.ts`
@@ -1554,7 +1554,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `152_community_notes.sql`
+- Migration introduced: `141_community_notes.sql`
 - Routes reading: `DELETE /v1/community-notes/:noteId`, `GET /v1/community-notes/:noteId`, `DELETE /v1/community-notes/:noteId/ratings`, `POST /v1/community-notes/:noteId/ratings`, `GET /v1/community-notes/open-data`, `GET /v1/posts/:postId/community-notes`, `POST /v1/posts/:postId/community-notes`, `GET /v1/posts/:postId/community-notes/display`
 - Routes writing: `DELETE /v1/community-notes/:noteId`, `DELETE /v1/community-notes/:noteId/ratings`, `POST /v1/community-notes/:noteId/ratings`, `POST /v1/posts/:postId/community-notes`
 - API/worker source reads: `services/greenfield-api/src/domains/community-notes/service.ts`

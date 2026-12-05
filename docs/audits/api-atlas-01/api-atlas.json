@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/p15-community-notes",
-      "sourceSha256": "8d37de622ed6d317c1bd4bbd817e76388822ef4f2982683512b91dc8da1616ab",
-      "capturedAt": "2026-12-05T00:10:51.997Z",
+      "sourceSha256": "3b2ac93b8fe41f1ffaefb9e32dd4819ddc7ed9e798d8e15f90d1785a68c23b04",
+      "capturedAt": "2026-12-05T00:19:25.370Z",
       "routeCount": 1243
     },
     "status": "PASS"
@@ -114879,7 +114879,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "152_community_notes.sql",
+      "migrationIntroduced": "141_community_notes.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/community-notes/service.ts"
       ],
@@ -114917,7 +114917,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "152_community_notes.sql",
+      "migrationIntroduced": "141_community_notes.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/community-notes/service.ts"
       ],

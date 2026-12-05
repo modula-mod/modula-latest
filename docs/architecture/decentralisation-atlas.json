@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "152_community_notes",
+    "migrationsTreeSha": "72397e673d1fc099a82e419bb33ca1a85e694f04",
+    "migrationTip": "141_community_notes",
     "migrationCount": 141,
     "counts": {
       "tables": 464,
@@ -1335,7 +1335,7 @@
     },
     {
       "table": "greenfield_community_note_ratings",
-      "introducedIn": "152_community_notes.sql",
+      "introducedIn": "141_community_notes.sql",
       "source": "migration",
       "owner": "social",
       "writer": "greenfield-api",
@@ -1348,7 +1348,7 @@
     },
     {
       "table": "greenfield_community_notes",
-      "introducedIn": "152_community_notes.sql",
+      "introducedIn": "141_community_notes.sql",
       "source": "migration",
       "owner": "social",
       "writer": "greenfield-api",
