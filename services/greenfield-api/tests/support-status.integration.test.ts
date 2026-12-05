@@ -77,8 +77,17 @@ describeIfDb('support cases and public status (database)', () => {
 
   it('reports publisher pipeline liveness from unclaimed release work', async () => {
     // Start from a clean publisher queue so the counts below hold even when
-    // this file is re-run against a reused disposable database.
-    await db.deleteFrom('background_jobs').where('dispatch_mode', '=', RELEASE_JOB_DISPATCH_MODE).execute()
+    // this file is re-run against a reused disposable database. Cancel the
+    // stale rows instead of deleting them: publication failure history
+    // (greenfield_publication_failure_events, migration 095) references
+    // queue rows with no ON DELETE CASCADE, and that history is immutable
+    // (its guard trigger rejects DELETE), so deleting a referenced row
+    // raises a foreign-key violation in a database shared with earlier
+    // suites. CANCELLED rows are not counted by the publisher component,
+    // so this leaves the queue empty for the counts below without
+    // touching the failure history. This is the same drain the publisher
+    // console suite uses for stale runner work in its own beforeAll.
+    await db.updateTable('background_jobs').set({status: 'CANCELLED'} as never).where('dispatch_mode', '=', RELEASE_JOB_DISPATCH_MODE).where('status', 'in', ['QUEUED', 'RETRYING']).execute()
     const now = new Date()
     const jobId = `pubjob-${suffix}`
     await db.insertInto('background_jobs').values({
