@@ -38,6 +38,7 @@ import {HashtagDiscoveryService} from '../domains/discovery/hashtags.js'
 import {TopicFeedService} from '../domains/discovery/topic-feeds.js'
 import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
+import {StarterPackService} from '../domains/starter-packs/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
@@ -258,6 +259,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const algorithmControls = new AlgorithmControlsService(db)
   const explore = new ExploreService(db, config.publicApiUrl)
   const feeds = new FeedService(db, config.publicApiUrl, {live: liveService})
+  const starterPacks = new StarterPackService(db, config.publicApiUrl, feeds)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
@@ -1909,6 +1911,87 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(await feeds.unlikeFeed(actorId, feedId), request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to unlike feed')
+    }
+  })
+
+  // Starter Packs P11 (migration 149): shareable packs of up to 150
+  // accounts + up to 3 custom feeds (P3); one-tap follow applies the
+  // whole pack. GET /v1/starter-packs/:packId is the shared-link target
+  // (auth-optional preview, like GET /v1/feeds/:feedId); POST .../follow
+  // is the one-tap apply. There is no unfollow-all: the follows a pack
+  // creates are ordinary follows afterwards.
+  app.post('/v1/starter-packs', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      const created = await starterPacks.createStarterPack(auth.accountId, request.body, actorId)
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create starter pack')
+    }
+  })
+
+  app.get('/v1/starter-packs', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await starterPacks.listMyStarterPacks(auth.accountId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load starter packs')
+    }
+  })
+
+  app.get('/v1/starter-packs/:packId', feedConfig, async (request, reply) => {
+    try {
+      const {packId} = request.params as {packId: string}
+      const detail = await starterPacks.getStarterPack(packId, request.auth?.accountId ?? null, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(detail, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load starter pack')
+    }
+  })
+
+  app.patch('/v1/starter-packs/:packId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      const updated = await starterPacks.updateStarterPack(auth.accountId, packId, request.body, actorId)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update starter pack')
+    }
+  })
+
+  app.delete('/v1/starter-packs/:packId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const deleted = await starterPacks.deleteStarterPack(auth.accountId, packId)
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete starter pack')
+    }
+  })
+
+  app.post('/v1/starter-packs/:packId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const applied = await starterPacks.followStarterPack(auth.accountId, actorId, packId)
+      return reply.send(successEnvelope(applied, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow starter pack')
     }
   })
 
