@@ -5,6 +5,8 @@ import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
 import {GreenfieldEventBus} from '../../events/index.js'
 import {OutboxRepository} from '../outbox/repository.js'
+import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
+import {TeenSafetyService} from '../teen-safety/service.js'
 import {ProfileRepository} from './repository.js'
 import type {ModulaProfileDto} from '@modula/api-contracts'
 
@@ -74,9 +76,14 @@ export type IncomingFollowRequest = {
 
 export class ProfileWriteService {
   private readonly profiles: ProfileRepository
+  private readonly teenSafety: TeenSafetyService
 
-  constructor(private readonly db: ModulaDb) {
+  constructor(
+    private readonly db: ModulaDb,
+    teenSafety: TeenSafetyConfig = TEEN_SAFETY_DEFAULTS,
+  ) {
     this.profiles = new ProfileRepository(db)
+    this.teenSafety = new TeenSafetyService(db, teenSafety)
   }
 
   async follow(followerActorId: string, profileId: string): Promise<FollowMutationResult> {
@@ -355,6 +362,12 @@ export class ProfileWriteService {
     const focusStatus = normalizeFocusStatus(patch.focusStatus)
     const nextVersion = row.version + 1
     const visibility = normalizeVisibility(patch.visibility, row.visibility as ProfileVisibility)
+    // P17: teens cannot go public on their own — 16-17 need a linked
+    // parent's permission, under-16s never. Checked here (not just the
+    // route) so every visibility write path is covered.
+    if (visibility === 'public' && row.visibility !== 'public') {
+      await this.teenSafety.assertPublicVisibilityAllowed(actorId)
+    }
     if (patch.publicLikes !== undefined && typeof patch.publicLikes !== 'boolean') {
       throw Object.assign(new Error('publicLikes must be a boolean'), {code: 'VALIDATION_FAILED'})
     }

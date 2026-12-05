@@ -94,6 +94,8 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
+import {TeenSafetyService} from '../domains/teen-safety/service.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
@@ -246,8 +248,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const liveComments = new LiveCommentPublisher(db, messagingHub, features.liveComments)
   const postShares = new PostShareService(db)
   const postMediaStorage = new PostMediaStorage(config)
-  const profileWrites = new ProfileWriteService(db)
+  const profileWrites = new ProfileWriteService(db, config.teenSafety)
   const moderation = new ModerationRepository(db)
+  const teenSafety = new TeenSafetyService(db, config.teenSafety)
   const callHooks: CallPolicyHooks = {}
   const notifications = new NotificationRepository(db)
   const notificationPreferences = new NotificationPreferencesService(db)
@@ -2413,6 +2416,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       const body = request.body as CreateReportInput
+      // P17 reporting on behalf: only a linked parent may file for their
+      // teen, and only for that teen. The link check lives in the teen
+      // safety service; the report itself is unchanged otherwise.
+      if (body.onBehalfOfActorId) {
+        await teenSafety.assertCanReportOnBehalf(auth.actorId, body.onBehalfOfActorId)
+      }
       const report = await moderation.createReport(auth.actorId, body)
       return reply.code(201).send(successEnvelope(report, request.id))
     } catch (error: any) {
@@ -3207,6 +3216,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     hub: messagingHub,
     features,
     messagingFeatures: config.messagingFeatures,
+    teenSafety: config.teenSafety,
   })
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
@@ -3240,6 +3250,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)

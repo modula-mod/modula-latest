@@ -62,7 +62,7 @@ export const OWNERS = [
   "accounts", "ai", "atproto", "auth", "billing", "calls", "connections",
   "data-platform", "developer", "discovery", "gubic", "intelligence", "mail",
   "media", "messaging", "modules", "moliboo", "newsroom", "notifications",
-  "platform", "registry", "search", "social", "support", "system",
+  "platform", "registry", "search", "social", "safety", "support", "system",
 ];
 
 // Tables NOT created by a migration but present in every live database.
@@ -289,6 +289,9 @@ export const RULES = [
   {id: "R-post-polls", prefix: "greenfield_post_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public posts replicate"},
   {id: "R-post-poll-options", prefix: "greenfield_post_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public posts replicate"},
   {id: "R-post-poll-votes", prefix: "greenfield_post_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},
+  {id: "R-family-links", prefix: "greenfield_family_links", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 parent-teen links: who is linked to whom is private family state; it never moves (a destination link is created fresh)."},
+  {id: "R-teen-safety-settings", prefix: "greenfield_teen_safety_settings", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."},
+  {id: "R-teen-daily-activity", prefix: "greenfield_teen_daily_activity", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 heartbeat-derived active minutes: a child's activity history never leaves the home node."},
   {id: "R-community-settings", prefix: "greenfield_community_settings", owner: "social", privacy: "internal", replication: "non-replicable"},
   {id: "R-community-general", prefix: "greenfield_community_", owner: "social", privacy: "account-private", replication: "non-replicable"},
   {id: "R-saved-collections", prefix: "greenfield_saved_collection", owner: "social", privacy: "account-private", replication: "replicable", notes: "The account-owned collections move with it."},

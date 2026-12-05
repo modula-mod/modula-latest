@@ -139,6 +139,7 @@ export class ModerationRepository {
     }
     const details = optionalText(input.details, 2_000)
     const evidenceRefs = validateEvidenceRefs(input.evidenceRefs)
+    const onBehalfOfActorId = input.onBehalfOfActorId?.trim() ? input.onBehalfOfActorId.trim() : null
     const id = randomUUID()
     const now = new Date()
     await this.db.transaction().execute(async trx => {
@@ -156,6 +157,7 @@ export class ModerationRepository {
           reviewed_by_actor_id: null,
           reviewed_at: null,
           resolution: null,
+          on_behalf_of_actor_id: onBehalfOfActorId,
           created_at: now,
           updated_at: now,
           deleted_at: null,
@@ -420,6 +422,7 @@ function mapReport(row: any): ReportDto {
     resolution: row.resolution,
     version: row.version,
     createdAt: row.created_at.toISOString(),
+    onBehalfOfActorId: row.on_behalf_of_actor_id ?? null,
   }
 }
 

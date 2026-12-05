@@ -173,6 +173,29 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /**
+   * Teen Accounts + Family Centre (P17). Safety is ON by default (fail
+   * closed): set MODULA_TEEN_SAFETY_ENABLED=false only to disable the
+   * age-gated defaults and parental-link enforcement entirely. The
+   * thresholds below are the policy values Andrei may change; the code
+   * reads them from config, never from literals.
+   */
+  MODULA_TEEN_SAFETY_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v !== 'false'),
+  /** Age below which an account is a teen (private by default, stricter messaging). Default 18 (TikTok/IG). */
+  MODULA_TEEN_SAFETY_TEEN_AGE: z.coerce.number().int().min(13).max(25).default(18),
+  /** Age below which an account is a young teen (strictest tier: DMs parents-only by default, never public). Default 16. */
+  MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE: z.coerce.number().int().min(5).max(24).default(16),
+  /** Default daily screen-time limit (minutes) for a teen with no parent-set limit. Default 60. */
+  MODULA_TEEN_SAFETY_DEFAULT_DAILY_SCREEN_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
+  /** Default quiet-hours start (hour of day, 0-23, in the teen's timezone when set, else UTC). Default 22. */
+  MODULA_TEEN_SAFETY_QUIET_HOURS_START: z.coerce.number().int().min(0).max(23).default(22),
+  /** Default quiet-hours end (hour of day, 0-23). Default 7. */
+  MODULA_TEEN_SAFETY_QUIET_HOURS_END: z.coerce.number().int().min(0).max(23).default(7),
+  /** Maximum active parents linked to one teen. Default 2. */
+  MODULA_TEEN_SAFETY_MAX_PARENTS_PER_TEEN: z.coerce.number().int().min(1).max(5).default(2),
   /** Pinned messages per chat. Off by default; enabled only when set to exactly 'true'. */
   MODULA_MESSAGING_PINNED_MESSAGES_ENABLED: z
     .string()
@@ -416,6 +439,8 @@ export type AppConfig = {
   calls: CallsConfig
   /** Additive social features; each is advertised through a capability flag. */
   social: SocialFeaturesConfig
+  /** Teen Accounts + Family Centre (P17) policy: age thresholds and defaults. See TeenSafetyConfig. */
+  teenSafety: TeenSafetyConfig
   /** Messaging features 4; each is advertised in /v1/messaging/capabilities. */
   messagingFeatures: MessagingFeaturesConfig
   /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. */
@@ -760,6 +785,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       storyHighlights: raw.MODULA_STORY_HIGHLIGHTS_ENABLED === true,
       liveComments: raw.MODULA_LIVE_COMMENTS_ENABLED === true,
     },
+    teenSafety: teenSafetyConfig(raw),
     messagingFeatures: {
       pinnedMessages: raw.MODULA_MESSAGING_PINNED_MESSAGES_ENABLED === true,
       savedMessages: raw.MODULA_MESSAGING_SAVED_MESSAGES_ENABLED === true,
@@ -831,6 +857,54 @@ export const SOCIAL_FEATURES_ALL_OFF: SocialFeaturesConfig = {
 /** Effective social feature switches; hand-built configs without `social` get the defaults (all off). */
 export function socialFeatures(config: {social?: Partial<SocialFeaturesConfig>}): SocialFeaturesConfig {
   return {...SOCIAL_FEATURES_ALL_OFF, ...(config.social ?? {})}
+}
+
+export type TeenSafetyConfig = {
+  /** Master switch for the P17 age-gated defaults and parental-link enforcement. Default true (fail closed). */
+  enabled: boolean
+  /** Age below which an account is a teen. Default 18. */
+  teenAge: number
+  /** Age below which an account is a young teen (strictest tier). Default 16. Must be below teenAge. */
+  youngTeenAge: number
+  /** Default daily screen-time limit in minutes when no parent set one. Default 60. */
+  defaultDailyScreenTimeMinutes: number
+  /** Default quiet-hours start hour (0-23). Default 22. */
+  quietHoursStart: number
+  /** Default quiet-hours end hour (0-23). Default 7. */
+  quietHoursEnd: number
+  /** Maximum active parents linked to one teen. Default 2. */
+  maxParentsPerTeen: number
+}
+
+/** P17 policy defaults (TikTok Family Pairing / IG Teen Accounts norms). */
+export const TEEN_SAFETY_DEFAULTS: TeenSafetyConfig = {
+  enabled: true,
+  teenAge: 18,
+  youngTeenAge: 16,
+  defaultDailyScreenTimeMinutes: 60,
+  quietHoursStart: 22,
+  quietHoursEnd: 7,
+  maxParentsPerTeen: 2,
+}
+
+function teenSafetyConfig(raw: z.infer<typeof envSchema>): TeenSafetyConfig {
+  if (raw.MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE >= raw.MODULA_TEEN_SAFETY_TEEN_AGE) {
+    refuse('MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE must be below MODULA_TEEN_SAFETY_TEEN_AGE')
+  }
+  return {
+    enabled: raw.MODULA_TEEN_SAFETY_ENABLED,
+    teenAge: raw.MODULA_TEEN_SAFETY_TEEN_AGE,
+    youngTeenAge: raw.MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE,
+    defaultDailyScreenTimeMinutes: raw.MODULA_TEEN_SAFETY_DEFAULT_DAILY_SCREEN_MINUTES,
+    quietHoursStart: raw.MODULA_TEEN_SAFETY_QUIET_HOURS_START,
+    quietHoursEnd: raw.MODULA_TEEN_SAFETY_QUIET_HOURS_END,
+    maxParentsPerTeen: raw.MODULA_TEEN_SAFETY_MAX_PARENTS_PER_TEEN,
+  }
+}
+
+/** Effective teen-safety policy; hand-built configs without `teenSafety` get the defaults. */
+export function teenSafety(config: {teenSafety?: Partial<TeenSafetyConfig>}): TeenSafetyConfig {
+  return {...TEEN_SAFETY_DEFAULTS, ...(config.teenSafety ?? {})}
 }
 
 export type CallsConfig = {
