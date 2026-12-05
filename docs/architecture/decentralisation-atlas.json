@@ -6,26 +6,26 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationTip": "148_p10_discovery",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 465,
       "byPrivacy": {
-        "public": 81,
-        "account-private": 201,
+        "public": 82,
+        "account-private": 203,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 114,
+        "replicable": 117,
         "metadata-only": 87,
         "non-replicable": 261
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 354,
         "greenfield-worker": 27,
         "api+worker": 56,
-        "system": 27
+        "system": 28
       },
       "byOwner": {
         "accounts": 19,
@@ -37,7 +37,7 @@
         "connections": 8,
         "data-platform": 8,
         "developer": 16,
-        "discovery": 5,
+        "discovery": 7,
         "gubic": 9,
         "intelligence": 32,
         "mail": 9,
@@ -50,13 +50,13 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 51,
+        "social": 52,
         "support": 1,
         "system": 4
       },
       "withRowLevel": 32,
       "withNeedsDecision": 9,
-      "writerFromFallback": 57
+      "writerFromFallback": 58
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -886,6 +886,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-ai-general",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_algorithm_topic_controls",
+      "introducedIn": "148_p10_discovery.sql",
+      "source": "migration",
+      "owner": "discovery",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-algorithm-topic-controls",
+      "classificationSource": "rule",
+      "notes": "\"Your Algorithm\" topic controls move with the account (in-app copy)."
     },
     {
       "table": "greenfield_appearance_preferences",
@@ -2559,6 +2572,19 @@
       "classificationSource": "rule",
       "needsDecision": "principal-format",
       "notes": "Handles may need qualification or collision resolution at the destination; not guaranteed globally unchanged (V2)."
+    },
+    {
+      "table": "greenfield_hashtag_follows",
+      "introducedIn": "148_p10_discovery.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-hashtag-follows",
+      "classificationSource": "rule",
+      "notes": "Hashtag follows move as the account-owned edges; counts are re-derived at the destination."
     },
     {
       "table": "greenfield_host_function_executors",
@@ -5055,6 +5081,20 @@
       "replication": "metadata-only",
       "classificationRule": "R-tools",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_topic_feeds",
+      "introducedIn": "148_p10_discovery.sql",
+      "source": "migration",
+      "owner": "discovery",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Seeded by migration 148 (STEM + Local INSERTs); API reads only (discovery/topic-feeds.ts). No create/update endpoint in this PR.",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-topic-feeds",
+      "classificationSource": "rule",
+      "notes": "Curated topic feeds (P10): STEM/Local — server-curated public feed definitions."
     },
     {
       "table": "greenfield_totp_credentials",
