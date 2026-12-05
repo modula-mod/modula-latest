@@ -2,6 +2,16 @@ import {randomBytes} from 'node:crypto'
 import {resolve} from 'node:path'
 import {z} from 'zod'
 import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
+import {
+  DEFAULT_ADS_CREATOR_SHARE,
+  DEFAULT_ADS_CURRENCY,
+  DEFAULT_ADS_PROVIDER,
+  DEFAULT_ADS_RATE_CARD,
+  parseAdsCurrency,
+  parseAdsRateCard,
+  parseAdsShare,
+  type AdsConfig,
+} from '../domains/ads/config.js'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -265,6 +275,17 @@ const envSchema = z.object({
   MODULA_CALLS_TICKET_PEPPER: z.string().min(32).optional(),
   /** Base64 32-byte AES-256-GCM key for PushKit VoIP tokens at rest. VoIP push is off without it. */
   MODULA_CALLS_VOIP_TOKEN_KEY: z.string().optional(),
+  /** Ads inside contributions (Monetisation Programme, Phase M3). On by default; house ads only in v1. */
+  MODULA_ADS_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v !== 'false'),
+  /** Ads creator share 0-1 (D-A1: 0.7). */
+  MODULA_ADS_CREATOR_SHARE: z.string().optional(),
+  /** Ads currency (3-letter code, default USD). */
+  MODULA_ADS_CURRENCY: z.string().optional(),
+  /** House rate-card JSON override (partial: impressionMinor and/or clickMinor). */
+  MODULA_ADS_RATE_CARD: z.string().optional(),
   /** Modula Premium entitlement routes and public badge fields. Off by default. */
   MODULA_PREMIUM_ENTITLEMENTS_ENABLED: z
     .string()
@@ -420,6 +441,8 @@ export type AppConfig = {
   messagingFeatures: MessagingFeaturesConfig
   /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. */
   newsroomSweepIntervalMs: number
+  /** Ads inside contributions (Monetisation Programme, Phase M3). */
+  ads: AdsConfig
   premium: {
     enabled: boolean
     qaAssignmentsEnabled: boolean
@@ -777,6 +800,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. Default 60s so scheduled editions fire within a minute. */
     newsroomSweepIntervalMs: raw.MODULA_NEWSROOM_SWEEP_INTERVAL_MS ?? 60_000,
+    ads: adsConfig(raw),
     premium: premiumConfig(raw),
   }
 }
@@ -874,6 +898,16 @@ function callsConfig(raw: z.infer<typeof envSchema>): CallsConfig {
     groupMaxParticipants: raw.MODULA_CALLS_GROUP_MAX_PARTICIPANTS,
     ticketPepper: raw.MODULA_CALLS_TICKET_PEPPER ?? null,
     voipTokenKey,
+  }
+}
+
+function adsConfig(raw: z.infer<typeof envSchema>): AdsConfig {
+  return {
+    enabled: raw.MODULA_ADS_ENABLED,
+    provider: DEFAULT_ADS_PROVIDER,
+    creatorShare: parseAdsShare(raw.MODULA_ADS_CREATOR_SHARE, 'MODULA_ADS_CREATOR_SHARE', DEFAULT_ADS_CREATOR_SHARE),
+    currency: parseAdsCurrency(raw.MODULA_ADS_CURRENCY),
+    rateCard: parseAdsRateCard(raw.MODULA_ADS_RATE_CARD),
   }
 }
 

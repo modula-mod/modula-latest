@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "c690186383d40f8ae93d6906fe6e7f4659629b7a",
-    "migrationTip": "145_registry_product_monetisation",
-    "migrationCount": 142,
+    "migrationsTreeSha": "0f176afc38712908e3e4804f2941cfb500dfde91",
+    "migrationTip": "146_ads_reporting_settlement",
+    "migrationCount": 143,
     "counts": {
-      "tables": 463,
+      "tables": 465,
       "byPrivacy": {
         "public": 81,
-        "account-private": 202,
+        "account-private": 204,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
         "replicable": 115,
         "metadata-only": 87,
-        "non-replicable": 261
+        "non-replicable": 263
       },
       "byWriter": {
-        "greenfield-api": 353,
+        "greenfield-api": 355,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -32,7 +32,7 @@
         "ai": 20,
         "atproto": 8,
         "auth": 17,
-        "billing": 20,
+        "billing": 22,
         "calls": 8,
         "connections": 8,
         "data-platform": 8,
@@ -56,7 +56,7 @@
       },
       "withRowLevel": 32,
       "withNeedsDecision": 9,
-      "writerFromFallback": 57
+      "writerFromFallback": 56
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -801,6 +801,32 @@
       "classificationRule": "R-actor-presence",
       "classificationSource": "rule",
       "notes": "Ephemeral presence; node-local."
+    },
+    {
+      "table": "greenfield_ad_fills",
+      "introducedIn": "146_ads_reporting_settlement.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-ad-fills",
+      "classificationSource": "rule",
+      "notes": "Priced ad-fill reservations (Monetisation Programme, Phase M3): one row per viewer account + slot, TTL 15 minutes. Node-local billing state; the fill value is fixed at fill time and settles into the creator ledger on report."
+    },
+    {
+      "table": "greenfield_ad_reports",
+      "introducedIn": "146_ads_reporting_settlement.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-ad-reports",
+      "classificationSource": "rule",
+      "notes": "Ad impression/click reports (Monetisation Programme, Phase M3): one row per fill + event + reporter account; the settlement (creator share at 70/30) is recorded here and in the creator ledger. Node-local billing state."
     },
     {
       "table": "greenfield_ai_account_preferences",
@@ -1555,8 +1581,7 @@
       "source": "migration",
       "owner": "billing",
       "writer": "greenfield-api",
-      "writerSource": "fallback",
-      "writerFallbackReason": "No write site matched by the usage scan; only reads (settings-v2, account-export). Billing domain lives in the API; writer unproven - flagged in the atlas doc.",
+      "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
       "classificationRule": "R-creator-ledger",

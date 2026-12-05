@@ -1216,7 +1216,70 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
   // MPS ingest/sync.
   check('monetisation', 'Monetisation declaration agreement (draft = manifest = product manifest)', monetisationAgreementFailures(input, generated))
 
+  // 8. Third-party ad SDKs (§2.2, Phase M3): v1 is house ads only
+  // (D-A2). A contribution that references a third-party ad SDK or
+  // network fails the review scan.
+  check('ads-sdk', 'Third-party ad SDKs (house ads only, v1)', thirdPartyAdSdkFailures(input, generated))
+
   return {passed: checks.every(c => c.passed), checks, packageSha256: generated.packageSha256}
+}
+
+/**
+ * Third-party ad SDK identifiers (Monetisation Programme §2.2, Phase M3).
+ * v1 is house ads only (D-A2): any reference to one of these in the
+ * generated module fails the review scan. Tokens are matched as
+ * substrings on lowercased text, so package names, hostnames and SDK
+ * class prefixes all trip the scan.
+ */
+const THIRD_PARTY_AD_SDK_TOKENS = [
+  'admob',
+  'google-mobile-ads',
+  'googlesyndication',
+  'doubleclick',
+  'applovin',
+  'unityads',
+  'unity-ads',
+  'ironsource',
+  'chartboost',
+  'mopub',
+  'vungle',
+  'tapjoy',
+  'inmobi',
+  'audience-network',
+  'facebook-audience',
+  'amazon-aps',
+  'startapp',
+  'appodeal',
+  'pangle',
+  'mintegral',
+] as const
+
+/**
+ * Pure scan for third-party ad SDK references in a draft + its
+ * generated artifacts. Returns the failure strings (empty when the
+ * module is clean). The scan reads the generated module (manifest,
+ * product manifest, frontend artifact, package.json) plus the
+ * draft's permission and function-capability strings — the only
+ * places a structured Forge draft can name an SDK. Each token is
+ * reported once, at its first location.
+ */
+export function thirdPartyAdSdkFailures(input: ForgeDraftInput, generated: ForgeGeneratedModule): string[] {
+  const haystacks: Array<{where: string; text: string}> = [
+    {where: 'manifest', text: JSON.stringify(generated.manifest)},
+    {where: 'product manifest', text: JSON.stringify(generated.productManifest)},
+    {where: 'frontend artifact', text: JSON.stringify(generated.frontendArtifact)},
+    {where: 'package.json', text: JSON.stringify(generated.packageJson)},
+    {where: 'draft permissions', text: (input.permissions ?? []).map(entry => entry.permission).join(' ')},
+    {where: 'draft function capabilities', text: (input.functions ?? []).flatMap(fn => fn.capabilities ?? []).join(' ')},
+  ]
+  const failures: string[] = []
+  for (const token of THIRD_PARTY_AD_SDK_TOKENS) {
+    const hit = haystacks.find(haystack => haystack.text.toLowerCase().includes(token))
+    if (hit) {
+      failures.push(`Third-party ad SDK reference '${token}' found in ${hit.where} (house ads only in v1)`)
+    }
+  }
+  return failures
 }
 
 /**

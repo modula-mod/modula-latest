@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T16:41:23.554Z",
+  "capturedAt": "2026-12-05T17:28:00.365Z",
   "source": {
-    "branch": "server/monetisation-m1",
-    "headAtCapture": "0e1c006b3f699841da865c9ba0c7af07e19287d6",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c79b442355081375fc589c04b8bcfb201bd6739f1c8ca42ef5806102b6ad9038"
+    "branch": "server/monetisation-m3",
+    "headAtCapture": "cb96f621fd3b90708cfe06358a029e07a1c4343d",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "3df68f51b17fbf4f9c244b8c37e362a0a5986f25d036dac15eff1fc3b831efa7"
   },
   "runtimeRoutes": [
     {
@@ -16526,6 +16526,86 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ads/status",
+      "path": "/v1/ads/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ads/status",
+      "path": "/v1/ads/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ads/fill",
+      "path": "/v1/ads/fill",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId",
+            "slotId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "slotId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ads/report",
+      "path": "/v1/ads/report",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fillId",
+            "event"
+          ],
+          "properties": {
+            "fillId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "event": {
+              "type": "string",
+              "enum": [
+                "impression",
+                "click"
+              ]
             }
           }
         }
