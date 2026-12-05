@@ -182,6 +182,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
+      '141_forge_draft_assets',
       '151_post_scheduling_drafts_edits',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -234,17 +235,20 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
 
     // 151 is reversible (post scheduling, drafts and edits): the first
-    // migrateDown rolls it back to 140; 140 is reversible (GBA
-    // retro-emulation runtime category): the second migrateDown rolls it
-    // back to 139; 139 is reversible (composer panels): the third
-    // migrateDown rolls it back to 138; 138 is reversible
-    // (browser-extension contribution type), so the fourth migrateDown rolls it
-    // back to 137; 137 is reversible (post polls), so the fifth migrateDown
-    // rolls it back to 136; 136 is reversible (custom feeds), so the sixth
-    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
-    // + the R7 backfill must never be auto-discarded), so the next migrateDown
-    // refuses and the chain stays at 135.
+    // migrateDown rolls it back to 141; 141 is reversible (Forge draft
+    // assets): the second migrateDown rolls it back to 140; 140 is
+    // reversible (GBA retro-emulation runtime category): the third
+    // migrateDown rolls it back to 139; 139 is reversible (composer
+    // panels): the fourth migrateDown rolls it back to 138; 138 is
+    // reversible (browser-extension contribution type), so the fifth
+    // migrateDown rolls it back to 137; 137 is reversible (post polls),
+    // so the sixth migrateDown rolls it back to 136; 136 is reversible
+    // (custom feeds), so the seventh migrateDown rolls it back to 135;
+    // 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so the next migrateDown refuses and
+    // the chain stays at 135.
     expect(await migrateDown(freshUrl)).toBe('151_post_scheduling_drafts_edits')
+    expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')
     expect(await migrateDown(freshUrl)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(freshUrl)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(freshUrl)).toBe('138_browser_extension_contribution_type')
@@ -600,6 +604,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
+      '141_forge_draft_assets',
       '151_post_scheduling_drafts_edits',
     ])
     const status = await migrateStatus(qaUrl)
