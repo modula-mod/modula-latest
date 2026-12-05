@@ -1894,6 +1894,88 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_audio_rooms: {
+    room_id: string
+    host_actor_id: string
+    title: string
+    description: string | null
+    status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+    scheduled_at: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    recording_enabled: boolean
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_audio_room_participants: {
+    room_id: string
+    actor_id: string
+    role: 'host' | 'co_host' | 'speaker' | 'listener'
+    state: 'joined' | 'left' | 'removed'
+    hand_raised: boolean
+    muted_by_host: boolean
+    credential_window_started_at: Date | null
+    credential_window_count: number
+    joined_at: Date
+    left_at: Date | null
+    updated_at: Date
+  }
+  greenfield_audio_room_invites: {
+    invite_id: string
+    room_id: string
+    actor_id: string
+    invited_by_actor_id: string
+    role: 'co_host' | 'speaker'
+    status: 'pending' | 'accepted' | 'declined' | 'revoked'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_reactions: {
+    reaction_id: string
+    room_id: string
+    actor_id: string
+    kind: 'love' | 'applause' | 'fire' | 'celebrate' | 'thumbs_up' | 'laugh'
+    created_at: Date
+  }
+  greenfield_audio_room_recordings: {
+    recording_id: string
+    room_id: string
+    status: 'recording' | 'ready' | 'failed'
+    storage_key: string | null
+    duration_ms: number | null
+    size_bytes: number | null
+    started_at: Date
+    ended_at: Date | null
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_clips: {
+    clip_id: string
+    recording_id: string
+    room_id: string
+    creator_actor_id: string
+    title: string
+    start_ms: number
+    end_ms: number
+    storage_key: string | null
+    status: 'ready' | 'processing'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_signalling_tickets: {
+    ticket_id: string
+    ticket_hash: string
+    room_id: string
+    actor_id: string
+    session_id: string
+    device_id: string | null
+    expires_at: Date
+    consumed_at: Date | null
+    revoked_at: Date | null
+    created_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string

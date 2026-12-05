@@ -84,6 +84,7 @@ import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
+import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
@@ -3210,9 +3211,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
-  await registerCallsRoutes(app, db, {
+  const {signalling: callSignalling} = await registerCallsRoutes(app, db, {
     config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, bundleId: config.pushBundleId,
     messagingHub, hooks: callHooks,
+  })
+  // P5 live audio rooms share the calls signalling hub + TURN config.
+  await registerAudioRoomsRoutes(app, db, {
+    config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl,
+    signalling: callSignalling,
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
