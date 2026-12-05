@@ -4,7 +4,7 @@ import websocket from '@fastify/websocket'
 import type {ModulaDb} from '../database/client.js'
 import {CommentService} from '../domains/comments/service.js'
 import {MessagingRealtimeHub, POST_TOPICS_MAX_PER_SOCKET, type MessagingRealtimeEvent, type MessagingSubscriber} from '../domains/messaging/realtime-hub.js'
-import {MESSAGING_FEATURES_ALL_OFF, SOCIAL_FEATURES_ALL_OFF, type MessagingFeaturesConfig, type SocialFeaturesConfig} from '../config/env.js'
+import {MESSAGING_FEATURES_ALL_OFF, SOCIAL_FEATURES_ALL_OFF, type MessagingFeaturesConfig, type SocialFeaturesConfig, type TeenSafetyConfig} from '../config/env.js'
 import {MessagingFeaturesService} from '../domains/messaging/features4.js'
 import {InMailFolderService} from '../domains/messaging/inmail-folders.js'
 import {messagingFeaturesCapabilities, registerMessagingFeaturesRoutes, type MessagingFeaturesHooks} from './register-messaging-features-routes.js'
@@ -106,9 +106,11 @@ export async function registerMessagingRoutes(
     features?: Partial<SocialFeaturesConfig>
     /** Messaging features 4 switches (pins, saved, scheduled, disappearing, folders, ...). */
     messagingFeatures?: Partial<MessagingFeaturesConfig>
+    /** P17 teen-safety policy (age thresholds, defaults). Defaults apply when omitted. */
+    teenSafety?: TeenSafetyConfig
   },
 ): Promise<{hub: MessagingRealtimeHub; messaging: MessagingService; featureHooks: MessagingFeaturesHooks}> {
-  const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl})
+  const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl, teenSafety: options.teenSafety})
   const inmailFolders = new InMailFolderService(db, {publicApiUrl: options.publicApiUrl})
   const messagingFeatures: MessagingFeaturesConfig = {...MESSAGING_FEATURES_ALL_OFF, ...(options.messagingFeatures ?? {})}
   const hub = options.hub ?? new MessagingRealtimeHub()

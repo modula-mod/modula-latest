@@ -16,6 +16,8 @@ import {SecurityEventService} from '../auth/security-events/service.js'
 import {ChallengeService} from '../auth/challenges/service.js'
 import {authError} from '../auth/errors.js'
 import {assertHandleAvailable, canonicalHandle, validateHandle} from './handle.js'
+import {TEEN_SAFETY_DEFAULTS} from '../config/env.js'
+import {ageGroupForDateOfBirth, defaultTeenSettingsValues, isUsableDateOfBirth, parseDateOfBirth} from '../domains/teen-safety/policy.js'
 import {
   issueDecoyEmailVerification,
   issuePendingEmailVerification,
@@ -51,6 +53,8 @@ export class AccountService {
     displayName?: string
     inviteCode?: string
     acceptedTerms?: boolean
+    /** Optional date of birth (YYYY-MM-DD). When it makes the account a teen, the profile is private by default. Set-once; see TeenSafetyService. */
+    dateOfBirth?: string
     correlationId?: string
     ipHash?: string | null
   }) {
@@ -58,6 +62,15 @@ export class AccountService {
     const displayName = (input.displayName ?? '').trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw Object.assign(new Error('Valid email required'), {code: 'VALIDATION_FAILED'})
+    }
+    // P17: an optional date of birth at registration. Validated the same
+    // way as the dedicated endpoint; stored on the account, never in a DTO.
+    let dateOfBirth: Date | null = null
+    if (input.dateOfBirth !== undefined && input.dateOfBirth !== null && input.dateOfBirth !== '') {
+      dateOfBirth = parseDateOfBirth(input.dateOfBirth)
+      if (!dateOfBirth || !isUsableDateOfBirth(dateOfBirth, new Date())) {
+        throw Object.assign(new Error('dateOfBirth must be a valid past date (YYYY-MM-DD) for an age of at most 120'), {code: 'VALIDATION_FAILED'})
+      }
     }
     if (displayName.length < 2 || displayName.length > 80) {
       throw Object.assign(new Error('Display name must be between 2 and 80 characters'), {code: 'VALIDATION_FAILED'})
@@ -104,6 +117,7 @@ export class AccountService {
           account_id: accountId,
           primary_handle: handle,
           status: 'pendingVerification',
+          date_of_birth: dateOfBirth,
           created_at: now,
           updated_at: now,
         })
@@ -411,6 +425,17 @@ export class AccountService {
 
     const actorId = `actor-${accountId}`
     const profileId = `profile-${accountId}`
+    // P17: an account whose date of birth makes it a teen is private by
+    // default — its profile starts followers-only and its safety
+    // settings are created with the age-appropriate defaults.
+    const teenSafety = this.config.teenSafety ?? TEEN_SAFETY_DEFAULTS
+    const accountDob = await trx
+      .selectFrom('greenfield_accounts')
+      .select('date_of_birth')
+      .where('account_id', '=', accountId)
+      .executeTakeFirst()
+    const ageGroup = ageGroupForDateOfBirth(accountDob?.date_of_birth ?? null, now, teenSafety)
+    const isTeen = ageGroup === 'teen' || ageGroup === 'young-teen'
     await trx
       .insertInto('actors')
       .values({
@@ -447,7 +472,7 @@ export class AccountService {
         focus_status_label: 'Available',
         focus_status_message: 'Ready in Modula',
         focus_status_updated_at: now,
-        visibility: 'public',
+        visibility: isTeen ? 'followers' : 'public',
         module_count: 0,
         featured_module_ids: [],
         identity_claims: [],
@@ -459,6 +484,19 @@ export class AccountService {
       })
       .onConflict(oc => oc.column('id').doNothing())
       .execute()
+    if (isTeen) {
+      await trx
+        .insertInto('greenfield_teen_safety_settings')
+        .values({
+          actor_id: actorId,
+          ...defaultTeenSettingsValues(teenSafety, ageGroup),
+          created_at: now,
+          updated_at: now,
+          version: 1,
+        })
+        .onConflict(oc => oc.column('actor_id').doNothing())
+        .execute()
+    }
 
     if (isFirstVerification && identity?.identifier) {
       await this.mail?.queueWelcome(trx, {
