@@ -568,7 +568,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 145_registry_product_monetisation
+          scripts/verify-migration-tip.ts 146_ads_reporting_settlement
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1183,7 +1183,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 145_registry_product_monetisation
+          scripts/verify-migration-tip.ts 146_ads_reporting_settlement
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the
