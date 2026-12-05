@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:26:05.959Z",
+  "capturedAt": "2026-12-05T00:35:42.389Z",
   "source": {
     "branch": "server/p7-reels",
-    "headAtCapture": "55f7dbbc61a19c30c3c1516c22ea5b2b2b7c2d6b",
-    "worktreeDirtyAtCapture": false,
+    "headAtCapture": "6b90e7e2fd85e61271b580d5db160009fd8f9690",
+    "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "b2dff492a4a4373058d501977dc9f6045a7ca6610019d20fdca89779678b721c"
   },
   "runtimeRoutes": [

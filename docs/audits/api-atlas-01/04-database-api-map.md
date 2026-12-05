@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 141 ordered up migrations, latest `145_reels_completion.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 141 ordered up migrations, latest `141_reels_completion.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -5974,7 +5974,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/discover`, `GET /v1/reels`, `GET /v1/reels/:id`, `GET /v1/reels/:id/remixes`, `POST /v1/reels/:id/remixes`, `DELETE /v1/reels/:id/remixes/:remixId`
 - Routes writing: `POST /v1/reels/:id/remixes`, `DELETE /v1/reels/:id/remixes/:remixId`
 - API/worker source reads: `services/greenfield-api/src/domains/discovery/repository.ts`, `services/greenfield-api/src/domains/reels/service.ts`
@@ -5991,7 +5991,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/reels/series`, `POST /v1/reels/series`, `DELETE /v1/reels/series/:seriesId`, `GET /v1/reels/series/:seriesId`, `PATCH /v1/reels/series/:seriesId`, `POST /v1/reels/series/:seriesId/items`, `DELETE /v1/reels/series/:seriesId/items/:reelId`
 - Routes writing: `POST /v1/reels/series`, `DELETE /v1/reels/series/:seriesId`, `PATCH /v1/reels/series/:seriesId`, `POST /v1/reels/series/:seriesId/items`, `DELETE /v1/reels/series/:seriesId/items/:reelId`
 - API/worker source reads: `services/greenfield-api/src/domains/reels/service.ts`
@@ -6008,7 +6008,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/reels/series`, `GET /v1/reels/series/:seriesId`, `PATCH /v1/reels/series/:seriesId`, `POST /v1/reels/series/:seriesId/items`, `DELETE /v1/reels/series/:seriesId/items/:reelId`
 - Routes writing: `PATCH /v1/reels/series/:seriesId`, `POST /v1/reels/series/:seriesId/items`, `DELETE /v1/reels/series/:seriesId/items/:reelId`
 - API/worker source reads: `services/greenfield-api/src/domains/reels/service.ts`
@@ -6025,7 +6025,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/reels/:id/remix-settings`, `POST /v1/reels/:id/remixes`
 - Routes writing: `PATCH /v1/reels/:id/remix-settings`
 - API/worker source reads: `services/greenfield-api/src/domains/reels/service.ts`
@@ -6042,7 +6042,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/reels/templates`, `POST /v1/reels/templates`, `DELETE /v1/reels/templates/:templateId`, `GET /v1/reels/templates/:templateId`, `PATCH /v1/reels/templates/:templateId`, `POST /v1/reels/templates/:templateId/use`
 - Routes writing: `POST /v1/reels/templates`, `DELETE /v1/reels/templates/:templateId`, `PATCH /v1/reels/templates/:templateId`, `POST /v1/reels/templates/:templateId/use`
 - API/worker source reads: `services/greenfield-api/src/domains/reels/service.ts`
@@ -6059,7 +6059,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/discover`, `GET /v1/reels`, `GET /v1/reels/:id`, `POST /v1/reels/:id/trial`, `POST /v1/reels/:id/trial/discard`, `POST /v1/reels/:id/trial/promote`, `GET /v1/reels/trials`
 - Routes writing: `POST /v1/reels/:id/trial`, `POST /v1/reels/:id/trial/discard`, `POST /v1/reels/:id/trial/promote`
 - API/worker source reads: `services/greenfield-api/src/domains/discovery/repository.ts`, `services/greenfield-api/src/domains/reels/service.ts`
@@ -6076,7 +6076,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `145_reels_completion.sql`
+- Migration introduced: `141_reels_completion.sql`
 - Routes reading: `GET /v1/reels/:id/retention`, `POST /v1/reels/:id/trial`, `POST /v1/reels/:id/trial/discard`, `POST /v1/reels/:id/trial/promote`, `GET /v1/reels/trials`
 - Routes writing: `POST /v1/reels/:id/views`
 - API/worker source reads: `services/greenfield-api/src/domains/reels/service.ts`

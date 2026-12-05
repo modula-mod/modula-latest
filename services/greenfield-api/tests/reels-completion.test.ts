@@ -12,7 +12,7 @@ import {AttachmentService} from '../src/domains/attachments/service.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {SessionService} from '../src/security/session.js'
 
-// P7 Reels completion (migration 145): ungated GET /v1/reels/:id,
+// P7 Reels completion (migration 141): ungated GET /v1/reels/:id,
 // Duet / Stitch / Remix links + creator opt-outs, Series, templates,
 // Trial Reels (non-followers only while trialling), retention metrics.
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
