@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-05T00:20:17.572Z for branch `server/p10-discovery`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T00:28:16.336Z for branch `server/p10-discovery`; this does not claim deployment.
 
 - Runtime method routes: 1247
 - Application routes: 877

@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/p10-discovery",
-      "sourceSha256": "8d2b3b256e76db29d8ac8272dfcd8bd373535f2b0099724728f599b23e83ae85",
-      "capturedAt": "2026-12-05T00:20:17.572Z",
+      "sourceSha256": "22b2038d18f03142fab4a07aaf697c546b8d00b85818782b0dd1fc23000c94ae",
+      "capturedAt": "2026-12-05T00:28:16.336Z",
       "routeCount": 1247
     },
     "status": "PASS"
@@ -111943,7 +111943,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "148_p10_discovery.sql",
+      "migrationIntroduced": "141_p10_discovery.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/discovery/algorithm-controls.ts"
       ],
@@ -126081,7 +126081,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "148_p10_discovery.sql",
+      "migrationIntroduced": "141_p10_discovery.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/discovery/hashtags.ts"
       ],
@@ -144406,7 +144406,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "148_p10_discovery.sql",
+      "migrationIntroduced": "141_p10_discovery.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/discovery/topic-feeds.ts"
       ],

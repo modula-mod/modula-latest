@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:20:17.572Z",
+  "capturedAt": "2026-12-05T00:28:16.336Z",
   "source": {
     "branch": "server/p10-discovery",
-    "headAtCapture": "1b0f5ed787074372363a2795cba28a0183cf2c86",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8d2b3b256e76db29d8ac8272dfcd8bd373535f2b0099724728f599b23e83ae85"
+    "headAtCapture": "4223f577706e12a21d0c7db24dec245a492300fa",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "22b2038d18f03142fab4a07aaf697c546b8d00b85818782b0dd1fc23000c94ae"
   },
   "runtimeRoutes": [
     {

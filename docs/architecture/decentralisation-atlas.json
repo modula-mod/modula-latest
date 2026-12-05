@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "148_p10_discovery",
+    "migrationsTreeSha": "32f9089a139ea1854e6e66c87a3fe092a15f5199",
+    "migrationTip": "141_p10_discovery",
     "migrationCount": 141,
     "counts": {
       "tables": 465,
@@ -889,7 +889,7 @@
     },
     {
       "table": "greenfield_algorithm_topic_controls",
-      "introducedIn": "148_p10_discovery.sql",
+      "introducedIn": "141_p10_discovery.sql",
       "source": "migration",
       "owner": "discovery",
       "writer": "greenfield-api",
@@ -2575,7 +2575,7 @@
     },
     {
       "table": "greenfield_hashtag_follows",
-      "introducedIn": "148_p10_discovery.sql",
+      "introducedIn": "141_p10_discovery.sql",
       "source": "migration",
       "owner": "social",
       "writer": "greenfield-api",
@@ -5084,12 +5084,12 @@
     },
     {
       "table": "greenfield_topic_feeds",
-      "introducedIn": "148_p10_discovery.sql",
+      "introducedIn": "141_p10_discovery.sql",
       "source": "migration",
       "owner": "discovery",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Seeded by migration 148 (STEM + Local INSERTs); API reads only (discovery/topic-feeds.ts). No create/update endpoint in this PR.",
+      "writerFallbackReason": "Seeded by migration 141 (STEM + Local INSERTs); API reads only (discovery/topic-feeds.ts). No create/update endpoint in this PR.",
       "privacy": "public",
       "replication": "replicable",
       "classificationRule": "R-topic-feeds",
