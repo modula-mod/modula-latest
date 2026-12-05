@@ -298,6 +298,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Paid verified tier billing (P2 provider). Off by default; enabling it without a wired provider still fails closed. */
+  MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
 })
 
 export type EncryptionKeyMaterial = {
@@ -425,6 +430,7 @@ export type AppConfig = {
     qaAssignmentsEnabled: boolean
     verificationEnabled: boolean
     verificationQaReviewEnabled: boolean
+    verificationPaidTierBillingEnabled: boolean
     appleSandbox: {
       enabled: boolean
       bundleId: string | null
@@ -904,6 +910,7 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
     qaAssignmentsEnabled: Boolean(raw.MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED),
     verificationEnabled: Boolean(raw.MODULA_VERIFICATION_ENABLED),
     verificationQaReviewEnabled: Boolean(raw.MODULA_VERIFICATION_QA_REVIEW_ENABLED),
+    verificationPaidTierBillingEnabled: Boolean(raw.MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED),
     appleSandbox: {
       enabled: Boolean(raw.MODULA_PREMIUM_APPLE_SANDBOX_ENABLED),
       bundleId: raw.MODULA_PREMIUM_APPLE_BUNDLE_ID ?? null,

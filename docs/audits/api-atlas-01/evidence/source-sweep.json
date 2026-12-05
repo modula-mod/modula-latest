@@ -241,21 +241,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 472,
+      "line": 478,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 500,
+      "line": 506,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 502,
+      "line": 508,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -763,6 +763,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Apple sandbox verifier configuration is incomplete')"
+    },
+    {
+      "file": "services/greenfield-api/src/premium/impersonation.ts",
+      "line": 26,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "const temp = previous[j]!"
+    },
+    {
+      "file": "services/greenfield-api/src/premium/impersonation.ts",
+      "line": 29,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "diagonal = temp"
     },
     {
       "file": "services/greenfield-api/src/product-standard/record-projection.ts",
@@ -3421,21 +3435,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 472,
+      "line": 478,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 500,
+      "line": 506,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 502,
+      "line": 508,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3943,6 +3957,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Apple sandbox verifier configuration is incomplete')"
+    },
+    {
+      "file": "services/greenfield-api/src/premium/impersonation.ts",
+      "line": 26,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "const temp = previous[j]!"
+    },
+    {
+      "file": "services/greenfield-api/src/premium/impersonation.ts",
+      "line": 29,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "diagonal = temp"
     },
     {
       "file": "services/greenfield-api/src/product-standard/record-projection.ts",
