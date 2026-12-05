@@ -9,6 +9,8 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
+import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
+import {persistArticle} from './articles.js'
 import {PostRepository} from './repository.js'
 
 export type PostWriteContext = {
@@ -41,7 +43,32 @@ export class PostWriteService {
     const text = typeof input?.text === 'string' ? input.text.trim() : ''
     const mediaInput = Array.isArray(input?.media) ? input.media : []
     const contentInput = normalizeContentInput(input?.content)
-    if ((!text && mediaInput.length === 0 && contentInput.length === 0) || text.length > 5000) {
+    // P12 long-form: a 10,000-character 'long' post, or a full article.
+    // The article body is the content, so post text must be empty with
+    // one; posts.text stores the derived plain-text body (search /
+    // hashtags / trending read it unchanged). AT Protocol publishing is
+    // short-form text only: long-form posts are not published out.
+    const articleInput = normalizeArticleInput(input?.article)
+    const requestedKind = input?.kind
+    if (requestedKind !== undefined && requestedKind !== 'long') {
+      throw Object.assign(new Error('Invalid post kind'), {code: 'VALIDATION_FAILED'})
+    }
+    const isLong = requestedKind === 'long'
+    if (articleInput && isLong) {
+      throw Object.assign(new Error('An article post cannot also be a long post'), {code: 'VALIDATION_FAILED'})
+    }
+    if (articleInput && text) {
+      throw Object.assign(new Error('Post text must be empty when creating an article'), {code: 'VALIDATION_FAILED'})
+    }
+    if (articleInput && (mediaInput.length > 0 || contentInput.length > 0)) {
+      throw Object.assign(new Error('An article carries its media in blocks, not as post media'), {code: 'VALIDATION_FAILED'})
+    }
+    if (input.publishToAtproto && (articleInput || isLong)) {
+      throw Object.assign(new Error('AT Protocol publishing is not supported for long-form posts'), {code: 'VALIDATION_FAILED'})
+    }
+    const effectiveText = articleInput ? articleInput.bodyText : text
+    const maxText = articleInput ? ARTICLE_BODY_TEXT_MAX : isLong ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+    if ((!effectiveText && mediaInput.length === 0 && contentInput.length === 0) || effectiveText.length > maxText) {
       throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
     }
     if (mediaInput.length > 0 && contentInput.length > 0) {
@@ -70,7 +97,7 @@ export class PostWriteService {
         if ((existing.community_id ?? null) !== (context.communityId ?? null)) {
           throw Object.assign(new Error('Idempotency key is already bound to another post context'), {code: 'CONFLICT'})
         }
-        if ((existing.text ?? '') !== text) {
+        if ((existing.text ?? '') !== effectiveText) {
           throw Object.assign(new Error('Idempotency key was reused with a different post payload'), {code: 'CONFLICT'})
         }
         const post = await this.posts.getById(existing.id, actorId)
@@ -82,7 +109,7 @@ export class PostWriteService {
     const now = new Date()
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
     const persistedMedia = await this.mediaStorage.persistPostMedia({postId: id, media: mediaInput})
-    const kind = persistedMedia.length > 0 || contentInput.length > 0 ? 'media' : 'text'
+    const kind = articleInput ? 'article' : persistedMedia.length > 0 || contentInput.length > 0 ? 'media' : isLong ? 'long' : 'text'
     let replayedPostId: string | null = null
     try {
       await this.db.transaction().execute(async trx => {
@@ -92,7 +119,7 @@ export class PostWriteService {
             .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
             .where('deleted_at', 'is', null).executeTakeFirst()
           if (existing) {
-            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== text) {
+            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== effectiveText) {
               throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
             }
             replayedPostId = existing.id
@@ -127,7 +154,7 @@ export class PostWriteService {
           if (!association.allow_attachments && (mediaInput.length > 0 || contentInput.length > 0)) {
             throw Object.assign(new Error('Attachments are disabled for this community'), {code: 'VALIDATION_FAILED'})
           }
-          if (containsBlockedCommunityWord(text, association.blocked_words)) {
+          if (containsBlockedCommunityWord(effectiveText, association.blocked_words)) {
             throw Object.assign(new Error('Post text violates community content settings'), {code: 'VALIDATION_FAILED'})
           }
           audience = association.visibility === 'public' ? 'public' : 'private'
@@ -171,7 +198,7 @@ export class PostWriteService {
             id,
             author_actor_id: actorId,
             kind,
-            text,
+            text: effectiveText,
             feed,
             audience,
             reply_permission: input.replyPermission ?? 'everyone',
@@ -230,6 +257,11 @@ export class PostWriteService {
             .where('status', '=', 'ready')
             .execute()
         }
+        if (articleInput) {
+          const actorAccountId = actor?.account_id
+          if (!actorAccountId) throw Object.assign(new Error('Active actor account is required'), {code: 'UNAUTHENTICATED'})
+          await persistArticle(trx, {postId: id, accountId: actorAccountId, article: articleInput, now})
+        }
         const outbox = new OutboxRepository(this.db)
         await outbox.enqueue(trx, {
           eventType: 'search.index.post',
@@ -248,7 +280,7 @@ export class PostWriteService {
               localRecordId: id,
               collection: 'app.bsky.feed.post',
               record: {
-                text,
+                text: effectiveText,
                 createdAt: now.toISOString(),
               },
             },
@@ -317,7 +349,7 @@ export class PostWriteService {
         const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text'])
           .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
           .where('deleted_at', 'is', null).executeTakeFirst()
-        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === text) {
+        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === effectiveText) {
           const post = await this.posts.getById(existing.id, actorId)
           if (post) return post
         }
@@ -331,9 +363,6 @@ export class PostWriteService {
 
   async update(actorId: string, postId: string, input: UpdatePostInput, context: PostWriteContext = {}): Promise<SocialPostDto> {
     const text = (input.text ?? '').trim()
-    if (!text || text.length > 5000) {
-      throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
-    }
     const row = await this.db
       .selectFrom('posts')
       .selectAll()
@@ -343,6 +372,16 @@ export class PostWriteService {
     if (!row) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     if (row.author_actor_id !== actorId) {
       throw Object.assign(new Error('Cannot edit another actor post'), {code: 'FORBIDDEN'})
+    }
+    // P12: article posts are edited through PATCH /v1/posts/:postId/article
+    // (the article body is the content); long posts keep their
+    // 10,000-character cap here.
+    if (row.kind === 'article') {
+      throw Object.assign(new Error('Edit an article with PATCH /v1/posts/:postId/article'), {code: 'VALIDATION_FAILED'})
+    }
+    const maxText = row.kind === 'long' ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+    if (!text || text.length > maxText) {
+      throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
     }
     if (row.version !== input.expectedVersion) {
       throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
@@ -375,7 +414,9 @@ export class PostWriteService {
       if (Number(updated.numUpdatedRows ?? 0) === 0) {
         throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
       }
-      if (!row.community_id && row.audience === 'public') {
+      // Long-form posts were never published to AT Protocol at create
+      // time, so no update is emitted for them either.
+      if (!row.community_id && row.audience === 'public' && row.kind !== 'long' && row.kind !== 'article') {
         await new OutboxRepository(this.db).enqueue(trx, {
           eventType: 'atproto.publish.update',
           aggregateType: 'post',
