@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/compose-publisher-processes",
       "sourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688",
-      "capturedAt": "2026-12-05T01:13:14.913Z",
+      "capturedAt": "2026-12-05T01:19:29.899Z",
       "routeCount": 1229
     },
     "status": "PASS"
