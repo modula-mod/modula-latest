@@ -38,14 +38,15 @@ import {
   OPENING_SECTION_VERSION,
   classifyPermissionRisk,
   collectOnboardingAssets,
+  collectOpeningAssets,
   createDefaultModuleSectionVersions,
-  hasOpeningMedia,
   isSupportedModulePermission,
   manifestChecksum,
   openingItemsFromGrouped,
   validateBrowserExtensionDeclaration,
   validateGreenfieldModuleManifest,
   validateOpening,
+  validateOpeningAssetsAgainstPackage,
   validatePermissionRequest,
   type GreenfieldBrowserExtensionPageAction,
   type GreenfieldBrowserExtensionReaderTweaks,
@@ -72,10 +73,12 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * v5: Forge emits the optional opening experience as the typed `onboarding`
  * section (Standard 2.1.0): the eleven opening elements as
  * `onboarding.items[]` in canonical order, with
- * `sectionVersions.onboarding` set to 2.1.0. Text-only: opening media
- * assets are refused at parse time until the Forge asset upload endpoint
- * (POST /v1/forge/drafts/:id/assets) lands, so a generated package never
- * carries a media reference it cannot fulfil.
+ * `sectionVersions.onboarding` set to 2.1.0. Opening media assets are
+ * resolved at generate time against the uploads the Forge asset endpoint
+ * (POST /v1/forge/drafts/:id/assets) stored for the draft
+ * (resolveForgeOpeningAssets): a declared asset with no upload, or an
+ * upload whose bytes do not match the declaration, fails closed, so a
+ * generated package never carries a media reference it cannot fulfil.
  */
 export const FORGE_TEMPLATE_PIN = `v5:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
@@ -186,10 +189,22 @@ export type ForgeDraftInput = {
   newsroom?: ForgeDraftNewsroomEditor[]
   /** Optional browser extensions: emitted as contributions.browserExtensions + the top-level `browser` section. */
   browserExtensions?: ForgeDraftBrowserExtension[]
-  /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Text-only until the asset endpoint lands. */
+  /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Declared media is resolved against stored uploads at generate time (resolveForgeOpeningAssets). */
   opening?: ForgeDraftOpening
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
+}
+
+/**
+ * A stored Forge opening-media upload, as the asset endpoint records it:
+ * the opening slot it fills, the blob digest, the actual byte count, and
+ * the mime the client sent.
+ */
+export type ForgeStoredOpeningAsset = {
+  slot: string
+  sha256: string
+  sizeBytes: number
+  mime: string
 }
 
 export type ForgeGeneratedModule = {
@@ -519,16 +534,13 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       const first = openingIssues[0]!
       fail('FORGE_UNGENERATABLE', `Draft opening ${first.code} at ${first.path}: ${first.message}`)
     }
-    // Text-only until the asset endpoint lands: codegen cannot invent media
-    // bytes, and emitting a reference the package cannot fulfil would ship
-    // a manifest whose splash the host can never render. The endpoint
-    // (POST /v1/forge/drafts/:id/assets) is the named follow-up.
-    if (hasOpeningMedia(draft.opening)) {
-      fail(
-        'FORGE_UNGENERATABLE',
-        'Draft opening declares media assets, which need the Forge asset upload endpoint (POST /v1/forge/drafts/:id/assets) — it has not landed yet; declare text-only opening for now',
-      )
-    }
+    // Media declarations are stored unresolved: parse only proves the
+    // declaration itself is well-formed (validateOpening above). Whether
+    // the bytes exist is a generate-time question - resolveForgeOpeningAssets
+    // checks every declared asset against the uploads the asset endpoint
+    // stored for the draft, and fails closed when one is missing or does
+    // not match the declaration. Codegen never invents media bytes, and
+    // never emits a reference the package cannot fulfil.
     opening = draft.opening as ForgeDraftOpening
   }
   let sourceRepository: string | undefined
@@ -539,6 +551,62 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     sourceRepository = draft.sourceRepository
   }
   return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, opening, sourceRepository}
+}
+
+/** Slot of a declared opening asset: the collectOpeningAssets path minus the `$.opening.` prefix. */
+function openingAssetSlot(path: string): string {
+  return path.startsWith('$.opening.') ? path.slice('$.opening.'.length) : path
+}
+
+/**
+ * Resolve a parsed draft's declared opening media against the uploads the
+ * Forge asset endpoint stored for the draft. Pure: same input + same
+ * stored uploads -> same resolved input.
+ *
+ * Every declared asset must have a stored upload for its slot, and the
+ * stored bytes must match the declaration (validateOpeningAssetsAgainstPackage
+ * is the single source of truth for the digest / size / total checks, in
+ * opening.ts). A declared asset with no upload fails closed naming the
+ * upload endpoint; a mismatch fails closed naming the check. A declared
+ * asset that omits sizeBytes has it filled from the stored upload, so the
+ * manifest and the package size check measure actual bytes.
+ *
+ * Callers that only parse a draft (create / patch) do NOT call this: a
+ * draft may declare media before its bytes are uploaded. Generate,
+ * validate, submit, approve, reject and publish all resolve, through
+ * ForgeService.rederive / generate.
+ */
+export function resolveForgeOpeningAssets(input: ForgeDraftInput, stored: Map<string, ForgeStoredOpeningAsset>): ForgeDraftInput {
+  if (!input.opening) return input
+  const declared = collectOpeningAssets(input.opening)
+  if (declared.length === 0) return input
+  for (const {path} of declared) {
+    const slot = openingAssetSlot(path)
+    if (!stored.has(slot)) {
+      fail(
+        'FORGE_UNGENERATABLE',
+        `Draft opening asset at ${slot} has no upload yet; upload it via POST /v1/forge/drafts/:id/assets`,
+      )
+    }
+  }
+  const files = new Map<string, {sha256: string; sizeBytes: number}>()
+  for (const {asset, path} of declared) {
+    const upload = stored.get(openingAssetSlot(path))!
+    files.set(asset.path, {sha256: upload.sha256, sizeBytes: upload.sizeBytes})
+  }
+  const issues: Array<{path: string; code: string; message: string}> = []
+  validateOpeningAssetsAgainstPackage(declared, files, (path, code, message) => issues.push({path, code, message}))
+  if (issues.length > 0) {
+    const first = issues[0]!
+    fail('FORGE_UNGENERATABLE', `Draft opening asset ${first.code} at ${first.path}: ${first.message}`)
+  }
+  const resolved = structuredClone(input)
+  for (const {asset, path} of collectOpeningAssets(resolved.opening)) {
+    if (typeof asset.sizeBytes !== 'number') {
+      asset.sizeBytes = stored.get(openingAssetSlot(path))!.sizeBytes
+    }
+  }
+  return resolved
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {

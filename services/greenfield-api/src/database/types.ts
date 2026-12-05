@@ -2138,4 +2138,5 @@ export interface Database {
   foundry_run_events: {event_id: string; run_id: string; event_type: 'created' | 'sealed' | 'superseded' | 'evaluation_recorded' | 'pack_generated' | 'pack_signed_off' | 'manifest_recorded'; actor: string | null; payload: unknown; created_at: Date}
   forge_drafts: {draft_id: string; owner_account_id: string; module_id: string; version: string; title: string; draft_json: unknown; generated_manifest_json: unknown | null; validation_json: unknown | null; status: 'draft' | 'generated' | 'validated' | 'in_review' | 'approved' | 'published' | 'rejected'; package_sha256: string | null; template_pin: string | null; template_source_commit: string | null; idempotency_key: string | null; release_id: string | null; created_at: Date; updated_at: Date}
   forge_reviews: {review_id: string; draft_id: string; package_sha256: string; reviewer_account_id: string; decision: 'approved' | 'rejected'; reason: string | null; decided_at: Date; created_at: Date}
+  forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}
 }

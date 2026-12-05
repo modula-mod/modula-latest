@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-05T01:19:29.899Z for branch `server/compose-publisher-processes`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T01:35:13.033Z for branch `server/forge-draft-assets`; this does not claim deployment.
 
-- Runtime method routes: 1229
-- Application routes: 866
+- Runtime method routes: 1230
+- Application routes: 867
 - Automatically generated HEAD routes: 362
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1229 = 866 application + 363 framework-derived`
+- Reconciliation: `1230 = 867 application + 363 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,7 +17,7 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 866 |
+| yes | yes | not yet | candidate-registered | 867 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
 | framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 363 |
@@ -91,9 +91,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | PATCH | `/v1/admin/developer/programme/:accountId` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:47` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/developer/publishers` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:50` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/developer/publishers/:publisherId/owners` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:51` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/forge/reviews` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:315` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/forge/reviews/:id/approve` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:325` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/forge/reviews/:id/reject` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:335` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/forge/reviews` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:372` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/forge/reviews/:id/approve` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:382` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/forge/reviews/:id/reject` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:392` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/gubic/games/:gameId/review` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:58` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/gubic/submissions` | ADMIN | none | `services/greenfield-api/src/gubic/routes.ts:121` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/gubic/submissions/:submissionId/decision` | ADMIN | none | `services/greenfield-api/src/gubic/routes.ts:122` | candidate-registered-not-production-probed |
@@ -444,14 +444,15 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | DELETE | `/v1/follow-requests/:requestId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2277` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/follow-requests/:requestId/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2253` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/follow-requests/:requestId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2265` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/forge/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:254` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:265` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:275` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/forge/drafts/:id/generate` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:285` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/forge/drafts/:id/publish` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:345` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/forge/drafts/:id/status` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:355` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/forge/drafts/:id/submit-for-review` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:305` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/forge/drafts/:id/validate` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:295` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:265` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:276` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:286` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts/:id/assets` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:296` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts/:id/generate` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:342` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts/:id/publish` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:402` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/forge/drafts/:id/status` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:412` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts/:id/submit-for-review` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:362` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/forge/drafts/:id/validate` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:352` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/function-jobs/:jobId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:372` | candidate-registered-not-production-probed |
 | Modules | POST | `/v1/function-jobs/:jobId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:382` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/functions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1428` | candidate-registered-not-production-probed |
@@ -3704,7 +3705,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/forge/reviews`
 - Public URL: `https://api.modula.digital/v1/admin/forge/reviews`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:315`
+- Source file: `services/greenfield-api/src/forge/routes.ts:372`
 - Handler: inline
 - Controller/service calls: `service.listReviewQueue`
 - Authentication: greenfield bearer access session
@@ -3753,7 +3754,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/forge/reviews/:id/approve`
 - Public URL: `https://api.modula.digital/v1/admin/forge/reviews/:id/approve`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:325`
+- Source file: `services/greenfield-api/src/forge/routes.ts:382`
 - Handler: inline
 - Controller/service calls: `service.approve`
 - Authentication: greenfield bearer access session
@@ -3769,7 +3770,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`
 - Database writes: `forge_drafts`, `forge_reviews`
 - Storage: none observed
 - Events produced: none observed
@@ -3802,7 +3803,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/forge/reviews/:id/reject`
 - Public URL: `https://api.modula.digital/v1/admin/forge/reviews/:id/reject`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:335`
+- Source file: `services/greenfield-api/src/forge/routes.ts:392`
 - Handler: inline
 - Controller/service calls: `service.reject`
 - Authentication: greenfield bearer access session
@@ -3818,7 +3819,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`
 - Database writes: `forge_drafts`, `forge_reviews`
 - Storage: none observed
 - Events produced: none observed
@@ -21001,7 +21002,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts`
 - Public URL: `https://api.modula.digital/v1/forge/drafts`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:254`
+- Source file: `services/greenfield-api/src/forge/routes.ts:265`
 - Handler: inline
 - Controller/service calls: `service.createDraft`
 - Authentication: greenfield bearer access session
@@ -21050,7 +21051,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:265`
+- Source file: `services/greenfield-api/src/forge/routes.ts:276`
 - Handler: inline
 - Controller/service calls: `service.getDraft`
 - Authentication: greenfield bearer access session
@@ -21099,7 +21100,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:275`
+- Source file: `services/greenfield-api/src/forge/routes.ts:286`
 - Handler: inline
 - Controller/service calls: `service.patchDraft`
 - Authentication: greenfield bearer access session
@@ -21141,6 +21142,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>POST /v1/forge/drafts/:id/assets</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/forge/drafts/:id/assets`
+- Public URL: `https://api.modula.digital/v1/forge/drafts/:id/assets`
+- API version: v1
+- Source file: `services/greenfield-api/src/forge/routes.ts:296`
+- Handler: inline
+- Controller/service calls: `Buffer.concat`, `chunks.push`, `service.uploadDraftAsset`, `slot.trim`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `forge_draft_assets`, `forge_drafts`
+- Database writes: `forge_draft_assets`, `greenfield_release_asset_blobs`
+- Storage: `host bind mount: /var/lib/modula/greenfield-media`
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/forge-codegen-publish.test.ts`, `services/notifications-web/tests/builder-dashboard.test.mjs`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
 <summary><code>POST /v1/forge/drafts/:id/generate</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Platform
@@ -21148,7 +21198,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/generate`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/generate`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:285`
+- Source file: `services/greenfield-api/src/forge/routes.ts:342`
 - Handler: inline
 - Controller/service calls: `service.generate`
 - Authentication: greenfield bearer access session
@@ -21164,7 +21214,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`
 - Database writes: `forge_drafts`
 - Storage: none observed
 - Events produced: none observed
@@ -21197,7 +21247,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/publish`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/publish`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:345`
+- Source file: `services/greenfield-api/src/forge/routes.ts:402`
 - Handler: inline
 - Controller/service calls: `service.publish`
 - Authentication: greenfield bearer access session
@@ -21213,7 +21263,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`, `registry`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`, `registry`
 - Database writes: `forge_drafts`, `greenfield_release_artifacts`, `greenfield_release_asset_blobs`
 - Storage: none observed
 - Events produced: none observed
@@ -21246,7 +21296,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/status`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/status`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:355`
+- Source file: `services/greenfield-api/src/forge/routes.ts:412`
 - Handler: inline
 - Controller/service calls: `service.getDraftStatus`
 - Authentication: greenfield bearer access session
@@ -21295,7 +21345,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/submit-for-review`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/submit-for-review`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:305`
+- Source file: `services/greenfield-api/src/forge/routes.ts:362`
 - Handler: inline
 - Controller/service calls: `service.submitForReview`
 - Authentication: greenfield bearer access session
@@ -21311,7 +21361,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`
 - Database writes: `forge_drafts`
 - Storage: none observed
 - Events produced: none observed
@@ -21344,7 +21394,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/validate`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/validate`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/routes.ts:295`
+- Source file: `services/greenfield-api/src/forge/routes.ts:352`
 - Handler: inline
 - Controller/service calls: `service.validate`
 - Authentication: greenfield bearer access session
@@ -21360,7 +21410,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `forge_drafts`, `forge_reviews`
+- Database reads: `forge_draft_assets`, `forge_drafts`, `forge_reviews`
 - Database writes: `forge_drafts`
 - Storage: none observed
 - Events produced: none observed

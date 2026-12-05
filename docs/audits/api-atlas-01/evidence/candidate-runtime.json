@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T01:19:29.899Z",
+  "capturedAt": "2026-12-05T01:35:13.033Z",
   "source": {
-    "branch": "server/compose-publisher-processes",
-    "headAtCapture": "62cacc0fb99f63461d7679cbb3c3c793a04f0128",
+    "branch": "server/forge-draft-assets",
+    "headAtCapture": "5240b0e9b46d3cf7bca7cbec477bbdbf35743f4c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688"
+    "apiSourceSha256": "0e36f013cbf3a61b1a680ae85c6a6f4e0cbbc37b359b958e584e3552cca55f60"
   },
   "runtimeRoutes": [
     {
@@ -18024,6 +18024,29 @@
               "minLength": 1,
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/forge/drafts/:id/assets",
+      "path": "/v1/forge/drafts/:id/assets",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
