@@ -1,0 +1,342 @@
+import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
+
+/**
+ * Long-form article content (P12, migration 150) — pure functions with no
+ * database or config imports, so the repository, the write service and the
+ * unit tests all share one definition of "valid article" and "rendered
+ * article". Blocks are plain data: no raw HTML is accepted anywhere.
+ * The server renders HTML from the blocks with escaping; a reader can
+ * never inject markup through a span, a link, a caption or a code block.
+ */
+
+export const POST_TEXT_MAX = 5000
+export const LONG_POST_TEXT_MAX = 10000
+export const ARTICLE_TITLE_MAX = 200
+export const ARTICLE_BODY_TEXT_MAX = 100000
+export const ARTICLE_BLOCK_MAX = 500
+export const ARTICLE_IMAGE_BLOCK_MAX = 20
+export const ARTICLE_SPAN_TEXT_MAX = 10000
+export const ARTICLE_SPANS_PER_BLOCK_MAX = 200
+export const ARTICLE_LIST_ITEMS_MAX = 100
+export const ARTICLE_CODE_TEXT_MAX = 20000
+export const ARTICLE_EXCERPT_MAX = 500
+export const ARTICLE_READING_WORDS_PER_MINUTE = 200
+
+export type NormalizedArticleInput = {
+  title: string
+  headerImageAttachmentId: string | null
+  body: ArticleBlock[]
+  bodyText: string
+  excerpt: string
+  wordCount: number
+  readingTimeMinutes: number
+  /** Every attachment id the article references (header + image blocks). */
+  imageAttachmentIds: string[]
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function domainError(code: string, message: string): Error & {code: string} {
+  return Object.assign(new Error(message), {code})
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function normalizeText(value: unknown, field: string, max: number): string {
+  if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', `${field} must be text`)
+  const text = value.normalize('NFKC').trim()
+  if (!text || text.length > max) {
+    throw domainError('VALIDATION_FAILED', `${field} must contain 1-${max} characters`)
+  }
+  return text
+}
+
+function optionalText(value: unknown, field: string, max: number): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', `${field} must be text`)
+  const text = value.normalize('NFKC').trim()
+  if (text.length > max) throw domainError('VALIDATION_FAILED', `${field} must contain at most ${max} characters`)
+  return text === '' ? undefined : text
+}
+
+function normalizeSpan(value: unknown, field: string): ArticleSpan {
+  if (!isRecord(value)) throw domainError('VALIDATION_FAILED', `${field} must be an object`)
+  // Spans are NOT trimmed: "Hello " + bold "world" must stay two words.
+  // Length is checked on the raw (NFKC-normalized) text instead.
+  if (typeof value.text !== 'string') throw domainError('VALIDATION_FAILED', `${field}.text must be text`)
+  const text = value.text.normalize('NFKC')
+  if (!text || text.length > ARTICLE_SPAN_TEXT_MAX) {
+    throw domainError('VALIDATION_FAILED', `${field}.text must contain 1-${ARTICLE_SPAN_TEXT_MAX} characters`)
+  }
+  const span: ArticleSpan = {text}
+  for (const flag of ['bold', 'italic', 'underline', 'strikethrough'] as const) {
+    if (value[flag] !== undefined) {
+      if (typeof value[flag] !== 'boolean') throw domainError('VALIDATION_FAILED', `${field}.${flag} must be a boolean`)
+      if (value[flag]) span[flag] = true
+    }
+  }
+  if (value.link !== undefined) {
+    if (typeof value.link !== 'string') throw domainError('VALIDATION_FAILED', `${field}.link must be text`)
+    const link = value.link.trim()
+    if (!/^https?:\/\//i.test(link) || link.length > 2048) {
+      throw domainError('VALIDATION_FAILED', `${field}.link must be an http(s) URL`)
+    }
+    span.link = link
+  }
+  return span
+}
+
+function normalizeSpans(value: unknown, field: string): ArticleSpan[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > ARTICLE_SPANS_PER_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `${field} must contain 1-${ARTICLE_SPANS_PER_BLOCK_MAX} spans`)
+  }
+  return value.map((span, index) => normalizeSpan(span, `${field}[${index}]`))
+}
+
+function normalizeBlock(value: unknown, index: number): ArticleBlock {
+  const field = `body[${index}]`
+  if (!isRecord(value) || typeof value.type !== 'string') {
+    throw domainError('VALIDATION_FAILED', `${field}.type is required`)
+  }
+  switch (value.type) {
+    case 'heading': {
+      const level = value.level
+      if (level !== 1 && level !== 2 && level !== 3) {
+        throw domainError('VALIDATION_FAILED', `${field}.level must be 1, 2 or 3`)
+      }
+      return {type: 'heading', level, spans: normalizeSpans(value.spans, `${field}.spans`)}
+    }
+    case 'paragraph':
+      return {type: 'paragraph', spans: normalizeSpans(value.spans, `${field}.spans`)}
+    case 'quote':
+      return {type: 'quote', spans: normalizeSpans(value.spans, `${field}.spans`)}
+    case 'list': {
+      if (typeof value.ordered !== 'boolean') throw domainError('VALIDATION_FAILED', `${field}.ordered must be a boolean`)
+      if (!Array.isArray(value.items) || value.items.length === 0 || value.items.length > ARTICLE_LIST_ITEMS_MAX) {
+        throw domainError('VALIDATION_FAILED', `${field}.items must contain 1-${ARTICLE_LIST_ITEMS_MAX} items`)
+      }
+      return {
+        type: 'list',
+        ordered: value.ordered,
+        items: value.items.map((item, itemIndex) => normalizeSpans(item, `${field}.items[${itemIndex}]`)),
+      }
+    }
+    case 'divider':
+      return {type: 'divider'}
+    case 'image': {
+      const attachmentId = value.attachmentId
+      const url = value.url
+      if (attachmentId !== undefined && typeof attachmentId !== 'string') {
+        throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be text`)
+      }
+      if (attachmentId !== undefined && !UUID_RE.test(attachmentId)) {
+        throw domainError('VALIDATION_FAILED', `${field}.attachmentId must be a UUID`)
+      }
+      if (url !== undefined && typeof url !== 'string') {
+        throw domainError('VALIDATION_FAILED', `${field}.url must be text`)
+      }
+      if (url !== undefined && (!/^https:\/\//i.test(url.trim()) || url.trim().length > 2048)) {
+        throw domainError('VALIDATION_FAILED', `${field}.url must be an https URL`)
+      }
+      if (attachmentId !== undefined && url !== undefined) {
+        throw domainError('VALIDATION_FAILED', `${field} must use attachmentId or url, not both`)
+      }
+      if (attachmentId === undefined && url === undefined) {
+        throw domainError('VALIDATION_FAILED', `${field} needs an attachmentId or a url`)
+      }
+      const block: ArticleBlock = {
+        type: 'image',
+        ...(attachmentId !== undefined ? {attachmentId} : {}),
+        ...(url !== undefined ? {url: url.trim()} : {}),
+      }
+      const altText = optionalText(value.altText, `${field}.altText`, 500)
+      if (altText !== undefined) block.altText = altText
+      const caption = optionalText(value.caption, `${field}.caption`, 500)
+      if (caption !== undefined) block.caption = caption
+      return block
+    }
+    case 'code': {
+      const text = normalizeText(value.text, `${field}.text`, ARTICLE_CODE_TEXT_MAX)
+      const language = optionalText(value.language, `${field}.language`, 50)
+      return {type: 'code', ...(language !== undefined ? {language} : {}), text}
+    }
+    default:
+      throw domainError('VALIDATION_FAILED', `${field}.type is not a supported block type`)
+  }
+}
+
+/**
+ * Validate + normalize a create/patch article body. Returns null when the
+ * caller passed no article at all (undefined); anything else malformed is
+ * VALIDATION_FAILED. The normalized body is the canonical stored shape —
+ * unknown fields are dropped, empty optional strings are dropped.
+ */
+export function normalizeArticleInput(value: unknown): NormalizedArticleInput | null {
+  if (value === undefined) return null
+  if (!isRecord(value)) throw domainError('VALIDATION_FAILED', 'article must be an object')
+  const title = normalizeText(value.title, 'article.title', ARTICLE_TITLE_MAX)
+  let headerImageAttachmentId: string | null = null
+  if (value.headerImageAttachmentId !== undefined && value.headerImageAttachmentId !== null) {
+    if (typeof value.headerImageAttachmentId !== 'string' || !UUID_RE.test(value.headerImageAttachmentId)) {
+      throw domainError('VALIDATION_FAILED', 'article.headerImageAttachmentId must be a UUID')
+    }
+    headerImageAttachmentId = value.headerImageAttachmentId
+  }
+  if (!Array.isArray(value.body) || value.body.length === 0 || value.body.length > ARTICLE_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `article.body must contain 1-${ARTICLE_BLOCK_MAX} blocks`)
+  }
+  const body = value.body.map((block, index) => normalizeBlock(block, index))
+  const imageBlocks = body.filter((block): block is Extract<ArticleBlock, {type: 'image'}> => block.type === 'image')
+  if (imageBlocks.length > ARTICLE_IMAGE_BLOCK_MAX) {
+    throw domainError('VALIDATION_FAILED', `An article supports at most ${ARTICLE_IMAGE_BLOCK_MAX} images`)
+  }
+  const bodyText = articleBlocksToPlainText(body)
+  if (!bodyText) throw domainError('VALIDATION_FAILED', 'article.body must contain text')
+  if (bodyText.length > ARTICLE_BODY_TEXT_MAX) {
+    throw domainError('VALIDATION_FAILED', `article.body must contain at most ${ARTICLE_BODY_TEXT_MAX} characters`)
+  }
+  const imageAttachmentIds = [...new Set([
+    ...(headerImageAttachmentId ? [headerImageAttachmentId] : []),
+    ...imageBlocks.flatMap(block => (block.attachmentId ? [block.attachmentId] : [])),
+  ])]
+  const wordCount = countWords(bodyText)
+  return {
+    title,
+    headerImageAttachmentId,
+    body,
+    bodyText,
+    excerpt: excerptFor(bodyText),
+    wordCount,
+    readingTimeMinutes: readingTimeMinutesFor(wordCount),
+    imageAttachmentIds,
+  }
+}
+
+/** Plain text of the blocks, in reading order — the search/hashtag/trending text. */
+export function articleBlocksToPlainText(body: ArticleBlock[]): string {
+  const parts: string[] = []
+  for (const block of body) {
+    switch (block.type) {
+      case 'heading':
+      case 'paragraph':
+      case 'quote':
+        parts.push(block.spans.map(span => span.text).join(''))
+        break
+      case 'list':
+        for (const item of block.items) parts.push(item.map(span => span.text).join(''))
+        break
+      case 'image':
+        if (block.caption) parts.push(block.caption)
+        break
+      case 'code':
+        parts.push(block.text)
+        break
+      case 'divider':
+        break
+    }
+  }
+  return parts
+    .map(part => part.trim())
+    .filter(part => part.length > 0)
+    .join('\n\n')
+    .trim()
+}
+
+export function countWords(text: string): number {
+  const words = text.split(/\s+/).filter(word => word.length > 0)
+  return words.length
+}
+
+export function readingTimeMinutesFor(wordCount: number): number {
+  return Math.max(1, Math.ceil(wordCount / ARTICLE_READING_WORDS_PER_MINUTE))
+}
+
+/** Feed/profile excerpt: the first 500 characters, cut at a word boundary when the cut lands mid-word. */
+export function excerptFor(bodyText: string): string {
+  const text = bodyText.trim()
+  if (text.length <= ARTICLE_EXCERPT_MAX) return text
+  const cut = text.slice(0, ARTICLE_EXCERPT_MAX)
+  const lastSpace = cut.lastIndexOf(' ')
+  if (lastSpace > ARTICLE_EXCERPT_MAX * 0.5) return cut.slice(0, lastSpace).trim()
+  return cut.trim()
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+function renderSpans(spans: ArticleSpan[]): string {
+  return spans.map(span => {
+    let html = escapeHtml(span.text)
+    if (span.bold) html = `<strong>${html}</strong>`
+    if (span.italic) html = `<em>${html}</em>`
+    if (span.underline) html = `<u>${html}</u>`
+    if (span.strikethrough) html = `<s>${html}</s>`
+    if (span.link) {
+      html = `<a href="${escapeHtml(span.link)}" rel="nofollow noopener" target="_blank">${html}</a>`
+    }
+    return html
+  }).join('')
+}
+
+/**
+ * Render article blocks to HTML. Every string is escaped; links are
+ * http(s)-only (validated at write time, re-checked here); images use the
+ * resolved URL when the caller supplies one, and degrade to a captioned
+ * figure with no image when the attachment cannot be resolved.
+ *
+ * Body heading level 1 renders as h2 — the article title is the h1, so a
+ * body h1 would be a second top-level heading. Levels 2/3 shift down
+ * the same way (h3/h4).
+ */
+export function renderArticleHtml(
+  body: ArticleBlock[],
+  resolveAttachmentUrl?: (attachmentId: string) => string | undefined,
+): string {
+  const out: string[] = []
+  for (const block of body) {
+    switch (block.type) {
+      case 'heading': {
+        const tag = block.level === 1 ? 'h2' : block.level === 2 ? 'h3' : 'h4'
+        out.push(`<${tag}>${renderSpans(block.spans)}</${tag}>`)
+        break
+      }
+      case 'paragraph':
+        out.push(`<p>${renderSpans(block.spans)}</p>`)
+        break
+      case 'quote':
+        out.push(`<blockquote><p>${renderSpans(block.spans)}</p></blockquote>`)
+        break
+      case 'list': {
+        const tag = block.ordered ? 'ol' : 'ul'
+        const items = block.items.map(item => `<li>${renderSpans(item)}</li>`).join('')
+        out.push(`<${tag}>${items}</${tag}>`)
+        break
+      }
+      case 'divider':
+        out.push('<hr>')
+        break
+      case 'image': {
+        const url = block.url ?? (block.attachmentId ? resolveAttachmentUrl?.(block.attachmentId) : undefined)
+        const alt = block.altText ? ` alt="${escapeHtml(block.altText)}"` : ' alt=""'
+        const caption = block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''
+        if (url) out.push(`<figure><img src="${escapeHtml(url)}"${alt}>${caption}</figure>`)
+        else out.push(`<figure>${caption}</figure>`)
+        break
+      }
+      case 'code': {
+        const lang = block.language ? ` class="language-${escapeHtml(block.language)}"` : ''
+        out.push(`<pre><code${lang}>${escapeHtml(block.text)}</code></pre>`)
+        break
+      }
+    }
+  }
+  return out.join('\n')
+}

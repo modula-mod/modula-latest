@@ -2239,6 +2239,18 @@ export interface Database {
     revoked_at: Date | null
     created_at: Date
   }
+  greenfield_post_articles: {
+    post_id: string
+    title: string
+    header_image_attachment_id: string | null
+    body: unknown
+    body_text: string
+    reading_time_minutes: number
+    word_count: number
+    version: number
+    created_at: Date
+    updated_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string
