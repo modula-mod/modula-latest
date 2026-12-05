@@ -262,6 +262,26 @@ DEPLOY_PHASE="worker-cutover"
 docker compose -f "${COMPOSE_FILE}" up -d --no-deps greenfield-worker
 wait_for_endpoint "http://127.0.0.1:4020/v1/status" 90
 
+DEPLOY_PHASE="publisher-cutover"
+# The four restricted publisher processes used to be provisioned by hand
+# (docker run) and no deploy ever recreated them, so they kept running the
+# old image until someone ran the manual script. They are now compose
+# services in the same file, recreated here after api/worker in the same
+# order as the manual script. Jobs are DB-leased, so recreating the
+# processes re-drives in-flight work: the preparer reaps expired 10-minute
+# leases on its next poll, and the signing runner, trust verifier and
+# publication authority claim inside a single transaction, so a killed
+# process rolls its claim back to queued. Remove the legacy
+# hand-provisioned containers first so the old image never runs alongside
+# the new one; the manual script itself stays in the workspace until the
+# first compose-managed deploy proves out.
+for legacy in modula-release-preparer modula-trust-verifier modula-publication-authority modula-signing-runner; do
+  docker rm -f "${legacy}" >/dev/null 2>&1 || true
+done
+docker compose -f "${COMPOSE_FILE}" up -d --no-deps \
+  greenfield-release-preparer greenfield-trust-verifier \
+  greenfield-publication-authority greenfield-signing-runner
+
 DEPLOY_PHASE="post-deploy-verification"
 install -m 0644 "${CHECKOUT}/ops/systemd/modula-greenfield-backup.service" /etc/systemd/system/modula-greenfield-backup.service
 install -m 0644 "${CHECKOUT}/ops/systemd/modula-greenfield-backup.timer" /etc/systemd/system/modula-greenfield-backup.timer
@@ -275,7 +295,7 @@ MODULA_BACKUP_SUCCESS_MARKER="${BACKUP_MARKER}" \
 MODULA_HEALTH_BASE_URL="${BASE_URL}" MODULA_BACKUP_SUCCESS_MARKER="${BACKUP_MARKER}" \
   "${CHECKOUT}/scripts/greenfield-v1-smoke.sh" --full
 
-for service in api worker; do
+for service in api worker release-preparer trust-verifier publication-authority signing-runner; do
   container="modula-production-greenfield-${service}-1"
   revision="$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "${container}")"
   [[ "${revision}" == "${EXPECTED_SHA}" ]] || { echo "running ${service} revision mismatch" >&2; exit 1; }
