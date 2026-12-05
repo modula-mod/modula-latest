@@ -42,12 +42,64 @@ export const GITHUB_SYNC_LIMITS = {
 
 const DOWNLOAD_HOSTS = new Set(['api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'github-releases.githubusercontent.com'])
 
+/**
+ * Bounds for GitHub sync fetches. Node's fetch has no default timeout, so
+ * without these a hung api.github.com connection or a slow-drip CDN response
+ * stalls the sync request -- and the worker/API handler behind it -- forever.
+ *
+ * API calls are small JSON metadata reads; GitHub answers those in well under
+ * a second at p95, so 30 seconds is generous for transient slowness while
+ * still bounding a hung connection far below any handler timeout. Asset
+ * downloads move up to 50 MiB from the CDN, so they get 120 seconds: enough
+ * for a slow-but-alive transfer (about 0.5 MiB/s) and a hard stop for a stall.
+ */
+export const GITHUB_SYNC_TIMEOUTS = {
+  /** Metadata reads against api.github.com (getRelease, listReleases, resolveTagCommit). */
+  apiMs: 30_000,
+  /** Whole asset download, redirects and body streaming included. */
+  downloadMs: 120_000,
+} as const
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+}
+
+/**
+ * Races a body read against the fetch timeout signal. fetch itself honours the
+ * signal for the request, but a body that stalls after headers arrive needs
+ * the same bound applied to the read. An abort surfaces as VALIDATION_FAILED,
+ * the same code every other negative sync path uses, so sync() records it in
+ * greenfield_module_sync_failures and the route returns a 400 failure envelope
+ * instead of a generic SERVER_ERROR.
+ */
+async function readBodyWithTimeout<T>(promise: Promise<T>, signal: AbortSignal, timeoutMessage: string): Promise<T> {
+  if (signal.aborted) throw moduleError('VALIDATION_FAILED', timeoutMessage)
+  return await new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(moduleError('VALIDATION_FAILED', timeoutMessage))
+    signal.addEventListener('abort', onAbort, {once: true})
+    promise.then(
+      value => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(value)
+      },
+      error => {
+        signal.removeEventListener('abort', onAbort)
+        reject(isAbortError(error) ? moduleError('VALIDATION_FAILED', timeoutMessage) : error)
+      },
+    )
+  })
+}
+
 export class HttpGithubReleaseSource implements GithubReleaseSource {
   private readonly token: string | null
   private readonly fetchImpl: typeof fetch
-  constructor(options: {token?: string | null; fetchImpl?: typeof fetch} = {}) {
+  private readonly apiTimeoutMs: number
+  private readonly downloadTimeoutMs: number
+  constructor(options: {token?: string | null; fetchImpl?: typeof fetch; apiTimeoutMs?: number; downloadTimeoutMs?: number} = {}) {
     this.token = options.token?.trim() || null
     this.fetchImpl = options.fetchImpl ?? fetch
+    this.apiTimeoutMs = options.apiTimeoutMs ?? GITHUB_SYNC_TIMEOUTS.apiMs
+    this.downloadTimeoutMs = options.downloadTimeoutMs ?? GITHUB_SYNC_TIMEOUTS.downloadMs
   }
 
   async getRelease(repository: string, tag: string): Promise<GithubRelease> {
@@ -94,6 +146,10 @@ export class HttpGithubReleaseSource implements GithubReleaseSource {
 
   async downloadAsset(asset: GithubReleaseAsset, maxBytes: number): Promise<Buffer> {
     if (asset.size > maxBytes) throw moduleError('VALIDATION_FAILED', `Release asset ${asset.name} exceeds ${maxBytes} bytes`)
+    // One deadline for the whole download: every redirect hop and the body
+    // stream share it, so a slow-drip redirect chain cannot stretch the wait.
+    const signal = AbortSignal.timeout(this.downloadTimeoutMs)
+    const timeoutMessage = `Release asset ${asset.name} download timed out after ${this.downloadTimeoutMs / 1000} seconds`
     let url = asset.apiUrl
     for (let hop = 0; hop < 5; hop += 1) {
       const parsed = new URL(url)
@@ -101,7 +157,13 @@ export class HttpGithubReleaseSource implements GithubReleaseSource {
       const headers: Record<string, string> = {accept: 'application/octet-stream', 'user-agent': 'modula-registry-sync'}
       // Credentials go to the GitHub API only, never to redirected CDN hosts.
       if (this.token && parsed.hostname === 'api.github.com') headers.authorization = `Bearer ${this.token}`
-      const response = await this.fetchImpl(url, {headers, redirect: 'manual'})
+      let response: Response
+      try {
+        response = await this.fetchImpl(url, {headers, redirect: 'manual', signal})
+      } catch (error) {
+        if (isAbortError(error)) throw moduleError('VALIDATION_FAILED', timeoutMessage)
+        throw error
+      }
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location')
         if (!location) throw moduleError('VALIDATION_FAILED', 'Release asset redirect has no location')
@@ -111,20 +173,66 @@ export class HttpGithubReleaseSource implements GithubReleaseSource {
       if (!response.ok) throw moduleError('NOT_FOUND', `Release asset ${asset.name} download failed (${response.status})`)
       const declared = Number(response.headers.get('content-length') ?? 0)
       if (declared > maxBytes) throw moduleError('VALIDATION_FAILED', `Release asset ${asset.name} exceeds ${maxBytes} bytes`)
-      const bytes = Buffer.from(await response.arrayBuffer())
+      return this.readAssetBody(response, asset, maxBytes, signal, timeoutMessage)
+    }
+    throw moduleError('VALIDATION_FAILED', 'Too many redirects downloading release asset')
+  }
+
+  /**
+   * Streams the asset body with a running byte count, aborting as soon as the
+   * limit is crossed instead of buffering the whole body and checking after.
+   * A missing or lying content-length can no longer smuggle an oversize body
+   * into memory: the stream is cancelled at the first chunk past maxBytes.
+   */
+  private async readAssetBody(response: Response, asset: GithubReleaseAsset, maxBytes: number, signal: AbortSignal, timeoutMessage: string): Promise<Buffer> {
+    const reader = response.body?.getReader()
+    if (!reader) {
+      // Fetch implementations without a stream body (minimal stubs): the
+      // declared content-length was already checked above, so this stays
+      // bounded by the header.
+      const bytes = Buffer.from(await readBodyWithTimeout(response.arrayBuffer(), signal, timeoutMessage))
       if (bytes.length > maxBytes) throw moduleError('VALIDATION_FAILED', `Release asset ${asset.name} exceeds ${maxBytes} bytes`)
       return bytes
     }
-    throw moduleError('VALIDATION_FAILED', 'Too many redirects downloading release asset')
+    const chunks: Buffer[] = []
+    let total = 0
+    try {
+      for (;;) {
+        const {done, value} = await readBodyWithTimeout(reader.read(), signal, timeoutMessage)
+        if (done) break
+        total += value.byteLength
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {})
+          throw moduleError('VALIDATION_FAILED', `Release asset ${asset.name} exceeds ${maxBytes} bytes`)
+        }
+        chunks.push(Buffer.from(value))
+      }
+    } catch (error) {
+      // A stalled read leaves a read request pending; cancel it so the lock
+      // can be released and the error below is the one that propagates.
+      await reader.cancel().catch(() => {})
+      throw error
+    } finally {
+      try { reader.releaseLock() } catch { /* abandoned stream; the original error stands */ }
+    }
+    return Buffer.concat(chunks, total)
   }
 
   private async api(path: string): Promise<unknown> {
     const headers: Record<string, string> = {accept: 'application/vnd.github+json', 'user-agent': 'modula-registry-sync', 'x-github-api-version': '2022-11-28'}
     if (this.token) headers.authorization = `Bearer ${this.token}`
-    const response = await this.fetchImpl(`https://api.github.com${path}`, {headers})
+    const signal = AbortSignal.timeout(this.apiTimeoutMs)
+    const timeoutMessage = `GitHub API request timed out after ${this.apiTimeoutMs / 1000} seconds`
+    let response: Response
+    try {
+      response = await this.fetchImpl(`https://api.github.com${path}`, {headers, signal})
+    } catch (error) {
+      if (isAbortError(error)) throw moduleError('VALIDATION_FAILED', timeoutMessage)
+      throw error
+    }
     if (response.status === 404) throw moduleError('NOT_FOUND', 'GitHub release or tag not found')
     if (!response.ok) throw moduleError('VALIDATION_FAILED', `GitHub API request failed (${response.status})`)
-    return response.json()
+    return readBodyWithTimeout(response.json(), signal, timeoutMessage)
   }
 }
 
