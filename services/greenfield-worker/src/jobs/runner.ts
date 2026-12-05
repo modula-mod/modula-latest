@@ -105,6 +105,14 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
       case 'live.started':
         await handleLiveStarted(db, job.payload)
         break
+      case 'live.scheduled':
+      case 'live.ended':
+        // No worker handler yet: the API enqueues these outbox events on
+        // stream create/end, and the outbox drain creates jobs of the same
+        // type. Accept them here (like module.discovered / audit.checkpoint)
+        // so routine creates and ends do not dead-letter as
+        // UNSUPPORTED_RECORD_TYPE.
+        break
       case 'extension.notification':
         await handleSocialNotification(db, 'extension', job.payload)
         break

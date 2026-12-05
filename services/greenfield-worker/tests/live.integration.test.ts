@@ -2,6 +2,8 @@ import {randomBytes, randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
+import type {WorkerConfig} from '../src/config.js'
+import {processOneJob} from '../src/jobs/runner.js'
 import {runLiveSweepPass} from '../src/live/sweep.js'
 import {handleLiveStarted} from '../src/notifications/live.js'
 
@@ -155,5 +157,40 @@ describeLive('P1 LIVE worker: live.started fan-out and lifecycle sweep (live Pos
     expect(states.get(soonScheduled)).toBe('scheduled')
     // Idempotent: a second pass finds nothing left to do.
     expect(await runLiveSweepPass(db, {maxDurationMinutes: 240, now})).toEqual({endedOverlong: 0, cancelledStaleScheduled: 0})
+  })
+
+  it('accepts live.scheduled and live.ended jobs in the runner instead of dead-lettering them', async () => {
+    // P1 review #371 blocker: the API enqueues live.scheduled on create and
+    // live.ended on end, and the outbox drain creates jobs of those types --
+    // but the runner only handled live.started, so both fell through to the
+    // default case and dead-lettered as UNSUPPORTED_RECORD_TYPE. The runner
+    // accepts them (no-op, like module.discovered / audit.checkpoint).
+    const host = await seedUser()
+    const streamId = await seedStream(host, 'scheduled')
+    const prefix = `live-runner-${randomUUID().slice(0, 8)}-`
+    const cfg = {workerId: `live-runner-${randomUUID().slice(0, 8)}`, leaseDurationMs: 60_000} as WorkerConfig
+    const jobIds: string[] = []
+    try {
+      for (const jobType of ['live.scheduled', 'live.ended'] as const) {
+        const id = `${prefix}${randomUUID().slice(0, 8)}`
+        jobIds.push(id)
+        const now = new Date()
+        await db.insertInto('background_jobs').values({
+          id, job_type: jobType,
+          payload: {streamId, hostActorId: host.actorId, title: 'Worker test live'} as never,
+          status: 'QUEUED', action: jobType, trace_id: id, priority: 100, available_at: now,
+          attempt_count: 0, maximum_attempts: 5, timeout_ms: 30_000, created_at: now, updated_at: now,
+        } as any).execute()
+        await expect(processOneJob(db, cfg, {idPrefix: prefix})).resolves.toBe(true)
+        const row = await db.selectFrom('background_jobs').select(['status', 'attempt_count']).where('id', '=', id).executeTakeFirstOrThrow()
+        expect(row).toMatchObject({status: 'SUCCEEDED', attempt_count: 1})
+        expect(await db.selectFrom('job_failures').select('id').where('job_id', '=', id).execute()).toHaveLength(0)
+      }
+    } finally {
+      if (jobIds.length > 0) {
+        await db.deleteFrom('job_failures').where('job_id', 'in', jobIds).execute()
+        await db.deleteFrom('background_jobs').where('id', 'in', jobIds).execute()
+      }
+    }
   })
 })
