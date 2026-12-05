@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:33:31.052Z",
+  "capturedAt": "2026-12-05T01:13:14.913Z",
   "source": {
     "branch": "server/compose-publisher-processes",
-    "headAtCapture": "3f8b1e4d310f63ae287e7bed63387d9877623dd6",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f3ff4f05b93435c8a1c0a9859c6aaa8a55cc550c36eaa9aa743d2622e471807d"
+    "headAtCapture": "0b0577b6f130651039b1d56fd91b9b6c8ba466d1",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688"
   },
   "runtimeRoutes": [
     {

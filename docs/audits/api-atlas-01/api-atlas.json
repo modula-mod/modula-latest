@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/compose-publisher-processes",
-      "sourceSha256": "f3ff4f05b93435c8a1c0a9859c6aaa8a55cc550c36eaa9aa743d2622e471807d",
-      "capturedAt": "2026-12-05T00:33:31.052Z",
+      "sourceSha256": "399c14c8e6887625c51d040e5e725c97f39ad422bfcd715793ebca999bf56688",
+      "capturedAt": "2026-12-05T01:13:14.913Z",
       "routeCount": 1229
     },
     "status": "PASS"
