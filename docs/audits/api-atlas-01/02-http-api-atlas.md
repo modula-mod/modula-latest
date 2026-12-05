@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T23:54:10.187Z for branch `server/forge-draft-assets`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T01:35:13.033Z for branch `server/forge-draft-assets`; this does not claim deployment.
 
 - Runtime method routes: 1230
 - Application routes: 867

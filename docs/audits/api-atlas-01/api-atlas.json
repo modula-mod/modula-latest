@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/forge-draft-assets",
-      "sourceSha256": "9b14ed1a0f1b9b08be33d9699e012a2b600d45c55dd61496ba7cd5f68f016835",
-      "capturedAt": "2026-12-04T23:54:10.187Z",
+      "sourceSha256": "0e36f013cbf3a61b1a680ae85c6a6f4e0cbbc37b359b958e584e3552cca55f60",
+      "capturedAt": "2026-12-05T01:35:13.033Z",
       "routeCount": 1230
     },
     "status": "PASS"

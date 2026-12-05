@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T23:54:10.187Z",
+  "capturedAt": "2026-12-05T01:35:13.033Z",
   "source": {
     "branch": "server/forge-draft-assets",
-    "headAtCapture": "b34472a77b62767ad7888fc75131502132265ea0",
+    "headAtCapture": "5240b0e9b46d3cf7bca7cbec477bbdbf35743f4c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "9b14ed1a0f1b9b08be33d9699e012a2b600d45c55dd61496ba7cd5f68f016835"
+    "apiSourceSha256": "0e36f013cbf3a61b1a680ae85c6a6f4e0cbbc37b359b958e584e3552cca55f60"
   },
   "runtimeRoutes": [
     {
