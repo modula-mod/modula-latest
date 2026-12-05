@@ -1,6 +1,6 @@
 # Community Notes — open data and open ranking
 
-P15 ("Context" module), server side. Migration 152. X Community Notes
+P15 ("Context" module), server side. Migration 141. X Community Notes
 model, Modula way.
 
 ## What it is

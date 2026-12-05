@@ -1,4 +1,4 @@
--- 152_community_notes: Community Notes (P15, "Context" module).
+-- 141_community_notes: Community Notes (P15, "Context" module).
 --
 -- X Community Notes model, Modula way: crowdsourced context on
 -- misleading posts. Anyone who can read a post and meets the
@@ -132,5 +132,5 @@ REVOKE ALL ON greenfield_community_note_ratings FROM PUBLIC, modula_api, modula_
 GRANT SELECT ON greenfield_community_note_ratings TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_community_note_ratings TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '152')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

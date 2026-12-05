@@ -1,5 +1,5 @@
 /**
- * Community Notes bridging algorithm (P15, migration 152).
+ * Community Notes bridging algorithm (P15, migration 141).
  *
  * X Community Notes model, Modula way: a note is SHOWN only when
  * raters across viewpoints agree it is helpful. This file is the

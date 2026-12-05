@@ -2103,7 +2103,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
 
 
-  // Posts P15 (Community Notes, migration 152): crowdsourced context
+  // Posts P15 (Community Notes, migration 141): crowdsourced context
   // on misleading posts. Anyone who can read the post and meets the
   // contributor bar (active account, at least 7 days old) can write a
   // note or rate one; a note is SHOWN only when raters across

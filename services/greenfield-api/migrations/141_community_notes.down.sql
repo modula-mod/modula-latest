@@ -1,4 +1,4 @@
--- 152_community_notes (down)
+-- 141_community_notes (down)
 --
 -- Drops the community-note tables and their event-schema registry
 -- rows and restores schema version 140. Community notes are
