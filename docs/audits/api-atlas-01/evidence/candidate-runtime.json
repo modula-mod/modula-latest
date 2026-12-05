@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:34:43.644Z",
+  "capturedAt": "2026-12-05T02:31:24.340Z",
   "source": {
     "branch": "server/p13-composer",
-    "headAtCapture": "780ed2ee61c31459a86267e1ad14cee1c5a277d6",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "630129e0343640b1f7714be655c3d326787c53bba15af15b11c3d9ce1ea47e5d"
+    "headAtCapture": "2a700d8d6605497ae53107aeaa2a67fdc837b392",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "3f65d97299ad3675962fca0f3cc6556940096551c660298000a9d0a01bcbd400"
   },
   "runtimeRoutes": [
     {
@@ -18473,6 +18473,29 @@
               "minLength": 1,
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/forge/drafts/:id/assets",
+      "path": "/v1/forge/drafts/:id/assets",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
           }
         }
