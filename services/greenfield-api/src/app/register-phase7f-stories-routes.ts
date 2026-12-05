@@ -300,6 +300,7 @@ export async function registerPhase7fStoriesRoutes(
       height?: number
       durationMs?: number
       idempotencyKey?: string
+      effectId?: string
     }
     try {
       const created = await stories.create(auth.actorId, {
@@ -313,6 +314,7 @@ export async function registerPhase7fStoriesRoutes(
         height: body.height,
         durationMs: body.durationMs,
         idempotencyKey: body.idempotencyKey,
+        effectId: body.effectId,
       })
       return reply.code(201).send(successEnvelope(created, request.id))
     } catch (error) {

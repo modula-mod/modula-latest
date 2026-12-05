@@ -39,6 +39,7 @@ import {
   classifyPermissionRisk,
   collectOnboardingAssets,
   createDefaultModuleSectionVersions,
+  EFFECT_MAX_EFFECTS_PER_MODULE,
   hasOpeningMedia,
   isSupportedModulePermission,
   manifestChecksum,
@@ -47,12 +48,16 @@ import {
   validateGreenfieldModuleManifest,
   validateOpening,
   validatePermissionRequest,
+  type EffectCategory,
+  type EffectSpec,
+  type EffectSurface,
   type GreenfieldBrowserExtensionPageAction,
   type GreenfieldBrowserExtensionReaderTweaks,
   type GreenfieldModuleManifest,
   type GreenfieldModuleOpening,
   type GreenfieldModulePlatform,
 } from '@modula/greenfield-module-manifest'
+import {validateEffectDefinition} from '../domains/effects/spec.js'
 
 /** Commit introducing the Standard 2.1.0 template refresh (Builder Programme step 1). */
 export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f76b24'
@@ -168,6 +173,21 @@ export type ForgeDraftBrowserExtension = {
 }
 
 /**
+ * An effect declared by a Forge draft (P9 Stage 1). The definition fields
+ * only — kind is derived from the spec and the spec hash is computed at
+ * review time, so a stored draft re-parses cleanly.
+ */
+export type ForgeDraftEffect = {
+  effectId: string
+  title: string
+  description: string
+  category: EffectCategory
+  spec: EffectSpec
+  previewAssetUrl?: string
+  surfaces?: EffectSurface[]
+}
+
+/**
  * An opening experience declared by a Forge draft. The grouped v1 shape
  * (the same eleven blocks the manifest `opening` section carries); codegen
  * emits it as the typed `onboarding` section (Standard 2.1.0).
@@ -186,6 +206,8 @@ export type ForgeDraftInput = {
   newsroom?: ForgeDraftNewsroomEditor[]
   /** Optional browser extensions: emitted as contributions.browserExtensions + the top-level `browser` section. */
   browserExtensions?: ForgeDraftBrowserExtension[]
+  /** Optional effects (P9 Stage 1): emitted as contributions.effects. Data only — see effects.ts. */
+  effects?: ForgeDraftEffect[]
   /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Text-only until the asset endpoint lands. */
   opening?: ForgeDraftOpening
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
@@ -243,7 +265,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'opening', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'sourceRepository'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -504,6 +526,38 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       }
     })
   }
+  let effects: ForgeDraftEffect[] | undefined
+  if (draft.effects !== undefined) {
+    if (!Array.isArray(draft.effects)) fail('FORGE_UNGENERATABLE', 'Draft effects must be an array')
+    if (draft.effects.length > EFFECT_MAX_EFFECTS_PER_MODULE) {
+      fail('FORGE_UNGENERATABLE', `A module declares at most ${EFFECT_MAX_EFFECTS_PER_MODULE} effects; declare additional effects as separate modules`)
+    }
+    // The effect spec rules live in the shared validator (effects.ts is
+    // the single source of truth); the parser is the strict gate, like
+    // the browserExtensions entry above. Only the definition fields are
+    // kept, so a stored draft re-parses cleanly.
+    effects = draft.effects.map((entry, index) => {
+      try {
+        const validated = validateEffectDefinition(entry)
+        return {
+          effectId: validated.effectId,
+          title: validated.title,
+          description: validated.description,
+          category: validated.category,
+          spec: validated.spec,
+          ...(validated.previewAssetUrl ? {previewAssetUrl: validated.previewAssetUrl} : {}),
+          surfaces: [...validated.surfaces],
+        }
+      } catch (error) {
+        fail('FORGE_UNGENERATABLE', `Draft effects[${index}]: ${(error as Error).message}`)
+      }
+    })
+    const seenEffectIds = new Set<string>()
+    for (const effect of effects) {
+      if (seenEffectIds.has(effect.effectId)) fail('FORGE_UNGENERATABLE', `Duplicate effectId: ${effect.effectId}`)
+      seenEffectIds.add(effect.effectId)
+    }
+  }
   let opening: ForgeDraftOpening | undefined
   if (draft.opening !== undefined) {
     // The §6 rules live in opening.ts (single source of truth); the parser
@@ -538,7 +592,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     sourceRepository = draft.sourceRepository
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, opening, sourceRepository}
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, effects, opening, sourceRepository}
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {
@@ -716,6 +770,20 @@ export function generateForgeModule(
               ...(extension.css !== undefined ? {css: extension.css} : {}),
               ...(extension.pageActions !== undefined ? {pageActions: [...extension.pageActions]} : {}),
               ...(extension.reader !== undefined ? {reader: {...extension.reader}} : {}),
+            })),
+          }
+        : {}),
+      ...(input.effects?.length
+        ? {
+            effects: input.effects.map(effect => ({
+              id: `${moduleId}.effect.${effect.effectId}`,
+              title: effect.title,
+              description: effect.description,
+              effectId: effect.effectId,
+              category: effect.category,
+              spec: effect.spec,
+              ...(effect.previewAssetUrl !== undefined ? {previewAssetUrl: effect.previewAssetUrl} : {}),
+              ...(effect.surfaces !== undefined ? {surfaces: [...effect.surfaces]} : {}),
             })),
           }
         : {}),
@@ -1064,6 +1132,36 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     }
     if ((generated.manifest.contributions?.browserExtensions?.length ?? 0) !== (input.browserExtensions?.length ?? 0)) {
       failures.push('Generated manifest browserExtensions group does not match the draft-declared extensions')
+    }
+    // A draft-declared effect must survive generation unchanged: same
+    // category/spec/preview/surfaces, id derived from the module id +
+    // effectId. The live manifest validator (check 1) already proves the
+    // group itself is valid; this proves codegen did not drop or rewrite
+    // it. The spec is data, so equality is a plain JSON comparison.
+    for (const effect of input.effects ?? []) {
+      const emitted = generated.manifest.contributions?.effects?.find(candidate => candidate.effectId === effect.effectId)
+      if (!emitted) {
+        failures.push(`Draft-declared effect '${effect.effectId}' is missing from the generated manifest`)
+        continue
+      }
+      if (emitted.id !== `${input.moduleId}.effect.${effect.effectId}`) {
+        failures.push(`Effect '${effect.effectId}' has id '${emitted.id}', expected '${input.moduleId}.effect.${effect.effectId}'`)
+      }
+      if (emitted.category !== effect.category) {
+        failures.push(`Effect '${effect.effectId}' category changed during generation`)
+      }
+      if (JSON.stringify(emitted.spec) !== JSON.stringify(effect.spec)) {
+        failures.push(`Effect '${effect.effectId}' spec changed during generation`)
+      }
+      if (emitted.previewAssetUrl !== effect.previewAssetUrl) {
+        failures.push(`Effect '${effect.effectId}' previewAssetUrl changed during generation`)
+      }
+      if (JSON.stringify(emitted.surfaces ?? null) !== JSON.stringify(effect.surfaces ?? null)) {
+        failures.push(`Effect '${effect.effectId}' surfaces changed during generation`)
+      }
+    }
+    if ((generated.manifest.contributions?.effects?.length ?? 0) !== (input.effects?.length ?? 0)) {
+      failures.push('Generated manifest effects group does not match the draft-declared effects')
     }
     // A draft-declared opening must survive generation unchanged: the same
     // elements in canonical order, as typed onboarding items with the

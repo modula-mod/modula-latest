@@ -1331,7 +1331,7 @@ export interface Database {
   greenfield_module_permissions: {permission_id: string; release_id: string; permission: string; reason: string; risk: 'low' | 'medium' | 'high' | 'restricted'; requested_at: Date}
   greenfield_module_permission_reviews: {review_id: string; installation_id: string | null; release_id: string; account_id: string; granted_permissions: unknown; denied_permissions: unknown; high_risk_increase: boolean; idempotency_key: string; reviewed_at: Date}
   greenfield_module_install_plans: {plan_id: string; account_id: string; release_id: string; installation_id: string | null; requested_version: string; resolved_dependencies: unknown; permission_decision: unknown; status: 'created' | 'queued' | 'claimed' | 'completed' | 'failed' | 'cancelled'; idempotency_key: string; install_descriptor: unknown | null; install_descriptor_sha256: string | null; created_at: Date; updated_at: Date}
-  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event' | 'feed' | 'newsroom' | 'browserExtension' | 'composerPanel'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
+  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event' | 'feed' | 'newsroom' | 'browserExtension' | 'composerPanel' | 'effect'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
   greenfield_module_contribution_states: {account_id: string; module_id: string; contribution_key: string; enabled: boolean; created_at: Date; updated_at: Date}
   greenfield_module_license_evidence: {evidence_id: string; release_id: string; evidence_type: 'rootLicense' | 'packageMetadata' | 'readmeDeclaration' | 'registryMetadata' | 'maintainerStatement' | 'founderOverride' | 'firstPartyPolicy'; summary: string; source_path: string | null; checksum: string | null; created_at: Date}
   greenfield_module_release_integrity: {integrity_id: string; release_id: string; manifest_sha256: string; release_sha256: string | null; schema_sha256: unknown; settings_schema_sha256: string | null; source_commit: string; verified_at: Date | null; mismatch_at: Date | null}
@@ -1975,8 +1975,55 @@ export interface Database {
     status: 'uploading' | 'ready' | 'failed'
     sort_order: number
     duration_ms: number | null
+    effect_id: string | null
     created_at: Date
     deleted_at: Date | null
+  }
+  greenfield_effects: {
+    effect_id: string
+    slug: string
+    title: string
+    description: string
+    category: 'colour' | 'light' | 'vintage' | 'mono' | 'mood' | 'portrait' | 'seasonal' | 'fun'
+    kind: 'filter' | 'lut' | 'overlay' | 'frame'
+    spec: unknown
+    preview_asset_url: string | null
+    surfaces: string[]
+    author_account_id: string | null
+    author_handle: string | null
+    source: 'modula' | 'forge'
+    source_draft_id: string | null
+    source_module_id: string | null
+    source_release_id: string | null
+    package_sha256: string | null
+    status: 'approved' | 'withdrawn' | 'removed'
+    featured: boolean
+    use_count: number
+    favourite_count: number
+    created_at: Date
+    updated_at: Date
+    reviewed_at: Date | null
+    reviewed_by: string | null
+  }
+  greenfield_effect_reviews: {
+    review_id: string
+    effect_id: string
+    package_sha256: string | null
+    reviewer_account_id: string
+    decision: 'approved' | 'removed'
+    reason: string | null
+    decided_at: Date
+    created_at: Date
+  }
+  greenfield_effect_favourites: {account_id: string; effect_id: string; created_at: Date}
+  greenfield_effect_uses: {
+    use_id: string
+    effect_id: string
+    account_id: string
+    surface: 'stories' | 'reels' | 'camera'
+    subject_type: 'story' | 'reel' | null
+    subject_id: string | null
+    created_at: Date
   }
   greenfield_story_views: {
     view_id: string

@@ -15,6 +15,7 @@ import {
 import {GREENFIELD_PLUGIN_HOOKS} from '@modula/greenfield-contracts'
 import {CONTRIBUTION_GROUPS, GREENFIELD_PLUGIN_LIFECYCLE_EVENTS, flattenContributionIds, type GreenfieldModuleContributions} from './contributions.js'
 import {BROWSER_EXTENSION_CONTRIBUTION_FIELDS, validateBrowserExtensionDeclaration} from './browser.js'
+import {EFFECT_MAX_EFFECTS_PER_MODULE, validateEffectContributionEntry} from './effects.js'
 import {hasTypedOnboardingItems, openingItemsFromGrouped, validateOnboardingItems, validateOpening} from './opening.js'
 import {validateGreenfieldModuleBackend} from './backend.js'
 import {validateGreenfieldModuleAi} from './ai.js'
@@ -363,6 +364,7 @@ function validateContributions(
   validateNewsroom(contributions.newsroom, standardVersion, add)
   validateBrowserExtensions(contributions.browserExtensions, moduleId, standardVersion, add)
   validateComposerPanels(contributions.composerPanels, standardVersion, add)
+  validateEffects(contributions.effects, moduleId, standardVersion, add)
 }
 
 const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)
@@ -781,6 +783,45 @@ function validateBrowserExtensions(
       add(`$.contributions.browserExtensions[${index}].extensionId`, 'DUPLICATE_BROWSER_EXTENSION_ID', `Duplicate browser extension ID ${extensionId}`)
     }
     seenExtensionIds.add(extensionId)
+  }
+}
+
+function validateEffects(
+  effects: unknown,
+  moduleId: string,
+  standardVersion: unknown,
+  add: (path: string, code: string, message: string) => void,
+): void {
+  if (effects === undefined) return
+  if (!Array.isArray(effects)) return
+  if (effects.length === 0) return
+  if (standardVersion !== MODULA_MODULE_STANDARD_VERSION) {
+    add(
+      '$.contributions.effects',
+      'EFFECTS_REQUIRE_STANDARD_2_1',
+      `effects require Standard ${MODULA_MODULE_STANDARD_VERSION}`,
+    )
+  }
+  if (effects.length > EFFECT_MAX_EFFECTS_PER_MODULE) {
+    add(
+      '$.contributions.effects',
+      'TOO_MANY_EFFECTS',
+      `at most ${EFFECT_MAX_EFFECTS_PER_MODULE} effects per module`,
+    )
+  }
+  effects.forEach((entry, index) => {
+    for (const issue of validateEffectContributionEntry(entry, `$.contributions.effects[${index}]`, moduleId)) {
+      add(`$.contributions.effects[${index}]`, 'INVALID_EFFECT', issue)
+    }
+  })
+  const seenEffectIds = new Set<string>()
+  for (const [index, entry] of effects.entries()) {
+    const effectId = (entry as {effectId?: unknown} | null | undefined)?.effectId
+    if (typeof effectId !== 'string') continue
+    if (seenEffectIds.has(effectId)) {
+      add(`$.contributions.effects[${index}].effectId`, 'DUPLICATE_EFFECT_ID', `Duplicate effect ID ${effectId}`)
+    }
+    seenEffectIds.add(effectId)
   }
 }
 
