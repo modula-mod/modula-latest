@@ -96,9 +96,13 @@ export class ReelCompletionService {
     input: {allowDuet?: boolean, allowStitch?: boolean, allowRemix?: boolean},
   ): Promise<ReelRemixSettingsDto> {
     await this.requireOwnedReel(actorId, reelId)
-    const allowDuet = requireBoolean(input.allowDuet, 'allowDuet', true)
-    const allowStitch = requireBoolean(input.allowStitch, 'allowStitch', true)
-    const allowRemix = requireBoolean(input.allowRemix, 'allowRemix', true)
+    // Partial PATCH: a flag the caller did not send keeps its stored value
+    // (same pattern as updateTemplate); only a flag present in the body changes.
+    const existing = await this.db.selectFrom('greenfield_reel_settings').selectAll()
+      .where('reel_id', '=', reelId).executeTakeFirst()
+    const allowDuet = requireBoolean(input.allowDuet, 'allowDuet', existing?.allow_duet ?? true)
+    const allowStitch = requireBoolean(input.allowStitch, 'allowStitch', existing?.allow_stitch ?? true)
+    const allowRemix = requireBoolean(input.allowRemix, 'allowRemix', existing?.allow_remix ?? true)
     const now = new Date()
     await this.db.insertInto('greenfield_reel_settings').values({
       reel_id: reelId, allow_duet: allowDuet, allow_stitch: allowStitch,
@@ -771,6 +775,8 @@ export class ReelCompletionService {
       description: row.description,
       clipCount: row.clip_count,
       clipDurationsMs: row.clip_durations_ms,
+      slotCount: row.clip_count,
+      suggestedDurationSeconds: Math.round(row.clip_durations_ms.reduce((sum, ms) => sum + ms, 0) / 1000),
       aspectRatio: row.aspect_ratio,
       isPublic: row.is_public,
       useCount: row.use_count,

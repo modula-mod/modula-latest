@@ -101,6 +101,29 @@ export async function registerReelsRoutes(
     }
   })
 
+  // Native client contract (modula-native PR 438): the client links a remix
+  // at the singular path with `postId` instead of `reelId`. Same behaviour
+  // as the plural route above; a stitch still needs its clip window.
+  app.post('/v1/reels/:id/remix', writeConfig, async (request, reply) => {
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    const id = validReelId(request, reply)
+    if (!id) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+    try {
+      const data = await reels.createRemix(auth.actorId, id, {
+        reelId: (body.postId as string | undefined) ?? (body.reelId as string),
+        kind: body.kind as string,
+        layout: (body.layout as string | null) ?? null,
+        clipStartMs: (body.clipStartMs as number | null) ?? null,
+        clipEndMs: (body.clipEndMs as number | null) ?? null,
+      }, {requestId: request.id})
+      return reply.code(201).send(successEnvelope(data, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Could not create remix')
+    }
+  })
+
   app.delete('/v1/reels/:id/remixes/:remixId', writeConfig, async (request, reply) => {
     const auth = requireAuth(request, reply)
     if (!auth) return
@@ -218,6 +241,25 @@ export async function registerReelsRoutes(
   })
 
   app.post('/v1/reels/series/:seriesId/items', writeConfig, async (request, reply) => {
+    const auth = requireAuth(request, reply)
+    if (!auth) return
+    const seriesId = validUuid(request, reply, 'seriesId')
+    if (!seriesId) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+    try {
+      const data = await reels.addSeriesItem(auth.actorId, seriesId, {
+        reelId: body.reelId as string,
+        position: (body.position as number | null) ?? null,
+      }, {requestId: request.id})
+      return reply.code(201).send(successEnvelope(data, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Could not add to series')
+    }
+  })
+
+  // Native client contract (modula-native PR 438): the client adds a reel
+  // to a series at /reels instead of /items. Same behaviour as above.
+  app.post('/v1/reels/series/:seriesId/reels', writeConfig, async (request, reply) => {
     const auth = requireAuth(request, reply)
     if (!auth) return
     const seriesId = validUuid(request, reply, 'seriesId')

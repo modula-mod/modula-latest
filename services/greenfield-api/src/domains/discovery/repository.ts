@@ -107,9 +107,10 @@ export class DiscoveryRepository {
     if (excluded.length) query = query.where('p.author_actor_id', 'not in', excluded)
     const fetched = await query.execute()
     // P7 Trial Reels: an active trial reel is visible to its author and to
-    // non-followers, never to a viewer who follows the author.
-    const hiddenAuthors = await this.trialHiddenAuthorIds(viewerActorId)
-    const rows = hiddenAuthors.size === 0 ? fetched : fetched.filter(row => !hiddenAuthors.has(row.author_actor_id))
+    // non-followers, never to a viewer who follows the author. Only the
+    // trial reel itself is hidden - never the author's other reels.
+    const hiddenReels = await this.trialHiddenReelIds(viewerActorId)
+    const rows = hiddenReels.size === 0 ? fetched : fetched.filter(row => !hiddenReels.has(row.id))
     await publicIdentitiesForActors(this.db, rows.map(row => row.author_actor_id))
     const posts = new PostRepository(this.db, this.publicApiUrl)
     const out: ReelItemDto[] = []
@@ -155,8 +156,9 @@ export class DiscoveryRepository {
     if (!row) return null
     const excluded = await this.excludedActorIds(viewerActorId)
     if (excluded.includes(row.author_actor_id)) return null
-    // P7 Trial Reels: hidden from viewers who follow the author.
-    if ((await this.trialHiddenAuthorIds(viewerActorId)).has(row.author_actor_id)) return null
+    // P7 Trial Reels: hidden from viewers who follow the author, when
+    // this reel itself is the active trial reel.
+    if ((await this.trialHiddenReelIds(viewerActorId)).has(row.id)) return null
     await publicIdentitiesForActors(this.db, [row.author_actor_id])
     const post = await new PostRepository(this.db, this.publicApiUrl).getById(row.id, viewerActorId)
     if (!post || !post.content?.some(block => block.type === 'video' && block.attachment.status === 'ready')) return null
@@ -176,24 +178,35 @@ export class DiscoveryRepository {
   }
 
   /**
-   * P7 Trial Reels: authors of active trial reels the viewer follows.
-   * An active trial is status 'trial' with trial_ends_at in the future;
-   * expired trials stop hiding without a worker flip. The author themself
-   * is never hidden from their own trial.
+   * P7 Trial Reels: ids of active trial reels whose author the viewer
+   * follows. An active trial is status 'trial' with trial_ends_at in the
+   * future; expired trials stop hiding without a worker flip. The author
+   * themself is never hidden from their own trial, and a trial hides only
+   * its own reel - never the author's other reels.
    */
-  private async trialHiddenAuthorIds(viewerActorId: string | null): Promise<Set<string>> {
+  private async trialHiddenReelIds(viewerActorId: string | null): Promise<Set<string>> {
     if (!viewerActorId) return new Set()
     const trials = await this.db.selectFrom('greenfield_reel_trials as t')
       .innerJoin('posts as p', 'p.id', 't.reel_id')
-      .select(['p.author_actor_id as author_actor_id'])
+      .select(['t.reel_id as reel_id', 'p.author_actor_id as author_actor_id'])
       .where('t.status', '=', 'trial').where('t.trial_ends_at', '>', new Date()).execute()
     if (trials.length === 0) return new Set()
-    const authors = [...new Set(trials.map(trial => trial.author_actor_id).filter(author => author !== viewerActorId))]
-    if (authors.length === 0) return new Set()
+    const byAuthor = new Map<string, string[]>()
+    for (const trial of trials) {
+      if (trial.author_actor_id === viewerActorId) continue
+      const ids = byAuthor.get(trial.author_actor_id) ?? []
+      ids.push(trial.reel_id)
+      byAuthor.set(trial.author_actor_id, ids)
+    }
+    if (byAuthor.size === 0) return new Set()
     const followed = await this.db.selectFrom('follows').select('followed_actor_id')
-      .where('follower_actor_id', '=', viewerActorId).where('followed_actor_id', 'in', authors)
+      .where('follower_actor_id', '=', viewerActorId).where('followed_actor_id', 'in', [...byAuthor.keys()])
       .where('deleted_at', 'is', null).execute()
-    return new Set(followed.map(row => row.followed_actor_id))
+    const hidden = new Set<string>()
+    for (const row of followed) {
+      for (const reelId of byAuthor.get(row.followed_actor_id) ?? []) hidden.add(reelId)
+    }
+    return hidden
   }
 
   /**

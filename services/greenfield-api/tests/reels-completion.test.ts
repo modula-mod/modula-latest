@@ -97,6 +97,18 @@ describeIfDb('P7 Reels completion', () => {
     expect((await call('GET', `/v1/reels/${randomUUID()}/remix-settings`, tokens.viewer)).statusCode).toBe(404)
   })
 
+  it('partial PATCH to remix settings keeps omitted flags', async () => {
+    const post = await videoPost(owner, 'Partial settings reel')
+    const optedOut = await call('PATCH', `/v1/reels/${post.id}/remix-settings`, tokens.owner, {allowDuet: false})
+    expect(optedOut.json().data).toMatchObject({allowDuet: false, allowStitch: true, allowRemix: true})
+    const stitched = await call('PATCH', `/v1/reels/${post.id}/remix-settings`, tokens.owner, {allowStitch: false})
+    expect(stitched.statusCode, stitched.body).toBe(200)
+    expect(stitched.json().data).toMatchObject({allowDuet: false, allowStitch: false, allowRemix: true})
+    const untouched = await call('PATCH', `/v1/reels/${post.id}/remix-settings`, tokens.owner, {})
+    expect(untouched.statusCode, untouched.body).toBe(200)
+    expect(untouched.json().data).toMatchObject({allowDuet: false, allowStitch: false, allowRemix: true})
+  })
+
   it('links Duet and Stitch remixes, enforces opt-outs, and lists them', async () => {
     const source = await videoPost(owner, 'Source reel')
     const duetReel = await videoPost(owner, 'My duet')
@@ -190,6 +202,28 @@ describeIfDb('P7 Reels completion', () => {
     expect((await call('GET', `/v1/reels/templates/${privId}`, tokens.owner)).statusCode).toBe(404)
   })
 
+  it('accepts the native client contract: singular remix path, series reels path, template slot fields', async () => {
+    const source = await videoPost(owner, 'Alias source')
+    const duetReel = await videoPost(owner, 'Alias duet')
+    const linked = await call('POST', `/v1/reels/${source.id}/remix`, tokens.owner, {postId: duetReel.id, kind: 'duet'})
+    expect(linked.statusCode, linked.body).toBe(201)
+    expect(linked.json().data).toMatchObject({sourceReelId: source.id, remixReelId: duetReel.id, kind: 'duet'})
+    const listed = await call('GET', `/v1/reels/${source.id}/remixes`, tokens.viewer)
+    expect(listed.json().data.items.map((item: any) => item.remixReelId)).toContain(duetReel.id)
+
+    const episode = await videoPost(owner, 'Alias episode')
+    const created = await call('POST', '/v1/reels/series', tokens.owner, {title: 'Alias series'})
+    const seriesId = created.json().data.id as string
+    const added = await call('POST', `/v1/reels/series/${seriesId}/reels`, tokens.owner, {reelId: episode.id})
+    expect(added.statusCode, added.body).toBe(201)
+    expect(added.json().data.reelIds).toEqual([episode.id])
+
+    const template = await call('POST', '/v1/reels/templates', tokens.owner, {
+      title: 'Alias template', clipCount: 3, clipDurationsMs: [2000, 3000, 5000], aspectRatio: '9:16', isPublic: true,
+    })
+    expect(template.json().data).toMatchObject({clipCount: 3, slotCount: 3, suggestedDurationSeconds: 10})
+  })
+
   it('trial reels hide from followers until promoted or discarded', async () => {
     const reel = await videoPost(owner, 'Trial reel')
     expect((await call('POST', `/v1/reels/${reel.id}/trial`, tokens.viewer, {durationHours: 24})).statusCode).toBe(403)
@@ -222,6 +256,20 @@ describeIfDb('P7 Reels completion', () => {
     const discarded = await call('POST', `/v1/reels/${second.id}/trial/discard`, tokens.owner)
     expect(discarded.json().data.status).toBe('discarded')
     expect((await call('GET', `/v1/reels/${second.id}`, tokens.follower)).statusCode).toBe(200)
+  })
+
+  it('trial hides only the trial reel, not the author’s other reels', async () => {
+    const trialReel = await videoPost(owner, 'Trial reel only')
+    const plainReel = await videoPost(owner, 'Plain reel same author')
+    await call('POST', `/v1/reels/${trialReel.id}/trial`, tokens.owner, {durationHours: 24})
+    // Follower: the trial reel 404s, the plain reel stays visible by id and in the list.
+    expect((await call('GET', `/v1/reels/${trialReel.id}`, tokens.follower)).statusCode).toBe(404)
+    expect((await call('GET', `/v1/reels/${plainReel.id}`, tokens.follower)).statusCode).toBe(200)
+    const list = await call('GET', '/v1/reels', tokens.follower)
+    expect(list.json().data.map((item: any) => item.id)).not.toContain(trialReel.id)
+    expect(list.json().data.map((item: any) => item.id)).toContain(plainReel.id)
+    // Recording a view on the plain reel still works for the follower.
+    expect((await call('POST', `/v1/reels/${plainReel.id}/views`, tokens.follower, {watchMs: 5000, durationMs: 10000})).statusCode).toBe(201)
   })
 
   it('records views and reports retention only to the author', async () => {

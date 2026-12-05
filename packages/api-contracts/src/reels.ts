@@ -62,6 +62,10 @@ export type ReelTemplateDto = {
   clipCount: number
   /** Per-clip durations in milliseconds; length equals clipCount, each 500-60000ms. */
   clipDurationsMs: number[]
+  /** Native client shape: number of clips (same as clipCount). */
+  slotCount: number
+  /** Native client shape: total template duration in whole seconds (sum of clipDurationsMs). */
+  suggestedDurationSeconds: number
   aspectRatio: '9:16' | '16:9' | '1:1' | '4:5'
   isPublic: boolean
   useCount: number
