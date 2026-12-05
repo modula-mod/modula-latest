@@ -8,7 +8,7 @@ import {decodeRankedCursor} from '../posts/ranked-cursor.js'
 import {postFeedPage, rankedSessionRef} from './feed-page.js'
 
 /**
- * Curated topic feeds (P10, migration 148; TikTok STEM feed, Nov 2024,
+ * Curated topic feeds (P10, migration 141; TikTok STEM feed, Nov 2024,
  * and the Local feed are the models).
  *
  * A topic feed is a server-curated, read-only feed over public posts:

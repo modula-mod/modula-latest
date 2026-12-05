@@ -356,7 +356,7 @@ export class PostRepository {
   }
 
   /**
-   * Explore grid collect (P10, migration 148): public posts with a ready
+   * Explore grid collect (P10, migration 141): public posts with a ready
    * image or video attachment (the same ready-media rule listReels uses
    * for video), scored by ranking-v1 against a frozen reference time and
    * adjusted by the viewer's "Your Algorithm" topic controls — muted tags
@@ -449,7 +449,7 @@ export class PostRepository {
   }
 
   /**
-   * Local topic-feed collect (P10, migration 148): public posts by authors
+   * Local topic-feed collect (P10, migration 141): public posts by authors
    * whose public profile location matches the viewer's location label
    * (case-insensitive, trimmed). Only authors with a `public` location
    * visibility match — a followers- or private-visibility location never

@@ -12,7 +12,7 @@ import {PostWriteService} from '../src/domains/posts/writes.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// P10 hashtag timelines + discovery polish (FEATURES.md §12, migration 148):
+// P10 hashtag timelines + discovery polish (FEATURES.md §12, migration 141):
 // hashtag timelines (chrono + ranking-v1), hashtag follows, the Explore
 // grid with "Your Algorithm" topic controls, curated topic feeds
 // (STEM + Local) and the algorithm topic-controls endpoints.
@@ -155,9 +155,9 @@ describeIfDb('Discovery P10', () => {
     return seen
   }
 
-  it('applies migration 148 and seeds the STEM + Local topic feeds', async () => {
+  it('applies migration 141 and seeds the STEM + Local topic feeds', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('148')
+    expect(version.value).toBe('141')
     for (const table of ['greenfield_topic_feeds', 'greenfield_hashtag_follows', 'greenfield_algorithm_topic_controls']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)

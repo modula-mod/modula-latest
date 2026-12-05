@@ -5,7 +5,7 @@ import {extractHashtags} from '../search/serializers/post.js'
 import {normalizeHashtag} from './hashtag-utils.js'
 
 /**
- * "Your Algorithm" topic controls (P10, migration 148; IG "Your Algorithm",
+ * "Your Algorithm" topic controls (P10, migration 141; IG "Your Algorithm",
  * Dec 2025–Jun 2026).
  *
  * A signed-in user stores one preference per hashtag topic:

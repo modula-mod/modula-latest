@@ -1,4 +1,4 @@
--- 148_p10_discovery (down)
+-- 141_p10_discovery (down)
 --
 -- Drops the P10 discovery tables and restores schema version 140.
 -- Hashtag follows and algorithm topic controls are per-account preferences:

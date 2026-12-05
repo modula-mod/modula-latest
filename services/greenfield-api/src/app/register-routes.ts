@@ -2694,7 +2694,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope(data, request.id))
   })
 
-  // P10 hashtag timelines + discovery polish (migration 148): hashtag
+  // P10 hashtag timelines + discovery polish (migration 141): hashtag
   // timelines, hashtag follows, the Explore grid, curated topic feeds and
   // "Your Algorithm" topic controls. Timelines and topic feeds are public
   // like the home feed; follows and controls need a Greenfield session.

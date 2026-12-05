@@ -877,7 +877,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     // ledger stays at 135. 136, 137, 138, 139, 140 and 148 are re-applied
     // afterwards so the shared primary database is left at the tip the later
     // workflow steps expect.
-    expect(await migrateDown(adminUrl!)).toBe('148_p10_discovery')
+    expect(await migrateDown(adminUrl!)).toBe('141_p10_discovery')
     expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
@@ -888,11 +888,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '148_p10_discovery'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_p10_discovery'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('148_p10_discovery')
+    expect(restoredTip.rows[0]?.id).toBe('141_p10_discovery')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('148')
+    expect(restoredVersion.rows[0]?.value).toBe('141')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

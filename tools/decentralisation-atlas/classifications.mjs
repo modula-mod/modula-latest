@@ -469,7 +469,7 @@ export const WRITER_FALLBACKS = {
   featured_modules: {writer: "system", reason: "No write site in api/worker source. Read-model table (discovery/repository.ts reads)."},
   reels: {writer: "system", reason: "No write site observed anywhere in the tree (only reads via discovery). Writer unproven; most likely a seed/backfill path. Flagged in the atlas doc."},
   greenfield_reserved_handles: {writer: "system", reason: "Seeded by migration (2 INSERTs); API reads (accounts/handle.ts)."},
-  greenfield_topic_feeds: {writer: "system", reason: "Seeded by migration 148 (STEM + Local INSERTs); API reads only (discovery/topic-feeds.ts). No create/update endpoint in this PR."},
+  greenfield_topic_feeds: {writer: "system", reason: "Seeded by migration 141 (STEM + Local INSERTs); API reads only (discovery/topic-feeds.ts). No create/update endpoint in this PR."},
   greenfield_reserved_identifiers: {writer: "system", reason: "Seeded by migration (2 INSERTs); read by api and worker."},
   greenfield_engine_registrations: {writer: "system", reason: "Seeded by migration (1 INSERT); engines/service.ts reads."},
   greenfield_engine_capability_registrations: {writer: "system", reason: "Seeded with the engine fabric migration; service reads."},

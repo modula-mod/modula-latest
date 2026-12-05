@@ -9,7 +9,7 @@ import {postFeedPage, rankedSessionRef} from './feed-page.js'
 import {hashtagMatchPattern, normalizeHashtag} from './hashtag-utils.js'
 
 /**
- * Hashtag timelines (P10, migration 148).
+ * Hashtag timelines (P10, migration 141).
  *
  * Tapping a hashtag opens a live timeline of public posts carrying it.
  * Items resolve through PostRepository.listCustomFeed with a single

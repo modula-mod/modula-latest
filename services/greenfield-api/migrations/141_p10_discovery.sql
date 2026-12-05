@@ -1,4 +1,4 @@
--- 148_p10_discovery: hashtag timelines + discovery polish (FEATURES.md §12 P10).
+-- 141_p10_discovery: hashtag timelines + discovery polish (FEATURES.md §12 P10).
 --
 -- Three tables:
 -- - greenfield_topic_feeds: curated topic feeds (STEM/Local-style). A topic
@@ -49,5 +49,5 @@ INSERT INTO greenfield_topic_feeds (slug, title, description, icon, kind, tags, 
     ARRAY['science', 'technology', 'engineering', 'mathematics', 'maths', 'physics', 'chemistry', 'biology', 'space', 'coding', 'ai', 'robotics', 'stem'], 1),
   ('local', 'Local', 'Posts from people near you — matched on the location on your profile.', 'pin', 'local', '{}', 2);
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '148')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
