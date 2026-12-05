@@ -21,8 +21,10 @@ import {failureEnvelope, statusForError, successEnvelope} from '../transport/env
  *
  * GET /v1/reels/:id
  *   Native: ios/Modula/Features/Reels/ReelModels.swift ReelBackendCapabilities.Paths.reel,
- *   decoded by ReelPayloadDecoder.reel from the standard Greenfield envelope. Disabled
- *   unless MODULA_REELS_BY_ID_ENABLED=true. Requires an authenticated session and
+ *   decoded by ReelPayloadDecoder.reel from the standard Greenfield envelope. Ungated
+ *   in P7 Reels completion (migration 145): the MODULA_REELS_BY_ID_ENABLED env gate
+ *   was removed because the flag was off in production and the route 404d for
+ *   reels the list endpoint serves. Requires an authenticated session and
  *   returns the same ReelItemDto shape as GET /v1/reels, under the same visibility rules.
  */
 
@@ -39,8 +41,6 @@ export type {NodusReleaseDescriptor, NodusReleaseFile} from './nodus-release-des
 export type NativeEndpointOptions = {
   /** Raw JSON descriptor for the iOS Nodus release channel. Unset = no release (404). */
   nodusReleaseIosJson?: string
-  /** GET /v1/reels/:id is 404 unless true. */
-  reelsByIdEnabled?: boolean
   /**
    * Registry-backed release source. When set, /latest serves the published DB
    * release (stripped to the v1 shape) before falling back to the env
@@ -50,9 +50,10 @@ export type NativeEndpointOptions = {
 }
 
 export function nativeEndpointOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): NativeEndpointOptions {
+  // P7 ungated GET /v1/reels/:id: MODULA_REELS_BY_ID_ENABLED is no longer
+  // read. A stale setting in the environment is ignored, not honoured.
   return {
     nodusReleaseIosJson: env.MODULA_NODUS_RELEASE_IOS_JSON,
-    reelsByIdEnabled: env.MODULA_REELS_BY_ID_ENABLED === 'true',
   }
 }
 
@@ -73,7 +74,6 @@ export async function registerNativeEndpointRoutes(
       'MODULA_NODUS_RELEASE_IOS_JSON is set but invalid; Nodus release endpoint stays 404',
     )
   }
-  const reelsByIdEnabled = options.reelsByIdEnabled === true
   const discovery = new DiscoveryRepository(db, publicApiUrl)
   const notFound = (reply: any, message: string, requestId: string) =>
     reply.code(statusForError('NOT_FOUND')).send(failureEnvelope('NOT_FOUND', message, requestId))
@@ -105,7 +105,6 @@ export async function registerNativeEndpointRoutes(
   })
 
   app.get('/v1/reels/:id', routeConfig.feedConfig, async (request, reply) => {
-    if (!reelsByIdEnabled) return notFound(reply, 'Reel not found', request.id)
     const auth = requireAuth(request, reply)
     if (!auth) return
     const {id} = (request.params ?? {}) as {id?: string}

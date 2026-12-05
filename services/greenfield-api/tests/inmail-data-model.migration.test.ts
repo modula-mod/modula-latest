@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('140_gubic_retro_emulation_runtime_category')
+    expect((await migrateUp(url)).at(-1)).toBe('141_reels_completion')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('140')
+    expect(version.rows[0]?.value).toBe('141')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('140_gubic_retro_emulation_runtime_category')
+    expect(tip.rows[0]?.id).toBe('141_reels_completion')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -142,15 +142,18 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 140 is reversible (GBA retro-emulation runtime category): the first
-    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
-    // the second migrateDown rolls it back to 138; 138 is reversible
-    // (browser-extension contribution type), so the third migrateDown rolls it
-    // back to 137; 137 is reversible (post polls), so the fourth migrateDown
-    // rolls it back to 136; 136 is reversible (custom feeds), so the fifth
-    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
-    // + the R7 backfill must never be auto-discarded), so the next migrateDown
-    // refuses and the chain stays at 135.
+    // 141 is reversible (P7 Reels completion): the first migrateDown
+    // rolls it back to 140; 140 is reversible (GBA retro-emulation runtime
+    // category): the second migrateDown rolls it back to 139; 139 is
+    // reversible (composer panels): the third migrateDown rolls it back to
+    // 138; 138 is reversible (browser-extension contribution type), so the
+    // fourth migrateDown rolls it back to 137; 137 is reversible (post
+    // polls), so the fifth migrateDown rolls it back to 136; 136 is
+    // reversible (custom feeds), so the sixth migrateDown rolls it back to
+    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
+    // never be auto-discarded), so the next migrateDown refuses and the
+    // chain stays at 135.
+    expect(await migrateDown(url)).toBe('141_reels_completion')
     expect(await migrateDown(url)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(url)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(url)).toBe('138_browser_extension_contribution_type')

@@ -6075,6 +6075,9 @@
     "reads": [
       "attachments",
       "featured_modules",
+      "follows",
+      "greenfield_reel_remixes",
+      "greenfield_reel_trials",
       "mutes",
       "post_media",
       "posts",
@@ -6085,9 +6088,11 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/discovery/repository.ts#annotateReels",
       "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
       "services/greenfield-api/src/domains/discovery/repository.ts#getDiscover",
-      "services/greenfield-api/src/domains/discovery/repository.ts#listReels"
+      "services/greenfield-api/src/domains/discovery/repository.ts#listReels",
+      "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
     ]
   },
   "GET /v1/extensions": {
@@ -13330,6 +13335,9 @@
   "GET /v1/reels": {
     "reads": [
       "attachments",
+      "follows",
+      "greenfield_reel_remixes",
+      "greenfield_reel_trials",
       "mutes",
       "posts"
     ],
@@ -13338,23 +13346,481 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/discovery/repository.ts#annotateReels",
       "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/discovery/repository.ts#listReels"
+      "services/greenfield-api/src/domains/discovery/repository.ts#listReels",
+      "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
     ]
   },
   "GET /v1/reels/:id": {
     "reads": [
       "attachments",
+      "follows",
+      "greenfield_reel_remixes",
+      "greenfield_reel_trials",
       "mutes",
-      "posts"
+      "posts",
+      "viewers"
     ],
     "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "partial-static",
     "evidence": [
+      "services/greenfield-api/src/domains/discovery/repository.ts#annotateReels",
       "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/discovery/repository.ts#getReel"
+      "services/greenfield-api/src/domains/discovery/repository.ts#getReel",
+      "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
+    ]
+  },
+  "GET /v1/reels/:id/remix-settings": {
+    "reads": [
+      "greenfield_reel_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel"
+    ]
+  },
+  "PATCH /v1/reels/:id/remix-settings": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_settings",
+      "remix"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedReel",
+      "services/greenfield-api/src/domains/reels/service.ts#updateRemixSettings"
+    ]
+  },
+  "GET /v1/reels/:id/remixes": {
+    "reads": [
+      "greenfield_reel_remixes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#listRemixes",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#remixDto"
+    ]
+  },
+  "POST /v1/reels/:id/remixes": {
+    "reads": [
+      "actors",
+      "greenfield_reel_remixes",
+      "greenfield_reel_settings",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_remixes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#createRemix",
+      "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#remixDto"
+    ]
+  },
+  "DELETE /v1/reels/:id/remixes/:remixId": {
+    "reads": [
+      "greenfield_reel_remixes",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_remixes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#deleteRemix",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId"
+    ]
+  },
+  "GET /v1/reels/:id/retention": {
+    "reads": [
+      "greenfield_reel_views",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#getRetention",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedReel",
+      "services/greenfield-api/src/domains/reels/service.ts#retentionFor"
+    ]
+  },
+  "POST /v1/reels/:id/trial": {
+    "reads": [
+      "actors",
+      "greenfield_reel_trials",
+      "greenfield_reel_views",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_trials"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTrialRow",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedReel",
+      "services/greenfield-api/src/domains/reels/service.ts#retentionFor",
+      "services/greenfield-api/src/domains/reels/service.ts#startTrial",
+      "services/greenfield-api/src/domains/reels/service.ts#trialDto"
+    ]
+  },
+  "POST /v1/reels/:id/trial/discard": {
+    "reads": [
+      "actors",
+      "greenfield_reel_trials",
+      "greenfield_reel_views",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_trials"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#discardTrial",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTrialRow",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#requireActiveTrial",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedReel",
+      "services/greenfield-api/src/domains/reels/service.ts#retentionFor",
+      "services/greenfield-api/src/domains/reels/service.ts#trialDto"
+    ]
+  },
+  "POST /v1/reels/:id/trial/promote": {
+    "reads": [
+      "actors",
+      "greenfield_reel_trials",
+      "greenfield_reel_views",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_trials"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTrialRow",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#promoteTrial",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#requireActiveTrial",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedReel",
+      "services/greenfield-api/src/domains/reels/service.ts#retentionFor",
+      "services/greenfield-api/src/domains/reels/service.ts#trialDto"
+    ]
+  },
+  "POST /v1/reels/:id/views": {
+    "reads": [],
+    "writes": [
+      "greenfield_reel_views"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#recordView"
+    ]
+  },
+  "GET /v1/reels/series": {
+    "reads": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#listMySeries",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto"
+    ]
+  },
+  "POST /v1/reels/series": {
+    "reads": [
+      "actors",
+      "greenfield_reel_series"
+    ],
+    "writes": [
+      "greenfield_reel_series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#createSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto"
+    ]
+  },
+  "DELETE /v1/reels/series/:seriesId": {
+    "reads": [
+      "greenfield_reel_series"
+    ],
+    "writes": [
+      "greenfield_reel_series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#deleteSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedSeries"
+    ]
+  },
+  "GET /v1/reels/series/:seriesId": {
+    "reads": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#getSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto"
+    ]
+  },
+  "PATCH /v1/reels/series/:seriesId": {
+    "reads": [
+      "actors",
+      "greenfield_reel_series",
+      "greenfield_reel_series_items",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items",
+      "series"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#getSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto",
+      "services/greenfield-api/src/domains/reels/service.ts#updateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#validateOwnedReels"
+    ]
+  },
+  "POST /v1/reels/series/:seriesId/items": {
+    "reads": [
+      "actors",
+      "greenfield_reel_series",
+      "greenfield_reel_series_items",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#addSeriesItem",
+      "services/greenfield-api/src/domains/reels/service.ts#getSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto",
+      "services/greenfield-api/src/domains/reels/service.ts#validateOwnedReels"
+    ]
+  },
+  "DELETE /v1/reels/series/:seriesId/items/:reelId": {
+    "reads": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items",
+      "series"
+    ],
+    "writes": [
+      "greenfield_reel_series",
+      "greenfield_reel_series_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#getSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+      "services/greenfield-api/src/domains/reels/service.ts#removeSeriesItem",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedSeries",
+      "services/greenfield-api/src/domains/reels/service.ts#seriesDto"
+    ]
+  },
+  "GET /v1/reels/templates": {
+    "reads": [
+      "greenfield_reel_templates"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#listTemplates",
+      "services/greenfield-api/src/domains/reels/service.ts#templateDto"
+    ]
+  },
+  "POST /v1/reels/templates": {
+    "reads": [
+      "actors",
+      "greenfield_reel_templates"
+    ],
+    "writes": [
+      "greenfield_reel_templates"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#createTemplate",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTemplateRow",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#templateDto"
+    ]
+  },
+  "DELETE /v1/reels/templates/:templateId": {
+    "reads": [
+      "greenfield_reel_templates"
+    ],
+    "writes": [
+      "greenfield_reel_templates"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#deleteTemplate",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTemplateRow",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedTemplate"
+    ]
+  },
+  "GET /v1/reels/templates/:templateId": {
+    "reads": [
+      "greenfield_reel_templates"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#getTemplate",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTemplateRow",
+      "services/greenfield-api/src/domains/reels/service.ts#templateDto"
+    ]
+  },
+  "PATCH /v1/reels/templates/:templateId": {
+    "reads": [
+      "greenfield_reel_templates"
+    ],
+    "writes": [
+      "greenfield_reel_templates",
+      "template"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#loadTemplateRow",
+      "services/greenfield-api/src/domains/reels/service.ts#requireOwnedTemplate",
+      "services/greenfield-api/src/domains/reels/service.ts#templateDto",
+      "services/greenfield-api/src/domains/reels/service.ts#updateTemplate"
+    ]
+  },
+  "POST /v1/reels/templates/:templateId/use": {
+    "reads": [
+      "actors",
+      "greenfield_reel_templates"
+    ],
+    "writes": [
+      "greenfield_reel_templates"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/reels/service.ts#loadTemplateRow",
+      "services/greenfield-api/src/domains/reels/service.ts#publish",
+      "services/greenfield-api/src/domains/reels/service.ts#templateDto",
+      "services/greenfield-api/src/domains/reels/service.ts#useTemplate"
+    ]
+  },
+  "GET /v1/reels/trials": {
+    "reads": [
+      "greenfield_reel_trials",
+      "greenfield_reel_views"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/reels/service.ts#listMyTrials",
+      "services/greenfield-api/src/domains/reels/service.ts#retentionFor",
+      "services/greenfield-api/src/domains/reels/service.ts#trialDto"
     ]
   },
   "GET /v1/registry/artifacts/:sha256": {
