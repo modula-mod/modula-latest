@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/monetisation-m3",
       "sourceSha256": "3df68f51b17fbf4f9c244b8c37e362a0a5986f25d036dac15eff1fc3b831efa7",
-      "capturedAt": "2026-12-05T17:28:00.365Z",
+      "capturedAt": "2026-12-05T20:30:11.373Z",
       "routeCount": 1234
     },
     "status": "PASS"

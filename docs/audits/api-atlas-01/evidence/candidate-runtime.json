@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T17:28:00.365Z",
+  "capturedAt": "2026-12-05T20:30:11.373Z",
   "source": {
     "branch": "server/monetisation-m3",
-    "headAtCapture": "cb96f621fd3b90708cfe06358a029e07a1c4343d",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "e299d8a40fce5b61b0f318924fd1e76e7f483f59",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "3df68f51b17fbf4f9c244b8c37e362a0a5986f25d036dac15eff1fc3b831efa7"
   },
   "runtimeRoutes": [
