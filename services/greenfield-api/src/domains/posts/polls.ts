@@ -280,7 +280,7 @@ function normalizePollQuestion(value: unknown): string | null {
 }
 
 /** X model: 2-4 options, each 1-25 characters, unique (case-insensitive). */
-function normalizePostPollOptions(values: unknown): string[] {
+export function normalizePostPollOptions(values: unknown): string[] {
   if (!Array.isArray(values) || values.length < 2 || values.length > 4) {
     throw domainError('VALIDATION_FAILED', 'Polls require between 2 and 4 options')
   }
@@ -297,7 +297,7 @@ function normalizePostPollOptions(values: unknown): string[] {
 }
 
 /** X model: open between 5 minutes and 7 days from now. */
-function parsePollClosesAt(value: unknown): Date {
+export function parsePollClosesAt(value: unknown): Date {
   if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', 'closesAt must be an ISO date-time')
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) throw domainError('VALIDATION_FAILED', 'closesAt must be an ISO date-time')
