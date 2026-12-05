@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/d1-governed-invoke",
-      "sourceSha256": "e567f14beba44c13449fa10800fd6400a98abf2a1a4dbe6dc2e0f7fd062a816e",
-      "capturedAt": "2026-12-05T15:21:59.116Z",
+      "branch": "server/monetisation-m1",
+      "sourceSha256": "c79b442355081375fc589c04b8bcfb201bd6739f1c8ca42ef5806102b6ad9038",
+      "capturedAt": "2026-12-05T15:33:50.637Z",
       "routeCount": 1230
     },
     "status": "PASS"
@@ -8428,7 +8428,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 372
+        "line": 417
       },
       "handler": "inline",
       "controllerServices": [
@@ -8534,7 +8534,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 382
+        "line": 427
       },
       "handler": "inline",
       "controllerServices": [
@@ -8652,7 +8652,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 392
+        "line": 437
       },
       "handler": "inline",
       "controllerServices": [
@@ -47633,7 +47633,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 265
+        "line": 310
       },
       "handler": "inline",
       "controllerServices": [
@@ -47743,7 +47743,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 276
+        "line": 321
       },
       "handler": "inline",
       "controllerServices": [
@@ -47849,7 +47849,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 286
+        "line": 331
       },
       "handler": "inline",
       "controllerServices": [
@@ -47962,7 +47962,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 296
+        "line": 341
       },
       "handler": "inline",
       "controllerServices": [
@@ -48078,7 +48078,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 342
+        "line": 387
       },
       "handler": "inline",
       "controllerServices": [
@@ -48192,7 +48192,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 402
+        "line": 447
       },
       "handler": "inline",
       "controllerServices": [
@@ -48261,6 +48261,7 @@
         ],
         "writes": [
           "forge_drafts",
+          "forge_reviews",
           "greenfield_release_artifacts",
           "greenfield_release_asset_blobs"
         ],
@@ -48312,7 +48313,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 412
+        "line": 457
       },
       "handler": "inline",
       "controllerServices": [
@@ -48418,7 +48419,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 362
+        "line": 407
       },
       "handler": "inline",
       "controllerServices": [
@@ -48533,7 +48534,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 352
+        "line": 397
       },
       "handler": "inline",
       "controllerServices": [
@@ -108589,7 +108590,8 @@
       ],
       "routeWrites": [
         "POST /v1/admin/forge/reviews/:id/approve",
-        "POST /v1/admin/forge/reviews/:id/reject"
+        "POST /v1/admin/forge/reviews/:id/reject",
+        "POST /v1/forge/drafts/:id/publish"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -134514,6 +134516,7 @@
         "services/greenfield-api/src/modules/registry-service.ts",
         "services/greenfield-api/src/modules/release-service.ts",
         "services/greenfield-api/src/modules/runtime-access.ts",
+        "services/greenfield-api/src/product-standard/ingest-service.ts",
         "services/greenfield-api/src/providers/service.ts",
         "services/greenfield-api/src/publisher/release-job-processor.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
