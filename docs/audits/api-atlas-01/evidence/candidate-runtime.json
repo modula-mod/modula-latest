@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:08:01.890Z",
+  "capturedAt": "2026-12-05T00:10:51.997Z",
   "source": {
     "branch": "server/p15-community-notes",
-    "headAtCapture": "780ed2ee61c31459a86267e1ad14cee1c5a277d6",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "94617fe6562046cc4a6050f6797dbd092ff4a9d5",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "8d37de622ed6d317c1bd4bbd817e76388822ef4f2982683512b91dc8da1616ab"
   },
   "runtimeRoutes": [
