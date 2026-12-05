@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T22:15:25.765Z",
+  "capturedAt": "2026-12-05T00:18:17.653Z",
   "source": {
-    "branch": "module-opening-schema",
-    "headAtCapture": "647098cf1ed606787fe64f62be17efbafd5c1508",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9e637c3a9926a29ac96129bf26352dc367783b94f1a5a58f0be501623900c84e"
+    "branch": "server/p11-starter-packs",
+    "headAtCapture": "fb9ec961111cf5a5d56d9efc19fcf8f4b316c6cd",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "e164f985d7a366c546b897ae57aee35fae4fdfbaa7f6ef01013ef0d043cad98e"
   },
   "runtimeRoutes": [
     {
@@ -7144,6 +7144,78 @@
       "method": "DELETE",
       "url": "/v1/feeds/:feedId/like",
       "path": "/v1/feeds/:feedId/like",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/starter-packs",
+      "path": "/v1/starter-packs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/starter-packs",
+      "path": "/v1/starter-packs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/starter-packs",
+      "path": "/v1/starter-packs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/starter-packs/:packId",
+      "path": "/v1/starter-packs/:packId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/starter-packs/:packId",
+      "path": "/v1/starter-packs/:packId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/starter-packs/:packId",
+      "path": "/v1/starter-packs/:packId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/starter-packs/:packId",
+      "path": "/v1/starter-packs/:packId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/starter-packs/:packId/follow",
+      "path": "/v1/starter-packs/:packId/follow",
       "prefix": "",
       "schema": null,
       "config": null,
