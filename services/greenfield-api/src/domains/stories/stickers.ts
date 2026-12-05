@@ -469,6 +469,9 @@ export class StoryStickerService {
         if (existing?.response_id && kind === 'poll' && payload.allowVoteChanges === false) {
           fail('CONFLICT', 'This poll does not allow vote changes')
         }
+        if (existing?.response_id && kind === 'quiz') {
+          fail('CONFLICT', 'Quiz answers cannot be changed')
+        }
         if (existing?.response_id) {
           responseId = existing.response_id
           await trx.updateTable('greenfield_story_sticker_responses')

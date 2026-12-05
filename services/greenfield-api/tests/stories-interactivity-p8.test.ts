@@ -176,6 +176,18 @@ describeIfDb('P8 Stories+ interactivity acceptance', () => {
     expect(answered.json().data.payload.correctOptionId).toBe(sticker.payload.options[1].id)
     expect(answered.json().data.payload.options[1].voteCount).toBe(1)
 
+    // A quiz answer is final: the correct answer is revealed on answering,
+    // so a second response is rejected and the first answer stands.
+    const reAnswer = await authed(viewer.accessToken, 'POST', `/v1/stories/items/${item.itemId}/stickers/${sticker.stickerId}/respond`, {optionId: sticker.payload.options[0].id})
+    expect(reAnswer.statusCode, reAnswer.body).toBe(409)
+    expect(reAnswer.json().error.code).toBe('CONFLICT')
+    const afterReAnswer = await authed(viewer.accessToken, 'GET', `/v1/stories/${created.json().data.groupId}`)
+    expect(afterReAnswer.statusCode).toBe(200)
+    const seenAfter = afterReAnswer.json().data.items[0].stickers[0]
+    expect(seenAfter.payload.options[1].voteCount).toBe(1)
+    expect(seenAfter.payload.options[0].voteCount).toBe(0)
+    expect(seenAfter.payload.viewerOptionId).toBe(sticker.payload.options[1].id)
+
     // Validation: one option is not a poll; five options is too many.
     const oneOption = await authed(owner.accessToken, 'POST', '/v1/stories', storyBody({stickers: [pollSticker({options: ['Only']})]}))
     expect(oneOption.statusCode).toBe(400)
