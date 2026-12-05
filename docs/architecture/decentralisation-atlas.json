@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationsTreeSha": "9eefb619564fe40d31da6da5cb824958b67faf60",
+    "migrationTip": "147_p9_effects",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 466,
       "byPrivacy": {
-        "public": 81,
-        "account-private": 201,
+        "public": 82,
+        "account-private": 203,
         "secret": 28,
-        "internal": 152
+        "internal": 153
       },
       "byReplication": {
-        "replicable": 114,
-        "metadata-only": 87,
-        "non-replicable": 261
+        "replicable": 115,
+        "metadata-only": 88,
+        "non-replicable": 263
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 356,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 51,
+        "social": 55,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 32,
+      "withRowLevel": 33,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -1917,6 +1917,59 @@
       "classificationRule": "R-domain-events",
       "classificationSource": "rule",
       "notes": "Payloads can carry private data (visibility/classification are per-event). The current outbox is intra-server only; federation signing is D03."
+    },
+    {
+      "table": "greenfield_effect_favourites",
+      "introducedIn": "147_p9_effects.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-effect-favourites",
+      "classificationSource": "rule",
+      "notes": "Personal curation; favourites do not move (the favourited effect may move under its own rule)."
+    },
+    {
+      "table": "greenfield_effect_reviews",
+      "introducedIn": "147_p9_effects.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-effect-reviews",
+      "classificationSource": "rule",
+      "notes": "Insert-only audit of effect listing decisions (approval sync + admin removal)."
+    },
+    {
+      "table": "greenfield_effect_uses",
+      "introducedIn": "147_p9_effects.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-effect-uses",
+      "classificationSource": "rule",
+      "notes": "Per-account effect usage history is private."
+    },
+    {
+      "table": "greenfield_effects",
+      "introducedIn": "147_p9_effects.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-effects",
+      "classificationSource": "rule",
+      "rowLevel": "only approved effects replicate; withdrawn/removed rows never do",
+      "notes": "Effect registry (P9 Stage 1): declarative filter/effect specs published through Forge review or seeded by Modula."
     },
     {
       "table": "greenfield_email_verifications",
