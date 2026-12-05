@@ -307,6 +307,7 @@ export const RULES = [
   {id: "R-community-polls", prefix: "greenfield_community_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public communities replicate"},
   {id: "R-community-poll-options", prefix: "greenfield_community_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public communities replicate"},
   {id: "R-post-polls", prefix: "greenfield_post_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public posts replicate"},
+  {id: "R-post-articles", prefix: "greenfield_post_articles", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only articles of public posts replicate"},
   {id: "R-post-poll-options", prefix: "greenfield_post_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public posts replicate"},
   {id: "R-post-poll-votes", prefix: "greenfield_post_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},
   {id: "R-effects", prefix: "greenfield_effects", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only approved effects replicate; withdrawn/removed rows never do", notes: "Effect registry (P9 Stage 1): declarative filter/effect specs published through Forge review or seeded by Modula."},
