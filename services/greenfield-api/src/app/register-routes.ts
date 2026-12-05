@@ -4,6 +4,7 @@ import {
   PREVIEW_ACTOR_CAPABILITIES,
   isModulaHandle,
   type AtmosphereFeedMode,
+  type BroadcastChannelReactionType,
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
@@ -42,6 +43,7 @@ import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
+import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -239,6 +241,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
+  const channels = new BroadcastChannelService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -2097,6 +2100,273 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
+    }
+  })
+
+  // Broadcast channels P4 (migration 143): IG Broadcast Channels model.
+  // One-to-many creator channel: the owner posts announcements (text /
+  // photo / video / voice-note messages, plus polls); followers react and
+  // vote but cannot reply — there is deliberately no reply endpoint.
+  // Reads are public; reacting and voting require following the channel.
+  // Channel polls reuse the P6 post-poll machinery (same validation,
+  // one vote per actor, advisory-locked voting).
+  app.post('/v1/channels', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.createChannel(auth.accountId, actorId, request.body as never, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create channel')
+    }
+  })
+
+  app.get('/v1/channels', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const filter = (query.filter ?? 'all') as ChannelListFilter
+      if (filter !== 'all' && filter !== 'owned' && filter !== 'followed') {
+        return sendError(reply, 'VALIDATION_FAILED', 'filter must be all, owned or followed', request.id)
+      }
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await channels.listChannels(request.auth?.actorId ?? null, filter, limit, cursor)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channels')
+    }
+  })
+
+  app.get('/v1/channels/:channelId', feedConfig, async (request, reply) => {
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const channel = await channels.getChannel(channelId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(channel, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel')
+    }
+  })
+
+  app.patch('/v1/channels/:channelId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const updated = await channels.updateChannel(actorId, channelId, request.body as never, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update channel')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const deleted = await channels.deleteChannel(actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete channel')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const followed = await channels.followChannel(auth.accountId, actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(followed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow channel')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const unfollowed = await channels.unfollowChannel(auth.accountId, actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unfollowed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow channel')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages', feedConfig, async (request, reply) => {
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await channels.listMessages(channelId, request.auth?.actorId ?? null, limit, cursor)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel messages')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.postMessage(actorId, channelId, request.body as ChannelMessageCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to post channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const deleted = await channels.deleteMessage(actorId, channelId, messageId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete channel message')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/react', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const body = (request.body ?? {}) as {type?: BroadcastChannelReactionType | null}
+      if (!('type' in body)) return sendError(reply, 'VALIDATION_FAILED', 'type is required', request.id)
+      const reacted = await channels.setReaction(actorId, channelId, messageId, body.type ?? null, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(reacted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to react to channel message')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages/:messageId/reactions', feedConfig, async (request, reply) => {
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const reactions = await channels.getReactions(channelId, messageId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(reactions, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel message reactions')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.createPoll(actorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create channel poll')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages/:messageId/poll', feedConfig, async (request, reply) => {
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const poll = await channels.getPoll(channelId, messageId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(poll, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel poll')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/poll/vote', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const body = (request.body ?? {}) as {optionId?: string}
+      if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
+      const voted = await channels.votePoll(actorId, channelId, messageId, body.optionId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(voted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to vote on channel poll')
+    }
+  })
+
+  app.patch('/v1/channels/:channelId/messages/:messageId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const updated = await channels.cancelPoll(actorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to cancel channel poll')
     }
   })
 
