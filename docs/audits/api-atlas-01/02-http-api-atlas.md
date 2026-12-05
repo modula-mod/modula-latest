@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-04T22:15:25.765Z for branch `module-opening-schema`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T00:33:31.052Z for branch `server/compose-publisher-processes`; this does not claim deployment.
 
 - Runtime method routes: 1229
 - Application routes: 866
