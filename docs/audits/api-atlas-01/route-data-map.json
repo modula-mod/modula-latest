@@ -8178,6 +8178,50 @@
       "services/greenfield-api/src/domains/calls/service.ts#toDto"
     ]
   },
+  "GET /v1/me/close-friends": {
+    "reads": [
+      "greenfield_close_friends",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/close-friends.ts#list"
+    ]
+  },
+  "POST /v1/me/close-friends": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_close_friends"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/close-friends.ts#add",
+      "services/greenfield-api/src/domains/stories/close-friends.ts#list"
+    ]
+  },
+  "DELETE /v1/me/close-friends/:actorId": {
+    "reads": [],
+    "writes": [
+      "greenfield_close_friends"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/close-friends.ts#remove"
+    ]
+  },
   "GET /v1/me/collections": {
     "reads": [
       "greenfield_saved_collection_items",
@@ -9072,6 +9116,7 @@
     "reads": [
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_highlight_items",
       "greenfield_story_highlights",
@@ -14148,6 +14193,7 @@
       "attachments",
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_items",
       "greenfield_story_views",
@@ -14156,7 +14202,8 @@
     "writes": [
       "attachments",
       "greenfield_story_groups",
-      "greenfield_story_items"
+      "greenfield_story_items",
+      "greenfield_story_stickers"
     ],
     "emits": [],
     "jobs": [],
@@ -14174,6 +14221,7 @@
     "reads": [
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_items",
       "greenfield_story_reactions",
@@ -14197,6 +14245,7 @@
       "actors",
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_items",
       "idempotency_keys"
@@ -14342,6 +14391,30 @@
       "services/greenfield-api/src/domains/stories/service.ts#deleteItem"
     ]
   },
+  "PATCH /v1/stories/items/:itemId": {
+    "reads": [
+      "blocks",
+      "follows",
+      "greenfield_close_friends",
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_views",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_story_items"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/service.ts#canViewGroup",
+      "services/greenfield-api/src/domains/stories/service.ts#canViewGroupWith",
+      "services/greenfield-api/src/domains/stories/service.ts#editItem",
+      "services/greenfield-api/src/domains/stories/service.ts#getGroup",
+      "services/greenfield-api/src/domains/stories/service.ts#isBlockedEitherDirectionWith"
+    ]
+  },
   "DELETE /v1/stories/items/:itemId/reaction": {
     "reads": [
       "greenfield_story_groups",
@@ -14395,10 +14468,120 @@
       "services/greenfield-api/src/domains/stories/social.ts#people"
     ]
   },
+  "POST /v1/stories/items/:itemId/stickers": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_sticker_responses",
+      "greenfield_story_stickers"
+    ],
+    "writes": [
+      "greenfield_story_stickers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#addSticker",
+      "services/greenfield-api/src/domains/stories/stickers.ts#editableItem",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadForItems"
+    ]
+  },
+  "DELETE /v1/stories/items/:itemId/stickers/:stickerId": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_stickers"
+    ],
+    "writes": [
+      "greenfield_story_stickers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#editableItem",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker",
+      "services/greenfield-api/src/domains/stories/stickers.ts#removeSticker"
+    ]
+  },
+  "GET /v1/stories/items/:itemId/stickers/:stickerId/chain": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_sticker_responses",
+      "greenfield_story_stickers",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#listPublicResponses",
+      "services/greenfield-api/src/domains/stories/stickers.ts#listResponses",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+    ]
+  },
+  "POST /v1/stories/items/:itemId/stickers/:stickerId/respond": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_sticker_responses",
+      "greenfield_story_stickers"
+    ],
+    "writes": [
+      "greenfield_story_sticker_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#interactableItem",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadForItems",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker",
+      "services/greenfield-api/src/domains/stories/stickers.ts#respond"
+    ]
+  },
+  "GET /v1/stories/items/:itemId/stickers/:stickerId/responses": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_sticker_responses",
+      "greenfield_story_stickers",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#listResponses",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+    ]
+  },
+  "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId": {
+    "reads": [
+      "greenfield_story_groups",
+      "greenfield_story_items",
+      "greenfield_story_stickers"
+    ],
+    "writes": [
+      "greenfield_story_sticker_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/stories/stickers.ts#deleteResponse",
+      "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+    ]
+  },
   "POST /v1/stories/items/:itemId/viewed": {
     "reads": [
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_items"
     ],
@@ -14440,6 +14623,7 @@
       "actors",
       "blocks",
       "follows",
+      "greenfield_close_friends",
       "greenfield_story_groups",
       "greenfield_story_items",
       "greenfield_story_views",
