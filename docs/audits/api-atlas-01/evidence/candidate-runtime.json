@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:12:57.232Z",
+  "capturedAt": "2026-12-05T00:18:17.653Z",
   "source": {
     "branch": "server/p11-starter-packs",
-    "headAtCapture": "780ed2ee61c31459a86267e1ad14cee1c5a277d6",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "fb9ec961111cf5a5d56d9efc19fcf8f4b316c6cd",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "e164f985d7a366c546b897ae57aee35fae4fdfbaa7f6ef01013ef0d043cad98e"
   },
   "runtimeRoutes": [
