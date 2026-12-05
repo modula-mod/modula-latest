@@ -9,18 +9,18 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/p7-reels",
-      "sourceSha256": "b2dff492a4a4373058d501977dc9f6045a7ca6610019d20fdca89779678b721c",
-      "capturedAt": "2026-12-05T00:42:41.060Z",
-      "routeCount": 1261
+      "sourceSha256": "834064517dec2d6ec505302117fbc83708232c0a309d39a193ecf8a4a51faac7",
+      "capturedAt": "2026-12-05T11:32:04.471Z",
+      "routeCount": 1263
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1261,
-    "applicationRuntimeRoutes": 890,
-    "mappedApplicationRoutes": 890,
+    "runtimeMethodRoutes": 1263,
+    "applicationRuntimeRoutes": 892,
+    "mappedApplicationRoutes": 892,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 890,
+    "sourceRoutes": 892,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 371,
     "frameworkRoutes": [
@@ -1881,7 +1881,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1261 = 890 application + 371 framework-derived"
+    "equation": "1263 = 892 application + 371 framework-derived"
   },
   "routes": [
     {
@@ -43776,7 +43776,7 @@
           "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
           "services/greenfield-api/src/domains/discovery/repository.ts#getDiscover",
           "services/greenfield-api/src/domains/discovery/repository.ts#listReels",
-          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
+          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenReelIds"
         ],
         "confidence": "method-level-static"
       },
@@ -94679,7 +94679,7 @@
           "services/greenfield-api/src/domains/discovery/repository.ts#annotateReels",
           "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
           "services/greenfield-api/src/domains/discovery/repository.ts#listReels",
-          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
+          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenReelIds"
         ],
         "confidence": "method-level-static"
       },
@@ -94799,13 +94799,134 @@
           "services/greenfield-api/src/domains/discovery/repository.ts#annotateReels",
           "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
           "services/greenfield-api/src/domains/discovery/repository.ts#getReel",
-          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenAuthorIds"
+          "services/greenfield-api/src/domains/discovery/repository.ts#trialHiddenReelIds"
         ],
         "confidence": "partial-static"
       },
       "storage": [
         "host bind mount: /var/lib/modula/greenfield-media"
       ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/discoverRoutes.ts",
+          "src/data/repositories/api/ApiReelsRepository.ts"
+        ],
+        "server": [
+          "services/greenfield-api/src/domains/discovery/repository.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/api.integration.test.ts",
+          "services/greenfield-api/tests/gf-native-endpoints.integration.test.ts",
+          "services/greenfield-api/tests/gf-native-endpoints.unit.test.ts",
+          "services/greenfield-api/tests/post04.attachments.test.ts",
+          "services/greenfield-api/tests/reels-completion.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/reels/:id/remix",
+      "domain": "Feed",
+      "method": "POST",
+      "effectiveRoute": "/v1/reels/:id/remix",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/reels/:id/remix",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-reels-routes.ts",
+        "line": 107
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "reels.createRemix"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_reel_remixes",
+          "greenfield_reel_settings",
+          "posts"
+        ],
+        "writes": [
+          "greenfield_reel_remixes"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/reels/service.ts#createRemix",
+          "services/greenfield-api/src/domains/reels/service.ts#getRemixSettings",
+          "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+          "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+          "services/greenfield-api/src/domains/reels/service.ts#publish",
+          "services/greenfield-api/src/domains/reels/service.ts#remixDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
       "eventsProduced": [],
       "jobsProduced": [],
       "externalIntegrations": [],
@@ -94845,7 +94966,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 121
+        "line": 144
       },
       "handler": "inline",
       "controllerServices": [
@@ -94953,7 +95074,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 132
+        "line": 155
       },
       "handler": "inline",
       "controllerServices": [
@@ -95015,6 +95136,7 @@
       ],
       "data": {
         "reads": [
+          "greenfield_reel_settings",
           "posts"
         ],
         "writes": [
@@ -95299,7 +95421,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 104
+        "line": 127
       },
       "handler": "inline",
       "controllerServices": [
@@ -95413,7 +95535,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 410
+        "line": 452
       },
       "handler": "inline",
       "controllerServices": [
@@ -95526,7 +95648,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 340
+        "line": 382
       },
       "handler": "inline",
       "controllerServices": [
@@ -95649,7 +95771,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 380
+        "line": 422
       },
       "handler": "inline",
       "controllerServices": [
@@ -95773,7 +95895,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 367
+        "line": 409
       },
       "handler": "inline",
       "controllerServices": [
@@ -95897,7 +96019,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 395
+        "line": 437
       },
       "handler": "inline",
       "controllerServices": [
@@ -96007,7 +96129,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 167
+        "line": 190
       },
       "handler": "inline",
       "controllerServices": [
@@ -96109,7 +96231,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 152
+        "line": 175
       },
       "handler": "inline",
       "controllerServices": [
@@ -96217,7 +96339,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 207
+        "line": 230
       },
       "handler": "inline",
       "controllerServices": [
@@ -96322,7 +96444,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 178
+        "line": 201
       },
       "handler": "inline",
       "controllerServices": [
@@ -96424,7 +96546,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 189
+        "line": 212
       },
       "handler": "inline",
       "controllerServices": [
@@ -96542,7 +96664,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 220
+        "line": 243
       },
       "handler": "inline",
       "controllerServices": [
@@ -96659,7 +96781,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 237
+        "line": 279
       },
       "handler": "inline",
       "controllerServices": [
@@ -96761,6 +96883,123 @@
       "contract": null
     },
     {
+      "id": "POST /v1/reels/series/:seriesId/reels",
+      "domain": "Feed",
+      "method": "POST",
+      "effectiveRoute": "/v1/reels/series/:seriesId/reels",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/reels/series/:seriesId/reels",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-reels-routes.ts",
+        "line": 262
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "reels.addSeriesItem"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "greenfield_reel_series",
+          "greenfield_reel_series_items",
+          "posts"
+        ],
+        "writes": [
+          "greenfield_reel_series",
+          "greenfield_reel_series_items"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/reels/service.ts#accountIdForActor",
+          "services/greenfield-api/src/domains/reels/service.ts#addSeriesItem",
+          "services/greenfield-api/src/domains/reels/service.ts#getSeries",
+          "services/greenfield-api/src/domains/reels/service.ts#hydrateSeries",
+          "services/greenfield-api/src/domains/reels/service.ts#loadReel",
+          "services/greenfield-api/src/domains/reels/service.ts#loadSeriesRow",
+          "services/greenfield-api/src/domains/reels/service.ts#postAuthorActorId",
+          "services/greenfield-api/src/domains/reels/service.ts#publish",
+          "services/greenfield-api/src/domains/reels/service.ts#requireOwnedSeries",
+          "services/greenfield-api/src/domains/reels/service.ts#seriesDto",
+          "services/greenfield-api/src/domains/reels/service.ts#validateOwnedReels"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/reels-completion.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/reels/templates",
       "domain": "Feed",
       "method": "GET",
@@ -96770,7 +97009,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 273
+        "line": 315
       },
       "handler": "inline",
       "controllerServices": [
@@ -96869,7 +97108,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 254
+        "line": 296
       },
       "handler": "inline",
       "controllerServices": [
@@ -96977,7 +97216,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 312
+        "line": 354
       },
       "handler": "inline",
       "controllerServices": [
@@ -97082,7 +97321,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 283
+        "line": 325
       },
       "handler": "inline",
       "controllerServices": [
@@ -97182,7 +97421,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 294
+        "line": 336
       },
       "handler": "inline",
       "controllerServices": [
@@ -97289,7 +97528,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 325
+        "line": 367
       },
       "handler": "inline",
       "controllerServices": [
@@ -97397,7 +97636,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-reels-routes.ts",
-        "line": 356
+        "line": 398
       },
       "handler": "inline",
       "controllerServices": [
@@ -106681,6 +106920,7 @@
         "POST /v1/premium/apple/notifications",
         "POST /v1/premium/apple/transactions",
         "PATCH /v1/profiles/me",
+        "POST /v1/reels/:id/remix",
         "POST /v1/reels/:id/remixes",
         "POST /v1/reels/:id/trial",
         "POST /v1/reels/:id/trial/discard",
@@ -106688,6 +106928,7 @@
         "POST /v1/reels/series",
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
+        "POST /v1/reels/series/:seriesId/reels",
         "POST /v1/reels/templates",
         "POST /v1/reels/templates/:templateId/use",
         "POST /v1/stories",
@@ -142711,11 +142952,13 @@
         "GET /v1/discover",
         "GET /v1/reels",
         "GET /v1/reels/:id",
+        "POST /v1/reels/:id/remix",
         "GET /v1/reels/:id/remixes",
         "POST /v1/reels/:id/remixes",
         "DELETE /v1/reels/:id/remixes/:remixId"
       ],
       "routeWrites": [
+        "POST /v1/reels/:id/remix",
         "POST /v1/reels/:id/remixes",
         "DELETE /v1/reels/:id/remixes/:remixId"
       ],
@@ -142751,14 +142994,16 @@
         "GET /v1/reels/series/:seriesId",
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
-        "DELETE /v1/reels/series/:seriesId/items/:reelId"
+        "DELETE /v1/reels/series/:seriesId/items/:reelId",
+        "POST /v1/reels/series/:seriesId/reels"
       ],
       "routeWrites": [
         "POST /v1/reels/series",
         "DELETE /v1/reels/series/:seriesId",
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
-        "DELETE /v1/reels/series/:seriesId/items/:reelId"
+        "DELETE /v1/reels/series/:seriesId/items/:reelId",
+        "POST /v1/reels/series/:seriesId/reels"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -142790,12 +143035,14 @@
         "GET /v1/reels/series/:seriesId",
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
-        "DELETE /v1/reels/series/:seriesId/items/:reelId"
+        "DELETE /v1/reels/series/:seriesId/items/:reelId",
+        "POST /v1/reels/series/:seriesId/reels"
       ],
       "routeWrites": [
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
-        "DELETE /v1/reels/series/:seriesId/items/:reelId"
+        "DELETE /v1/reels/series/:seriesId/items/:reelId",
+        "POST /v1/reels/series/:seriesId/reels"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -142823,7 +143070,9 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/reels/:id/remix",
         "GET /v1/reels/:id/remix-settings",
+        "PATCH /v1/reels/:id/remix-settings",
         "POST /v1/reels/:id/remixes"
       ],
       "routeWrites": [
@@ -152145,6 +152394,7 @@
         "PATCH /v1/profiles/me",
         "GET /v1/reels",
         "GET /v1/reels/:id",
+        "POST /v1/reels/:id/remix",
         "PATCH /v1/reels/:id/remix-settings",
         "POST /v1/reels/:id/remixes",
         "DELETE /v1/reels/:id/remixes/:remixId",
@@ -152154,6 +152404,7 @@
         "POST /v1/reels/:id/trial/promote",
         "PATCH /v1/reels/series/:seriesId",
         "POST /v1/reels/series/:seriesId/items",
+        "POST /v1/reels/series/:seriesId/reels",
         "POST /v1/reports"
       ],
       "routeWrites": [

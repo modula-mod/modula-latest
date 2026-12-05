@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T00:42:41.060Z",
+  "capturedAt": "2026-12-05T11:32:04.471Z",
   "source": {
     "branch": "server/p7-reels",
-    "headAtCapture": "d3973077d9e1aec54427b4f12fc974372e65b1d0",
+    "headAtCapture": "a467eb183db36e3baa5ccfd24ca73a17e78213c2",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b2dff492a4a4373058d501977dc9f6045a7ca6610019d20fdca89779678b721c"
+    "apiSourceSha256": "834064517dec2d6ec505302117fbc83708232c0a309d39a193ecf8a4a51faac7"
   },
   "runtimeRoutes": [
     {
@@ -9063,6 +9063,15 @@
       "handler": ""
     },
     {
+      "method": "POST",
+      "url": "/v1/reels/:id/remix",
+      "path": "/v1/reels/:id/remix",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "DELETE",
       "url": "/v1/reels/:id/remixes/:remixId",
       "path": "/v1/reels/:id/remixes/:remixId",
@@ -9165,6 +9174,15 @@
       "method": "POST",
       "url": "/v1/reels/series/:seriesId/items",
       "path": "/v1/reels/series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/series/:seriesId/reels",
+      "path": "/v1/reels/series/:seriesId/reels",
       "prefix": "",
       "schema": null,
       "config": null,

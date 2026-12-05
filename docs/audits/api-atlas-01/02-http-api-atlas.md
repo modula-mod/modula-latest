@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-05T00:42:41.060Z for branch `server/p7-reels`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-05T11:32:04.471Z for branch `server/p7-reels`; this does not claim deployment.
 
-- Runtime method routes: 1261
-- Application routes: 890
+- Runtime method routes: 1263
+- Application routes: 892
 - Automatically generated HEAD routes: 370
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1261 = 890 application + 371 framework-derived`
+- Reconciliation: `1263 = 892 application + 371 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,7 +17,7 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 890 |
+| yes | yes | not yet | candidate-registered | 892 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
 | framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 371 |
@@ -823,30 +823,32 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:134` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2685` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-native-endpoint-routes.ts:107` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/:id/remix-settings` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:121` | candidate-registered-not-production-probed |
-| Feed | PATCH | `/v1/reels/:id/remix-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:132` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/:id/remix` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:107` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/:id/remix-settings` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:144` | candidate-registered-not-production-probed |
+| Feed | PATCH | `/v1/reels/:id/remix-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:155` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels/:id/remixes` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:73` | candidate-registered-not-production-probed |
 | Feed | POST | `/v1/reels/:id/remixes` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:84` | candidate-registered-not-production-probed |
-| Feed | DELETE | `/v1/reels/:id/remixes/:remixId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:104` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/:id/retention` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:410` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/:id/trial` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:340` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/:id/trial/discard` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:380` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/:id/trial/promote` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:367` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/:id/views` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:395` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/series` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:167` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/series` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:152` | candidate-registered-not-production-probed |
-| Feed | DELETE | `/v1/reels/series/:seriesId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:207` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/series/:seriesId` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:178` | candidate-registered-not-production-probed |
-| Feed | PATCH | `/v1/reels/series/:seriesId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:189` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/series/:seriesId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:220` | candidate-registered-not-production-probed |
-| Feed | DELETE | `/v1/reels/series/:seriesId/items/:reelId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:237` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/templates` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:273` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/templates` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:254` | candidate-registered-not-production-probed |
-| Feed | DELETE | `/v1/reels/templates/:templateId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:312` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/templates/:templateId` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:283` | candidate-registered-not-production-probed |
-| Feed | PATCH | `/v1/reels/templates/:templateId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:294` | candidate-registered-not-production-probed |
-| Feed | POST | `/v1/reels/templates/:templateId/use` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:325` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels/trials` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:356` | candidate-registered-not-production-probed |
+| Feed | DELETE | `/v1/reels/:id/remixes/:remixId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:127` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/:id/retention` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:452` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/:id/trial` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:382` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/:id/trial/discard` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:422` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/:id/trial/promote` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:409` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/:id/views` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:437` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/series` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:190` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/series` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:175` | candidate-registered-not-production-probed |
+| Feed | DELETE | `/v1/reels/series/:seriesId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:230` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/series/:seriesId` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:201` | candidate-registered-not-production-probed |
+| Feed | PATCH | `/v1/reels/series/:seriesId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:212` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/series/:seriesId/items` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:243` | candidate-registered-not-production-probed |
+| Feed | DELETE | `/v1/reels/series/:seriesId/items/:reelId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:279` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/series/:seriesId/reels` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:262` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/templates` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:315` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/templates` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:296` | candidate-registered-not-production-probed |
+| Feed | DELETE | `/v1/reels/templates/:templateId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:354` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/templates/:templateId` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:325` | candidate-registered-not-production-probed |
+| Feed | PATCH | `/v1/reels/templates/:templateId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:336` | candidate-registered-not-production-probed |
+| Feed | POST | `/v1/reels/templates/:templateId/use` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:367` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels/trials` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:398` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/artifacts/:sha256` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:466` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/modules` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:190` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/modules/:moduleId` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:314` | candidate-registered-not-production-probed |
@@ -39589,6 +39591,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>POST /v1/reels/:id/remix</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Feed
+- Method: POST
+- Effective route: `/v1/reels/:id/remix`
+- Public URL: `https://api.modula.digital/v1/reels/:id/remix`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:107`
+- Handler: inline
+- Controller/service calls: `reels.createRemix`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `actors`, `greenfield_reel_remixes`, `greenfield_reel_settings`, `posts`
+- Database writes: `greenfield_reel_remixes`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: `src/api/local/routes/discoverRoutes.ts`, `src/data/repositories/api/ApiReelsRepository.ts`
+- Tests: `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/gf-native-endpoints.integration.test.ts`, `services/greenfield-api/tests/gf-native-endpoints.unit.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/reels-completion.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Feed
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>GET /v1/reels/:id/remix-settings</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Feed
@@ -39596,7 +39647,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/remix-settings`
 - Public URL: `https://api.modula.digital/v1/reels/:id/remix-settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:121`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:144`
 - Handler: inline
 - Controller/service calls: `reels.getRemixSettings`
 - Authentication: none
@@ -39645,7 +39696,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/remix-settings`
 - Public URL: `https://api.modula.digital/v1/reels/:id/remix-settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:132`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:155`
 - Handler: inline
 - Controller/service calls: `reels.updateRemixSettings`
 - Authentication: legacy or bridged bearer session
@@ -39661,7 +39712,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `posts`
+- Database reads: `greenfield_reel_settings`, `posts`
 - Database writes: `greenfield_reel_settings`, `remix`
 - Storage: none observed
 - Events produced: none observed
@@ -39792,7 +39843,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/remixes/:remixId`
 - Public URL: `https://api.modula.digital/v1/reels/:id/remixes/:remixId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:104`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:127`
 - Handler: inline
 - Controller/service calls: `reels.deleteRemix`
 - Authentication: legacy or bridged bearer session
@@ -39841,7 +39892,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/retention`
 - Public URL: `https://api.modula.digital/v1/reels/:id/retention`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:410`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:452`
 - Handler: inline
 - Controller/service calls: `reels.getRetention`
 - Authentication: legacy or bridged bearer session
@@ -39890,7 +39941,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/trial`
 - Public URL: `https://api.modula.digital/v1/reels/:id/trial`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:340`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:382`
 - Handler: inline
 - Controller/service calls: `reels.startTrial`
 - Authentication: legacy or bridged bearer session
@@ -39939,7 +39990,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/trial/discard`
 - Public URL: `https://api.modula.digital/v1/reels/:id/trial/discard`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:380`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:422`
 - Handler: inline
 - Controller/service calls: `reels.discardTrial`
 - Authentication: legacy or bridged bearer session
@@ -39988,7 +40039,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/trial/promote`
 - Public URL: `https://api.modula.digital/v1/reels/:id/trial/promote`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:367`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:409`
 - Handler: inline
 - Controller/service calls: `reels.promoteTrial`
 - Authentication: legacy or bridged bearer session
@@ -40037,7 +40088,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/:id/views`
 - Public URL: `https://api.modula.digital/v1/reels/:id/views`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:395`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:437`
 - Handler: inline
 - Controller/service calls: `reels.recordView`
 - Authentication: none
@@ -40086,7 +40137,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series`
 - Public URL: `https://api.modula.digital/v1/reels/series`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:167`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:190`
 - Handler: inline
 - Controller/service calls: `reels.listMySeries`
 - Authentication: legacy or bridged bearer session
@@ -40135,7 +40186,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series`
 - Public URL: `https://api.modula.digital/v1/reels/series`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:152`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:175`
 - Handler: inline
 - Controller/service calls: `reels.createSeries`
 - Authentication: legacy or bridged bearer session
@@ -40184,7 +40235,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series/:seriesId`
 - Public URL: `https://api.modula.digital/v1/reels/series/:seriesId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:207`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:230`
 - Handler: inline
 - Controller/service calls: `reels.deleteSeries`
 - Authentication: legacy or bridged bearer session
@@ -40233,7 +40284,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series/:seriesId`
 - Public URL: `https://api.modula.digital/v1/reels/series/:seriesId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:178`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:201`
 - Handler: inline
 - Controller/service calls: `reels.getSeries`
 - Authentication: none
@@ -40282,7 +40333,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series/:seriesId`
 - Public URL: `https://api.modula.digital/v1/reels/series/:seriesId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:189`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:212`
 - Handler: inline
 - Controller/service calls: `reels.updateSeries`
 - Authentication: legacy or bridged bearer session
@@ -40331,7 +40382,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series/:seriesId/items`
 - Public URL: `https://api.modula.digital/v1/reels/series/:seriesId/items`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:220`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:243`
 - Handler: inline
 - Controller/service calls: `reels.addSeriesItem`
 - Authentication: legacy or bridged bearer session
@@ -40380,7 +40431,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/series/:seriesId/items/:reelId`
 - Public URL: `https://api.modula.digital/v1/reels/series/:seriesId/items/:reelId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:237`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:279`
 - Handler: inline
 - Controller/service calls: `reels.removeSeriesItem`
 - Authentication: legacy or bridged bearer session
@@ -40422,6 +40473,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>POST /v1/reels/series/:seriesId/reels</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Feed
+- Method: POST
+- Effective route: `/v1/reels/series/:seriesId/reels`
+- Public URL: `https://api.modula.digital/v1/reels/series/:seriesId/reels`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:262`
+- Handler: inline
+- Controller/service calls: `reels.addSeriesItem`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated actor id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `201`
+- Expected errors: `400`, `401`, `404`, `409`, `500`
+- Database reads: `actors`, `greenfield_reel_series`, `greenfield_reel_series_items`, `posts`
+- Database writes: `greenfield_reel_series`, `greenfield_reel_series_items`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/reels-completion.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Feed
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 201; see response evidence above
+- Contract errors: 400, 401, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>GET /v1/reels/templates</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Feed
@@ -40429,7 +40529,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates`
 - Public URL: `https://api.modula.digital/v1/reels/templates`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:273`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:315`
 - Handler: inline
 - Controller/service calls: `reels.listTemplates`
 - Authentication: none
@@ -40478,7 +40578,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates`
 - Public URL: `https://api.modula.digital/v1/reels/templates`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:254`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:296`
 - Handler: inline
 - Controller/service calls: `reels.createTemplate`
 - Authentication: legacy or bridged bearer session
@@ -40527,7 +40627,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates/:templateId`
 - Public URL: `https://api.modula.digital/v1/reels/templates/:templateId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:312`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:354`
 - Handler: inline
 - Controller/service calls: `reels.deleteTemplate`
 - Authentication: legacy or bridged bearer session
@@ -40576,7 +40676,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates/:templateId`
 - Public URL: `https://api.modula.digital/v1/reels/templates/:templateId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:283`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:325`
 - Handler: inline
 - Controller/service calls: `reels.getTemplate`
 - Authentication: none
@@ -40625,7 +40725,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates/:templateId`
 - Public URL: `https://api.modula.digital/v1/reels/templates/:templateId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:294`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:336`
 - Handler: inline
 - Controller/service calls: `reels.updateTemplate`
 - Authentication: legacy or bridged bearer session
@@ -40674,7 +40774,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/templates/:templateId/use`
 - Public URL: `https://api.modula.digital/v1/reels/templates/:templateId/use`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:325`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:367`
 - Handler: inline
 - Controller/service calls: `reels.useTemplate`
 - Authentication: legacy or bridged bearer session
@@ -40723,7 +40823,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels/trials`
 - Public URL: `https://api.modula.digital/v1/reels/trials`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:356`
+- Source file: `services/greenfield-api/src/app/register-reels-routes.ts:398`
 - Handler: inline
 - Controller/service calls: `reels.listMyTrials`
 - Authentication: legacy or bridged bearer session
