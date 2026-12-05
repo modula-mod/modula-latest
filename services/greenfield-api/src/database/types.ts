@@ -1975,6 +1975,8 @@ export interface Database {
     status: 'uploading' | 'ready' | 'failed'
     sort_order: number
     duration_ms: number | null
+    music: unknown
+    edited_at: Date | null
     created_at: Date
     deleted_at: Date | null
   }
@@ -2006,6 +2008,31 @@ export interface Database {
     item_id: string
     sort_order: Generated<number>
     added_at: Generated<Date>
+  }
+  greenfield_close_friends: {
+    owner_actor_id: string
+    friend_actor_id: string
+    created_at: Generated<Date>
+    deleted_at: Date | null
+  }
+  greenfield_story_stickers: {
+    sticker_id: string
+    item_id: string
+    kind: 'poll' | 'quiz' | 'question' | 'addYours'
+    position: unknown
+    payload: unknown
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
+    deleted_at: Date | null
+  }
+  greenfield_story_sticker_responses: {
+    response_id: string
+    sticker_id: string
+    actor_id: string
+    option_id: string | null
+    text: string | null
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
   }
   greenfield_product_families: {family_id: string; display_name: string; created_at: Date; updated_at: Date}
   greenfield_product_family_members: {family_id: string; product_id: string; member_role: 'root' | 'member'; created_at: Date}
