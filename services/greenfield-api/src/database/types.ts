@@ -1894,6 +1894,29 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_community_notes: {
+    note_id: string
+    post_id: string
+    author_actor_id: string
+    body: string
+    sources: unknown
+    status: 'needs_more_ratings' | 'helpful' | 'not_helpful'
+    bridging_score: number | null
+    helpful_count: number
+    somewhat_helpful_count: number
+    not_helpful_count: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_community_note_ratings: {
+    note_id: string
+    actor_id: string
+    rating: 'helpful' | 'somewhat_helpful' | 'not_helpful'
+    created_at: Date
+    updated_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string
