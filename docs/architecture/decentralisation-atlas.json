@@ -5,27 +5,27 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationsTreeSha": "02439cf9a11dd24f0be733717890ba049f7b2830",
+    "migrationTip": "142_creator_monetisation",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 468,
       "byPrivacy": {
         "public": 81,
-        "account-private": 201,
+        "account-private": 207,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
         "replicable": 114,
         "metadata-only": 87,
-        "non-replicable": 261
+        "non-replicable": 267
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 357,
         "greenfield-worker": 27,
         "api+worker": 56,
-        "system": 27
+        "system": 28
       },
       "byOwner": {
         "accounts": 19,
@@ -50,7 +50,7 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 51,
+        "social": 57,
         "support": 1,
         "system": 4
       },
@@ -1537,19 +1537,58 @@
       "notes": "Private messages incl. In-Mail threads. V2 explicit-separate-approval only; never auto-transfer."
     },
     {
+      "table": "greenfield_creator_gift_catalogue",
+      "introducedIn": "142_creator_monetisation.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Seeded by migration 142 (6 INSERTs); service reads (domains/monetisation/service.ts). Gift catalogue; no application write route in v1.",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
+      "table": "greenfield_creator_gifts",
+      "introducedIn": "142_creator_monetisation.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
       "table": "greenfield_creator_ledger_entries",
       "introducedIn": "063_settings_backend_v2.sql",
       "source": "migration",
       "owner": "billing",
       "writer": "greenfield-api",
-      "writerSource": "fallback",
-      "writerFallbackReason": "No write site matched by the usage scan; only reads (settings-v2, account-export). Billing domain lives in the API; writer unproven - flagged in the atlas doc.",
+      "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
       "classificationRule": "R-creator-ledger",
       "classificationSource": "rule",
       "needsDecision": "creator-ledger",
       "notes": "Creator ledger is not named as portable anywhere in V2; DIMON is deferred. Move / re-issue / leave-behind undecided."
+    },
+    {
+      "table": "greenfield_creator_payouts",
+      "introducedIn": "142_creator_monetisation.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
     },
     {
       "table": "greenfield_creator_post_views",
@@ -1567,6 +1606,45 @@
     {
       "table": "greenfield_creator_profile_views",
       "introducedIn": "134_creator_view_tracking.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
+      "table": "greenfield_creator_profiles",
+      "introducedIn": "142_creator_monetisation.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
+      "table": "greenfield_creator_subscriptions",
+      "introducedIn": "142_creator_monetisation.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-creator-general",
+      "classificationSource": "rule",
+      "notes": "Per-viewer view rows (one row per viewer/target/UTC day; viewer_actor_id stored only for dedup + distinct-viewer reach, never returned by any endpoint). Rows describe the viewer's behaviour, not the content owner's data, so they move with neither account; the destination recomputes from new views. Aggregates (counts, reach) are derived at read time on the home node. Retention past the 90-day insights window is an open follow-up (migration 134)."
+    },
+    {
+      "table": "greenfield_creator_tips",
+      "introducedIn": "142_creator_monetisation.sql",
       "source": "migration",
       "owner": "social",
       "writer": "greenfield-api",

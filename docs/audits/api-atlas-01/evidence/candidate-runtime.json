@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-04T22:15:25.765Z",
+  "capturedAt": "2026-12-05T00:26:18.794Z",
   "source": {
-    "branch": "module-opening-schema",
-    "headAtCapture": "647098cf1ed606787fe64f62be17efbafd5c1508",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "9e637c3a9926a29ac96129bf26352dc367783b94f1a5a58f0be501623900c84e"
+    "branch": "server/p2-monetisation",
+    "headAtCapture": "9c53c149840e5519f6ce3f874c8703d50e620a40",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "8f10f05f48c88780f6456c5f3a42f47274ed9273145c7efa1285eff7eae31d7b"
   },
   "runtimeRoutes": [
     {
@@ -18963,6 +18963,195 @@
       "method": "HEAD",
       "url": "/v1/account/deletion-requests/current",
       "path": "/v1/account/deletion-requests/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/monetisation/webhooks/stripe",
+      "path": "/v1/monetisation/webhooks/stripe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/creator/monetisation",
+      "path": "/v1/creator/monetisation",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/creator/monetisation",
+      "path": "/v1/creator/monetisation",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/monetisation/enable",
+      "path": "/v1/creator/monetisation/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/payout-account",
+      "path": "/v1/creator/payout-account",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/gifts",
+      "path": "/v1/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gifts",
+      "path": "/v1/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/posts/:postId/gifts",
+      "path": "/v1/posts/:postId/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/gifts",
+      "path": "/v1/posts/:postId/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/gifts",
+      "path": "/v1/posts/:postId/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/live/streams/:streamId/gifts",
+      "path": "/v1/live/streams/:streamId/gifts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/tips",
+      "path": "/v1/creator/tips",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/creator/tips",
+      "path": "/v1/creator/tips",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/creator/tips",
+      "path": "/v1/creator/tips",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/subscriptions",
+      "path": "/v1/creator/subscriptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/creator/subscriptions",
+      "path": "/v1/creator/subscriptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/creator/subscriptions",
+      "path": "/v1/creator/subscriptions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/creator/subscribers",
+      "path": "/v1/creator/subscribers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/creator/subscribers",
+      "path": "/v1/creator/subscribers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/creator/subscriptions/:subscriptionId",
+      "path": "/v1/creator/subscriptions/:subscriptionId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/creator/payouts",
+      "path": "/v1/creator/payouts",
       "prefix": "",
       "schema": null,
       "config": null,
