@@ -451,23 +451,24 @@ export class ForgeService {
     const updated = await this.setStatus(draftId, 'approved')
     // P9: the approval is the listing gate for effects (the spec is data
     // served from the registry; the signed publish still governs the
-    // containing module). See syncForgeEffectsOnApproval.
-    if (validatedEffects.length > 0) {
-      const owner = await this.db
-        .selectFrom('greenfield_accounts')
-        .select('primary_handle')
-        .where('account_id', '=', row.owner_account_id)
-        .executeTakeFirst()
-      await this.effects.syncForgeEffectsOnApproval({
-        draftId,
-        moduleId: row.module_id,
-        packageSha256: row.package_sha256!,
-        reviewerAccountId: adminAccountId,
-        ownerAccountId: row.owner_account_id,
-        ownerHandle: owner?.primary_handle ?? null,
-        effects: validatedEffects,
-      })
-    }
+    // containing module). See syncForgeEffectsOnApproval. The sync runs
+    // even when the draft declares no effects: a new version that drops
+    // every effect must withdraw the module's previously listed rows,
+    // and the sync's module-scoped withdrawal is what does that.
+    const owner = await this.db
+      .selectFrom('greenfield_accounts')
+      .select('primary_handle')
+      .where('account_id', '=', row.owner_account_id)
+      .executeTakeFirst()
+    await this.effects.syncForgeEffectsOnApproval({
+      draftId,
+      moduleId: row.module_id,
+      packageSha256: row.package_sha256!,
+      reviewerAccountId: adminAccountId,
+      ownerAccountId: row.owner_account_id,
+      ownerHandle: owner?.primary_handle ?? null,
+      effects: validatedEffects,
+    })
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 

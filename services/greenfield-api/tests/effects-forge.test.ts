@@ -193,4 +193,29 @@ describeIfDb('P9 effects through Forge', () => {
     const row = await effects.getEffectRow('test-glow')
     expect(row?.status).toBe('withdrawn')
   })
+
+  it('withdraws dropped effects when a new version no longer declares them', async () => {
+    // The listing follows the newest approved version: a new version is
+    // a new draft, so withdrawal must be scoped by module, not draft.
+    const v4 = await forge.createDraft(ownerId, draftBody({version: '1.0.4'}))
+    await driveDraftToApproved(v4.draft.draftId as string)
+    expect((await effects.listEffects({q: 'Test Glow'})).items).toHaveLength(1)
+    // v1.0.5 swaps the effect: the old slug leaves the listing.
+    const v5 = await forge.createDraft(
+      ownerId,
+      draftBody({
+        version: '1.0.5',
+        effects: [effectEntry({effectId: 'test-ember', title: 'Test Ember', description: 'A warm ember effect for the Forge flow.'})],
+      }),
+    )
+    await driveDraftToApproved(v5.draft.draftId as string)
+    expect((await effects.listEffects({q: 'Test Glow'})).items).toHaveLength(0)
+    expect((await effects.listEffects({q: 'Test Ember'})).items).toHaveLength(1)
+    expect((await effects.getEffectRow('test-glow'))?.status).toBe('withdrawn')
+    // v1.0.6 declares no effects at all: the remaining row is withdrawn too.
+    const v6 = await forge.createDraft(ownerId, draftBody({version: '1.0.6', effects: []}))
+    await driveDraftToApproved(v6.draft.draftId as string)
+    expect((await effects.listEffects({q: 'Test Ember'})).items).toHaveLength(0)
+    expect((await effects.getEffectRow('test-ember'))?.status).toBe('withdrawn')
+  })
 })

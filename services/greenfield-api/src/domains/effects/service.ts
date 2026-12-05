@@ -470,8 +470,11 @@ export class EffectsService {
    * Forge approval sync: copy a draft's validated effects into the registry
    * as approved rows bound to the reviewed package hash. A slug already
    * owned by another draft (or the Modula pack) is a conflict — slugs are
-   * globally unique in the browser. Effects the draft no longer declares
-   * are withdrawn. Every synced effect gets an insert-only audit row.
+   * globally unique in the browser. Effects the module no longer declares
+   * are withdrawn, scoped by module: a new module version is a new draft,
+   * so draft-scoped withdrawal would leave the previous version's dropped
+   * effects approved and listed. Every synced effect gets an insert-only
+   * audit row.
    */
   async syncForgeEffectsOnApproval(input: {
     draftId: string
@@ -558,20 +561,23 @@ export class EffectsService {
         } as never)
         .execute()
     }
-    // Withdraw effects this draft used to declare but no longer does.
-    // (Skipped entirely when the draft declares none: an empty IN list
-    // is not valid SQL, and every row for the draft is withdrawn anyway
-    // by the unfiltered branch below.)
+    // Withdraw effects this module used to declare but no longer does.
+    // Scoped by module, not draft: a new module version is a new draft,
+    // so draft-scoped withdrawal would leave the previous version's
+    // dropped effects approved and listed. (Skipped entirely when the
+    // draft declares none: an empty IN list is not valid SQL, and every
+    // row for the module is withdrawn anyway by the unfiltered branch
+    // below.)
     if (slugs.size > 0) {
       await this.db
         .updateTable('greenfield_effects')
         .set({status: 'withdrawn', updated_at: now} as never)
-        .where('source_draft_id', '=', input.draftId)
+        .where('source_module_id', '=', input.moduleId)
         .where('status', '=', 'approved')
         .where(eb => eb.not(eb('slug', 'in', [...slugs])))
         .execute()
     } else {
-      await this.withdrawForgeEffects(input.draftId)
+      await this.withdrawForgeEffectsForModule(input.moduleId)
     }
   }
 
@@ -581,6 +587,16 @@ export class EffectsService {
       .updateTable('greenfield_effects')
       .set({status: 'withdrawn', updated_at: new Date()} as never)
       .where('source_draft_id', '=', draftId)
+      .where('status', '=', 'approved')
+      .execute()
+  }
+
+  /** Withdraw every approved Forge effect for a module (its newest approved version declares none). */
+  async withdrawForgeEffectsForModule(moduleId: string): Promise<void> {
+    await this.db
+      .updateTable('greenfield_effects')
+      .set({status: 'withdrawn', updated_at: new Date()} as never)
+      .where('source_module_id', '=', moduleId)
       .where('status', '=', 'approved')
       .execute()
   }

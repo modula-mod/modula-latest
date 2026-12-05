@@ -263,7 +263,10 @@ export function validateEffectSpec(spec: unknown, path = '$.spec'): string[] {
       issues.push(`${stepPath}.op: step op must be a string`)
       return
     }
-    if (op in EFFECT_ADJUSTMENT_OP_RANGES) {
+    // Own-property check, not `in`: `in` walks the prototype chain, so
+    // Object.prototype member names (toString, constructor, __proto__ ...)
+    // would pass as ops. The op set is closed and fails closed.
+    if (Object.prototype.hasOwnProperty.call(EFFECT_ADJUSTMENT_OP_RANGES, op)) {
       for (const key of Object.keys(entry)) {
         if (!['op', 'value'].includes(key)) {
           issues.push(`${stepPath}.${key}: unknown adjustment step field ${key}`)
