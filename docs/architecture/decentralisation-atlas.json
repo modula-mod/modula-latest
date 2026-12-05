@@ -5,7 +5,7 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "e3a1c6185d0cc1d9dd6d9de6ca257d1f1bd2b163",
+    "migrationsTreeSha": "c690186383d40f8ae93d6906fe6e7f4659629b7a",
     "migrationTip": "145_registry_product_monetisation",
     "migrationCount": 142,
     "counts": {
