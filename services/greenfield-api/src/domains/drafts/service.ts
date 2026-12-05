@@ -278,6 +278,19 @@ async function replaceDraftContent(
     if (attachment.status !== 'ready' || attachment.attached_at) throw domainError('Draft attachment is not ready', 'CONFLICT')
     if (attachment.kind !== item.type) throw domainError('Draft attachment type mismatch', 'VALIDATION_FAILED')
   }
+  // P13: an attachment reserved by a pending scheduled post is just as
+  // unavailable as one reserved by another draft — otherwise the draft
+  // would steal media the scheduled publish still needs.
+  if (content.length > 0) {
+    const scheduledReservations = await trx
+      .selectFrom('greenfield_scheduled_post_content as content')
+      .innerJoin('greenfield_scheduled_posts as scheduled', 'scheduled.scheduled_post_id', 'content.scheduled_post_id')
+      .select(['content.attachment_id'])
+      .where('content.attachment_id', 'in', content.map(item => item.attachmentId))
+      .where('scheduled.state', '=', 'pending')
+      .execute()
+    if (scheduledReservations.length > 0) throw domainError('An attachment is reserved by a scheduled post', 'CONFLICT')
+  }
   await trx.deleteFrom('greenfield_post_draft_content').where('draft_id', '=', draftId).execute()
   for (const [position, item] of content.entries()) {
     await trx.insertInto('greenfield_post_draft_content').values({

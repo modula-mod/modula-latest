@@ -809,6 +809,9 @@ export class PostRepository {
       quoteCount: row.quote_count,
       audience: row.audience,
       version: row.version,
+      edited: (row.edit_count ?? 0) > 0,
+      editedAt: row.edited_at ? row.edited_at.toISOString() : null,
+      editCount: row.edit_count ?? 0,
       ...(quotedPost !== undefined ? {quotedPost} : {}),
     }
 

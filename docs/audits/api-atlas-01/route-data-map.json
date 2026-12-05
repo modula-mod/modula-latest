@@ -4910,6 +4910,14 @@
       "services/greenfield-api/src/domains/communities/service.ts#updateSettings"
     ]
   },
+  "GET /v1/composer/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
   "GET /v1/connections": {
     "reads": [],
     "writes": [],
@@ -8992,6 +9000,105 @@
       "services/greenfield-api/src/domains/saved-items/service.ts#isSaved"
     ]
   },
+  "GET /v1/me/scheduled-posts": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#list",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "POST /v1/me/scheduled-posts": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#assertIdempotentPayload",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#create",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "DELETE /v1/me/scheduled-posts/:scheduledPostId": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#cancel",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "GET /v1/me/scheduled-posts/:scheduledPostId": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "PATCH /v1/me/scheduled-posts/:scheduledPostId": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "background_jobs",
+      "greenfield_scheduled_posts",
+      "scheduled"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#update"
+    ]
+  },
+  "POST /v1/me/scheduled-posts/:scheduledPostId/send-now": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "background_jobs",
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#sendNow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
   "GET /v1/me/verification": {
     "reads": [
       "greenfield_verification_appeals",
@@ -11850,6 +11957,8 @@
       "greenfield_community_memberships",
       "greenfield_community_settings",
       "greenfield_post_draft_content",
+      "greenfield_scheduled_post_content",
+      "greenfield_scheduled_posts",
       "posts"
     ],
     "writes": [
@@ -11905,9 +12014,11 @@
       "actors",
       "greenfield_community_memberships",
       "greenfield_community_settings",
-      "posts"
+      "posts",
+      "the"
     ],
     "writes": [
+      "greenfield_post_edits",
       "post",
       "posts"
     ],
@@ -11969,6 +12080,18 @@
       "services/greenfield-api/src/domains/comments/service.ts#withAuthors",
       "services/greenfield-api/src/domains/mentions/service.ts#extractMentions",
       "services/greenfield-api/src/domains/mentions/service.ts#storeMentions"
+    ]
+  },
+  "GET /v1/posts/:postId/edits": {
+    "reads": [
+      "greenfield_post_edits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/writes.ts#listEdits"
     ]
   },
   "DELETE /v1/posts/:postId/like": {
