@@ -7,6 +7,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {enqueuePush} from '../src/domains/push/service.js'
+import {isTeenInQuietHours} from '../src/domains/teen-safety/service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -450,5 +451,57 @@ describeIfDb('P17 Teen Accounts + Family Centre', () => {
     })
     expect(clearQuiet.statusCode, clearQuiet.body).toBe(200)
     expect(await push()).toBe(true)
+  })
+
+  it('never persists a settings row for an adult on read, and never suppresses adult night pushes', async () => {
+    const adult = await createVerifiedUser(`p17-qh-a-${suffix}`, 'Quiet Adult', dobYearsAgo(30))
+    // A read of the adult's settings must not persist a row (the leak:
+    // the pre-fix read inserted one with quiet hours enabled 22:00-07:00).
+    const settings = await authed(adult, 'GET', '/v1/safety/me/settings')
+    expect(settings.statusCode, settings.body).toBe(200)
+    expect(settings.json().data.ageGroup).toBe('adult')
+    expect(settings.json().data.quietHoursEnabled).toBe(false)
+    expect(settings.json().data.quietHoursActiveNow).toBe(false)
+    const rowAfterRead = await db
+      .selectFrom('greenfield_teen_safety_settings')
+      .select('actor_id')
+      .where('actor_id', '=', adult.actorId)
+      .executeTakeFirst()
+    expect(rowAfterRead).toBeUndefined()
+    // Even a stale leaked row (quiet hours enabled, covering the night)
+    // must not suppress an adult's night pushes.
+    const night = new Date('2026-06-15T23:30:00.000Z')
+    await db
+      .insertInto('greenfield_teen_safety_settings')
+      .values({
+        actor_id: adult.actorId,
+        daily_screen_time_minutes: null,
+        quiet_hours_enabled: true,
+        quiet_hours_start: 22,
+        quiet_hours_end: 7,
+        quiet_hours_time_zone: null,
+        messaging_mode: 'followed-only',
+        sensitive_content_limited: true,
+        downloads_enabled: false,
+        allow_public_profile: false,
+        allow_public_profile_granted_by_actor_id: null,
+        allow_public_profile_granted_at: null,
+        limits_set_by_parent: false,
+        created_at: night,
+        updated_at: night,
+        version: 1,
+      })
+      .execute()
+    expect(await isTeenInQuietHours(db, adult.actorId, night)).toBe(false)
+    await db.deleteFrom('greenfield_teen_safety_settings').where('actor_id', '=', adult.actorId).execute()
+    // And a fresh adult read still leaves no row behind.
+    expect((await authed(adult, 'GET', '/v1/safety/me/settings')).statusCode).toBe(200)
+    expect(
+      await db
+        .selectFrom('greenfield_teen_safety_settings')
+        .select('actor_id')
+        .where('actor_id', '=', adult.actorId)
+        .executeTakeFirst(),
+    ).toBeUndefined()
   })
 })

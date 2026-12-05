@@ -197,7 +197,23 @@ export class TeenSafetyService {
   }
 
   async getSettings(actorId: string, now: Date = new Date()): Promise<TeenSafetySettingsDto> {
-    const [row, ageGroup] = await Promise.all([this.ensureSettings(actorId), this.ageGroupForActor(actorId, now)])
+    const ageGroup = await this.ageGroupForActor(actorId, now)
+    if (ageGroup !== 'teen' && ageGroup !== 'young-teen') {
+      // Adults and unknown-age accounts never get a persisted settings row
+      // from a read: quiet hours are a teen protection, not an adult
+      // default. The DTO is built from the defaults with quiet hours
+      // reported off, so no client treats the adult as quiet-hour active.
+      const row: SettingsRow = {
+        actor_id: actorId,
+        ...defaultTeenSettingsValues(this.config, ageGroup),
+        quiet_hours_enabled: false,
+        created_at: now,
+        updated_at: now,
+        version: 1,
+      }
+      return this.settingsDto(actorId, row, ageGroup, now)
+    }
+    const row = await this.ensureSettings(actorId)
     return this.settingsDto(actorId, row, ageGroup, now)
   }
 
@@ -787,10 +803,10 @@ export class TeenSafetyService {
   }
 
   /**
-   * Quiet-hours check for push dispatch. Reads the teen's settings row;
-   * accounts without one (adults, or teens who never set a date of birth)
-   * are never suppressed. The native client enforces local quiet hours;
-   * this is the server backstop.
+   * Quiet-hours check for push dispatch. Age-gated: only teens are ever
+   * suppressed; adults and unknown-age accounts are never suppressed,
+   * with or without a stored settings row. The native client enforces
+   * local quiet hours; this is the server backstop.
    */
   async isTeenInQuietHours(actorId: string, now: Date = new Date()): Promise<boolean> {
     if (!this.config.enabled) return false
@@ -819,10 +835,22 @@ export async function recordTeenHeartbeat(db: ModulaDb, actorId: string, at: Dat
 }
 
 /**
- * Module-level quiet-hours check for push dispatch (no config needed —
- * reads the teen's settings row; no row means no suppression).
+ * Module-level quiet-hours check for push dispatch (no config needed).
+ * Age-gated: only teens are ever quiet-hour suppressed. Adults (and
+ * unknown-age accounts) are never suppressed — even when a settings row
+ * exists for them (e.g. persisted by a pre-fix read). No row still means
+ * no suppression.
  */
 export async function isTeenInQuietHours(db: ModulaDb, actorId: string, now: Date = new Date()): Promise<boolean> {
+  const dobRow = await db
+    .selectFrom('actors as a')
+    .innerJoin('greenfield_accounts as ga', 'ga.account_id', 'a.account_id')
+    .select('ga.date_of_birth')
+    .where('a.id', '=', actorId)
+    .where('a.deleted_at', 'is', null)
+    .executeTakeFirst()
+  const ageGroup = ageGroupForDateOfBirth(dobRow?.date_of_birth ?? null, now, TEEN_SAFETY_DEFAULTS)
+  if (ageGroup !== 'teen' && ageGroup !== 'young-teen') return false
   const row = await db
     .selectFrom('greenfield_teen_safety_settings')
     .select(['quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end', 'quiet_hours_time_zone'])
