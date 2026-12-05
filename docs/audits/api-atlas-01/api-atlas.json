@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "server/p17-safety",
-      "sourceSha256": "4d04b10190aaab1b7664c849209e0b1202d5b54afc82816b9e5ec474868b6271",
-      "capturedAt": "2026-12-05T01:11:15.419Z",
+      "sourceSha256": "a86b7039f010780b809ac53d36821fc4caa903f3511dee2ad95be681842c47de",
+      "capturedAt": "2026-12-05T01:16:18.942Z",
       "routeCount": 1249
     },
     "status": "PASS"

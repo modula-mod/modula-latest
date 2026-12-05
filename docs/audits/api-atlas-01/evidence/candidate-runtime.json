@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-05T01:11:15.419Z",
+  "capturedAt": "2026-12-05T01:16:18.942Z",
   "source": {
     "branch": "server/p17-safety",
-    "headAtCapture": "780ed2ee61c31459a86267e1ad14cee1c5a277d6",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "4d04b10190aaab1b7664c849209e0b1202d5b54afc82816b9e5ec474868b6271"
+    "headAtCapture": "fe1262a2594c6894dc352f74cd0f31c83fc610e3",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "a86b7039f010780b809ac53d36821fc4caa903f3511dee2ad95be681842c47de"
   },
   "runtimeRoutes": [
     {
