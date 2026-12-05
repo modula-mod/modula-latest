@@ -17,7 +17,8 @@ import {validDescriptor} from './helpers/nodus-release-fixture.js'
 // against a real Postgres through the full createServer() route stack.
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
-const ENV_KEYS = ['MODULA_REELS_BY_ID_ENABLED', 'MODULA_NODUS_RELEASE_IOS_JSON'] as const
+// P7 ungated GET /v1/reels/:id: MODULA_REELS_BY_ID_ENABLED is no longer read.
+const ENV_KEYS = ['MODULA_NODUS_RELEASE_IOS_JSON'] as const
 
 describeIfDb('GF native endpoints: database integration', () => {
   let db: ModulaDb
@@ -55,7 +56,6 @@ describeIfDb('GF native endpoints: database integration', () => {
     for (const key of ENV_KEYS) delete process.env[key]
     disabled = await createServer(config)
     await disabled.app.ready()
-    process.env.MODULA_REELS_BY_ID_ENABLED = 'true'
     process.env.MODULA_NODUS_RELEASE_IOS_JSON = JSON.stringify(validDescriptor)
     enabled = await createServer(config)
     await enabled.app.ready()
@@ -111,11 +111,16 @@ describeIfDb('GF native endpoints: database integration', () => {
     expect(body.data.author).toEqual(listed.author)
   })
 
-  it('is 404 when the feature is disabled, even for an existing reel', async () => {
-    const post = await videoPost('Disabled lookup')
-    const res = await get(disabled, `/v1/reels/${post.id}`, tokens.viewer)
-    expect(res.statusCode).toBe(404)
-    expect((await get(disabled, `/v1/reels/${post.id}`)).statusCode).toBe(404)
+  it('serves by-id with no env flag set (P7 ungate)', async () => {
+    const post = await videoPost('Ungated lookup')
+    // Both servers serve it now: the one built with no env at all, and the
+    // one built with the Nodus descriptor. A stale flag cannot disable it.
+    for (const server of [disabled, enabled]) {
+      const res = await get(server, `/v1/reels/${post.id}`, tokens.viewer)
+      expect(res.statusCode, res.body).toBe(200)
+      expect(res.json().data).toMatchObject({id: post.id})
+    }
+    expect((await get(disabled, `/v1/reels/${post.id}`)).statusCode).toBe(401)
   })
 
   it('rejects invalid ids and 404s unknown ids and non-video posts', async () => {

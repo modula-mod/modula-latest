@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "283575136883e9660048833bd4004b415f9b3527",
-    "migrationTip": "140_gubic_retro_emulation_runtime_category",
-    "migrationCount": 140,
+    "migrationTip": "145_reels_completion",
+    "migrationCount": 141,
     "counts": {
-      "tables": 462,
+      "tables": 469,
       "byPrivacy": {
-        "public": 81,
-        "account-private": 201,
+        "public": 85,
+        "account-private": 204,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 114,
+        "replicable": 118,
         "metadata-only": 87,
-        "non-replicable": 261
+        "non-replicable": 264
       },
       "byWriter": {
-        "greenfield-api": 352,
+        "greenfield-api": 359,
         "greenfield-worker": 27,
         "api+worker": 56,
         "system": 27
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 51,
+        "social": 58,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 32,
+      "withRowLevel": 36,
       "withNeedsDecision": 9,
       "writerFromFallback": 57
     },
@@ -4610,6 +4610,97 @@
       "replication": "non-replicable",
       "classificationRule": "R-recovery",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_reel_remixes",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-reel-remixes",
+      "classificationSource": "rule",
+      "rowLevel": "only remixes of public reels replicate"
+    },
+    {
+      "table": "greenfield_reel_series",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-reel-series",
+      "classificationSource": "rule",
+      "rowLevel": "only series whose episodes are public reels replicate"
+    },
+    {
+      "table": "greenfield_reel_series_items",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-reel-series",
+      "classificationSource": "rule",
+      "rowLevel": "only series whose episodes are public reels replicate"
+    },
+    {
+      "table": "greenfield_reel_settings",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-reel-settings",
+      "classificationSource": "rule",
+      "notes": "P7 Reels: per-reel Duet/Stitch/Remix opt-outs. Creator preferences; they do not move."
+    },
+    {
+      "table": "greenfield_reel_templates",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-reel-templates",
+      "classificationSource": "rule",
+      "rowLevel": "only public templates replicate"
+    },
+    {
+      "table": "greenfield_reel_trials",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-reel-trials",
+      "classificationSource": "rule",
+      "notes": "P7 Trial Reels: experiment state is creator-private; only the outcome (the reel going wide) is public."
+    },
+    {
+      "table": "greenfield_reel_views",
+      "introducedIn": "145_reels_completion.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-reel-views",
+      "classificationSource": "rule",
+      "notes": "Who watched a reel and for how long is private; aggregates may move as metadata."
     },
     {
       "table": "greenfield_registry_authority_events",

@@ -1894,6 +1894,73 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_reel_settings: {
+    reel_id: string
+    allow_duet: boolean
+    allow_stitch: boolean
+    allow_remix: boolean
+    updated_by_actor_id: string
+    updated_at: Date
+  }
+  greenfield_reel_remixes: {
+    id: string
+    source_reel_id: string
+    remix_reel_id: string
+    kind: 'duet' | 'stitch' | 'remix'
+    layout: 'side-by-side' | 'react' | 'full'
+    clip_start_ms: number | null
+    clip_end_ms: number | null
+    created_by_actor_id: string
+    created_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_series: {
+    id: string
+    owner_actor_id: string
+    title: string
+    description: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_series_items: {
+    series_id: string
+    reel_id: string
+    position: number
+    added_at: Date
+  }
+  greenfield_reel_templates: {
+    id: string
+    owner_actor_id: string
+    title: string
+    description: string | null
+    clip_count: number
+    clip_durations_ms: number[]
+    aspect_ratio: '9:16' | '16:9' | '1:1' | '4:5'
+    use_count: number
+    is_public: boolean
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_trials: {
+    reel_id: string
+    author_actor_id: string
+    status: 'trial' | 'promoted' | 'discarded'
+    trial_started_at: Date
+    trial_ends_at: Date
+    promoted_at: Date | null
+    discarded_at: Date | null
+  }
+  greenfield_reel_views: {
+    id: string
+    reel_id: string
+    viewer_actor_id: string | null
+    watch_ms: number
+    duration_ms: number
+    completed: boolean
+    created_at: Date
+  }
   greenfield_saved_collections: {
     collection_id: string
     owner_actor_id: string

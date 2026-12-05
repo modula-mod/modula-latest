@@ -24,6 +24,16 @@ export type ReelItemDto = {
   replyCount: number
   /** Reels are a presentation of canonical video posts, not a second post domain. */
   post?: SocialPostDto
+  /** Present only while an active Trial Reel is running on this reel (P7). */
+  trial?: {status: 'trial', endsAt: string}
+  /** Present when this reel is a Duet / Stitch / Remix of another reel (P7). */
+  remixOf?: {sourceReelId: string, kind: 'duet' | 'stitch' | 'remix'}
+  /**
+   * Reserved for P1 LIVE replays-as-Reels: the live stream this reel
+   * replays (the stream carries replay_reel_id; P1 sets this field when
+   * it publishes a replay as a reel). Absent until P1 lands.
+   */
+  replayOfLiveStreamId?: string
 }
 
 export type DiscoverResultDto = {
