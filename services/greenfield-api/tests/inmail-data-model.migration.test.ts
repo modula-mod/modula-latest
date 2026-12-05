@@ -125,8 +125,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     expect(version.rows[0]?.value).toBe('152')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('152_community_notes')
-    const status = await migrateStatus(url)
+    expect(tip.rows[0]?.id).toBe('152_community_notes')    const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
@@ -152,18 +151,19 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     // monetisation): the sixth migrateDown rolls it back to 146; 146 is
     // reversible (ads reporting + settlement): the seventh migrateDown rolls
     // it back to 145; 145 is reversible (registry product monetisation):
-    // the eighth migrateDown rolls it back to 143; 143 is reversible
-    // (broadcast channels): the ninth migrateDown rolls it back to 142;
-    // 142 is reversible (P10 discovery tables): the tenth migrateDown rolls
-    // it back to 141; 141 is reversible (Forge draft assets): the eleventh
-    // migrateDown rolls it back to 140; 140 is reversible (GBA
-    // retro-emulation runtime category): the twelfth migrateDown rolls it back
-    // to 139; 139 is reversible (composer panels): the thirteenth
-    // migrateDown rolls it back to 138; 138 is reversible
-    // (browser-extension contribution type), so the fourteenth migrateDown
-    // rolls it back to 137; 137 is reversible (post polls), so the fifteenth
+    // the eighth migrateDown rolls it back to 144; 144 is reversible
+    // (P5 audio rooms): the ninth migrateDown rolls it back to 143; 143 is
+    // reversible (broadcast channels): the tenth migrateDown rolls it back
+    // to 142; 142 is reversible (P10 discovery tables): the eleventh
+    // migrateDown rolls it back to 141; 141 is reversible (Forge draft
+    // assets): the twelfth migrateDown rolls it back to 140; 140 is
+    // reversible (GBA retro-emulation runtime category): the thirteenth
+    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
+    // the fourteenth migrateDown rolls it back to 138; 138 is reversible
+    // (browser-extension contribution type), so the fifteenth migrateDown
+    // rolls it back to 137; 137 is reversible (post polls), so the sixteenth
     // migrateDown rolls it back to 136; 136 is reversible (custom feeds), so
-    // the sixteenth migrateDown rolls it back to 135; 135 is forward-only
+    // the seventeenth migrateDown rolls it back to 135; 135 is forward-only
     // (Foundry provenance + the R7 backfill must never be auto-discarded),
     // so the next migrateDown refuses and the chain stays at 135.
 
@@ -175,10 +175,10 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(await migrateDown(url)).toBe('147_creator_monetisation')
     expect(await migrateDown(url)).toBe('146_ads_reporting_settlement')
     expect(await migrateDown(url)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(url)).toBe('144_audio_rooms')
     expect(await migrateDown(url)).toBe('143_broadcast_channels')
     expect(await migrateDown(url)).toBe('142_p10_discovery')
-    expect(await migrateDown(url)).toBe('141_forge_draft_assets')
-    expect(await migrateDown(url)).toBe('140_gubic_retro_emulation_runtime_category')
+    expect(await migrateDown(url)).toBe('141_forge_draft_assets')    expect(await migrateDown(url)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(url)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(url)).toBe('138_browser_extension_contribution_type')
     expect(await migrateDown(url)).toBe('137_post_polls')
