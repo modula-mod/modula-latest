@@ -21,12 +21,12 @@ REQUIRED_CI_CHECKS="${MODULA_DEPLOY_REQUIRED_CHECKS:-atlas migration-validation 
 # fill when P10/P4/P5 land):
 # repository-validation may be non-green ONLY when it is the sole non-green
 # check AND the migration state at the expected SHA matches the known gap
-# state: tip 148_p10_discovery_grants present, no duplicates, and every gap
+# state: tip 149_post_scheduling_drafts_edits present, no duplicates, and every gap
 # is one of migrations 142, 143, 144 (gaps must be a SUBSET of that set, so
 # the exception stays valid as individual gaps fill). Enable only by setting
 # MODULA_DEPLOY_ALLOW_REPO_VALIDATION_GAP_FAILURE=1 with a recorded reason
 # for the deploy. Any other non-green check, a missing required check, a
-# gap outside 142/143/144, a duplicate, or a tip other than 148 still
+# gap outside 142/143/144, a duplicate, or a tip other than 149 still
 # refuses the deploy. The exception is scoped to this pre-existing gap
 # state; it does not weaken the gate for any other failure.
 DEPLOY_PHASE="argument-validation"
@@ -53,7 +53,7 @@ wait_for_endpoint() {
 }
 
 # M22 exception helper: verify the migration state at the expected SHA is
-# the known gap state (tip 148_p10_discovery_grants present, no duplicates,
+# the known gap state (tip 149_post_scheduling_drafts_edits present, no duplicates,
 # every gap one of migrations 142, 143, 144). Fails closed on any API
 # error, truncated tree, or any deviation from the pattern.
 verify_repo_validation_gap_exception() {
@@ -96,11 +96,11 @@ verify_repo_validation_gap_exception() {
       for (let i = 1; i <= max; i++) { if (!set.has(i)) gaps.push(i); }
       const allowedGaps = new Set([142, 143, 144]);
       const gapsMatch = gaps.every(g => allowedGaps.has(g));
-      if (max !== 148 || !set.has(148) || !gapsMatch) {
-        console.error("deployment refused: migration state does not match the recorded repository-validation gap exception (expected tip 148 with gaps a subset of 142,143,144; got tip " + max + " gaps " + JSON.stringify(gaps) + ")");
+      if (max !== 149 || !set.has(149) || !gapsMatch) {
+        console.error("deployment refused: migration state does not match the recorded repository-validation gap exception (expected tip 149 with gaps a subset of 142,143,144; got tip " + max + " gaps " + JSON.stringify(gaps) + ")");
         process.exit(1);
       }
-      console.log("repo_validation_gap_exception_verified tip=148 gaps=" + JSON.stringify(gaps));
+      console.log("repo_validation_gap_exception_verified tip=149 gaps=" + JSON.stringify(gaps));
     });
   ' || return 1
 }
