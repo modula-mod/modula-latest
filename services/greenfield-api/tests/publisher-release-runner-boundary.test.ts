@@ -867,22 +867,24 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     // 147 is reversible (creator monetisation): the first migrateDown rolls it
     // back to 146; 146 is reversible (ads reporting + settlement): the second
     // migrateDown rolls it back to 145; 145 is reversible (registry product
-    // monetisation): the third migrateDown rolls it back to 141; 141 is
-    // reversible (Forge draft assets): the fourth migrateDown rolls it back to
-    // 140; 140 is reversible (GBA retro-emulation runtime category): the fifth
-    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
-    // the sixth migrateDown rolls it back to 138; 138 is reversible
-    // (browser-extension contribution type), so the seventh migrateDown rolls it
-    // back to 137; 137 is reversible (post polls), so the eighth migrateDown
-    // rolls it back to 136; 136 is reversible (custom feeds), so the ninth
-    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
+    // monetisation): the third migrateDown rolls it back to 142; 142 is
+    // reversible (P10 discovery tables): the fourth migrateDown rolls it back
+    // to 141; 141 is reversible (Forge draft assets): the fifth migrateDown
+    // rolls it back to 140; 140 is reversible (GBA retro-emulation runtime
+    // category): the sixth migrateDown rolls it back to 139; 139 is reversible
+    // (composer panels): the seventh migrateDown rolls it back to 138; 138 is
+    // reversible (browser-extension contribution type), so the eighth migrateDown
+    // rolls it back to 137; 137 is reversible (post polls), so the ninth
+    // migrateDown rolls it back to 136; 136 is reversible (custom feeds), so the
+    // tenth migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
     // + the R7 backfill must never be auto-discarded), so the next migrateDown
-    // refuses and the ledger stays at 135. 136, 137, 138, 139, 140, 141, 145,
+    // refuses and the ledger stays at 135. 136, 137, 138, 139, 140, 141, 142, 145,
     // 146 and 147 are re-applied afterwards so the shared primary database is
     // left at the tip the later workflow steps expect.
     expect(await migrateDown(adminUrl!)).toBe('147_creator_monetisation')
     expect(await migrateDown(adminUrl!)).toBe('146_ads_reporting_settlement')
     expect(await migrateDown(adminUrl!)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(adminUrl!)).toBe('142_p10_discovery')
     expect(await migrateDown(adminUrl!)).toBe('141_forge_draft_assets')
     expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
@@ -894,7 +896,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(restoredTip.rows[0]?.id).toBe('147_creator_monetisation')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)

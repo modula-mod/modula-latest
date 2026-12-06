@@ -31,6 +31,10 @@ import {RecordService} from '../records/service.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {BoardLayoutService} from '../domains/board/service.js'
 import {DiscoveryRepository} from '../domains/discovery/repository.js'
+import {AlgorithmControlsService, validateTopicPreference} from '../domains/discovery/algorithm-controls.js'
+import {ExploreService} from '../domains/discovery/explore.js'
+import {HashtagDiscoveryService} from '../domains/discovery/hashtags.js'
+import {TopicFeedService} from '../domains/discovery/topic-feeds.js'
 import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
@@ -239,6 +243,10 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const discovery = new DiscoveryRepository(db, config.publicApiUrl)
+  const hashtagDiscovery = new HashtagDiscoveryService(db, config.publicApiUrl)
+  const topicFeeds = new TopicFeedService(db, config.publicApiUrl)
+  const algorithmControls = new AlgorithmControlsService(db)
+  const explore = new ExploreService(db, config.publicApiUrl)
   const feeds = new FeedService(db, config.publicApiUrl)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
@@ -2688,6 +2696,150 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/reels', feedConfig, async (request, reply) => {
     const data = await discovery.listReels(request.auth?.actorId ?? null)
     return reply.send(successEnvelope(data, request.id))
+  })
+
+  // P10 hashtag timelines + discovery polish (migration 142): hashtag
+  // timelines, hashtag follows, the Explore grid, curated topic feeds and
+  // "Your Algorithm" topic controls. Timelines and topic feeds are public
+  // like the home feed; follows and controls need a Greenfield session.
+  const parseRanking = (value: unknown): 'chrono' | 'ranking-v1' => {
+    if (value === undefined || value === null || value === '') return 'chrono'
+    if (value === 'chrono' || value === 'ranking-v1') return value
+    throw Object.assign(new Error('ranking must be chrono or ranking-v1'), {code: 'VALIDATION_FAILED'})
+  }
+
+  app.get('/v1/hashtags/following', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await hashtagDiscovery.listFollowedTags(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load followed hashtags')
+    }
+  })
+
+  app.get('/v1/hashtags/:tag', feedConfig, async (request, reply) => {
+    try {
+      const {tag} = request.params as {tag: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await hashtagDiscovery.getTimeline(
+        tag,
+        request.auth?.actorId ?? null,
+        request.auth?.accountId ?? null,
+        {limit, cursor, ranking},
+      )
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load hashtag timeline')
+    }
+  })
+
+  app.post('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.followTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow hashtag')
+    }
+  })
+
+  app.delete('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.unfollowTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow hashtag')
+    }
+  })
+
+  app.get('/v1/discover/explore', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await explore.getExplore(request.auth?.actorId ?? null, request.auth?.accountId ?? null, {limit, cursor})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load Explore grid')
+    }
+  })
+
+  app.get('/v1/topics', feedConfig, async (request, reply) => {
+    try {
+      const items = await topicFeeds.listTopicFeeds()
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feeds')
+    }
+  })
+
+  app.get('/v1/topics/:slug', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      return reply.send(successEnvelope(await topicFeeds.getTopicFeed(slug), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed')
+    }
+  })
+
+  app.get('/v1/topics/:slug/items', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await topicFeeds.resolveTopicFeedItems(slug, request.auth?.actorId ?? null, {limit, cursor, ranking})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed items')
+    }
+  })
+
+  app.get('/v1/me/algorithm/topics', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await algorithmControls.listControls(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic controls')
+    }
+  })
+
+  app.put('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      const preference = validateTopicPreference((request.body as {preference?: unknown} | null)?.preference)
+      return reply.send(successEnvelope(await algorithmControls.setControl(auth.accountId, tag, preference), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to save topic control')
+    }
+  })
+
+  app.delete('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await algorithmControls.deleteControl(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to remove topic control')
+    }
   })
 
   app.get('/v1/atproto/connections', profileConfig, async (request, reply) => {
