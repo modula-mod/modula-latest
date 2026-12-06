@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Posts P13 (post scheduling, drafts, edit post — migration 151).
+// Posts P13 (post scheduling, drafts, edit post — migration 149).
 //
 // Drafts already exist end to end (migration 087, /v1/me/drafts), so this
 // suite does not re-prove them; it proves the two things P13 adds and the

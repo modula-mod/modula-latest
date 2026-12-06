@@ -1,11 +1,13 @@
 import {
   extractModuleStandard20Summary,
   compareSemver,
+  monetisationModeOf,
   runtimeSupportDiagnosticsForManifest,
   runtimeSupportForStandardVersion,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleMonetisation,
 } from '@modula/greenfield-module-manifest'
-import type {GreenfieldRegistryFilter, GreenfieldRegistryModuleSummary, GreenfieldRegistryStandardMetadata} from '@modula/greenfield-module-registry-contracts'
+import type {GreenfieldRegistryFilter, GreenfieldRegistryModuleSummary, GreenfieldRegistryMonetisation, GreenfieldRegistryStandardMetadata} from '@modula/greenfield-module-registry-contracts'
 import type {ModulaDb} from '../database/client.js'
 import {moduleError} from './module-errors.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
@@ -54,6 +56,8 @@ export class GreenfieldModuleRegistryService {
         'greenfield_module_releases.trust_level',
         'greenfield_module_releases.published_at',
         'greenfield_module_releases.product_kind',
+        'greenfield_module_releases.monetisation_mode',
+        'greenfield_module_releases.monetisation_json',
         'greenfield_mps_ingestions.registry_kind as mps_kind',
         'greenfield_module_versions.manifest',
         'greenfield_publishers.publisher_id',
@@ -119,6 +123,7 @@ export class GreenfieldModuleRegistryService {
           installable,
           platforms,
           permissionRequirements: manifest.permissions,
+          monetisation: monetisationForListing(row, manifest),
           compatibility: compatibility as unknown as Record<string, unknown>,
           standard: standardMetadataForManifest(manifest),
           betaClassification: beta.classification,
@@ -163,6 +168,7 @@ export class GreenfieldModuleRegistryService {
         status,
         installable: false,
         platforms: [],
+        monetisation: {mode: 'free'},
         standard: standardMetadataForManifest(manifest),
         betaClassification: beta.classification,
         installability: installabilityForBetaModule({
@@ -259,6 +265,7 @@ export class GreenfieldModuleRegistryService {
         permissions: latest.manifest.permissions,
         backend: latest.manifest.backend,
         ai: latest.manifest.ai,
+        monetisation: monetisationFromManifest(latest.manifest),
         manifest: latest.manifest,
         manifestSha256: latest.manifestSha256,
         releaseSha256: latest.releaseSha256,
@@ -461,6 +468,42 @@ function versionIsNewer(candidate: string, current: string | null | undefined): 
     return compareSemver(candidate, current) > 0
   } catch {
     return false
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Declared monetisation for a listing item (M1): the stored product-record
+ * columns are authoritative; the stored manifest is the fallback for rows
+ * written before migration 145 (or by a path that did not set the columns).
+ * Always returns a block — `free` when the product declares nothing.
+ */
+function monetisationForListing(
+  row: {monetisation_mode?: unknown; monetisation_json?: unknown},
+  manifest: GreenfieldModuleManifest | Record<string, unknown>,
+): GreenfieldRegistryMonetisation {
+  const stored = isRecord(row.monetisation_json) ? (row.monetisation_json as GreenfieldModuleMonetisation) : null
+  const fromManifest = isRecord(manifest) ? ((manifest as {monetisation?: GreenfieldModuleMonetisation}).monetisation ?? null) : null
+  const declared = stored ?? fromManifest
+  if (!declared) return {mode: 'free'}
+  return {
+    mode: monetisationModeOf(declared),
+    ...(declared.ads ? {ads: declared.ads} : {}),
+    ...(declared.premium ? {premium: declared.premium} : {}),
+  }
+}
+
+/** Declared monetisation from a stored manifest (detail endpoint, M1). */
+function monetisationFromManifest(manifest: GreenfieldModuleManifest | Record<string, unknown>): GreenfieldRegistryMonetisation {
+  const declared = isRecord(manifest) ? ((manifest as {monetisation?: GreenfieldModuleMonetisation}).monetisation ?? null) : null
+  if (!declared) return {mode: 'free'}
+  return {
+    mode: monetisationModeOf(declared),
+    ...(declared.ads ? {ads: declared.ads} : {}),
+    ...(declared.premium ? {premium: declared.premium} : {}),
   }
 }
 

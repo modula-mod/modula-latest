@@ -1,7 +1,7 @@
--- 151_post_scheduling_drafts_edits (down)
+-- 149_post_scheduling_drafts_edits (down)
 --
 -- Drops the scheduled-post tables and the edit-history table, removes the
--- Edited-label columns from posts, and restores schema version 150.
+-- Edited-label columns from posts, and restores schema version 148.
 -- Scheduled posts and edit history are user-created content: dropping them
 -- loses pending/sent scheduled posts and the history of post edits.
 -- Published posts themselves are untouched.
@@ -19,5 +19,5 @@ ALTER TABLE posts
 REVOKE INSERT, UPDATE ON posts FROM modula_worker;
 REVOKE INSERT ON post_content FROM modula_worker;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '150')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '148')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

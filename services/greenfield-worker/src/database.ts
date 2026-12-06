@@ -100,7 +100,7 @@ export interface Database {
     started_at: Date
     last_seen_at: Date
   }
-  // P13 (migration 151): scheduled posts + edit history. The full row
+  // P13 (migration 149): scheduled posts + edit history. The full row
   // shapes live in the API's services/greenfield-api/src/database/types.ts.
   greenfield_scheduled_posts: {
     scheduled_post_id: string

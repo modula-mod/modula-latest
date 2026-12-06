@@ -38,8 +38,11 @@ import {
 import {browserExtensionsCapabilities, listBrowserExtensions} from '../src/extensions/browser-extensions.js'
 import {ExtensionLifecycleService} from '../src/extensions/lifecycle-service.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
-import {ForgeCodegenError, generateForgeModule, parseForgeDraftInput, resolveForgeOpeningAssets, validateGeneratedModule, type ForgeStoredOpeningAsset} from '../src/forge/codegen.js'
+import {ForgeCodegenError, generateForgeModule, monetisationAgreementFailures, parseForgeDraftInput, resolveForgeOpeningAssets, validateGeneratedModule, type ForgeStoredOpeningAsset} from '../src/forge/codegen.js'
 import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
+import {GreenfieldModuleRegistryService} from '../src/modules/registry-service.js'
+import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 import {registerForgeRoutes} from '../src/forge/routes.js'
 import {adapterManifest, evidenceFor} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
@@ -324,6 +327,8 @@ describeIfDb('forge codegen + publish', () => {
       'size-limits',
       'generated-module-tests',
       'signature-readiness',
+      'monetisation',
+      'ads-sdk',
     ])
 
     const status = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/status`, headers: owner()})
@@ -643,7 +648,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
     expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
     expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -774,7 +779,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.browser?.publisherName).toBe('Modula')
     expect(first.manifest.browser?.summary).toBe('Blocks known tracker hosts.')
     expect(first.manifest.standardVersion).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -918,7 +923,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(onboarding?.version).toBe('2.1.0')
     expect(onboarding?.items?.map(item => item.kind)).toEqual(['splash', 'intro', 'whatsNew', 'permissionsPrimer', 'feedbackPrompt', 'replay'])
     expect((first.manifest as unknown as {sectionVersions?: Record<string, string>}).sectionVersions?.onboarding).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -1126,6 +1131,147 @@ describeIfDb('forge codegen + publish', () => {
       sized,
       new Map([['splash.media', {slot: 'splash.media', sha256: splash.sha256, sizeBytes: 2048, mime: 'image/png'}]]),
     )
+  })
+
+  const premiumDeclaration = (moduleId: string) => ({
+    mode: 'premium' as const,
+    premium: {
+      priceMinor: 499,
+      currency: 'USD',
+      model: 'one-time' as const,
+      trialDays: 0,
+      entitlement: `product:modula/${moduleId}`,
+    },
+  })
+
+  it('monetisation drafts fail closed: unknown mode, zero/negative price, over cap, undeclared format', () => {
+    const base = draftInput({moduleId: nextModuleId()})
+    const premium = premiumDeclaration('digital.modula.forge-m1').premium
+    expectUngeneratable({...base, monetisation: {mode: 'donations'}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: 0}}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: -100}}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: 100001}}})
+    expectUngeneratable({...base, monetisation: {mode: 'ads', ads: {slots: [{id: 'pop', format: 'popup'}]}}})
+    expectUngeneratable({...base, monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'third-party-network'}}})
+    // Valid declarations parse: premium, ads, and ads+premium with removesAds.
+    const parsed = parseForgeDraftInput({
+      ...base,
+      monetisation: {
+        mode: 'ads+premium',
+        ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'modula-house'},
+        premium: {...premium, model: 'subscription', trialDays: 7, removesAds: true},
+      },
+    })
+    expect(parsed.monetisation?.mode).toBe('ads+premium')
+    expect(parsed.monetisation?.premium?.removesAds).toBe(true)
+  })
+
+  it('monetisation agreement: generated manifest and product manifest must match the draft (check 7)', () => {
+    const moduleId = nextModuleId()
+    const input = parseForgeDraftInput(draftInput({moduleId, monetisation: premiumDeclaration(moduleId)}))
+    const generated = generateForgeModule(input)
+    expect((generated.manifest as unknown as {monetisation?: unknown}).monetisation).toEqual(premiumDeclaration(moduleId))
+    expect((generated.productManifest as {monetisation?: unknown}).monetisation).toEqual(premiumDeclaration(moduleId))
+    const result = validateGeneratedModule(input, generated)
+    expect(result.passed, JSON.stringify(result.checks)).toBe(true)
+    expect(result.checks.find(check => check.id === 'monetisation')?.passed).toBe(true)
+    expect(monetisationAgreementFailures(input, generated)).toEqual([])
+
+    // A generated manifest whose declaration contradicts the draft fails
+    // validation at check 7 (the publish gate re-checks the same agreement
+    // on the re-derived package before any signature work).
+    const tamperedManifest = {...generated, manifest: {...generated.manifest, monetisation: {mode: 'free'}}}
+    const tamperedResult = validateGeneratedModule(input, tamperedManifest as typeof generated)
+    expect(tamperedResult.passed).toBe(false)
+    const check = tamperedResult.checks.find(entry => entry.id === 'monetisation')
+    expect(check?.passed).toBe(false)
+    expect(check?.failures.join(' ')).toMatch(/declared monetisation mode is premium but the package declares free/)
+    // A product manifest that disagrees with the draft fails the same way.
+    const tamperedProduct = {...generated, productManifest: {...generated.productManifest, monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}]}}}}
+    expect(monetisationAgreementFailures(input, tamperedProduct as typeof generated).length).toBeGreaterThan(0)
+    expect(validateGeneratedModule(input, tamperedProduct as typeof generated).passed).toBe(false)
+  })
+
+  it('monetisation draft: premium declaration publishes, registry stores the mode, listing serves it', async () => {
+    const moduleId = nextModuleId()
+    const input = draftInput({moduleId, monetisation: premiumDeclaration(moduleId)})
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const {generate, validate} = await driveToApproved(draftId, input)
+    expect(validate.validation.checks.find((check: {id: string}) => check.id === 'monetisation')?.passed).toBe(true)
+    expect((generate.generatedManifest as {monetisation?: {mode?: string}}).monetisation?.mode).toBe('premium')
+    const publish = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/publish`, headers: owner(), payload: {signature: signFor(input)}})
+    expect(publish.statusCode, publish.body).toBe(200)
+    const releaseId = publish.json().data.release.releaseId as string
+
+    // The registry stores the declared mode with the product record.
+    const row = await db
+      .selectFrom('greenfield_module_releases')
+      .select(['monetisation_mode', 'monetisation_json'])
+      .where('release_id', '=', releaseId)
+      .executeTakeFirst()
+    expect(row?.monetisation_mode).toBe('premium')
+    expect((row?.monetisation_json as {premium?: {priceMinor?: number}} | null)?.premium?.priceMinor).toBe(499)
+
+    // The listing serves the declared mode (and price) from the record.
+    const listing = await new GreenfieldModuleRegistryService(db).listModules({})
+    const item = listing.items.find(entry => entry.moduleId === moduleId)
+    expect(item?.monetisation?.mode).toBe('premium')
+    expect(item?.monetisation?.premium?.priceMinor).toBe(499)
+    expect(item?.monetisation?.premium?.model).toBe('one-time')
+
+    // The detail endpoint serves it too.
+    const detail = await new GreenfieldModuleRegistryService(db).getModule(moduleId)
+    expect((detail as {monetisation?: {mode?: string}}).monetisation?.mode).toBe('premium')
+  })
+
+  it('sync refuses a product manifest whose monetisation contradicts its release declaration', async () => {
+    const moduleId = nextModuleId()
+    const input = draftInput({moduleId, monetisation: premiumDeclaration(moduleId)})
+    const gen = generateForgeModule(parseForgeDraftInput(input))
+    // Unsigned import: no signature rows, so the signed-digest check passes
+    // trivially and the monetisation check is what fires.
+    const imported = await new GreenfieldModuleReleaseService(db).importPendingReview(gen.manifest, evidenceFor(gen.manifest))
+    expect(imported.releaseState).toBe('pendingReview')
+    const stored = await db
+      .selectFrom('greenfield_module_releases')
+      .select(['monetisation_mode'])
+      .where('release_id', '=', imported.releaseId)
+      .executeTakeFirst()
+    expect(stored?.monetisation_mode).toBe('premium')
+
+    // A product manifest declaring ads for the premium release is refused
+    // at sync, before any ingestion row is written.
+    const tampered = {
+      ...gen.productManifest,
+      monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'modula-house'}},
+    }
+    const tamperedBytes = Buffer.from(`${canonicalJsonStringify(tampered)}\n`, 'utf8')
+    await expect(
+      new GreenfieldMpsIngestService(db).ingest({
+        filename: 'modula.product.json',
+        bytes: tamperedBytes,
+        releaseId: imported.releaseId,
+        frontend: {path: 'frontend/frontend.manifest.json', bytes: gen.frontendBytes},
+      }),
+    ).rejects.toThrow(/monetisation contradicts the release declaration/)
+    const refused = await db
+      .selectFrom('greenfield_mps_ingestions')
+      .select(['ingestion_id'])
+      .where('release_id', '=', imported.releaseId)
+      .executeTakeFirst()
+    expect(refused).toBeUndefined()
+
+    // The agreeing product manifest ingests fine, carrying the declaration.
+    const ingested = await new GreenfieldMpsIngestService(db).ingest({
+      filename: 'modula.product.json',
+      bytes: gen.productManifestBytes,
+      releaseId: imported.releaseId,
+      frontend: {path: 'frontend/frontend.manifest.json', bytes: gen.frontendBytes},
+    })
+    expect(ingested.productId).toBe(moduleId)
+    expect((ingested.projection as {monetisation?: {mode?: string}} | null)?.monetisation?.mode).toBe('premium')
   })
 })
 

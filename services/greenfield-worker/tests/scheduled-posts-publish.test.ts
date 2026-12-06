@@ -9,7 +9,7 @@ import {publishDueScheduledPosts, SCHEDULED_POST_PUBLISH_JOB_TYPE} from '../src/
 const testDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeLive = testDatabaseUrl ? describe : describe.skip
 
-// Worker half of P13 (migration 151): the `scheduled-post.publish` job and
+// Worker half of P13 (migration 149): the `scheduled-post.publish` job and
 // the periodic pass publish due scheduled posts exactly once, with the same
 // side effects a direct post create produces (search index outbox, audit,
 // post.created domain event). Skipped without MODULA_TEST_DATABASE_URL.

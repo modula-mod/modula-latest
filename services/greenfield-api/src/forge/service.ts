@@ -49,6 +49,7 @@ import {
   FORGE_TEMPLATE_PIN,
   ForgeCodegenError,
   generateForgeModule,
+  monetisationAgreementFailures,
   packageBytesForStoredManifest,
   parseForgeDraftInput,
   resolveForgeOpeningAssets,
@@ -651,9 +652,37 @@ export class ForgeService {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'No approval covers the current package bytes; re-submit for review')
     }
     const {input, generated} = await this.rederive(row)
-    void input
     if (generated.packageSha256 !== row.package_sha256) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Package bytes changed after approval; re-submit for review')
+    }
+    // Monetisation agreement (§2.2, M1): the re-derived package's runtime
+    // behaviour must match its declaration (draft = adapter manifest =
+    // product manifest). A mismatch is a publish blocker: the refusal is
+    // recorded in the review record and the approval is voided, so the
+    // draft must be re-validated and re-submitted with a matching
+    // declaration. Checked before any signature work, so a mismatched
+    // package never reaches the publisher's signing step.
+    const monetisationFailures = monetisationAgreementFailures(input, generated)
+    if (monetisationFailures.length > 0) {
+      const reason = `Monetisation mismatch: ${monetisationFailures.join('; ')}`
+      const now = new Date()
+      await this.db
+        .insertInto('forge_reviews')
+        .values({
+          review_id: randomUUID(),
+          draft_id: draftId,
+          package_sha256: row.package_sha256,
+          reviewer_account_id: ownerAccountId,
+          decision: 'rejected',
+          reason: reason.slice(0, 500),
+          decided_at: now,
+          created_at: now,
+        } as never)
+        .execute()
+      await this.setStatus(draftId, 'generated', {
+        validation_json: sql`${JSON.stringify({passed: false, monetisationMismatch: monetisationFailures})}::jsonb`,
+      })
+      throw new ForgeCodegenError('FORGE_MONETISATION_MISMATCH', reason)
     }
     // Signature is required. The server never signs: the caller supplies an
     // externally-made Ed25519 signature and the server only verifies it.

@@ -31,6 +31,10 @@ import {RecordService} from '../records/service.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {BoardLayoutService} from '../domains/board/service.js'
 import {DiscoveryRepository} from '../domains/discovery/repository.js'
+import {AlgorithmControlsService, validateTopicPreference} from '../domains/discovery/algorithm-controls.js'
+import {ExploreService} from '../domains/discovery/explore.js'
+import {HashtagDiscoveryService} from '../domains/discovery/hashtags.js'
+import {TopicFeedService} from '../domains/discovery/topic-feeds.js'
 import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
@@ -94,6 +98,7 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerAdsRoutes} from '../domains/ads/routes.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
@@ -108,6 +113,9 @@ import {registerAccountDataRoutes} from '../account-data/routes.js'
 import {registerSupportRoutes} from '../support/routes.js'
 import {registerSettingsV2Routes} from '../settings-v2/routes.js'
 import {registerProviderRoutes} from '../providers/routes.js'
+import {registerMonetisationRoutes} from '../domains/monetisation/routes.js'
+import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
+import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
 import {registerNodusKaizenRoutes} from '../intelligence/kaizen/routes.js'
 import {registerFoundryRoutes} from '../intelligence/foundry/routes.js'
@@ -231,11 +239,15 @@ function releaseIdentity(config: AppConfig) {
 const HOME_MODE_TO_FEED_ID: Record<string, string> = {following: 'following', forYou: 'for-you', modules: 'modules'}
 const FEED_ID_TO_HOME_MODE: Record<string, string> = {following: 'following', 'for-you': 'forYou', modules: 'modules'}
 
-export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null} = {}) {
+export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null, monetisationProvider?: PaymentProvider | null} = {}) {
   app.addContentTypeParser('application/octet-stream', (request, payload, done) => done(null, payload))
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const discovery = new DiscoveryRepository(db, config.publicApiUrl)
+  const hashtagDiscovery = new HashtagDiscoveryService(db, config.publicApiUrl)
+  const topicFeeds = new TopicFeedService(db, config.publicApiUrl)
+  const algorithmControls = new AlgorithmControlsService(db)
+  const explore = new ExploreService(db, config.publicApiUrl)
   const feeds = new FeedService(db, config.publicApiUrl)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
@@ -2688,6 +2700,150 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope(data, request.id))
   })
 
+  // P10 hashtag timelines + discovery polish (migration 142): hashtag
+  // timelines, hashtag follows, the Explore grid, curated topic feeds and
+  // "Your Algorithm" topic controls. Timelines and topic feeds are public
+  // like the home feed; follows and controls need a Greenfield session.
+  const parseRanking = (value: unknown): 'chrono' | 'ranking-v1' => {
+    if (value === undefined || value === null || value === '') return 'chrono'
+    if (value === 'chrono' || value === 'ranking-v1') return value
+    throw Object.assign(new Error('ranking must be chrono or ranking-v1'), {code: 'VALIDATION_FAILED'})
+  }
+
+  app.get('/v1/hashtags/following', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await hashtagDiscovery.listFollowedTags(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load followed hashtags')
+    }
+  })
+
+  app.get('/v1/hashtags/:tag', feedConfig, async (request, reply) => {
+    try {
+      const {tag} = request.params as {tag: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await hashtagDiscovery.getTimeline(
+        tag,
+        request.auth?.actorId ?? null,
+        request.auth?.accountId ?? null,
+        {limit, cursor, ranking},
+      )
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load hashtag timeline')
+    }
+  })
+
+  app.post('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.followTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow hashtag')
+    }
+  })
+
+  app.delete('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.unfollowTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow hashtag')
+    }
+  })
+
+  app.get('/v1/discover/explore', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await explore.getExplore(request.auth?.actorId ?? null, request.auth?.accountId ?? null, {limit, cursor})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load Explore grid')
+    }
+  })
+
+  app.get('/v1/topics', feedConfig, async (request, reply) => {
+    try {
+      const items = await topicFeeds.listTopicFeeds()
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feeds')
+    }
+  })
+
+  app.get('/v1/topics/:slug', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      return reply.send(successEnvelope(await topicFeeds.getTopicFeed(slug), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed')
+    }
+  })
+
+  app.get('/v1/topics/:slug/items', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await topicFeeds.resolveTopicFeedItems(slug, request.auth?.actorId ?? null, {limit, cursor, ranking})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed items')
+    }
+  })
+
+  app.get('/v1/me/algorithm/topics', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await algorithmControls.listControls(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic controls')
+    }
+  })
+
+  app.put('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      const preference = validateTopicPreference((request.body as {preference?: unknown} | null)?.preference)
+      return reply.send(successEnvelope(await algorithmControls.setControl(auth.accountId, tag, preference), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to save topic control')
+    }
+  })
+
+  app.delete('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await algorithmControls.deleteControl(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to remove topic control')
+    }
+  })
+
   app.get('/v1/atproto/connections', profileConfig, async (request, reply) => {
     const auth = requireCapability(request, reply, 'atproto:connect')
     if (!auth) return
@@ -3242,6 +3398,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
@@ -3250,7 +3407,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerEntitlementRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerAccountDataRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerSupportRoutes(app, db, config, greenfieldSessions, {healthConfig, profileConfig, writeConfig})
-  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  // One resolved provider for both route sets: the monetisation domain
+  // and the settings-v2 payout view must agree on whether money can
+  // move (a test-injected provider counts as configured; without an
+  // override the factory builds the configured Stripe provider).
+  const monetisationProvider = options.monetisationProvider ?? createPaymentProvider(config.monetisation)
+  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {monetisationProvider})
+  await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   return {publisherReleaseJobRunner}
 }

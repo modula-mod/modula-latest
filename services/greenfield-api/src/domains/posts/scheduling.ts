@@ -12,7 +12,7 @@ import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
 
 /**
- * Post scheduling (P13, migration 151).
+ * Post scheduling (P13, migration 149).
  *
  * A scheduled post is the same payload as a draft (domains/drafts/service.ts)
  * plus a `publishAt`. Drafts are NOT rebuilt here — they already exist end

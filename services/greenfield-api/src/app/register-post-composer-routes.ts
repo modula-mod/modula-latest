@@ -63,7 +63,7 @@ function rejectUnknownBody(allowed: readonly string[]) {
 }
 
 /**
- * Post scheduling + edit history (P13, migration 151).
+ * Post scheduling + edit history (P13, migration 149).
  *
  *   GET    /v1/composer/capabilities            limits for the native composer
  *   POST   /v1/me/scheduled-posts              schedule a post (worker publishes it)

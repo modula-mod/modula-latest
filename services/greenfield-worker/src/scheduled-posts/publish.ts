@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 
 /**
- * Scheduled-post publishing (P13, migration 151).
+ * Scheduled-post publishing (P13, migration 149).
  *
  * The worker cannot import API code (see services/greenfield-worker
  * trending/compute.ts header), so publishing a scheduled post repeats the

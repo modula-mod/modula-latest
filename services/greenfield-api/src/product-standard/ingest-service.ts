@@ -6,6 +6,7 @@ import {
   validateMpsFrontendArtifact,
   type MpsFrontendArtifact,
 } from '@modula/greenfield-product-standard'
+import {monetisationMismatchReason, type GreenfieldModuleMonetisation} from '@modula/greenfield-module-manifest'
 import {registerModuleIdentityAliases, resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
@@ -81,6 +82,13 @@ export class GreenfieldMpsIngestService {
       ? Buffer.isBuffer(input.frontend.bytes) ? input.frontend.bytes : Buffer.from(input.frontend.bytes)
       : null
     if (input.releaseId) await assertSignedDigestsMatch(this.db, input.releaseId, manifestSha256, product.frontendArtifact?.sha256 ?? null)
+    // Monetisation agreement (§2.2, M1): a product manifest ingested for a
+    // registry release must declare the same monetisation as the release's
+    // own manifest. The two manifests are authored in different files, so
+    // this is where a package whose runtime behaviour contradicts its
+    // declaration is refused at sync time — before any ingestion row is
+    // written. Ingest without a linked release has nothing to agree with.
+    if (input.releaseId) await assertMonetisationAgreesWithRelease(this.db, input.releaseId, product.monetisation)
     const recordCollections = input.releaseId
       ? projectMpsRecordCollections({
           manifest: product.raw,
@@ -660,6 +668,37 @@ async function assertSignedDigestsMatch(db: ModulaDb, releaseId: string, product
     if ((statement.frontendSha256 ?? null) !== frontendSha256) {
       throw moduleError('VALIDATION_FAILED', 'Frontend artifact does not match the digest the publisher signed')
     }
+  }
+}
+
+/**
+ * Monetisation agreement at sync time (M1, §2.2): the product manifest's
+ * declaration must match the declaration the linked registry release was
+ * imported with (its module manifest). A mismatch refuses the ingest, so
+ * a package whose runtime behaviour contradicts its declaration can never
+ * reach the catalogue through sync. No linked release, or a release with
+ * no stored manifest, has nothing to agree with.
+ */
+async function assertMonetisationAgreesWithRelease(
+  db: ModulaDb,
+  releaseId: string,
+  productMonetisation: GreenfieldModuleMonetisation | null,
+): Promise<void> {
+  const row = await db
+    .selectFrom('greenfield_module_releases')
+    .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
+    .select('greenfield_module_versions.manifest')
+    .where('greenfield_module_releases.release_id', '=', releaseId)
+    .executeTakeFirst()
+  if (!row) return
+  const manifest = (row.manifest ?? null) as {monetisation?: GreenfieldModuleMonetisation} | null
+  if (!manifest || typeof manifest !== 'object') return
+  const reason = monetisationMismatchReason(manifest.monetisation ?? null, productMonetisation)
+  if (reason) {
+    throw moduleError(
+      'VALIDATION_FAILED',
+      `Product manifest monetisation contradicts the release declaration: ${reason}; refusing sync for release ${releaseId}`,
+    )
   }
 }
 

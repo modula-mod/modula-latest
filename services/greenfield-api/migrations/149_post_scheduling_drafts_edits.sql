@@ -1,4 +1,4 @@
--- 151_post_scheduling_drafts_edits: post scheduling, drafts already exist,
+-- 149_post_scheduling_drafts_edits: post scheduling, drafts already exist,
 -- edit post within 1 hour (5 edits max) with edit history (P13, "Composer").
 --
 -- State before this migration (audit 2026-12-04, main 780ed2ee):
@@ -121,5 +121,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_post_edits TO modula_api;
 GRANT SELECT, INSERT, UPDATE ON posts TO modula_worker;
 GRANT SELECT, INSERT ON post_content TO modula_worker;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '151')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '149')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
