@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/p2-monetisation",
       "sourceSha256": "c12957c7285f24a1f76f9b5491491708fd5ef112fef8c51aca45250888d1d1eb",
-      "capturedAt": "2026-12-06T11:17:14.795Z",
+      "capturedAt": "2026-12-06T11:55:29.954Z",
       "routeCount": 1255
     },
     "status": "PASS"

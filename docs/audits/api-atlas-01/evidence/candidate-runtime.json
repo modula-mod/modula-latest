@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-06T11:17:14.795Z",
+  "capturedAt": "2026-12-06T11:55:29.954Z",
   "source": {
     "branch": "server/p2-monetisation",
-    "headAtCapture": "bf0426b6ff6afddaf936731b2ee30fadff87c6fd",
+    "headAtCapture": "ea21b1df15a5412386ab7b92005eaf675d085f78",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "c12957c7285f24a1f76f9b5491491708fd5ef112fef8c51aca45250888d1d1eb"
   },
