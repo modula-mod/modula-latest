@@ -1,0 +1,10 @@
+{
+  "name": "digital.modula.tool.fixture-notes-auto-tag",
+  "version": "1.0.0",
+  "description": "Tags new notes automatically when they are created.",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

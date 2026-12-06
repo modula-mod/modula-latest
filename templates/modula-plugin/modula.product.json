@@ -1,0 +1,82 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "com.example.modula-plugin",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Example Auto Tag"
+    },
+    "slug": "modula-plugin",
+    "description": "Example Forge plugin — tags records automatically on write."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "plugin.manifest.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "27c85617cef524390807bbbb6d48120c79163a8f70ff2120e7db700f103ce5b4",
+      "files": [
+        {
+          "path": "src/index.ts",
+          "sha256": "246a0314e9e6bf47ad89375f7dcc5d22457395b2aff15ca843866520658f0f8d",
+          "sizeBytes": 3932
+        },
+        {
+          "path": "src/types.ts",
+          "sha256": "5f95e0db0fbfcb185244c8af1481fc5302ccf0e323f6ebefd1389071eaf976db",
+          "sizeBytes": 849
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "server"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "records:module.com.example.modula-module.notes:read",
+      "reason": "Reads notes to tag them.",
+      "category": "records",
+      "required": true
+    }
+  ],
+  "capabilities": {
+    "provides": [],
+    "requires": [
+      "records.write:com.example.modula-module.notes"
+    ],
+    "requests": [],
+    "providerRoles": []
+  }
+}

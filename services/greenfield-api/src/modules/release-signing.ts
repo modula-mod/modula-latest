@@ -110,6 +110,56 @@ export function buildPublisherReleaseApprovalFacts(input: {
   }
 }
 
+/**
+ * The same modula.publisher-release.v1 statement, built from raw facts
+ * for a non-module contribution (panel / game / plugin / extension).
+ * Forge publish is module-shaped end-to-end today; non-module types
+ * cannot publish without a kind-aware import, and their manifests are
+ * not GreenfieldModuleManifests, so the statement is built from the
+ * facts the registry verified itself instead of from a module manifest.
+ * The statement type, canonicalisation and signature verification are
+ * identical — only the source of the facts differs.
+ */
+export function buildContributionReleaseStatement(input: {
+  productId: string
+  version: string
+  publisherId: string
+  sourceRepository: string
+  sourceSha: string
+  releaseTag: string | null
+  artifactSha256: string
+  manifestSha256: string
+  productManifestSha256?: string | null
+  frontendSha256?: string | null
+  signingKeyId: string
+}): PublisherReleaseStatement {
+  if (!KEY_ID.test(input.signingKeyId)) throw moduleError('VALIDATION_FAILED', 'Signed statement signingKeyId is malformed')
+  if (!/^[0-9a-f]{40}$/.test(input.sourceSha)) throw moduleError('VALIDATION_FAILED', 'Signed statement sourceSha must be an immutable 40-character commit')
+  const productManifestSha256 = input.productManifestSha256 ?? null
+  const frontendSha256 = input.frontendSha256 ?? null
+  for (const [label, value] of [['artifactSha256', input.artifactSha256], ['manifestSha256', input.manifestSha256], ['productManifestSha256', productManifestSha256], ['frontendSha256', frontendSha256]] as const) {
+    if (value !== null && !SHA256.test(value)) throw moduleError('VALIDATION_FAILED', `Signed statement ${label} must be a lowercase SHA-256`)
+  }
+  if (!input.productId || !input.version || !input.publisherId || !input.sourceRepository) {
+    throw moduleError('VALIDATION_FAILED', 'Signed statement requires productId, version, publisherId and sourceRepository')
+  }
+  return {
+    schemaVersion: '1.0.0',
+    statementType: PUBLISHER_RELEASE_STATEMENT_TYPE,
+    productId: input.productId,
+    version: input.version,
+    publisherId: input.publisherId,
+    sourceRepository: input.sourceRepository,
+    sourceSha: input.sourceSha,
+    releaseTag: input.releaseTag,
+    artifactSha256: input.artifactSha256,
+    manifestSha256: input.manifestSha256,
+    productManifestSha256,
+    frontendSha256,
+    signingKeyId: input.signingKeyId,
+  }
+}
+
 export function approvalFactsSha256(facts: PublisherReleaseApprovalFacts): string {
   return createHash('sha256').update(Buffer.from(canonicalJsonStringify(facts), 'utf8')).digest('hex')
 }

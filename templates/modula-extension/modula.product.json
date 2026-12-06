@@ -1,0 +1,94 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "com.example.modula-extension",
+    "kind": "extension",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Example Notes"
+    },
+    "slug": "modula-extension",
+    "description": "Example Forge browser extension — capture notes from any page."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "manifest.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "f2c30e6babfd04c3f503d62a4fe27e14a8fe8cea36dec8cc936dd1cee9140c28",
+      "files": [
+        {
+          "path": "background.js",
+          "sha256": "781d06c32981b8425b86529c57dae9a7aa5603215efc4d578b97cd6150ab6018",
+          "sizeBytes": 464
+        },
+        {
+          "path": "content.js",
+          "sha256": "df16ce2822cebd11276b9ebfb44c0ba358b6a0c1a3b13f7d9d39f83cacb99652",
+          "sizeBytes": 180
+        },
+        {
+          "path": "popup/popup.html",
+          "sha256": "d0dd23ff708e22370bd6168292778c3146e1368f28ad04531f3c383fac8410a4",
+          "sizeBytes": 465
+        },
+        {
+          "path": "popup/popup.js",
+          "sha256": "582b5622055bf3c8e0708802f21b7adfc9ecf11ea9cce17d3b71aa7d60756515",
+          "sizeBytes": 1223
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "web"
+    ]
+  },
+  "permissions": [
+    {
+      "id": "activeTab",
+      "category": "browser",
+      "required": true
+    },
+    {
+      "id": "storage",
+      "category": "browser",
+      "required": true
+    }
+  ],
+  "capabilities": {
+    "provides": [],
+    "requires": [],
+    "requests": [],
+    "providerRoles": []
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "digital.modula.tool.fixture-notes-format",
+  "version": "1.0.0",
+  "description": "Local formatting transforms for Fixture Notes — no model, no network.",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

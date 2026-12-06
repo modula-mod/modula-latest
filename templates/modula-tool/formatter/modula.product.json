@@ -1,0 +1,102 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "digital.modula.tool.fixture-notes-format",
+    "kind": "tool",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Fixture Notes Formatter"
+    },
+    "slug": "fixture-notes-format",
+    "description": "Local formatting transforms for Fixture Notes — no model, no network."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "modula.product.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "bd694a55f3fbd13a1f1112dbb0515159969010df5cd5cd8e7cc68e5e51eee0f5",
+      "frontendSha256": "be9e6f4ef4732a162cebabe4ce78f2e9ae37c7c6ab7491d0ec2f22874230acce",
+      "files": [
+        {
+          "path": "src/index.ts",
+          "sha256": "952ca5d46056c2f52cb32831739530a203410721791865d70b4ff01e9b818523"
+        },
+        {
+          "path": "src/operations.ts",
+          "sha256": "d3107c13c85f3a3814f8d436c4ef8db802d7a3ba4e087ddb2956599a4807df2b"
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "frontend": {
+    "mode": "host-contribution",
+    "artifact": {
+      "path": "frontend/frontend.manifest.json",
+      "mediaType": "application/vnd.modula.frontend+json",
+      "sha256": "be9e6f4ef4732a162cebabe4ce78f2e9ae37c7c6ab7491d0ec2f22874230acce",
+      "schemaVersion": "1.0.0",
+      "entryView": "view-title-case"
+    }
+  },
+  "permissions": [
+    {
+      "id": "records:module.digital.modula.fixture-notes.note:read",
+      "reason": "Read notes to format them",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "records:module.digital.modula.fixture-notes.note:write",
+      "reason": "Write formatted notes back through the host function",
+      "category": "records",
+      "required": true,
+      "risk": "medium"
+    }
+  ],
+  "capabilities": {
+    "provides": [],
+    "requires": [
+      "records:digital.modula.fixture-notes.note:read",
+      "records:digital.modula.fixture-notes.note:write"
+    ],
+    "requests": [],
+    "providerRoles": []
+  }
+}

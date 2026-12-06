@@ -1,0 +1,11 @@
+{
+  "description": "Boilerplate Modula browser extension (notes, MV3) — copy and rename. Not part of the host workspace.",
+  "license": "MIT",
+  "main": "background.js",
+  "modula": {
+    "manifest": "./manifest.json"
+  },
+  "name": "@modula-mod/example-extension",
+  "private": true,
+  "version": "1.0.0"
+}

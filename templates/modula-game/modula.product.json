@@ -1,0 +1,74 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "name": "Example Arcade",
+  "description": "Example Forge game — a deterministic arcade game on the pinned Phaser engine.",
+  "contributionType": "game",
+  "identity": {
+    "id": "com.example.modula-game",
+    "kind": "game",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Example Arcade"
+    },
+    "slug": "modula-game",
+    "description": "Example Forge game — a deterministic arcade game on the pinned Phaser engine."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "modula.product.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "42e440ee3c74dbcd8dd65287dd334d4353451aa696d46b9fcf8def4f3993a224",
+      "gameSha256": "1f689eb116dc80bede7fa43e9cf8a374d00d14fbe70723eda04eeb60ccf12144",
+      "gameSizeBytes": 355550
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
+  },
+  "permissions": [],
+  "capabilities": {
+    "provides": [],
+    "requires": [],
+    "requests": [],
+    "providerRoles": []
+  },
+  "game": {
+    "engine": "phaser",
+    "orientation": "portrait",
+    "touchControls": "swipe",
+    "graphics": "2d"
+  }
+}
