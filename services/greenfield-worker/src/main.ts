@@ -12,6 +12,7 @@ import {isOperationalFlagSet} from './bridges/atproto/session.js'
 import {startHeartbeat} from './heartbeat/heartbeat.js'
 import {runNewsIngestPass} from './news/rss-ingest.js'
 import {NO_VIEW_SOURCE, runTrendingPass} from './trending/compute.js'
+import {publishDueScheduledPosts} from './scheduled-posts/publish.js'
 import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
@@ -165,6 +166,27 @@ async function main() {
     {runImmediately: true},
   )
 
+  // Scheduled posts (P13): the `scheduled-post.publish` job is the precise
+  // trigger, but a lost or dead-lettered job must never strand a post, so
+  // this pass re-claims anything due (same function, same SKIP LOCKED claim).
+  // A failed pass is logged and counted, never fatal.
+  const scheduledPosts = startPeriodic(
+    async () => {
+      try {
+        const result = await publishDueScheduledPosts(db)
+        metrics.increment('scheduledPostPublishRuns')
+        if (result.published > 0 || result.failed > 0) {
+          log.info({operation: 'scheduled-posts.publish', ...result}, 'scheduled posts publish pass')
+        }
+      } catch (error) {
+        metrics.increment('scheduledPostPublishErrors')
+        log.error({operation: 'scheduled-posts.publish', error}, 'scheduled posts publish pass failed')
+      }
+    },
+    config.scheduledPostsIntervalMs,
+    {runImmediately: true},
+  )
+
   while (!stopping) {
     try {
       const now = Date.now()
@@ -302,6 +324,7 @@ async function main() {
   await voipLoop
   await newsIngest.stop()
   await trending.stop()
+  await scheduledPosts.stop()
   await heartbeat.stop()
   apns?.close()
   webpush?.close()

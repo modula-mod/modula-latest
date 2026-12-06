@@ -864,25 +864,28 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
-    // 148 is reversible (P10 discovery grants): the first migrateDown rolls it
-    // back to 147; 147 is reversible (creator monetisation): the second
-    // migrateDown rolls it back to 146; 146 is reversible (ads reporting +
-    // settlement): the third migrateDown rolls it back to 145; 145 is
-    // reversible (registry product monetisation): the fourth migrateDown rolls
-    // it back to 142; 142 is reversible (P10 discovery tables): the fifth
-    // migrateDown rolls it back to 141; 141 is reversible (Forge draft assets):
-    // the sixth migrateDown rolls it back to 140; 140 is reversible (GBA
-    // retro-emulation runtime category): the seventh migrateDown rolls it back
-    // to 139; 139 is reversible (composer panels): the eighth migrateDown rolls
-    // it back to 138; 138 is reversible (browser-extension contribution type),
-    // so the ninth migrateDown rolls it back to 137; 137 is reversible (post
-    // polls), so the tenth migrateDown rolls it back to 136; 136 is reversible
-    // (custom feeds), so the eleventh migrateDown rolls it back to 135; 135 is
-    // forward-only (Foundry provenance + the R7 backfill must never be
-    // auto-discarded), so the next migrateDown refuses and the ledger stays at
-    // 135. 136, 137, 138, 139, 140, 141, 142, 145, 146, 147 and 148 are
+    // 149 is reversible (post scheduling, drafts and edits): the first
+    // migrateDown rolls it back to 148; 148 is reversible (P10 discovery
+    // grants): the second migrateDown rolls it back to 147; 147 is reversible
+    // (creator monetisation): the third migrateDown rolls it back to 146; 146
+    // is reversible (ads reporting + settlement): the fourth migrateDown rolls
+    // it back to 145; 145 is reversible (registry product monetisation): the
+    // fifth migrateDown rolls it back to 142; 142 is reversible (P10 discovery
+    // tables): the sixth migrateDown rolls it back to 141; 141 is reversible
+    // (Forge draft assets): the seventh migrateDown rolls it back to 140; 140
+    // is reversible (GBA retro-emulation runtime category): the eighth
+    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
+    // the ninth migrateDown rolls it back to 138; 138 is reversible
+    // (browser-extension contribution type), so the tenth migrateDown rolls it
+    // back to 137; 137 is reversible (post polls), so the eleventh migrateDown
+    // rolls it back to 136; 136 is reversible (custom feeds), so the twelfth
+    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
+    // + the R7 backfill must never be auto-discarded), so the next migrateDown
+    // refuses and the ledger stays at
+    // 135. 136, 137, 138, 139, 140, 141, 142, 145, 146, 147, 148 and 149 are
     // re-applied afterwards so the shared primary database is left at the tip
     // the later workflow steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('149_post_scheduling_drafts_edits')
     expect(await migrateDown(adminUrl!)).toBe('148_p10_discovery_grants')
     expect(await migrateDown(adminUrl!)).toBe('147_creator_monetisation')
     expect(await migrateDown(adminUrl!)).toBe('146_ads_reporting_settlement')
@@ -899,11 +902,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('148_p10_discovery_grants')
+    expect(restoredTip.rows[0]?.id).toBe('149_post_scheduling_drafts_edits')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('148')
+    expect(restoredVersion.rows[0]?.value).toBe('149')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

@@ -345,6 +345,8 @@ export interface Database {
     community_id: string | null
     community_moderation_state: 'visible' | 'hidden' | 'removed' | null
     community_featured_at: Date | null
+    edited_at: Date | null
+    edit_count: number
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -1947,6 +1949,42 @@ export interface Database {
     content_type: Exclude<AttachmentKind, 'unknown'>
     caption: string | null
     position: number
+    created_at: Date
+  }
+  greenfield_scheduled_posts: {
+    scheduled_post_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    text: string
+    feed: FeedMode
+    audience: Audience
+    reply_permission: ReplyPermission
+    publish_to_atproto: boolean
+    state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
+    publish_at: Date
+    published_post_id: string | null
+    failure_reason: string | null
+    attempts: number
+    background_job_id: string | null
+    created_at: Date
+    updated_at: Date
+    version: number
+  }
+  greenfield_scheduled_post_content: {
+    scheduled_post_id: string
+    attachment_id: string
+    content_type: Exclude<AttachmentKind, 'unknown'>
+    caption: string | null
+    position: number
+    created_at: Date
+  }
+  greenfield_post_edits: {
+    edit_id: string
+    post_id: string
+    editor_actor_id: string
+    previous_text: string
+    new_text: string
+    edit_number: number
     created_at: Date
   }
   greenfield_premium_catalogue_versions: {catalogue_version: number; status: 'active' | 'retired'; effective_at: Date; metadata: unknown; created_at: Date}

@@ -38,6 +38,9 @@ const envSchema = z.object({
   // Creator Studio foundations (b): how often the trending-topics pass
   // recomputes `trending_topics` from real post activity.
   MODULA_WORKER_TRENDING_INTERVAL_MS: z.coerce.number().int().positive().default(TRENDING_REFRESH_INTERVAL_MS),
+  // P13: how often the safety-net pass re-claims due scheduled posts (the
+  // `scheduled-post.publish` job is the precise trigger).
+  MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS: z.coerce.number().int().positive().default(60 * 1000),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -158,6 +161,7 @@ export type WorkerConfig = {
   newsSources: string[]
   newsIngestIntervalMs: number
   trendingIntervalMs: number
+  scheduledPostsIntervalMs: number
   mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
@@ -353,6 +357,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     newsSources: parseNewsSources(raw.MODULA_NEWS_SOURCES),
     newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
+    scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,
     mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,
