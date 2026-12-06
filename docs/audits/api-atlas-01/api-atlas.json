@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "server/p10-discovery",
       "sourceSha256": "74a352d559c20968873fdae5a14fddfd986c78a9ba937279707d0053b3a40cdb",
-      "capturedAt": "2026-12-06T13:15:35.252Z",
+      "capturedAt": "2026-12-06T14:35:01.828Z",
       "routeCount": 1273
     },
     "status": "PASS"
