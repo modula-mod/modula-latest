@@ -328,7 +328,7 @@ function validateContributions(
   for (const [index, fn] of (contributions.functions ?? []).entries()) {
     if (!('executionMode' in fn)) continue
     const path = `$.contributions.functions[${index}]`
-    if (!isGovernedFunctionId(fn.functionId, moduleId)) add(`${path}.functionId`, 'INVALID_FUNCTION_ID', 'Governed function IDs must be local lowercase identifiers or namespaced under the module as {moduleId}.function.{localId}')
+    if (!/^[a-z][a-z0-9-]*$/.test(fn.functionId)) add(`${path}.functionId`, 'INVALID_FUNCTION_ID', 'Governed function IDs must be local lowercase identifiers')
     if (!isSemver(fn.version)) add(`${path}.version`, 'INVALID_SEMVER', 'Governed function version must be semantic')
     if (!['host', 'server', 'remote', 'community'].includes(fn.executionMode)) add(`${path}.executionMode`, 'INVALID_EXECUTION_MODE', 'Unsupported governed function execution mode')
     validateInlineJsonSchema(fn.inputSchema, `${path}.inputSchema`, add)
@@ -365,21 +365,6 @@ function validateContributions(
   validateComposerPanels(contributions.composerPanels, standardVersion, add)
 }
 
-/**
- * A governed function id is either a local lowercase identifier (echo) or a
- * fully-qualified id namespaced under its own module
- * (digital.modula.vault-notes.function.note.create). The fully-qualified form
- * is what module frontends invoke, so validation must accept it; the local
- * segments after the `function.` marker follow the same lowercase rules.
- */
-function isGovernedFunctionId(value: unknown, moduleId: string): boolean {
-  if (typeof value !== 'string') return false
-  if (/^[a-z][a-z0-9-]*$/.test(value)) return true
-  const prefix = `${moduleId}.function.`
-  if (!value.startsWith(prefix)) return false
-  return value.slice(prefix.length).split('.').every(part => /^[a-z][a-z0-9-]+$/.test(part))
-}
-
 const PLUGIN_HOOKS = new Set<string>(GREENFIELD_PLUGIN_HOOKS)
 const PLUGIN_LIFECYCLE_EVENTS = new Set<string>(GREENFIELD_PLUGIN_LIFECYCLE_EVENTS)
 
@@ -394,9 +379,7 @@ function validatePlugins(
   if (!Array.isArray(plugins)) return
   const declaredFunctions = new Set<string>()
   for (const fn of functions) {
-    if (typeof fn.functionId === 'string') {
-      declaredFunctions.add(fn.functionId.startsWith(`${moduleId}.`) ? fn.functionId : `${moduleId}.${fn.functionId}`)
-    }
+    if (typeof fn.functionId === 'string') declaredFunctions.add(`${moduleId}.${fn.functionId}`)
     if (typeof fn.id === 'string') declaredFunctions.add(fn.id)
   }
   const declaredActions = new Set<string>()

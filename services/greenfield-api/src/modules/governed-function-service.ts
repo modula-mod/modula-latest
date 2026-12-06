@@ -16,7 +16,6 @@ import {safeFetch} from '../security/ssrf.js'
 import {assertGovernedSchemaValue} from './governed-json-schema.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModuleRuntimeAccessService, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
-import {vaultNotesServerFunctionHandler} from './vault-notes-functions.js'
 
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 const MAX_HOST_TTL_SECONDS = 3_600
@@ -28,7 +27,6 @@ export type GovernedServerFunctionHandler = (input: {
   declaration: GreenfieldGovernedFunctionDeclaration
   input: unknown
   mutationId: string | null
-  config: AppConfig
 }) => Promise<unknown>
 
 const DEFAULT_SERVER_HANDLERS = new Map<string, GovernedServerFunctionHandler>([
@@ -163,14 +161,8 @@ export class GreenfieldGovernedFunctionService {
   }
 
   private async executeServer(context: GreenfieldModuleRuntimeContext, declaration: GreenfieldGovernedFunctionDeclaration, input: unknown, mutationId: string | null, requestIdentity: string) {
-    // Built-in first-party handlers (Vault Notes) are resolved before the
-    // implementations table: no production registration path for those rows
-    // exists yet, so a reviewed declaration would otherwise never execute.
-    // Anything without a built-in handler still requires a reviewed,
-    // enabled implementation row, exactly as before.
-    const builtin = vaultNotesServerFunctionHandler(declaration.functionId)
-    const implementation = builtin ? null : await this.resolveImplementation(context, declaration, 'server')
-    const handler = builtin ?? (implementation?.handler_key ? this.serverHandlers.get(implementation.handler_key) : undefined)
+    const implementation = await this.resolveImplementation(context, declaration, 'server')
+    const handler = implementation.handler_key ? this.serverHandlers.get(implementation.handler_key) : undefined
     if (!handler) {
       await this.recordTerminalInvocation(context, declaration, requestIdentity, 'failed', 'FUNCTION_IMPLEMENTATION_NOT_REGISTERED', 0)
       throw moduleError('CAPABILITY_DISABLED', 'Reviewed server function implementation is unavailable')
@@ -182,7 +174,7 @@ export class GreenfieldGovernedFunctionService {
         if (replay) return replay
         const invocationId = uuidv7()
         await this.insertInvocation(trx, invocationId, context, declaration, requestIdentity, 'created')
-        const output = await handler({db: trx, accountId: context.accountId, context, declaration, input, mutationId, config: this.config})
+        const output = await handler({db: trx, accountId: context.accountId, context, declaration, input, mutationId})
         assertGovernedSchemaValue(declaration.outputSchema, output, 'output')
         const now = new Date()
         await trx.updateTable('greenfield_function_invocations').set({
