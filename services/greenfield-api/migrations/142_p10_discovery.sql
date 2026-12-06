@@ -49,5 +49,5 @@ INSERT INTO greenfield_topic_feeds (slug, title, description, icon, kind, tags, 
     ARRAY['science', 'technology', 'engineering', 'mathematics', 'maths', 'physics', 'chemistry', 'biology', 'space', 'coding', 'ai', 'robotics', 'stem'], 1),
   ('local', 'Local', 'Posts from people near you — matched on the location on your profile.', 'pin', 'local', '{}', 2);
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '142')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
