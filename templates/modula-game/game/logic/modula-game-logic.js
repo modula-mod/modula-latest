@@ -45,4 +45,10 @@ function step(state, input) {
 
 function isOver(state) { return state.over; }
 
-module.exports = {initialState, step, isOver};
+// UMD: a browser global and a Node CommonJS module, like the hand-built games.
+(function (root) {
+  'use strict';
+  var api = {initialState, step, isOver};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ModulaGameLogic = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

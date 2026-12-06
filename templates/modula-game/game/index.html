@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Example Arcade</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="start" class="start">
+  <h1>Example Arcade</h1>
+  <p>Example Forge game — a deterministic arcade game on the pinned Phaser engine.</p>
+  <button id="play" type="button">Play</button>
+</div>
+<div id="game" hidden></div>
+<script src="vendor/phaser.min.js"></script>
+<script src="logic/modula-game-logic.js"></script>
+<script src="scenes/modula-game-scene.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

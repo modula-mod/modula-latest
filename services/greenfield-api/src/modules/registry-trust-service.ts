@@ -241,7 +241,9 @@ export function signatureState(rows: Array<{
       || statement.productId !== release.moduleId || statement.version !== release.version
       || statement.publisherId !== release.publisherId
       || statement.sourceRepository !== release.sourceRepository || statement.sourceSha !== release.sourceCommit
-      || statement.releaseTag !== (release.manifest.source.releaseTag ?? null)
+      // D1: kind-aware manifests (panel, extension) carry no `source` block;
+      // a missing source means no release tag, not a crash.
+      || statement.releaseTag !== (release.manifest.source?.releaseTag ?? null)
       || statement.artifactSha256 !== release.releaseSha256 || statement.manifestSha256 !== release.manifestSha256
       || statement.signingKeyId !== row.signature_key_id
       || (statement.productManifestSha256 ?? null) !== productManifestSha256

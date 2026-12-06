@@ -8,7 +8,7 @@
  */
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {gzipSync} from 'node:zlib'
+import {gunzipSync, gzipSync} from 'node:zlib'
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {manifestChecksum} from '@modula/greenfield-module-manifest'
 
@@ -235,6 +235,29 @@ export function deterministicTarGz(files: Array<{path: string; bytes: Buffer}>):
   }
   blocks.push(Buffer.alloc(1024, 0)) // end-of-archive marker
   return gzipSync(Buffer.concat(blocks), {mtime: 0, level: 9} as never)
+}
+
+/**
+ * List the entry names of a deterministic tar.gz, in archive order.
+ * Used by the game validator (and the proof) to assert the archive carries
+ * its entry document at the root. Names under 100 bytes only — the
+ * deterministic writer never emits a ustar prefix.
+ */
+export function listTarGzEntries(tgz: Buffer): string[] {
+  const tar = gunzipSync(tgz)
+  const entries: string[] = []
+  let offset = 0
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512)
+    if (header.every(byte => byte === 0)) break
+    const name = header.subarray(0, 100).toString('utf8').replace(/\0.*$/s, '')
+    const sizeText = header.subarray(124, 136).toString('utf8').replace(/\0.*$/s, '').trim()
+    const size = parseInt(sizeText, 8)
+    if (!name) break
+    entries.push(name)
+    offset += 512 + Math.ceil((Number.isFinite(size) ? size : 0) / 512) * 512
+  }
+  return entries
 }
 
 /** Gzip size of the package bytes (the compressed-size check). */

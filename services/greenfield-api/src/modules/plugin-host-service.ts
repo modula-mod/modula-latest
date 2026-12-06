@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {GREENFIELD_PLUGIN_HOOKS, type GreenfieldPluginHookBinding} from '@modula/greenfield-contracts'
 import {pluginHooksForManifest} from '@modula/greenfield-module-manifest'
+import {isCapabilityGranted} from './extension-fabric-service.js'
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {OutboxRepository} from '../domains/outbox/repository.js'
@@ -127,7 +128,11 @@ export class GreenfieldPluginHostService {
         ...(binding.requiredCapability ? [binding.requiredCapability] : []),
         ...plugin.requiredCapabilities,
       ]
-      const missing = required.filter(capability => !hostGranted.has(capability))
+      // D3: the host grants scoped `records:module.<host>.<collection>:read|write`
+      // permissions, never a bare `records.write`. A required bare capability
+      // is covered when the host granted the matching scoped permission for
+      // itself (the plugin's own grant row is re-checked by the worker).
+      const missing = required.filter(capability => !isCapabilityGranted(hostGranted, capability, hostModuleId))
       if (missing.length) {
         await this.recordDispatchSkip(accountId, plugin, 'PLUGIN_PERMISSION_DENIED', `Host has not granted: ${missing.join(', ')}`)
         skipped.push({pluginId: plugin.pluginId, reason: `Host has not granted: ${missing.join(', ')}`})

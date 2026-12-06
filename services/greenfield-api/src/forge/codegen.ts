@@ -155,7 +155,7 @@ export {
   FORGE_TOOL_TEMPLATES,
   FORGE_TEMPLATES_BY_TYPE,
 } from './codegen-shared.js'
-export {ForgeCodegenError, sha256Hex} from './codegen-shared.js'
+export {ForgeCodegenError, listTarGzEntries, sha256Hex} from './codegen-shared.js'
 export type {ForgeContributionType} from './codegen-shared.js'
 
 export type ForgeDraftPermission = {permission: string; reason: string}
