@@ -1,1 +1,1 @@
-export {loadConfig, socialFeatures, type AppConfig, type SocialFeaturesConfig} from './env.js'
+export {loadConfig, socialFeatures, type AppConfig, type MonetisationConfig, type SocialFeaturesConfig} from './env.js'

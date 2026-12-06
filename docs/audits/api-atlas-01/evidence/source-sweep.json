@@ -135,6 +135,13 @@
       "excerpt": "provider.configurationMode === 'development-mock'"
     },
     {
+      "file": "services/greenfield-api/src/app/create-server.ts",
+      "line": 18,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -241,21 +248,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 495,
+      "line": 546,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 523,
+      "line": 574,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 525,
+      "line": 576,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -357,6 +364,34 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 2,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* In-memory fake payment provider (P2)."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 74,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 74,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/types.ts",
+      "line": 109,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Shared by the Stripe implementation and the in-memory fake so tests"
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
@@ -955,7 +990,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 388,
+      "line": 407,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
@@ -3329,6 +3364,13 @@
       "excerpt": "provider.configurationMode === 'development-mock'"
     },
     {
+      "file": "services/greenfield-api/src/app/create-server.ts",
+      "line": 18,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -3435,21 +3477,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 495,
+      "line": 546,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 523,
+      "line": 574,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 525,
+      "line": 576,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3551,6 +3593,34 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 2,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* In-memory fake payment provider (P2)."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 74,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
+      "line": 74,
+      "marker": "Fake",
+      "classification": "implementation-word-review",
+      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/monetisation/providers/types.ts",
+      "line": 109,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* Shared by the Stripe implementation and the in-memory fake so tests"
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
@@ -4149,7 +4219,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 388,
+      "line": 407,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"

@@ -28,7 +28,12 @@ export class SettingsV2Service {
   private readonly impressionEvents = new Map<string, number[]>()
   private readonly credentials: CredentialRegistryService
 
-  constructor(private readonly db: ModulaDb, private readonly sessions?: GreenfieldSessionService) {
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly sessions?: GreenfieldSessionService,
+    // P2: real payout status (provider + threshold). Optional so existing callers keep working.
+    private readonly monetisation?: {provider: string | null; payoutsEnabled: boolean; payoutThresholdMinor: number | null},
+  ) {
     this.credentials = new CredentialRegistryService(db as any)
   }
 
@@ -322,10 +327,24 @@ export class SettingsV2Service {
       .where('account_id', '=', accountId).orderBy('occurred_at', 'desc').limit(200).execute()
     const balances = new Map<string, number>()
     for (const entry of entries) balances.set(entry.currency, (balances.get(entry.currency) ?? 0) + Number(entry.amount_minor))
+    const payoutRequests = await this.db.selectFrom('greenfield_creator_payouts')
+      .select(['payout_id', 'amount_minor', 'currency', 'state', 'provider_reference', 'requested_at', 'completed_at'])
+      .where('account_id', '=', accountId).orderBy('requested_at', 'desc').limit(200).execute()
+    const payoutsEnabled = this.monetisation?.payoutsEnabled ?? false
     return {
-      provider: null,
-      payoutsEnabled: false,
-      reason: 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.',
+      provider: this.monetisation?.provider ?? null,
+      payoutsEnabled,
+      reason: payoutsEnabled ? null : 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.',
+      payoutThresholdMinor: this.monetisation?.payoutThresholdMinor ?? null,
+      payoutRequests: payoutRequests.map(request => ({
+        payoutId: request.payout_id,
+        amountMinor: Number(request.amount_minor),
+        currency: request.currency,
+        state: request.state,
+        providerReference: request.provider_reference,
+        requestedAt: request.requested_at.toISOString(),
+        completedAt: request.completed_at?.toISOString() ?? null,
+      })),
       balances: [...balances.entries()].map(([currency, amountMinor]) => ({currency, amountMinor})),
       entries: entries.map(entry => ({
         entryId: entry.entry_id,
