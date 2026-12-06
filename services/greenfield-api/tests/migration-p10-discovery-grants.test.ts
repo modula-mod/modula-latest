@@ -161,8 +161,9 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readSchemaVersion(url)).toBe('142')
 
     // Upgrade: 148 applies the REVOKE + GRANT blocks and re-asserts the
-    // schema version to the ledger tip.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants'])
+    // schema version; 149 then applies on top, so the version ends at the
+    // ledger tip (149).
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {
       expect(privilege(afterUp, table, 'modula_api')).toMatchObject({
@@ -178,11 +179,13 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
         can_select: false, can_insert: false, can_update: false, can_delete: false,
       })
     }
-    expect(await readSchemaVersion(url)).toBe('148')
-    expect(await readLedgerTip(url)).toBe('148_p10_discovery_grants')
+    expect(await readSchemaVersion(url)).toBe('149')
+    expect(await readLedgerTip(url)).toBe('149_post_scheduling_drafts_edits')
 
-    // Rollback: the grants are revoked, the version returns to the 147 tip,
-    // and the privilege state is exactly the pre-fix state again.
+    // Rollback: 149 rolls back first, then the grants are revoked, the
+    // version returns to the 147 tip, and the privilege state is exactly the
+    // pre-fix state again.
+    expect(await migrateDown(url)).toBe('149_post_scheduling_drafts_edits')
     expect(await migrateDown(url)).toBe('148_p10_discovery_grants')
     const afterDown = await snapshotPrivileges(url)
     expect(afterDown).toEqual(before)
@@ -190,11 +193,11 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readLedgerTip(url)).toBe('147_creator_monetisation')
 
     // Re-apply: the grants and the version come back.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants'])
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits'])
     const afterReup = await snapshotPrivileges(url)
     expect(afterReup).toEqual(afterUp)
-    expect(await readSchemaVersion(url)).toBe('148')
-    expect(await readLedgerTip(url)).toBe('148_p10_discovery_grants')
+    expect(await readSchemaVersion(url)).toBe('149')
+    expect(await readLedgerTip(url)).toBe('149_post_scheduling_drafts_edits')
   }, 180_000)
 
   it('gives every other migrated table SELECT coverage for a runtime role', async () => {
