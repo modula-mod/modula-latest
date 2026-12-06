@@ -5,7 +5,9 @@ import {
   manifestChecksum,
   runtimeSupportDiagnosticsForManifest,
   runtimeSupportForStandardVersion,
+  type GreenfieldModuleLicenseStatus,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleTrustLevel,
   type ModuleStandard20CapabilityDiscovery,
   type ModuleStandard20CompatibilityMatrix,
   type ModuleStandard20DependencyGraph,
@@ -15,6 +17,7 @@ import {
   type ModuleStandard20VersionedSection,
   type ModuleStandardRuntimeSupportDiagnostic,
 } from '@modula/greenfield-module-manifest'
+import {normalizeModuleLicense} from './license-service.js'
 
 const STANDARD_2_VERSION = '2.0.0'
 type ModuleStandard20JsonObject = Record<string, unknown>
@@ -111,22 +114,56 @@ export function normalizeModuleManifest(
   const unsupportedSections = runtimeDiagnostics.filter(diagnostic =>
     diagnostic.declared && (diagnostic.state === 'DECLARATIVE_ONLY' || diagnostic.state === 'UNSUPPORTED' || diagnostic.state === 'PARTIALLY_SUPPORTED'),
   )
-  const checksum = options.manifestSha256 ?? source.integrity.manifestSha256
+  const checksum = options.manifestSha256 ?? source.integrity?.manifestSha256
   const checksumSource = options.manifestSha256
     ? 'release-record'
-    : source.integrity.manifestSha256
+    : source.integrity?.manifestSha256
       ? 'manifest-integrity'
       : 'source-manifest'
 
+  // Kind-aware manifests (panel / game / MV3 extension) omit whole sections
+  // a module manifest always carries — `license`, `trust`, `compatibility`,
+  // `contributions`, `publisher`, `integrity`. A missing section declares no
+  // constraint, so each read below tolerates its absence instead of crashing.
+  // (The registry `getModule` path calls this normalizer for ANY published
+  // release, with no kind filter, so a published panel/game/extension used
+  // to 500 the module-detail endpoint here.)
+  const compatibility = source.compatibility as GreenfieldModuleManifest['compatibility'] | undefined
+  const license = normalizeModuleLicense(source)
+  const requestedLevel = (source.trust as {requestedLevel?: unknown} | undefined)?.requestedLevel
+  const trustRequestedLevel: GreenfieldModuleTrustLevel =
+    typeof requestedLevel === 'string' &&
+    ['firstParty', 'verifiedPublisher', 'reviewedCommunity', 'untrustedManifest'].includes(requestedLevel)
+      ? (requestedLevel as GreenfieldModuleTrustLevel)
+      // Kind-aware manifests carry no `trust` block by design; the
+      // contribution import records them as first-party Forge releases,
+      // so the normalized form reflects that instead of contradicting
+      // the release row with `untrustedManifest`.
+      : 'firstParty'
+  const licenseStatus: GreenfieldModuleLicenseStatus =
+    // A declared module licence status is a valid member by construction
+    // (the module validator enforces it); a missing block means a
+    // first-party Forge contribution import, as above.
+    (license.status ?? 'firstParty') as GreenfieldModuleLicenseStatus
+
+  // Games ship the MPS product manifest as their manifest: the identity
+  // lives under `identity.id` / `identity.version`, not top-level
+  // `moduleId` / `version`. An MV3 extension manifest carries no id at
+  // all — the registry row holds it — so the normalized form records an
+  // empty id rather than dropping the key.
+  const mpsIdentity = (source as {identity?: {id?: unknown; version?: unknown}}).identity
+  const moduleId = source.moduleId ?? (typeof mpsIdentity?.id === 'string' ? mpsIdentity.id : '')
+  const moduleVersion = source.version ?? (typeof mpsIdentity?.version === 'string' ? mpsIdentity.version : '')
+
   return {
     identity: {
-      moduleId: source.moduleId,
+      moduleId,
       name: source.name,
       description: source.description,
       publisher: cloneJson(source.publisher),
     },
     versions: {
-      moduleVersion: source.version,
+      moduleVersion,
       manifestVersion: source.manifestVersion,
       standardVersion,
       normalizedFromStandardVersion: standardVersion,
@@ -134,7 +171,7 @@ export function normalizeModuleManifest(
     },
     artifact: {
       manifestSha256: checksum ?? manifestChecksum(source),
-      releaseSha256: options.releaseSha256 ?? source.integrity.releaseSha256 ?? null,
+      releaseSha256: options.releaseSha256 ?? source.integrity?.releaseSha256 ?? null,
       checksumSource,
     },
     dependencies: cloneJson(dependencyGraphFromManifest(source)),
@@ -178,18 +215,24 @@ export function normalizeModuleManifest(
       unsupportedSections,
     },
     compatibility: {
-      host: cloneJson(source.compatibility),
+      host: cloneJson(compatibility ?? ({} as GreenfieldModuleManifest['compatibility'])),
       matrix: cloneJson(standard20Object<ModuleStandard20CompatibilityMatrix>(source, 'compatibilityMatrix', {
         version: STANDARD_2_VERSION,
-        greenfieldVersion: `>=${source.compatibility.minimumGreenfieldVersion}`,
-        platforms: source.compatibility.platforms,
+        // The MPS shape (game) carries `greenfieldProtocol` + `platforms`
+        // instead of `minimumGreenfieldVersion`, and panel / extension
+        // manifests carry no `compatibility` block at all: the matrix
+        // omits the version floor rather than inventing `>=undefined`.
+        ...(typeof compatibility?.minimumGreenfieldVersion === 'string'
+          ? {greenfieldVersion: `>=${compatibility.minimumGreenfieldVersion}`}
+          : {}),
+        platforms: Array.isArray(compatibility?.platforms) ? compatibility.platforms : [],
       })),
     },
     trust: {
-      requestedLevel: source.trust.requestedLevel,
-      licenseStatus: source.license.status,
-      licenseSpdx: source.license.spdx ?? null,
-      evidenceIds: cloneJson(source.license.evidenceIds),
+      requestedLevel: trustRequestedLevel,
+      licenseStatus,
+      licenseSpdx: license.spdx,
+      evidenceIds: license.evidenceIds,
     },
     marketplace: cloneJson(standard20Object(source, 'marketplace', {})),
     engineReadiness: cloneJson(standard20Object<ModuleStandard20EngineReadiness>(source, 'engineReadiness', {version: STANDARD_2_VERSION, engines: []})),
@@ -248,7 +291,9 @@ function standard20Object<T extends Record<string, unknown>>(
 }
 
 function legacyContributionItems(manifest: GreenfieldModuleManifest, key: string): ModuleStandard20JsonObject[] {
-  const contributions = manifest.contributions as Record<string, unknown>
+  // Kind-aware manifests carry no `contributions` block: no items, not a crash.
+  const contributions = manifest.contributions as Record<string, unknown> | undefined
+  if (!contributions) return []
   const items = contributions[key]
   if (!Array.isArray(items)) return []
   return items.filter(isJsonObject).map(item => cloneJson(item))
@@ -259,5 +304,9 @@ function isJsonObject(value: unknown): value is ModuleStandard20JsonObject {
 }
 
 function cloneJson<T>(value: T): T {
+  // An absent section clones as absent: `JSON.parse(JSON.stringify(undefined))`
+  // throws, and kind-aware manifests omit `permissions`, `publisher` and
+  // other sections a module manifest always carries.
+  if (value === undefined) return undefined as T
   return JSON.parse(JSON.stringify(value)) as T
 }
