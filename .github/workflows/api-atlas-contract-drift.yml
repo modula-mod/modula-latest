@@ -563,12 +563,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 147
+      - name: Primary CI database remains at schema 148
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 147_creator_monetisation
+          scripts/verify-migration-tip.ts 148_p10_discovery_grants
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -758,6 +758,7 @@ jobs:
           tests/greenfield-backend-v1.provider-fabric.test.ts
           tests/greenfield-backend-v1.service-fabric.test.ts
           tests/migration-privilege-rollback.test.ts
+          tests/migration-p10-discovery-grants.test.ts
           tests/migration-no-transaction.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
@@ -773,6 +774,7 @@ jobs:
           tests/greenfield-backend-v1.provider-fabric.test.ts
           tests/greenfield-backend-v1.service-fabric.test.ts
           tests/migration-privilege-rollback.test.ts
+          tests/migration-p10-discovery-grants.test.ts
           tests/migration-no-transaction.test.ts
 
       # GF-TEST-DB-01: module settings, registry trust, publisher, Moliboo, GF-MOD and MPS publish.
@@ -1183,7 +1185,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 147_creator_monetisation
+          scripts/verify-migration-tip.ts 148_p10_discovery_grants
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the
