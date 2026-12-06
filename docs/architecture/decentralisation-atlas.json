@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "32a2cf63f90934f1b4a32c0a55e7b30c1f4a5fae",
-    "migrationTip": "148_p10_discovery_grants",
-    "migrationCount": 146,
+    "migrationsTreeSha": "ffdfcaaa7e79f31e59d06dca0b8edb0fe3773cfa",
+    "migrationTip": "149_post_scheduling_drafts_edits",
+    "migrationCount": 147,
     "counts": {
-      "tables": 474,
+      "tables": 477,
       "byPrivacy": {
-        "public": 82,
-        "account-private": 212,
+        "public": 83,
+        "account-private": 214,
         "secret": 28,
         "internal": 152
       },
       "byReplication": {
-        "replicable": 118,
+        "replicable": 121,
         "metadata-only": 87,
         "non-replicable": 269
       },
       "byWriter": {
         "greenfield-api": 362,
         "greenfield-worker": 27,
-        "api+worker": 56,
+        "api+worker": 59,
         "system": 29
       },
       "byOwner": {
@@ -50,11 +50,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 58,
+        "social": 61,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 32,
+      "withRowLevel": 33,
       "withNeedsDecision": 9,
       "writerFromFallback": 58
     },
@@ -4177,6 +4177,19 @@
       "notes": "Drafts move with the account (in-app MX-00 copy)."
     },
     {
+      "table": "greenfield_post_edits",
+      "introducedIn": "149_post_scheduling_drafts_edits.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-edits",
+      "classificationSource": "rule",
+      "rowLevel": "only edits of public posts replicate"
+    },
+    {
       "table": "greenfield_post_poll_options",
       "introducedIn": "137_post_polls.sql",
       "source": "migration",
@@ -4995,6 +5008,31 @@
       "replication": "non-replicable",
       "classificationRule": "R-scheduled-msgs",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_scheduled_post_content",
+      "introducedIn": "149_post_scheduling_drafts_edits.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-post-scheduled-post-content",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_scheduled_posts",
+      "introducedIn": "149_post_scheduling_drafts_edits.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-post-scheduled-posts",
+      "classificationSource": "rule",
+      "notes": "Scheduled posts move with the account (in-app MX-00 copy)."
     },
     {
       "table": "greenfield_schema_versions",
@@ -5819,7 +5857,7 @@
       "introducedIn": "057_post04_attachment_platform.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "public",
       "replication": "replicable",
@@ -5886,7 +5924,7 @@
       "introducedIn": "001_init_schema.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "public",
       "replication": "replicable",
