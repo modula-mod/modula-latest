@@ -834,6 +834,119 @@ describeIfDb('forge universal proof (design §5.3 P1–P5)', () => {
     expect(JSON.stringify(contacts)).toContain('Captured Lead')
   })
 
+  it('P3 §3.5b B1: plugin hook for a non-target collection refuses with PLUGIN_COLLECTION_MISMATCH and writes nothing', async () => {
+    // B1 (review blocker, 2026-12-06): dispatch matches by hook name
+    // only, so the executor itself must enforce the collection boundary.
+    // The CRM auto-tag plugin declares deals only; a tasks record whose
+    // text matches the rules must NOT be tagged — the tasks schema has no
+    // `tags` field at all.
+    const salt = `${suffix}-p3b1`
+    const fam = crmFamily(salt)
+    for (const draft of [fam.module, fam.plugin]) await publishDraft(draft)
+    const moduleGen = generateForgeContribution(parseForgeDraftInput(fam.module))
+    await installAndEnable(fam.moduleId, '1.0.0', allPerms(moduleGen))
+    const pluginGen = generateForgeContribution(parseForgeDraftInput(fam.plugin))
+    await installAndEnable(fam.pluginId, '1.0.0', allPerms(pluginGen))
+    void pluginGen
+
+    // A tasks record whose text matches the auto-tag rules (the same
+    // 'VIP renewal' text the deals proof tags). The record service stores
+    // the extra `title` field as given, exactly as the deals proof relies
+    // on — the tasks schema itself declares no `title` and no `tags`.
+    const task = await records.create(ownerId, fam.moduleId, 'tasks', {
+      data: {title: 'VIP renewal', done: false, deal: ''},
+      mutationId: randomUUID(),
+    }) as {record_id: string; revision: number}
+    expect(task.record_id).toBeTruthy()
+    expect(task.revision).toBe(1)
+
+    const eventId = `module.record.changed:${ownerId}:${fam.moduleId}:tasks:${task.record_id}:1`
+    const dispatch = await pluginHost.dispatchHook(ownerId, fam.moduleId, 'record.afterWrite', {
+      eventId, operation: 'create', moduleId: fam.moduleId, collection: 'tasks', recordId: task.record_id, revision: 1,
+    })
+    // Dispatch itself fans out (it matches by hook name only — that is
+    // the hole B1 closes in the executor, not in dispatch).
+    expect(dispatch.dispatched.find(d => d.pluginId === fam.pluginId), JSON.stringify(dispatch.skipped)).toBeDefined()
+    const job = await db.selectFrom('background_jobs').select(['id', 'payload']).where('job_type', '=', 'plugin.hook').orderBy('created_at', 'desc').executeTakeFirst()
+    expect(job).toBeDefined()
+    await handlePluginHookDispatch(workerDb, 'plugin.hook', {...(job!.payload as Record<string, unknown>), backgroundJobId: job!.id})
+    const execution = await db.selectFrom('greenfield_extension_job_executions').select(['execution_id', 'action_id', 'status', 'failure_code'])
+      .where('extension_product_id', '=', fam.pluginId).where('action_id', '=', `${fam.pluginId}.apply-tags`).orderBy('created_at', 'desc').executeTakeFirst()
+    expect(execution?.action_id).toBe(`${fam.pluginId}.apply-tags`)
+    await handleExtensionJob(workerDb, {executionId: execution!.execution_id, accountId: ownerId, extensionProductId: fam.pluginId})
+    const terminal = await db.selectFrom('greenfield_extension_job_executions').select(['status', 'failure_code']).where('execution_id', '=', execution!.execution_id).executeTakeFirst()
+    expect(terminal?.status).toBe('FAILED')
+    expect(terminal?.failure_code).toBe('PLUGIN_COLLECTION_MISMATCH')
+    // Nothing was written: the tasks record is unchanged — no tags,
+    // revision still 1.
+    const after = await records.get(ownerId, fam.moduleId, 'tasks', task.record_id) as {data?: Record<string, unknown>; revision?: number}
+    expect(after.revision).toBe(1)
+    expect(after.data?.tags ?? '').toBe('')
+    expect(after.data?.title).toBe('VIP renewal')
+  })
+
+  it('P3 §3.5c B2: the tag write appends a revision row — getRevision and restore see it', async () => {
+    // B2 (review blocker, 2026-12-06): the executor's direct row update
+    // incremented the revision without appending the immutable revision
+    // row, so getRevision for the tag-write revision returned NOT_FOUND
+    // and restore to it failed. The row is now appended in the same
+    // transaction as the tag write.
+    const salt = `${suffix}-p3b2`
+    const fam = crmFamily(salt)
+    for (const draft of [fam.module, fam.plugin]) await publishDraft(draft)
+    const moduleGen = generateForgeContribution(parseForgeDraftInput(fam.module))
+    await installAndEnable(fam.moduleId, '1.0.0', allPerms(moduleGen))
+    const pluginGen = generateForgeContribution(parseForgeDraftInput(fam.plugin))
+    await installAndEnable(fam.pluginId, '1.0.0', allPerms(pluginGen))
+    void pluginGen
+
+    const deal = await records.create(ownerId, fam.moduleId, 'deals', {
+      data: {title: 'VIP renewal', stage: 'lead', value: 5000, probability: 80, contact: 'Ada Lovelace', tags: ''},
+      mutationId: randomUUID(),
+    }) as {record_id: string; revision: number}
+    expect(deal.revision).toBe(1)
+    // The create appended revision 1 (control: it is readable).
+    const first = await records.getRevision(ownerId, fam.moduleId, 'deals', deal.record_id, 1) as {data?: {tags?: string}}
+    expect(first.data?.tags ?? '').toBe('')
+
+    const eventId = `module.record.changed:${ownerId}:${fam.moduleId}:deals:${deal.record_id}:1`
+    const dispatch = await pluginHost.dispatchHook(ownerId, fam.moduleId, 'record.afterWrite', {
+      eventId, operation: 'create', moduleId: fam.moduleId, collection: 'deals', recordId: deal.record_id, revision: 1,
+    })
+    expect(dispatch.dispatched.find(d => d.pluginId === fam.pluginId), JSON.stringify(dispatch.skipped)).toBeDefined()
+    const job = await db.selectFrom('background_jobs').select(['id', 'payload']).where('job_type', '=', 'plugin.hook').orderBy('created_at', 'desc').executeTakeFirst()
+    expect(job).toBeDefined()
+    await handlePluginHookDispatch(workerDb, 'plugin.hook', {...(job!.payload as Record<string, unknown>), backgroundJobId: job!.id})
+    const execution = await db.selectFrom('greenfield_extension_job_executions').select(['execution_id', 'action_id', 'status', 'failure_code'])
+      .where('extension_product_id', '=', fam.pluginId).where('action_id', '=', `${fam.pluginId}.apply-tags`).orderBy('created_at', 'desc').executeTakeFirst()
+    await handleExtensionJob(workerDb, {executionId: execution!.execution_id, accountId: ownerId, extensionProductId: fam.pluginId})
+    const terminal = await db.selectFrom('greenfield_extension_job_executions').select(['status', 'failure_code']).where('execution_id', '=', execution!.execution_id).executeTakeFirst()
+    expect(terminal?.status).toBe('SUCCEEDED')
+    const after = await records.get(ownerId, fam.moduleId, 'deals', deal.record_id) as {data?: {tags?: string}; revision?: number}
+    expect(after.revision).toBe(2)
+    expect(after.data?.tags ?? '').toContain('vip')
+
+    // The tag-write revision (2) has a revision row: readable, with the
+    // tagged data, operation 'update', and the hook event as mutationId.
+    const tagged = await records.getRevision(ownerId, fam.moduleId, 'deals', deal.record_id, 2) as {
+      data?: {tags?: string}; operation?: string; mutationId?: string; baseRevision?: number
+    }
+    expect(tagged.data?.tags ?? '').toContain('vip')
+    expect(tagged.data?.tags ?? '').toContain('renewal')
+    expect(tagged.operation).toBe('update')
+    expect(tagged.mutationId).toBe(eventId)
+    expect(tagged.baseRevision).toBe(1)
+    const listed = await records.listRevisions(ownerId, fam.moduleId, 'deals', deal.record_id) as {revisions?: Array<{revision?: number}>}
+    expect(listed.revisions?.map(r => r.revision)).toContain(2)
+
+    // Restore to the tag-write revision works and yields the tagged data.
+    // expectedRevision is the record's current revision (2, after the tag
+    // write); restore appends revision 3 with the revision-2 snapshot.
+    const restored = await records.restore(ownerId, fam.moduleId, 'deals', deal.record_id, {expectedRevision: 2, sourceRevision: 2, mutationId: randomUUID()}) as {data?: {tags?: string}; revision?: number}
+    expect(restored.revision).toBe(3)
+    expect(restored.data?.tags ?? '').toContain('vip')
+  })
+
   it('P3 §3.6 Vault Notes sequence: real 2.0.2 host → tool installs, attaches, degrades without a provider', async () => {
     // The REAL Vault Notes release: canonical 2.0.2 manifest + product
     // manifest, read from the vault-notes repo at the canonical tag.

@@ -1,4 +1,5 @@
-import {randomUUID} from 'node:crypto'
+import {createHash, randomUUID} from 'node:crypto'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 
@@ -149,6 +150,15 @@ type TagRule = {
  * It never emits a `module.record.changed` event — the write is a plugin
  * side-effect, and emitting one would re-fire the hook on its own write.
  * A write whose tags are already present is an idempotent no-op.
+ *
+ * B1 — collection scoping: dispatch matches by hook name only, so the
+ * executor itself enforces the collection boundary — the event's
+ * collection must be the one the plugin declared for this action in its
+ * release manifest (`familyBindings`, §2.2); anything else refuses with
+ * `PLUGIN_COLLECTION_MISMATCH`, fail closed. B2 — the tag write appends
+ * the immutable revision row (mirroring the record service's
+ * `insertImmutableRevision`) in the same transaction, so `getRevision`
+ * and restore see the tag-write revision.
  */
 async function tryExecutePluginActionLocally(
   db: any,
@@ -159,6 +169,7 @@ async function tryExecutePluginActionLocally(
     extension_product_id: string
     target_product_id: string
     action_id: string
+    request_id: string
     redacted_metadata: unknown
   },
   accountId: string,
@@ -199,16 +210,32 @@ async function tryExecutePluginActionLocally(
     return {handled: true, ok: false, failureCode: 'PLUGIN_CAPABILITY_DENIED', detail: 'No granted records.write capability for this plugin installation'}
   }
 
-  // The plugin release and its generated source artifact.
+  // The plugin release, its release manifest, and its generated source
+  // artifact. The manifest is the authority for B1: the plugin's declared
+  // target collection for this action lives in its `familyBindings`.
   const installation = await db
     .selectFrom('greenfield_extension_installations')
     .innerJoin('greenfield_module_releases', 'greenfield_module_releases.extension_version_id', 'greenfield_extension_installations.extension_version_id')
-    .select(['greenfield_module_releases.release_id'])
+    .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
+    .select(['greenfield_module_releases.release_id', 'greenfield_module_versions.manifest'])
     .where('greenfield_extension_installations.installation_id', '=', execution.owner_installation_id)
     .where('greenfield_extension_installations.account_id', '=', accountId)
     .executeTakeFirst()
   if (!installation) {
     return {handled: true, ok: false, failureCode: 'PLUGIN_NOT_FOUND', detail: 'Plugin installation not found'}
+  }
+
+  // B1 — collection scoping: dispatch matches plugins by hook name only,
+  // so without this check a `record.afterWrite` for ANY collection in the
+  // host module would reach this executor — e.g. the CRM auto-tag plugin
+  // (target: deals) would write `tags` onto a tasks record whose schema
+  // has no `tags` field. The event's collection must equal the collection
+  // the plugin declared for this action in its release manifest
+  // (`familyBindings`, §2.2); a missing or mismatched declaration refuses
+  // with PLUGIN_COLLECTION_MISMATCH, fail closed — never write.
+  const declaredCollection = declaredActionCollection(installation.manifest, localActionId)
+  if (declaredCollection !== `${moduleId}.${collection}`) {
+    return {handled: true, ok: false, failureCode: 'PLUGIN_COLLECTION_MISMATCH', detail: `Plugin ${execution.extension_product_id} declares no apply-tags binding for ${moduleId}.${collection}`}
   }
   const artifact = await db
     .selectFrom('greenfield_release_artifacts as artifact')
@@ -230,7 +257,7 @@ async function tryExecutePluginActionLocally(
   return db.transaction().execute(async (trx: any) => {
     const record = await trx
       .selectFrom('greenfield_module_records')
-      .select(['record_id', 'data', 'revision', 'search_text'])
+      .select(['record_id', 'data', 'revision', 'search_text', 'installation_id', 'visibility'])
       .where('account_id', '=', accountId)
       .where('module_id', '=', moduleId)
       .where('collection', '=', collection)
@@ -249,13 +276,14 @@ async function tryExecutePluginActionLocally(
     }
     const merged = mergeTags(existing, newTags)
     const nextData = {...data, tags: merged}
+    const nextRevision = record.revision + 1
     const searchText = await rebuildSearchText(trx, accountId, moduleId, collection, nextData, newTags, typeof record.search_text === 'string' ? record.search_text : null)
     const updated = await trx
       .updateTable('greenfield_module_records')
       .set({
         data: nextData,
         search_text: searchText,
-        revision: record.revision + 1,
+        revision: nextRevision,
         updated_at: new Date(),
       })
       .where('record_id', '=', recordId)
@@ -267,8 +295,68 @@ async function tryExecutePluginActionLocally(
     if (Number(updated.numUpdatedRows ?? 0) !== 1) {
       return {handled: true, ok: false, failureCode: 'PLUGIN_RECORD_REVISION_CONFLICT', detail: 'Target record changed while tagging'} as PluginActionLocalResult
     }
+    // B2 — append the immutable revision row for the tag write, mirroring
+    // the record service's `insertImmutableRevision`, in the same
+    // transaction as the row update: without it, `getRevision` for this
+    // revision returns NOT_FOUND and restore to it fails. The direct row
+    // update stays (no record-changed event is emitted, so the hook never
+    // re-fires on its own write); the revision row is a separate concern.
+    // mutationId is the hook event's eventId — the same idempotency key
+    // the dispatch dedupes on, so a redelivered event re-derives the same
+    // revision row instead of a duplicate write.
+    const mutationId = typeof context.eventId === 'string' && context.eventId
+      ? context.eventId
+      : execution.request_id
+    const payloadHash = sha256Hex(canonicalJsonStringify(nextData))
+    await trx.insertInto('greenfield_module_record_revisions').values({
+      revision_id: sha256Hex(canonicalJsonStringify({accountId, installationId: record.installation_id, moduleId, recordType: collection, recordId, revision: nextRevision, mutationId, payloadHash})),
+      account_id: accountId,
+      installation_id: record.installation_id,
+      module_id: moduleId,
+      record_type: collection,
+      record_id: recordId,
+      revision: nextRevision,
+      base_revision: record.revision,
+      operation: 'update',
+      mutation_id: mutationId,
+      actor_id: null,
+      data_snapshot: nextData,
+      visibility: record.visibility,
+      deleted: false,
+      payload_hash: payloadHash,
+      created_at: new Date(),
+    }).execute()
     return {handled: true, ok: true, detail: `tagged: ${newTags.join(', ')}`} as PluginActionLocalResult
   })
+}
+
+/** sha256 hex, mirroring the record service's local helper. */
+function sha256Hex(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex')
+}
+
+/**
+ * B1 — the plugin's declared target collection for one action, from its
+ * release manifest (`familyBindings`, §2.2). A binding's `collection` is
+ * the dotted `<ownerModuleId>.<collectionId>` form; the action binding
+ * (`via: 'action'`, matching `actionId`) is the plugin's only mutating
+ * path. Returns null when the manifest declares no such binding — the
+ * caller refuses (fail closed) rather than guessing a collection. The
+ * emitted section is a plain array (codegen `familyBindingsFor`); the
+ * `{items: [...]}` shape is accepted defensively.
+ */
+function declaredActionCollection(manifest: unknown, actionId: string): string | null {
+  const section = (manifest as {familyBindings?: unknown} | null)?.familyBindings
+  const items = Array.isArray(section) ? section : (section as {items?: unknown} | null)?.items
+  if (!Array.isArray(items)) return null
+  for (const item of items) {
+    if (item === null || typeof item !== 'object') continue
+    const binding = item as {via?: unknown; actionId?: unknown; collection?: unknown}
+    if (binding.via === 'action' && binding.actionId === actionId && typeof binding.collection === 'string' && binding.collection) {
+      return binding.collection
+    }
+  }
+  return null
 }
 
 /** The declarative RULES const out of a generated auto-tag `src/index.ts`. */
