@@ -98,6 +98,7 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerAdsRoutes} from '../domains/ads/routes.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
@@ -112,6 +113,9 @@ import {registerAccountDataRoutes} from '../account-data/routes.js'
 import {registerSupportRoutes} from '../support/routes.js'
 import {registerSettingsV2Routes} from '../settings-v2/routes.js'
 import {registerProviderRoutes} from '../providers/routes.js'
+import {registerMonetisationRoutes} from '../domains/monetisation/routes.js'
+import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
+import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
 import {registerNodusKaizenRoutes} from '../intelligence/kaizen/routes.js'
 import {registerFoundryRoutes} from '../intelligence/foundry/routes.js'
@@ -234,7 +238,7 @@ function releaseIdentity(config: AppConfig) {
 const HOME_MODE_TO_FEED_ID: Record<string, string> = {following: 'following', forYou: 'for-you', modules: 'modules'}
 const FEED_ID_TO_HOME_MODE: Record<string, string> = {following: 'following', 'for-you': 'forYou', modules: 'modules'}
 
-export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null} = {}) {
+export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null, monetisationProvider?: PaymentProvider | null} = {}) {
   app.addContentTypeParser('application/octet-stream', (request, payload, done) => done(null, payload))
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
@@ -2694,7 +2698,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope(data, request.id))
   })
 
-  // P10 hashtag timelines + discovery polish (migration 141): hashtag
+  // P10 hashtag timelines + discovery polish (migration 142): hashtag
   // timelines, hashtag follows, the Explore grid, curated topic feeds and
   // "Your Algorithm" topic controls. Timelines and topic feeds are public
   // like the home feed; follows and controls need a Greenfield session.
@@ -3392,6 +3396,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
@@ -3400,7 +3405,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerEntitlementRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerAccountDataRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerSupportRoutes(app, db, config, greenfieldSessions, {healthConfig, profileConfig, writeConfig})
-  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  // One resolved provider for both route sets: the monetisation domain
+  // and the settings-v2 payout view must agree on whether money can
+  // move (a test-injected provider counts as configured; without an
+  // override the factory builds the configured Stripe provider).
+  const monetisationProvider = options.monetisationProvider ?? createPaymentProvider(config.monetisation)
+  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {monetisationProvider})
+  await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   return {publisherReleaseJobRunner}
 }

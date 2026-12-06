@@ -1,4 +1,4 @@
--- 141_p10_discovery: hashtag timelines + discovery polish (FEATURES.md §12 P10).
+-- 142_p10_discovery: hashtag timelines + discovery polish (FEATURES.md §12 P10).
 --
 -- Three tables:
 -- - greenfield_topic_feeds: curated topic feeds (STEM/Local-style). A topic

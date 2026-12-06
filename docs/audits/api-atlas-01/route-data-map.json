@@ -972,6 +972,7 @@
   },
   "POST /v1/admin/forge/reviews/:id/approve": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -985,6 +986,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#approve",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
@@ -993,6 +995,7 @@
   },
   "POST /v1/admin/forge/reviews/:id/reject": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -1005,6 +1008,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#reject",
@@ -2681,6 +2685,58 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "POST /v1/ads/fill": {
+    "reads": [
+      "greenfield_module_releases"
+    ],
+    "writes": [
+      "greenfield_ad_fills"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#fillSlot",
+      "services/greenfield-api/src/domains/ads/service.ts#latestPublishedRelease",
+      "services/greenfield-api/src/domains/ads/service.ts#publish",
+      "services/greenfield-api/src/domains/ads/service.ts#requireAdsEnabled"
+    ]
+  },
+  "POST /v1/ads/report": {
+    "reads": [
+      "actors",
+      "greenfield_ad_fills",
+      "greenfield_ad_reports",
+      "greenfield_publisher_owners",
+      "their"
+    ],
+    "writes": [
+      "greenfield_ad_reports",
+      "greenfield_creator_ledger_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/ads/service.ts#publish",
+      "services/greenfield-api/src/domains/ads/service.ts#publisherOwnerAccountId",
+      "services/greenfield-api/src/domains/ads/service.ts#reportDto",
+      "services/greenfield-api/src/domains/ads/service.ts#reportEvent",
+      "services/greenfield-api/src/domains/ads/service.ts#requireAdsEnabled",
+      "services/greenfield-api/src/domains/ads/service.ts#settleReport"
+    ]
+  },
+  "GET /v1/ads/status": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#status"
     ]
   },
   "GET /v1/ai/executions/:executionId": {
@@ -5449,9 +5505,54 @@
       "services/greenfield-api/src/settings-v2/service.ts#insights"
     ]
   },
+  "GET /v1/creator/monetisation": {
+    "reads": [
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#ledgerBalances",
+      "services/greenfield-api/src/domains/monetisation/service.ts#payoutsEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#payoutsReason",
+      "services/greenfield-api/src/domains/monetisation/service.ts#status"
+    ]
+  },
+  "POST /v1/creator/monetisation/enable": {
+    "reads": [],
+    "writes": [
+      "greenfield_creator_profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#enableCreator",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled"
+    ]
+  },
+  "POST /v1/creator/payout-account": {
+    "reads": [
+      "greenfield_creator_profiles"
+    ],
+    "writes": [
+      "greenfield_creator_profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#setPayoutAccount"
+    ]
+  },
   "GET /v1/creator/payouts": {
     "reads": [
-      "greenfield_creator_ledger_entries"
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_payouts"
     ],
     "writes": [],
     "emits": [],
@@ -5459,6 +5560,151 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/settings-v2/service.ts#payouts"
+    ]
+  },
+  "POST /v1/creator/payouts": {
+    "reads": [
+      "actors",
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_payouts",
+      "greenfield_creator_profiles"
+    ],
+    "writes": [
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_payouts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#executePayout",
+      "services/greenfield-api/src/domains/monetisation/service.ts#ledgerBalance",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadPayout",
+      "services/greenfield-api/src/domains/monetisation/service.ts#payoutDto",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requestPayout",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled"
+    ]
+  },
+  "GET /v1/creator/subscribers": {
+    "reads": [
+      "actors",
+      "greenfield_creator_subscriptions",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#handlesForAccounts",
+      "services/greenfield-api/src/domains/monetisation/service.ts#listSubscribers",
+      "services/greenfield-api/src/domains/monetisation/service.ts#subscriptionDto"
+    ]
+  },
+  "GET /v1/creator/subscriptions": {
+    "reads": [
+      "actors",
+      "greenfield_creator_subscriptions",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#handlesForAccounts",
+      "services/greenfield-api/src/domains/monetisation/service.ts#listSubscriptions",
+      "services/greenfield-api/src/domains/monetisation/service.ts#subscriptionDto"
+    ]
+  },
+  "POST /v1/creator/subscriptions": {
+    "reads": [
+      "actors",
+      "greenfield_auth_identities",
+      "greenfield_creator_profiles",
+      "greenfield_creator_subscriptions",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_creator_subscriptions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#createSubscription",
+      "services/greenfield-api/src/domains/monetisation/service.ts#emailForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadSubscription",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireCreatorEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireProviderConfigured",
+      "services/greenfield-api/src/domains/monetisation/service.ts#resolveCreator",
+      "services/greenfield-api/src/domains/monetisation/service.ts#subscriptionDto",
+      "services/greenfield-api/src/domains/monetisation/service.ts#tierForId"
+    ]
+  },
+  "DELETE /v1/creator/subscriptions/:subscriptionId": {
+    "reads": [
+      "actors",
+      "greenfield_creator_subscriptions"
+    ],
+    "writes": [
+      "greenfield_creator_subscriptions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#cancelSubscription",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadSubscription",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#subscriptionDto"
+    ]
+  },
+  "GET /v1/creator/tips": {
+    "reads": [
+      "greenfield_creator_tips"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#listTips",
+      "services/greenfield-api/src/domains/monetisation/service.ts#tipDto"
+    ]
+  },
+  "POST /v1/creator/tips": {
+    "reads": [
+      "actors",
+      "greenfield_creator_profiles",
+      "greenfield_creator_tips",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_creator_tips"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadTip",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireCreatorEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireProviderConfigured",
+      "services/greenfield-api/src/domains/monetisation/service.ts#resolveCreator",
+      "services/greenfield-api/src/domains/monetisation/service.ts#sendTip",
+      "services/greenfield-api/src/domains/monetisation/service.ts#tipDto"
     ]
   },
   "POST /v1/developer/agreements/:agreementId/:version/accept": {
@@ -6088,16 +6334,6 @@
       "services/greenfield-api/src/domains/discovery/repository.ts#excludedActorIds",
       "services/greenfield-api/src/domains/discovery/repository.ts#getDiscover",
       "services/greenfield-api/src/domains/discovery/repository.ts#listReels"
-    ]
-  },
-  "GET /v1/discover/explore": {
-    "reads": [],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/explore.ts#getExplore"
     ]
   },
   "GET /v1/extensions": {
@@ -6763,8 +6999,27 @@
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
+  "POST /v1/forge/drafts/:id/assets": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_drafts"
+    ],
+    "writes": [
+      "forge_draft_assets",
+      "greenfield_release_asset_blobs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#uploadDraftAsset"
+    ]
+  },
   "POST /v1/forge/drafts/:id/generate": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -6777,6 +7032,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#generate",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#setStatus"
@@ -6784,12 +7040,14 @@
   },
   "POST /v1/forge/drafts/:id/publish": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews",
       "registry"
     ],
     "writes": [
       "forge_drafts",
+      "forge_reviews",
       "greenfield_release_artifacts",
       "greenfield_release_asset_blobs"
     ],
@@ -6799,6 +7057,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#publish",
@@ -6824,6 +7083,7 @@
   },
   "POST /v1/forge/drafts/:id/submit-for-review": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -6835,6 +7095,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
@@ -6844,6 +7105,7 @@
   },
   "POST /v1/forge/drafts/:id/validate": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -6855,6 +7117,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
@@ -6957,6 +7220,18 @@
     "evidence": [
       "services/greenfield-api/src/domains/gifs/service.ts#call",
       "services/greenfield-api/src/domains/gifs/service.ts#trending"
+    ]
+  },
+  "GET /v1/gifts": {
+    "reads": [
+      "greenfield_creator_gift_catalogue"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#giftCatalogue"
     ]
   },
   "POST /v1/groups": {
@@ -7557,65 +7832,6 @@
       "services/greenfield-api/src/gubic/play-service.ts#ownedSession"
     ]
   },
-  "GET /v1/hashtags/:tag": {
-    "reads": [
-      "greenfield_hashtag_follows",
-      "posts",
-      "the"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#excludedActorIds",
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#getHashtag",
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#getTimeline",
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#relatedTags"
-    ]
-  },
-  "DELETE /v1/hashtags/:tag/follow": {
-    "reads": [
-      "greenfield_hashtag_follows"
-    ],
-    "writes": [
-      "greenfield_hashtag_follows"
-    ],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#followerCount",
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#unfollowTag"
-    ]
-  },
-  "POST /v1/hashtags/:tag/follow": {
-    "reads": [
-      "greenfield_hashtag_follows"
-    ],
-    "writes": [
-      "greenfield_hashtag_follows"
-    ],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#followTag",
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#followerCount"
-    ]
-  },
-  "GET /v1/hashtags/following": {
-    "reads": [
-      "greenfield_hashtag_follows"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/hashtags.ts#listFollowedTags"
-    ]
-  },
   "GET /v1/hashtags/suggest": {
     "reads": [
       "greenfield_comments",
@@ -8196,40 +8412,33 @@
     "confidence": "method-level-static",
     "evidence": []
   },
-  "GET /v1/me/algorithm/topics": {
+  "POST /v1/live/streams/:streamId/gifts": {
     "reads": [
-      "greenfield_algorithm_topic_controls"
+      "actors",
+      "greenfield_creator_gift_catalogue",
+      "greenfield_creator_gifts",
+      "greenfield_creator_profiles",
+      "live_streams"
     ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#listControls"
-    ]
-  },
-  "DELETE /v1/me/algorithm/topics/:tag": {
-    "reads": [],
     "writes": [
-      "greenfield_algorithm_topic_controls"
+      "greenfield_creator_gifts"
     ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#deleteControl"
-    ]
-  },
-  "PUT /v1/me/algorithm/topics/:tag": {
-    "reads": [],
-    "writes": [
-      "greenfield_algorithm_topic_controls"
-    ],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#setControl"
+      "services/greenfield-api/src/domains/monetisation/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#createGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#giftDto",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireCreatorEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireProviderConfigured",
+      "services/greenfield-api/src/domains/monetisation/service.ts#sendStreamGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#validateGiftInput"
     ]
   },
   "GET /v1/me/call-settings": {
@@ -11685,6 +11894,36 @@
       "services/greenfield-api/src/domains/moliboos/service.ts#trustedRows"
     ]
   },
+  "POST /v1/monetisation/webhooks/stripe": {
+    "reads": [
+      "actors",
+      "greenfield_creator_gifts",
+      "greenfield_creator_subscriptions",
+      "greenfield_creator_tips"
+    ],
+    "writes": [
+      "greenfield_creator_gifts",
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_subscriptions",
+      "greenfield_creator_tips"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#cancelSubscriptionFromProvider",
+      "services/greenfield-api/src/domains/monetisation/service.ts#handleWebhookEvent",
+      "services/greenfield-api/src/domains/monetisation/service.ts#insertLedgerEarning",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#refundCharge",
+      "services/greenfield-api/src/domains/monetisation/service.ts#settleGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#settleInvoice",
+      "services/greenfield-api/src/domains/monetisation/service.ts#settlePaymentIntent",
+      "services/greenfield-api/src/domains/monetisation/service.ts#settleTip",
+      "services/greenfield-api/src/domains/monetisation/service.ts#verifyWebhookSignature"
+    ]
+  },
   "GET /v1/newsroom/release-notes": {
     "reads": [
       "greenfield_newsroom_editions",
@@ -12074,6 +12313,51 @@
       "services/greenfield-api/src/domains/comments/service.ts#withAuthors",
       "services/greenfield-api/src/domains/mentions/service.ts#extractMentions",
       "services/greenfield-api/src/domains/mentions/service.ts#storeMentions"
+    ]
+  },
+  "GET /v1/posts/:postId/gifts": {
+    "reads": [
+      "actors",
+      "greenfield_creator_gifts",
+      "posts",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#handlesForAccounts",
+      "services/greenfield-api/src/domains/monetisation/service.ts#listPostGifts"
+    ]
+  },
+  "POST /v1/posts/:postId/gifts": {
+    "reads": [
+      "actors",
+      "greenfield_creator_gift_catalogue",
+      "greenfield_creator_gifts",
+      "greenfield_creator_profiles",
+      "posts"
+    ],
+    "writes": [
+      "greenfield_creator_gifts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/monetisation/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#createGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#giftDto",
+      "services/greenfield-api/src/domains/monetisation/service.ts#loadGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#publish",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireActorId",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireCreatorEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireMonetisationEnabled",
+      "services/greenfield-api/src/domains/monetisation/service.ts#requireProviderConfigured",
+      "services/greenfield-api/src/domains/monetisation/service.ts#sendPostGift",
+      "services/greenfield-api/src/domains/monetisation/service.ts#validateGiftInput"
     ]
   },
   "DELETE /v1/posts/:postId/like": {
@@ -14618,46 +14902,6 @@
     "jobs": [],
     "confidence": "direct-handler-only",
     "evidence": []
-  },
-  "GET /v1/topics": {
-    "reads": [
-      "greenfield_topic_feeds"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#listTopicFeeds"
-    ]
-  },
-  "GET /v1/topics/:slug": {
-    "reads": [
-      "greenfield_topic_feeds"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#findFeed",
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#getTopicFeed"
-    ]
-  },
-  "GET /v1/topics/:slug/items": {
-    "reads": [
-      "greenfield_topic_feeds",
-      "profiles"
-    ],
-    "writes": [],
-    "emits": [],
-    "jobs": [],
-    "confidence": "method-level-static",
-    "evidence": [
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#findFeed",
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#resolveTopicFeedItems",
-      "services/greenfield-api/src/domains/discovery/topic-feeds.ts#viewerLocationLabel"
-    ]
   },
   "GET /v1/version": {
     "reads": [],

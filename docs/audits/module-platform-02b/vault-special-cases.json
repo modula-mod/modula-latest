@@ -108,6 +108,27 @@
       "category": "profile compatibility",
       "reason": "Legacy public profile payloads still contain the old module-vault-notes identity.",
       "removalCondition": "Remove after the public profile backfill and compatibility window complete."
+    },
+    {
+      "path": "packages/greenfield-contracts/src/function.ts",
+      "maximumOccurrences": 1,
+      "category": "governed function compatibility",
+      "reason": "The governed-function capability builder documents the fully-qualified function id form with the first-party Vault Notes example (digital.modula.vault-notes.function.note.create); the builder itself is generic and strips the module namespace before building the capability.",
+      "removalCondition": "Remove when the capability builder documentation no longer needs a concrete first-party example, or when governed function ids are documented without a product-specific id."
+    },
+    {
+      "path": "packages/greenfield-module-manifest/src/validation.ts",
+      "maximumOccurrences": 1,
+      "category": "governed function compatibility",
+      "reason": "Manifest validation for governed function ids documents the fully-qualified form with the first-party Vault Notes example; validation itself is generic and accepts any module's fully-qualified id.",
+      "removalCondition": "Remove when the validator documentation no longer needs a concrete first-party example, or when governed function ids are documented without a product-specific id."
+    },
+    {
+      "path": "services/greenfield-api/src/modules/vault-notes-functions.ts",
+      "maximumOccurrences": 1,
+      "category": "first-party governed handler",
+      "reason": "D1 built-in server implementations for the first-party Vault Notes governed functions (note.create, note.create-daily); the module id constant binds the handlers to the declared function ids. No production registration path for greenfield_function_implementations rows exists yet, so without this allow-list no declared server function could execute.",
+      "removalCondition": "Remove when a production registration path for greenfield_function_implementations rows exists and the Vault Notes functions are registered through it instead of the built-in allow-list."
     }
   ]
 }

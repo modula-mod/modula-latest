@@ -20,7 +20,7 @@
  * tables, the same trigger checks, a disposable DB, test-only keys. The
  * production verify path is untouched.
  */
-import {generateKeyPairSync, randomUUID, sign, type KeyObject} from 'node:crypto'
+import {createHash, generateKeyPairSync, randomUUID, sign, type KeyObject} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import Fastify, {type FastifyInstance} from 'fastify'
 import {sql} from 'kysely'
@@ -38,8 +38,11 @@ import {
 import {browserExtensionsCapabilities, listBrowserExtensions} from '../src/extensions/browser-extensions.js'
 import {ExtensionLifecycleService} from '../src/extensions/lifecycle-service.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
-import {ForgeCodegenError, generateForgeModule, parseForgeDraftInput, validateGeneratedModule} from '../src/forge/codegen.js'
+import {ForgeCodegenError, generateForgeModule, monetisationAgreementFailures, parseForgeDraftInput, resolveForgeOpeningAssets, validateGeneratedModule, type ForgeStoredOpeningAsset} from '../src/forge/codegen.js'
 import {validateMpsFrontendArtifact} from '@modula/greenfield-product-standard'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
+import {GreenfieldModuleRegistryService} from '../src/modules/registry-service.js'
+import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
 import {registerForgeRoutes} from '../src/forge/routes.js'
 import {adapterManifest, evidenceFor} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
@@ -147,12 +150,48 @@ describeIfDb('forge codegen + publish', () => {
     return app.inject({method: 'POST', url: '/v1/forge/drafts', headers, payload: input})
   }
 
+  // Deterministic fixture bytes + their sha256 (not a real image: the
+  // endpoint validates hash / size / mime, never decodes the bytes).
+  function assetBytes(size: number, fill = 0x89): {bytes: Buffer; sha256: string} {
+    const bytes = Buffer.alloc(size, fill)
+    return {bytes, sha256: createHash('sha256').update(bytes).digest('hex')}
+  }
+
+  // Build a multipart/form-data body: one `slot` text field + one `file` part.
+  function multipartUpload(slot: string, filename: string, mime: string, bytes: Buffer) {
+    const boundary = `forge-test-${randomUUID().slice(0, 8)}`
+    const head = Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="slot"\r\n\r\n${slot}\r\n` +
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`,
+      'utf8',
+    )
+    const tail = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')
+    return {headers: {'content-type': `multipart/form-data; boundary=${boundary}`}, payload: Buffer.concat([head, bytes, tail])}
+  }
+
+  async function uploadAsset(draftId: string, slot: string, filename: string, mime: string, bytes: Buffer, headers: Record<string, string> = owner()) {
+    const {headers: multipartHeaders, payload} = multipartUpload(slot, filename, mime, bytes)
+    return app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/assets`, headers: {...headers, ...multipartHeaders}, payload})
+  }
+
   // The refusal code travels on ForgeCodegenError.forgeCode, not in the
   // message, so toThrow(/FORGE_UNGENERATABLE/) cannot see it: assert the
   // code on the thrown error instead.
   function expectUngeneratable(input: unknown) {
     try {
       parseForgeDraftInput(input)
+      expect.unreachable('expected FORGE_UNGENERATABLE')
+    } catch (error) {
+      expect(error).toBeInstanceOf(ForgeCodegenError)
+      expect((error as ForgeCodegenError).forgeCode).toBe('FORGE_UNGENERATABLE')
+    }
+  }
+
+  // Same refusal, at resolve time: the declaration parses, but the stored
+  // uploads do not fulfil it.
+  function expectUnresolvable(input: unknown, stored: Map<string, ForgeStoredOpeningAsset>) {
+    try {
+      resolveForgeOpeningAssets(parseForgeDraftInput(input), stored)
       expect.unreachable('expected FORGE_UNGENERATABLE')
     } catch (error) {
       expect(error).toBeInstanceOf(ForgeCodegenError)
@@ -288,6 +327,8 @@ describeIfDb('forge codegen + publish', () => {
       'size-limits',
       'generated-module-tests',
       'signature-readiness',
+      'monetisation',
+      'ads-sdk',
     ])
 
     const status = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/status`, headers: owner()})
@@ -607,7 +648,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
     expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
     expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -738,7 +779,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.browser?.publisherName).toBe('Modula')
     expect(first.manifest.browser?.summary).toBe('Blocks known tracker hosts.')
     expect(first.manifest.standardVersion).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -882,7 +923,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(onboarding?.version).toBe('2.1.0')
     expect(onboarding?.items?.map(item => item.kind)).toEqual(['splash', 'intro', 'whatsNew', 'permissionsPrimer', 'feedbackPrompt', 'replay'])
     expect((first.manifest as unknown as {sectionVersions?: Record<string, string>}).sectionVersions?.onboarding).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v5:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -926,11 +967,16 @@ describeIfDb('forge codegen + publish', () => {
         splash: {title: 'Opening', durationMs: 1200},
       },
     })
-    // Media assets need the asset upload endpoint, which has not landed.
-    expectUngeneratable(draftInput({
-      ...base,
-      opening: {splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: 'a'.repeat(64), kind: 'image', sizeBytes: 1024}}},
-    }))
+    // Media declarations parse, but resolve fails closed until the bytes
+    // are uploaded for the slot (the asset-endpoint tests below drive the
+    // upload, then generate).
+    expectUnresolvable(
+      draftInput({
+        ...base,
+        opening: {splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: 'a'.repeat(64), kind: 'image', sizeBytes: 1024}}},
+      }),
+      new Map(),
+    )
     // Bad duration.
     expectUngeneratable(draftInput({...base, opening: {splash: {title: 'Opening', durationMs: 100}}}))
     // Unknown block.
@@ -944,6 +990,288 @@ describeIfDb('forge codegen + publish', () => {
     }))
     // Unknown draft field.
     expectUngeneratable(draftInput({...base, openingExtra: {}}))
+  })
+
+  it('opening media: upload then generate emits the fulfilled asset and approves', async () => {
+    const mediaModuleId = nextModuleId()
+    const splash = assetBytes(1024)
+    const input = draftInput({
+      moduleId: mediaModuleId,
+      permissions: [
+        {permission: `records:module.${mediaModuleId}.notes:write`, reason: 'Opening writes its own notes.'},
+      ],
+      opening: {
+        splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: splash.sha256, kind: 'image', sizeBytes: splash.bytes.length}},
+      },
+    })
+    // Pure codegen first: the declaration parses, resolve refuses without
+    // an upload, and resolves once the stored upload is supplied.
+    const parsed = parseForgeDraftInput(input)
+    expectUnresolvable(input, new Map())
+    const resolved = resolveForgeOpeningAssets(
+      parsed,
+      new Map([['splash.media', {slot: 'splash.media', sha256: splash.sha256, sizeBytes: splash.bytes.length, mime: 'image/png'}]]),
+    )
+    const generated = generateForgeModule(resolved)
+    const onboarding = (generated.manifest as unknown as {onboarding?: {items?: Array<{kind: string; media?: {path: string; sha256: string; kind: string; sizeBytes: number}}>}}).onboarding
+    expect(onboarding?.items?.[0]?.media).toEqual({path: 'assets/splash.png', sha256: splash.sha256, kind: 'image', sizeBytes: 1024})
+    expect(validateGeneratedModule(resolved, generated).passed).toBe(true)
+
+    // HTTP: create with the declaration, generate refuses before the
+    // upload, the upload fulfils it, then the draft drives to approved.
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const beforeUpload = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/generate`, headers: owner(), payload: {}})
+    expect(beforeUpload.statusCode).toBe(400)
+    expect(beforeUpload.json().error.details.forgeCode).toBe('FORGE_UNGENERATABLE')
+    const uploaded = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', splash.bytes)
+    expect(uploaded.statusCode, uploaded.body).toBe(201)
+    expect(uploaded.json().data).toMatchObject({draftId, slot: 'splash.media', path: 'assets/splash.png', sha256: splash.sha256, sizeBytes: 1024, mime: 'image/png', replaced: false})
+    // A byte-identical re-upload replaces the link row and answers 200.
+    const reuploaded = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', splash.bytes)
+    expect(reuploaded.statusCode, reuploaded.body).toBe(200)
+    expect(reuploaded.json().data.replaced).toBe(true)
+    const {approve} = await driveToApproved(draftId, input)
+    expect(approve.status).toBe('approved')
+    const stored = approve.generatedManifest as {onboarding?: {items?: Array<{kind: string; media?: {sha256: string}}>}}
+    expect(stored.onboarding?.items?.[0]?.media?.sha256).toBe(splash.sha256)
+  })
+
+  it('opening media uploads fail closed: unknown slot, mime, caps, auth, state', async () => {
+    const mediaModuleId = nextModuleId()
+    const splash = assetBytes(1024)
+    const big = assetBytes(2 * 1024 * 1024 + 1)
+    const input = draftInput({
+      moduleId: mediaModuleId,
+      permissions: [
+        {permission: `records:module.${mediaModuleId}.notes:write`, reason: 'Opening writes its own notes.'},
+      ],
+      opening: {
+        splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: splash.sha256, kind: 'image', sizeBytes: splash.bytes.length}},
+      },
+    })
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+
+    // Unknown slot.
+    const unknownSlot = await uploadAsset(draftId, 'intro.steps[0].image', 'step.png', 'image/png', splash.bytes)
+    expect(unknownSlot.statusCode).toBe(400)
+    // Wrong bytes for the declared sha256.
+    const wrongBytes = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', assetBytes(512).bytes)
+    expect(wrongBytes.statusCode).toBe(400)
+    // Wrong mime for the declared extension.
+    const wrongMime = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/jpeg', splash.bytes)
+    expect(wrongMime.statusCode).toBe(400)
+    expect(wrongMime.json().error.message).toMatch(/must be image\/png/)
+    // Over the 2 MiB image cap.
+    const overCap = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', big.bytes)
+    expect(overCap.statusCode).toBe(400)
+    expect(overCap.json().error.message).toMatch(/over the 2097152 byte cap/)
+    // Past the 10 MiB single-asset cap the plugin refuses the file, and
+    // the refusal still lands inside the envelope as a 400.
+    const huge = assetBytes(10 * 1024 * 1024 + 1)
+    const overPlugin = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', huge.bytes)
+    expect(overPlugin.statusCode).toBe(400)
+    expect(overPlugin.json().error.message).toMatch(/request file too large/)
+    // Non-owner and unauthenticated.
+    const other = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', splash.bytes, {authorization: 'Bearer token-other'})
+    expect(other.statusCode).toBe(404)
+    const anonBody = multipartUpload('splash.media', 'splash.png', 'image/png', splash.bytes)
+    const anon = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/assets`, headers: anonBody.headers, payload: anonBody.payload})
+    expect(anon.statusCode).toBe(401)
+    // No upload landed: the link table is still empty.
+    const stored = await db.selectFrom('forge_draft_assets').selectAll().where('draft_id', '=', draftId).execute()
+    expect(stored).toHaveLength(0)
+
+    // State guard: once the draft is in review, uploads are refused.
+    const uploaded = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', splash.bytes)
+    expect(uploaded.statusCode, uploaded.body).toBe(201)
+    const generate = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/generate`, headers: owner(), payload: {}})
+    expect(generate.statusCode, generate.body).toBe(200)
+    const validate = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/validate`, headers: owner(), payload: {}})
+    expect(validate.statusCode, validate.body).toBe(200)
+    const submit = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/submit-for-review`, headers: owner(), payload: {}})
+    expect(submit.statusCode, submit.body).toBe(200)
+    const inReview = await uploadAsset(draftId, 'splash.media', 'splash.png', 'image/png', splash.bytes)
+    expect(inReview.statusCode).toBe(409)
+  })
+
+  it('opening media resolve: sizeBytes fills from the upload, digest and size mismatches fail', async () => {
+    const mediaModuleId = nextModuleId()
+    const splash = assetBytes(2048)
+    const input = draftInput({
+      moduleId: mediaModuleId,
+      opening: {
+        splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: splash.sha256, kind: 'image'}},
+      },
+    })
+    const parsed = parseForgeDraftInput(input)
+    // No sizeBytes declared: resolve fills it from the stored upload.
+    const resolved = resolveForgeOpeningAssets(
+      parsed,
+      new Map([['splash.media', {slot: 'splash.media', sha256: splash.sha256, sizeBytes: splash.bytes.length, mime: 'image/png'}]]),
+    )
+    const media = (resolved.opening as unknown as {splash?: {media?: {sizeBytes?: number}}}).splash?.media
+    expect(media?.sizeBytes).toBe(2048)
+    // A stored upload whose digest does not match the declaration fails.
+    expectUnresolvable(
+      input,
+      new Map([['splash.media', {slot: 'splash.media', sha256: 'b'.repeat(64), sizeBytes: 2048, mime: 'image/png'}]]),
+    )
+    // A stored upload whose size does not match the declared sizeBytes fails.
+    const sized = draftInput({
+      moduleId: mediaModuleId,
+      opening: {
+        splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: splash.sha256, kind: 'image', sizeBytes: 1024}},
+      },
+    })
+    expectUnresolvable(
+      sized,
+      new Map([['splash.media', {slot: 'splash.media', sha256: splash.sha256, sizeBytes: 2048, mime: 'image/png'}]]),
+    )
+  })
+
+  const premiumDeclaration = (moduleId: string) => ({
+    mode: 'premium' as const,
+    premium: {
+      priceMinor: 499,
+      currency: 'USD',
+      model: 'one-time' as const,
+      trialDays: 0,
+      entitlement: `product:modula/${moduleId}`,
+    },
+  })
+
+  it('monetisation drafts fail closed: unknown mode, zero/negative price, over cap, undeclared format', () => {
+    const base = draftInput({moduleId: nextModuleId()})
+    const premium = premiumDeclaration('digital.modula.forge-m1').premium
+    expectUngeneratable({...base, monetisation: {mode: 'donations'}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: 0}}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: -100}}})
+    expectUngeneratable({...base, monetisation: {mode: 'premium', premium: {...premium, priceMinor: 100001}}})
+    expectUngeneratable({...base, monetisation: {mode: 'ads', ads: {slots: [{id: 'pop', format: 'popup'}]}}})
+    expectUngeneratable({...base, monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'third-party-network'}}})
+    // Valid declarations parse: premium, ads, and ads+premium with removesAds.
+    const parsed = parseForgeDraftInput({
+      ...base,
+      monetisation: {
+        mode: 'ads+premium',
+        ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'modula-house'},
+        premium: {...premium, model: 'subscription', trialDays: 7, removesAds: true},
+      },
+    })
+    expect(parsed.monetisation?.mode).toBe('ads+premium')
+    expect(parsed.monetisation?.premium?.removesAds).toBe(true)
+  })
+
+  it('monetisation agreement: generated manifest and product manifest must match the draft (check 7)', () => {
+    const moduleId = nextModuleId()
+    const input = parseForgeDraftInput(draftInput({moduleId, monetisation: premiumDeclaration(moduleId)}))
+    const generated = generateForgeModule(input)
+    expect((generated.manifest as unknown as {monetisation?: unknown}).monetisation).toEqual(premiumDeclaration(moduleId))
+    expect((generated.productManifest as {monetisation?: unknown}).monetisation).toEqual(premiumDeclaration(moduleId))
+    const result = validateGeneratedModule(input, generated)
+    expect(result.passed, JSON.stringify(result.checks)).toBe(true)
+    expect(result.checks.find(check => check.id === 'monetisation')?.passed).toBe(true)
+    expect(monetisationAgreementFailures(input, generated)).toEqual([])
+
+    // A generated manifest whose declaration contradicts the draft fails
+    // validation at check 7 (the publish gate re-checks the same agreement
+    // on the re-derived package before any signature work).
+    const tamperedManifest = {...generated, manifest: {...generated.manifest, monetisation: {mode: 'free'}}}
+    const tamperedResult = validateGeneratedModule(input, tamperedManifest as typeof generated)
+    expect(tamperedResult.passed).toBe(false)
+    const check = tamperedResult.checks.find(entry => entry.id === 'monetisation')
+    expect(check?.passed).toBe(false)
+    expect(check?.failures.join(' ')).toMatch(/declared monetisation mode is premium but the package declares free/)
+    // A product manifest that disagrees with the draft fails the same way.
+    const tamperedProduct = {...generated, productManifest: {...generated.productManifest, monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}]}}}}
+    expect(monetisationAgreementFailures(input, tamperedProduct as typeof generated).length).toBeGreaterThan(0)
+    expect(validateGeneratedModule(input, tamperedProduct as typeof generated).passed).toBe(false)
+  })
+
+  it('monetisation draft: premium declaration publishes, registry stores the mode, listing serves it', async () => {
+    const moduleId = nextModuleId()
+    const input = draftInput({moduleId, monetisation: premiumDeclaration(moduleId)})
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const {generate, validate} = await driveToApproved(draftId, input)
+    expect(validate.validation.checks.find((check: {id: string}) => check.id === 'monetisation')?.passed).toBe(true)
+    expect((generate.generatedManifest as {monetisation?: {mode?: string}}).monetisation?.mode).toBe('premium')
+    const publish = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/publish`, headers: owner(), payload: {signature: signFor(input)}})
+    expect(publish.statusCode, publish.body).toBe(200)
+    const releaseId = publish.json().data.release.releaseId as string
+
+    // The registry stores the declared mode with the product record.
+    const row = await db
+      .selectFrom('greenfield_module_releases')
+      .select(['monetisation_mode', 'monetisation_json'])
+      .where('release_id', '=', releaseId)
+      .executeTakeFirst()
+    expect(row?.monetisation_mode).toBe('premium')
+    expect((row?.monetisation_json as {premium?: {priceMinor?: number}} | null)?.premium?.priceMinor).toBe(499)
+
+    // The listing serves the declared mode (and price) from the record.
+    const listing = await new GreenfieldModuleRegistryService(db).listModules({})
+    const item = listing.items.find(entry => entry.moduleId === moduleId)
+    expect(item?.monetisation?.mode).toBe('premium')
+    expect(item?.monetisation?.premium?.priceMinor).toBe(499)
+    expect(item?.monetisation?.premium?.model).toBe('one-time')
+
+    // The detail endpoint serves it too.
+    const detail = await new GreenfieldModuleRegistryService(db).getModule(moduleId)
+    expect((detail as {monetisation?: {mode?: string}}).monetisation?.mode).toBe('premium')
+  })
+
+  it('sync refuses a product manifest whose monetisation contradicts its release declaration', async () => {
+    const moduleId = nextModuleId()
+    const input = draftInput({moduleId, monetisation: premiumDeclaration(moduleId)})
+    const gen = generateForgeModule(parseForgeDraftInput(input))
+    // Unsigned import: no signature rows, so the signed-digest check passes
+    // trivially and the monetisation check is what fires.
+    const imported = await new GreenfieldModuleReleaseService(db).importPendingReview(gen.manifest, evidenceFor(gen.manifest))
+    expect(imported.releaseState).toBe('pendingReview')
+    const stored = await db
+      .selectFrom('greenfield_module_releases')
+      .select(['monetisation_mode'])
+      .where('release_id', '=', imported.releaseId)
+      .executeTakeFirst()
+    expect(stored?.monetisation_mode).toBe('premium')
+
+    // A product manifest declaring ads for the premium release is refused
+    // at sync, before any ingestion row is written.
+    const tampered = {
+      ...gen.productManifest,
+      monetisation: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'modula-house'}},
+    }
+    const tamperedBytes = Buffer.from(`${canonicalJsonStringify(tampered)}\n`, 'utf8')
+    await expect(
+      new GreenfieldMpsIngestService(db).ingest({
+        filename: 'modula.product.json',
+        bytes: tamperedBytes,
+        releaseId: imported.releaseId,
+        frontend: {path: 'frontend/frontend.manifest.json', bytes: gen.frontendBytes},
+      }),
+    ).rejects.toThrow(/monetisation contradicts the release declaration/)
+    const refused = await db
+      .selectFrom('greenfield_mps_ingestions')
+      .select(['ingestion_id'])
+      .where('release_id', '=', imported.releaseId)
+      .executeTakeFirst()
+    expect(refused).toBeUndefined()
+
+    // The agreeing product manifest ingests fine, carrying the declaration.
+    const ingested = await new GreenfieldMpsIngestService(db).ingest({
+      filename: 'modula.product.json',
+      bytes: gen.productManifestBytes,
+      releaseId: imported.releaseId,
+      frontend: {path: 'frontend/frontend.manifest.json', bytes: gen.frontendBytes},
+    })
+    expect(ingested.productId).toBe(moduleId)
+    expect((ingested.projection as {monetisation?: {mode?: string}} | null)?.monetisation?.mode).toBe('premium')
   })
 })
 
