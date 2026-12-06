@@ -972,6 +972,7 @@
   },
   "POST /v1/admin/forge/reviews/:id/approve": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -985,6 +986,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#approve",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
@@ -993,6 +995,7 @@
   },
   "POST /v1/admin/forge/reviews/:id/reject": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -1005,6 +1008,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#reject",
@@ -2681,6 +2685,58 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "POST /v1/ads/fill": {
+    "reads": [
+      "greenfield_module_releases"
+    ],
+    "writes": [
+      "greenfield_ad_fills"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#fillSlot",
+      "services/greenfield-api/src/domains/ads/service.ts#latestPublishedRelease",
+      "services/greenfield-api/src/domains/ads/service.ts#publish",
+      "services/greenfield-api/src/domains/ads/service.ts#requireAdsEnabled"
+    ]
+  },
+  "POST /v1/ads/report": {
+    "reads": [
+      "actors",
+      "greenfield_ad_fills",
+      "greenfield_ad_reports",
+      "greenfield_publisher_owners",
+      "their"
+    ],
+    "writes": [
+      "greenfield_ad_reports",
+      "greenfield_creator_ledger_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/ads/service.ts#publish",
+      "services/greenfield-api/src/domains/ads/service.ts#publisherOwnerAccountId",
+      "services/greenfield-api/src/domains/ads/service.ts#reportDto",
+      "services/greenfield-api/src/domains/ads/service.ts#reportEvent",
+      "services/greenfield-api/src/domains/ads/service.ts#requireAdsEnabled",
+      "services/greenfield-api/src/domains/ads/service.ts#settleReport"
+    ]
+  },
+  "GET /v1/ads/status": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/ads/service.ts#status"
     ]
   },
   "GET /v1/ai/executions/:executionId": {
@@ -6943,8 +6999,27 @@
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
+  "POST /v1/forge/drafts/:id/assets": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_drafts"
+    ],
+    "writes": [
+      "forge_draft_assets",
+      "greenfield_release_asset_blobs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#uploadDraftAsset"
+    ]
+  },
   "POST /v1/forge/drafts/:id/generate": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -6957,6 +7032,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#generate",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#setStatus"
@@ -6964,12 +7040,14 @@
   },
   "POST /v1/forge/drafts/:id/publish": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews",
       "registry"
     ],
     "writes": [
       "forge_drafts",
+      "forge_reviews",
       "greenfield_release_artifacts",
       "greenfield_release_asset_blobs"
     ],
@@ -6979,6 +7057,7 @@
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#ingestPublishedRelease",
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#publish",
@@ -7004,6 +7083,7 @@
   },
   "POST /v1/forge/drafts/:id/submit-for-review": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -7015,6 +7095,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
@@ -7024,6 +7105,7 @@
   },
   "POST /v1/forge/drafts/:id/validate": {
     "reads": [
+      "forge_draft_assets",
       "forge_drafts",
       "forge_reviews"
     ],
@@ -7035,6 +7117,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/forge/service.ts#loadDraft",
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",

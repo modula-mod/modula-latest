@@ -11,7 +11,7 @@ import {FakePaymentProvider} from '../src/domains/monetisation/providers/fake.js
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Creator monetisation (P2, migration 142): provider abstraction with
+// Creator monetisation (P2, migration 147): provider abstraction with
 // the Stripe default (exercised here through the in-memory fake —
 // there are no live Stripe keys anywhere), creator subscriptions,
 // one-time tips, gifts on posts and live streams, ledger settlement
@@ -129,9 +129,9 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     return balances.find(balance => balance.currency === 'USD')?.amountMinor ?? 0
   }
 
-  it('applies migration 142 and seeds the gift catalogue', async () => {
+  it('applies migration 147 and seeds the gift catalogue', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('142')
+    expect(version.value).toBe('147')
     const gifts = await db.selectFrom('greenfield_creator_gift_catalogue').selectAll().execute()
     expect(gifts.map(gift => gift.code)).toEqual(['rose', 'heart', 'coffee', 'star', 'crown', 'diamond'])
     expect(gifts.find(gift => gift.code === 'rose')?.price_minor.toString()).toBe('100')

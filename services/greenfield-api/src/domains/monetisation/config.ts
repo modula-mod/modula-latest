@@ -11,7 +11,7 @@
  * - payoutThresholdMinor 5000 ($50.00) — a payout must be worth
  *   moving; the threshold is the anti-dust rule.
  * - subscriptionTiers — X $2.99-$9.99 + TikTok Super Fan $9.99.
- * - gift catalogue prices are seeded by migration 142, not here.
+ * - gift catalogue prices are seeded by migration 147, not here.
  * - No virtual Coins layer in v1: gifts are priced directly in
  *   minor currency units (a Coins -> Diamonds conversion is a
  *   follow-up, not a silent assumption).

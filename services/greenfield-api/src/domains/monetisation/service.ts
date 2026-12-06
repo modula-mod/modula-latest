@@ -170,9 +170,9 @@ export class MonetisationService {
   ) {
     const actorId = await this.requireActorId(accountId)
     const {catalogueGift, quantity, amountMinor} = await this.validateGiftInput(input)
-    // P1 dependency: the live_streams table arrives with migration
-    // 141. Until it exists, paid stream gifts are unavailable — the
-    // route must not 500 on a missing table.
+    // P1 dependency: the live_streams table arrives with P1's
+    // live-streaming migration. Until it exists, paid stream gifts are
+    // unavailable — the route must not 500 on a missing table.
     const table = await sql<{found: string | null}>`SELECT to_regclass('public.live_streams') AS found`.execute(this.db)
     if (!table.rows[0]?.found) throw domainError('CAPABILITY_DISABLED', 'Live streaming is not available yet')
     const stream = await sql<{id: string; host_actor_id: string; status: string}>`

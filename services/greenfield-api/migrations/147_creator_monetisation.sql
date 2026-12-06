@@ -1,4 +1,4 @@
--- 142_creator_monetisation: creator monetisation (P2).
+-- 147_creator_monetisation: creator monetisation (P2).
 --
 -- Payment provider connection (the `payoutsEnabled: false` blocker) +
 -- creator subscriptions + one-time tips + gifts on posts and live
@@ -37,7 +37,7 @@
 -- index). Renewals arrive as invoice.payment_succeeded webhooks.
 --
 -- Gifts on live streams resolve against P1's `live_streams` table
--- (migration 141, host_actor_id + status). This migration does NOT
+-- (P1's live-streaming migration, host_actor_id + status). This migration does NOT
 -- create that table: if P1 has not landed, the stream-gift route
 -- answers CAPABILITY_DISABLED until it has.
 --
@@ -45,7 +45,7 @@
 -- Reversible: dropping the tables loses subscriptions, tips, gifts
 -- and payout requests (the ledger itself is untouched — money history
 -- is append-only); the down migration drops them and the chain falls
--- back to 141.
+-- back to 146.
 --
 -- Atlas: R-creator-profiles / R-creator-gift-catalogue /
 -- R-creator-subscriptions / R-creator-tips / R-creator-gifts /
@@ -266,5 +266,5 @@ REVOKE ALL ON greenfield_creator_payouts FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT ON greenfield_creator_payouts TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_creator_payouts TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '142')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '147')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

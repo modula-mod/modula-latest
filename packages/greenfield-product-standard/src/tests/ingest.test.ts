@@ -292,3 +292,73 @@ test('unsupported frontend and backend modes fail', () => {
   assert.equal(backend.ok, false)
   assert.equal(backend.diagnostics.some(item => item.code === 'MPS-BACKEND-001'), true)
 })
+
+function productWithMonetisation(monetisation: unknown) {
+  return JSON.stringify({
+    identity: {id: 'example.acme.x', kind: 'game', version: '1.0.0', displayName: 'X'},
+    publisher: {id: 'acme'},
+    source: {repository: 'acme/x', commit: 'a'.repeat(40)},
+    frontend: {mode: 'none'},
+    backend: {mode: 'none'},
+    ...(monetisation === undefined ? {} : {monetisation}),
+  })
+}
+
+test('monetisation declaration rides the product manifest for non-module kinds (M1)', () => {
+  const premium = {
+    mode: 'ads+premium',
+    ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'modula-house'},
+    premium: {priceMinor: 499, currency: 'USD', model: 'subscription', trialDays: 7, entitlement: 'product:acme/example.acme.x', removesAds: true},
+  }
+  const result = ingestProductManifest({filename: 'modula.product.json', bytes: productWithMonetisation(premium)})
+  assert.equal(result.ok, true, result.diagnostics.map(item => item.message).join('; '))
+  assert.equal(result.product?.kind, 'game')
+  assert.equal(result.product?.monetisation?.mode, 'ads+premium')
+  assert.equal(result.product?.monetisation?.premium?.priceMinor, 499)
+  const projection = projectGreenfieldProduct(result.product!)
+  assert.equal(projection.monetisation?.mode, 'ads+premium')
+  assert.equal(projection.monetisation?.ads?.slots[0]?.format, 'banner')
+
+  const absent = ingestProductManifest({filename: 'modula.product.json', bytes: productWithMonetisation(undefined)})
+  assert.equal(absent.ok, true, absent.diagnostics.map(item => item.message).join('; '))
+  assert.equal(absent.product?.monetisation, null)
+  assert.equal(projectGreenfieldProduct(absent.product!).monetisation, null)
+})
+
+test('monetisation declaration failures fail ingest (M1)', () => {
+  const cases: Array<{name: string; value: unknown; code: string}> = [
+    {name: 'unknown mode', value: {mode: 'donations'}, code: 'MONETISATION_INVALID_MODE'},
+    {name: 'zero price', value: {mode: 'premium', premium: {priceMinor: 0, currency: 'USD', model: 'one-time', entitlement: 'product:acme/example.acme.x'}}, code: 'MONETISATION_PREMIUM_PRICE_NOT_POSITIVE'},
+    {name: 'negative price', value: {mode: 'premium', premium: {priceMinor: -5, currency: 'USD', model: 'one-time', entitlement: 'product:acme/example.acme.x'}}, code: 'MONETISATION_PREMIUM_PRICE_NOT_POSITIVE'},
+    {name: 'price above the single-payment cap', value: {mode: 'premium', premium: {priceMinor: 100001, currency: 'USD', model: 'one-time', entitlement: 'product:acme/example.acme.x'}}, code: 'MONETISATION_PREMIUM_PRICE_ABOVE_MAXIMUM'},
+    {name: 'undeclared ad format', value: {mode: 'ads', ads: {slots: [{id: 'pop', format: 'popup'}]}}, code: 'MONETISATION_ADS_INVALID_FORMAT'},
+    {name: 'non-house provider', value: {mode: 'ads', ads: {slots: [{id: 'banner-home', format: 'banner'}], provider: 'third-party'}}, code: 'MONETISATION_ADS_INVALID_PROVIDER'},
+  ]
+  for (const {name, value, code} of cases) {
+    const result = ingestProductManifest({filename: 'modula.product.json', bytes: productWithMonetisation(value)})
+    assert.equal(result.ok, false, `${name}: expected ingest to fail`)
+    assert.equal(result.diagnostics.some(item => item.code === 'MPS-MONETISATION-001'), true, `${name}: expected an MPS-MONETISATION-001 diagnostic`)
+    assert.equal(
+      result.diagnostics.some(item => item.message.includes(code)),
+      true,
+      `${name}: expected the diagnostic to name ${code}`,
+    )
+  }
+})
+
+test('legacy module.manifest.json keeps a monetisation declaration through the adapter (M1)', () => {
+  const legacy = {
+    moduleId: 'example.acme.notes',
+    name: 'Acme Notes',
+    version: '1.2.0',
+    publisher: {publisherId: 'acme', displayName: 'Acme'},
+    source: {repository: 'acme/notes', commit: 'a'.repeat(40), manifestPath: 'module.manifest.json'},
+    backend: {mode: 'frontend-only'},
+    extensionProduct: {kind: 'plugin'},
+    monetisation: {mode: 'premium', premium: {priceMinor: 299, currency: 'USD', model: 'one-time', entitlement: 'product:acme/example.acme.notes'}},
+  }
+  const result = ingestProductManifest({filename: 'module.manifest.json', bytes: JSON.stringify(legacy)})
+  assert.equal(result.ok, true, result.diagnostics.map(item => item.message).join('; '))
+  assert.equal(result.product?.monetisation?.mode, 'premium')
+  assert.equal(result.product?.monetisation?.premium?.priceMinor, 299)
+})

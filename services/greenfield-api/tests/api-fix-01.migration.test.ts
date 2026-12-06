@@ -182,7 +182,10 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
-      '142_creator_monetisation',
+      '141_forge_draft_assets',
+      '145_registry_product_monetisation',
+      '146_ads_reporting_settlement',
+      '147_creator_monetisation',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -190,7 +193,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('142')
+    expect(version.rows[0]?.value).toBe('147')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -199,7 +202,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('142_creator_monetisation')
+    expect(applied.at(-1)).toBe('147_creator_monetisation')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -233,19 +236,24 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 142 is reversible (creator monetisation): the first migrateDown rolls it
-    // back to 141; 141 is not on this branch yet (reserved for P1 -- the chain
-    // falls back to 140 here, and to 141 once it lands); 140 is reversible
-    // (GBA retro-emulation runtime category), so the second migrateDown rolls
-    // it back to 139; 139 is reversible (composer panels): the third
-    // migrateDown rolls it back to 138; 138 is reversible (browser-extension
-    // contribution type), so the fourth migrateDown rolls it back to 137; 137
-    // is reversible (post polls), so the fifth migrateDown rolls it back to
-    // 136; 136 is reversible (custom feeds), so the sixth migrateDown rolls it
-    // back to 135; 135 is forward-only (Foundry provenance + the R7 backfill
-    // must never be auto-discarded), so the next migrateDown refuses and the
-    // chain stays at 135.
-    expect(await migrateDown(freshUrl)).toBe('142_creator_monetisation')
+    // 147 is reversible (creator monetisation): the first migrateDown rolls it
+    // back to 146; 146 is reversible (ads reporting + settlement): the second
+    // migrateDown rolls it back to 145; 145 is reversible (registry product
+    // monetisation): the third migrateDown rolls it back to 141; 141 is
+    // reversible (Forge draft assets): the fourth migrateDown rolls it back to
+    // 140; 140 is reversible (GBA retro-emulation runtime category): the fifth
+    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
+    // the sixth migrateDown rolls it back to 138; 138 is reversible
+    // (browser-extension contribution type), so the seventh migrateDown rolls it
+    // back to 137; 137 is reversible (post polls), so the eighth migrateDown
+    // rolls it back to 136; 136 is reversible (custom feeds), so the ninth
+    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
+    // + the R7 backfill must never be auto-discarded), so the next migrateDown
+    // refuses and the chain stays at 135.
+    expect(await migrateDown(freshUrl)).toBe('147_creator_monetisation')
+    expect(await migrateDown(freshUrl)).toBe('146_ads_reporting_settlement')
+    expect(await migrateDown(freshUrl)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')
     expect(await migrateDown(freshUrl)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(freshUrl)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(freshUrl)).toBe('138_browser_extension_contribution_type')
@@ -601,7 +609,10 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '138_browser_extension_contribution_type',
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
-      '142_creator_monetisation',
+      '141_forge_draft_assets',
+      '145_registry_product_monetisation',
+      '146_ads_reporting_settlement',
+      '147_creator_monetisation',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -616,7 +627,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('142')
+    expect(version.rows[0]?.value).toBe('147')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

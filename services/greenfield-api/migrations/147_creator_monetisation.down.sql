@@ -1,7 +1,7 @@
--- 142_creator_monetisation (down)
+-- 147_creator_monetisation (down)
 --
 -- Drops the creator-monetisation tables and their event-schema
--- registry rows and restores schema version 141. Subscriptions,
+-- registry rows and restores schema version 146. Subscriptions,
 -- tips, gifts and payout requests are user-created money records:
 -- dropping them loses them. The creator ledger itself
 -- (greenfield_creator_ledger_entries, migration 063) is append-only
@@ -26,5 +26,5 @@ DROP TABLE IF EXISTS greenfield_creator_subscriptions;
 DROP TABLE IF EXISTS greenfield_creator_gift_catalogue;
 DROP TABLE IF EXISTS greenfield_creator_profiles;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '146')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

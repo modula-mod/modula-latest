@@ -135,13 +135,6 @@
       "excerpt": "provider.configurationMode === 'development-mock'"
     },
     {
-      "file": "services/greenfield-api/src/app/create-server.ts",
-      "line": 18,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
-    },
-    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -248,21 +241,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 523,
+      "line": 495,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 551,
+      "line": 523,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 553,
+      "line": 525,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -290,7 +283,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 179,
+      "line": 180,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
@@ -364,34 +357,6 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 2,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* In-memory fake payment provider (P2)."
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 74,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 74,
-      "marker": "Fake",
-      "classification": "implementation-word-review",
-      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/types.ts",
-      "line": 109,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* Shared by the Stripe implementation and the in-memory fake so tests"
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
@@ -483,6 +448,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/forge/routes.ts",
+      "line": 357,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A single file part named file is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/routes.ts",
+      "line": 364,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
@@ -724,63 +703,63 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 296,
+      "line": 303,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 302,
+      "line": 309,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 303,
+      "line": 310,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 304,
+      "line": 311,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 309,
+      "line": 316,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "name: placeholder.name,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 310,
+      "line": 317,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "description: placeholder.description,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 311,
+      "line": 318,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 314,
+      "line": 321,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "trust: placeholder.trust,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 318,
+      "line": 325,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -976,7 +955,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 407,
+      "line": 388,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
@@ -1949,7 +1928,7 @@
     },
     {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",
-      "line": 37,
+      "line": 48,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "| 'PLACEHOLDER'"
@@ -3350,13 +3329,6 @@
       "excerpt": "provider.configurationMode === 'development-mock'"
     },
     {
-      "file": "services/greenfield-api/src/app/create-server.ts",
-      "line": 18,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
-    },
-    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -3463,21 +3435,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 523,
+      "line": 495,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 551,
+      "line": 523,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 553,
+      "line": 525,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -3505,7 +3477,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 179,
+      "line": 180,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
@@ -3579,34 +3551,6 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isFinite(grantedAt.getTime()) || typeof parsed.itemId !== 'string' || !ITEM_ID.test(parsed.itemId)) throw new Error()"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 2,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* In-memory fake payment provider (P2)."
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 74,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/fake.ts",
-      "line": 74,
-      "marker": "Fake",
-      "classification": "implementation-word-review",
-      "excerpt": "if (!this.webhookSecret) throw new Error('Fake provider has no webhook secret')"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/monetisation/providers/types.ts",
-      "line": 109,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* Shared by the Stripe implementation and the in-memory fake so tests"
     },
     {
       "file": "services/greenfield-api/src/domains/newsroom/service.ts",
@@ -3698,6 +3642,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error("
+    },
+    {
+      "file": "services/greenfield-api/src/forge/routes.ts",
+      "line": 357,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A single file part named file is required')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/routes.ts",
+      "line": 364,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
@@ -3939,63 +3897,63 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 296,
+      "line": 303,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 302,
+      "line": 309,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 303,
+      "line": 310,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 304,
+      "line": 311,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 309,
+      "line": 316,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "name: placeholder.name,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 310,
+      "line": 317,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "description: placeholder.description,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 311,
+      "line": 318,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 314,
+      "line": 321,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "trust: placeholder.trust,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 318,
+      "line": 325,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -4191,7 +4149,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 407,
+      "line": 388,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
@@ -5164,7 +5122,7 @@
     },
     {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",
-      "line": 37,
+      "line": 48,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "| 'PLACEHOLDER'"
