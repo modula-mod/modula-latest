@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "6ecb7ba6400210a411f191902f0da23b82b736c1",
+    "migrationsTreeSha": "fdf95b9a526ceba0c70926f21dce1ac54fa32dc0",
     "migrationTip": "152_community_notes",
-    "migrationCount": 150,
+    "migrationCount": 151,
     "counts": {
-      "tables": 497,
+      "tables": 504,
       "byPrivacy": {
-        "public": 91,
-        "account-private": 220,
+        "public": 95,
+        "account-private": 223,
         "secret": 28,
         "internal": 158
       },
       "byReplication": {
-        "replicable": 126,
-        "metadata-only": 87,
-        "non-replicable": 284
+        "replicable": 131,
+        "metadata-only": 88,
+        "non-replicable": 285
       },
       "byWriter": {
-        "greenfield-api": 380,
+        "greenfield-api": 387,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,11 +51,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 70,
+        "social": 77,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 38,
+      "withRowLevel": 42,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -1079,6 +1079,97 @@
       "replication": "metadata-only",
       "classificationRule": "R-bridges",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_broadcast_channel_follows",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-broadcast-channel-follows",
+      "classificationSource": "rule",
+      "notes": "Follows move as the account-owned edges."
+    },
+    {
+      "table": "greenfield_broadcast_channel_message_reactions",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "metadata-only",
+      "classificationRule": "R-broadcast-channel-message-reactions",
+      "classificationSource": "rule",
+      "notes": "Reaction existence may move as metadata; the reaction is visible only to the channel owner and the reactor."
+    },
+    {
+      "table": "greenfield_broadcast_channel_messages",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-broadcast-channel-messages",
+      "classificationSource": "rule",
+      "rowLevel": "only messages of public channels replicate"
+    },
+    {
+      "table": "greenfield_broadcast_channel_poll_options",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-broadcast-channel-poll-options",
+      "classificationSource": "rule",
+      "rowLevel": "only options of polls of public channels replicate"
+    },
+    {
+      "table": "greenfield_broadcast_channel_poll_votes",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-broadcast-channel-poll-votes",
+      "classificationSource": "rule",
+      "notes": "Votes are sensitive even when the poll is public."
+    },
+    {
+      "table": "greenfield_broadcast_channel_polls",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-broadcast-channel-polls",
+      "classificationSource": "rule",
+      "rowLevel": "only polls of public channels replicate"
+    },
+    {
+      "table": "greenfield_broadcast_channels",
+      "introducedIn": "143_broadcast_channels.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-broadcast-channels",
+      "classificationSource": "rule",
+      "rowLevel": "only public channels replicate"
     },
     {
       "table": "greenfield_build_claim_requests",

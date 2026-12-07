@@ -1996,6 +1996,18 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_broadcast_channels: {
+    channel_id: string
+    owner_actor_id: string
+    owner_account_id: string
+    title: string
+    description: string
+    icon: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
   greenfield_community_notes: {
     note_id: string
     post_id: string
@@ -2011,6 +2023,61 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  greenfield_broadcast_channel_follows: {
+    channel_id: string
+    actor_id: string
+    account_id: string
+    created_at: Date
+  }
+  greenfield_broadcast_channel_messages: {
+    message_id: string
+    channel_id: string
+    author_actor_id: string
+    kind: 'text' | 'photo' | 'video' | 'voice'
+    text: string | null
+    media_url: string | null
+    media_kind: 'photo' | 'video' | 'voice' | null
+    media_mime_type: string | null
+    media_duration_seconds: number | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_message_reactions: {
+    message_id: string
+    actor_id: string
+    reaction_type: string
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_broadcast_channel_polls: {
+    poll_id: string
+    message_id: string
+    creator_actor_id: string
+    question: string | null
+    closes_at: Date
+    allow_vote_changes: boolean
+    results_visibility: 'always' | 'afterVote' | 'afterClose'
+    status: 'open' | 'cancelled'
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_poll_options: {
+    poll_id: string
+    option_id: string
+    position: number
+    text: string
+  }
+  greenfield_broadcast_channel_poll_votes: {
+    poll_id: string
+    option_id: string
+    actor_id: string
+    created_at: Date
+    updated_at: Date
   }
   greenfield_community_note_ratings: {
     note_id: string

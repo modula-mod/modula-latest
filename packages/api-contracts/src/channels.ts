@@ -1,0 +1,105 @@
+import type {PostPollOptionDto, PostPollResultsVisibility, PostPollStatus} from './posts.js'
+
+/**
+ * Broadcast channels (P4, migration 143). IG Broadcast Channels model:
+ * a one-to-many creator channel. The owner posts announcements (text /
+ * photo / video / voice-note messages, plus polls); followers react and
+ * vote but cannot reply — there is no reply endpoint by design.
+ *
+ * Channel polls reuse the P6 post-poll shape (PostPollDto): 2-4 options
+ * of at most 25 characters, open 5 minutes to 7 days, one vote per
+ * actor, changeable when allowVoteChanges. A channel poll is attached to
+ * a message (messageId), not a post.
+ */
+
+/** Reaction types are the shared GREENFIELD_REACTION_TYPES set. */
+export type BroadcastChannelReactionType =
+  | 'like'
+  | 'love'
+  | 'laugh'
+  | 'fire'
+  | 'celebrate'
+  | 'insightful'
+  | 'support'
+  | 'curious'
+
+export type BroadcastChannelDto = {
+  id: string
+  title: string
+  description: string
+  icon: string | null
+  ownerActorId: string
+  ownerHandle: string | null
+  followerCount: number
+  messageCount: number
+  followed: boolean
+  owned: boolean
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type BroadcastChannelFollowState = {
+  channelId: string
+  followed: boolean
+  followerCount: number
+}
+
+export type BroadcastChannelMediaDto = {
+  kind: 'photo' | 'video' | 'voice'
+  url: string
+  mimeType: string | null
+  durationSeconds: number | null
+}
+
+/**
+ * A channel poll. `messageId` is the message the poll is attached to;
+ * `question` is null unless the owner supplied one (at most 200
+ * characters). Vote counts are null while the results are hidden from
+ * the viewer (resultsVisibility / closed rules) — same as PostPollDto.
+ */
+export type BroadcastChannelPollDto = {
+  id: string
+  channelId: string
+  messageId: string
+  creatorActorId: string
+  question: string | null
+  options: PostPollOptionDto[]
+  closesAt: string
+  allowVoteChanges: boolean
+  resultsVisibility: PostPollResultsVisibility
+  status: PostPollStatus
+  closed: boolean
+  viewerOptionId: string | null
+  totalVotes: number | null
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type BroadcastChannelReactionSummary = {
+  total: number
+  viewerReaction: BroadcastChannelReactionType | null
+  byType: Partial<Record<BroadcastChannelReactionType, number>>
+}
+
+/**
+ * A channel message. `kind` is 'poll' when a poll is attached (derived,
+ * not stored — the stored kind is the media kind). `text` is the message
+ * text for a text message, or an optional caption for a media message.
+ * `reactions` is the summary for the message; `poll` is null unless a
+ * poll is attached.
+ */
+export type BroadcastChannelMessageDto = {
+  id: string
+  channelId: string
+  authorActorId: string
+  kind: 'text' | 'photo' | 'video' | 'voice' | 'poll'
+  text: string | null
+  media: BroadcastChannelMediaDto | null
+  poll: BroadcastChannelPollDto | null
+  reactions: BroadcastChannelReactionSummary
+  version: number
+  createdAt: string
+  updatedAt: string
+}
