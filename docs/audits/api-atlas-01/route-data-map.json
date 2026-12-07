@@ -4963,6 +4963,117 @@
       "services/greenfield-api/src/domains/communities/service.ts#updateSettings"
     ]
   },
+  "DELETE /v1/community-notes/:noteId": {
+    "reads": [
+      "actors",
+      "greenfield_community_notes"
+    ],
+    "writes": [
+      "greenfield_community_notes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/community-notes/service.ts#deleteNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#publish"
+    ]
+  },
+  "GET /v1/community-notes/:noteId": {
+    "reads": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#getNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadLiveNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos"
+    ]
+  },
+  "DELETE /v1/community-notes/:noteId/ratings": {
+    "reads": [
+      "actors",
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/community-notes/service.ts#deleteRating",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadLiveNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos",
+      "services/greenfield-api/src/domains/community-notes/service.ts#publish",
+      "services/greenfield-api/src/domains/community-notes/service.ts#recomputeNote"
+    ]
+  },
+  "POST /v1/community-notes/:noteId/ratings": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getEligibility",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadLiveNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos",
+      "services/greenfield-api/src/domains/community-notes/service.ts#publish",
+      "services/greenfield-api/src/domains/community-notes/service.ts#rateNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#recomputeNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#requireContributor"
+    ]
+  },
+  "GET /v1/community-notes/eligibility": {
+    "reads": [
+      "actors",
+      "greenfield_accounts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getEligibility"
+    ]
+  },
+  "GET /v1/community-notes/open-data": {
+    "reads": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#getOpenData"
+    ]
+  },
   "GET /v1/composer/capabilities": {
     "reads": [],
     "writes": [],
@@ -12749,6 +12860,61 @@
       "services/greenfield-api/src/domains/comments/service.ts#withAuthors",
       "services/greenfield-api/src/domains/mentions/service.ts#extractMentions",
       "services/greenfield-api/src/domains/mentions/service.ts#storeMentions"
+    ]
+  },
+  "GET /v1/posts/:postId/community-notes": {
+    "reads": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#listNotes",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos"
+    ]
+  },
+  "POST /v1/posts/:postId/community-notes": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [
+      "greenfield_community_notes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/community-notes/service.ts#createNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getEligibility",
+      "services/greenfield-api/src/domains/community-notes/service.ts#getNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadLiveNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos",
+      "services/greenfield-api/src/domains/community-notes/service.ts#publish",
+      "services/greenfield-api/src/domains/community-notes/service.ts#requireContributor"
+    ]
+  },
+  "GET /v1/posts/:postId/community-notes/display": {
+    "reads": [
+      "greenfield_community_note_ratings",
+      "greenfield_community_notes"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/community-notes/service.ts#getDisplayNote",
+      "services/greenfield-api/src/domains/community-notes/service.ts#loadReadablePost",
+      "services/greenfield-api/src/domains/community-notes/service.ts#noteDtos"
     ]
   },
   "GET /v1/posts/:postId/edits": {
