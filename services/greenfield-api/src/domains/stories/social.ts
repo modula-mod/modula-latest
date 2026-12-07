@@ -5,6 +5,7 @@ import type {ModulaDb} from '../../database/client.js'
 import {derivativeUrlsForAttachments} from '../attachments/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {storyItemLiveCutoff, type StoryService} from './service.js'
+import {StoryStickerService, type StoryMusic, type StoryStickerDto} from './stickers.js'
 
 /**
  * Story viewer lists, story reactions and story highlights (migration 096).
@@ -32,6 +33,9 @@ export type HighlightItemDto = {
   caption: string | null
   durationMs: number | null
   createdAt: string
+  stickers: StoryStickerDto[]
+  music: StoryMusic | null
+  editedAt: string | null
 }
 export type HighlightSummaryDto = {
   highlightId: string
@@ -86,11 +90,15 @@ function clampLimit(raw: unknown, fallback: number, max: number): number {
 }
 
 export class StorySocialService {
+  private readonly stickers: StoryStickerService
+
   constructor(
     private readonly db: ModulaDb,
     private readonly stories: StoryService,
     private readonly publicApiUrl: string,
-  ) {}
+  ) {
+    this.stickers = new StoryStickerService(db, stories)
+  }
 
   // ---- helpers -------------------------------------------------------------
 
@@ -278,7 +286,7 @@ export class StorySocialService {
     const cursor = decodeCursor(cursorRaw)
     let query = this.db.selectFrom('greenfield_story_items as i')
       .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
-      .select(['i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
+      .select(['i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.music', 'i.edited_at', 'i.created_at', 'g.visibility'])
       .where('g.owner_actor_id', '=', ownerActorId)
       .where('g.deleted_at', 'is', null)
       .where('i.deleted_at', 'is', null)
@@ -297,6 +305,9 @@ export class StorySocialService {
     const derivatives = await derivativeUrlsForAttachments(
       this.db, this.publicApiUrl, page.map(row => row.attachment_id),
     )
+    const stickerMap = await this.stickers.loadForItems(
+      page.map(row => row.item_id), ownerActorId, ownerActorId,
+    )
     return {
       items: page.map(row => ({
         itemId: row.item_id,
@@ -310,6 +321,9 @@ export class StorySocialService {
         createdAt: row.created_at.toISOString(),
         visibility: row.visibility,
         live: row.created_at > liveCutoff,
+        stickers: stickerMap.get(row.item_id) ?? [],
+        music: (row.music ?? null) as StoryMusic | null,
+        editedAt: row.edited_at ? row.edited_at.toISOString() : null,
       })),
       nextCursor: hasMore && last ? encodeCursor(last.created_at, last.item_id) : null,
       hasMore,
@@ -435,7 +449,7 @@ export class StorySocialService {
     const rows = await this.db.selectFrom('greenfield_story_highlight_items as h')
       .innerJoin('greenfield_story_items as i', 'i.item_id', 'h.item_id')
       .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
-      .select(['h.highlight_id', 'h.sort_order', 'i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.created_at', 'g.visibility'])
+      .select(['h.highlight_id', 'h.sort_order', 'i.item_id', 'i.group_id', 'i.attachment_id', 'i.media_kind', 'i.media_url', 'i.caption', 'i.duration_ms', 'i.music', 'i.edited_at', 'i.created_at', 'g.visibility'])
       .where('h.highlight_id', 'in', highlightIds)
       .where('g.owner_actor_id', '=', ownerActorId)
       .where('g.deleted_at', 'is', null)
@@ -450,6 +464,9 @@ export class StorySocialService {
     const derivatives = await derivativeUrlsForAttachments(
       this.db, this.publicApiUrl, rows.map(row => row.attachment_id),
     )
+    const stickerMap = await this.stickers.loadForItems(
+      rows.map(row => row.item_id), viewerActorId, ownerActorId,
+    )
     for (const row of rows) {
       if (!allowed.get(row.visibility)) continue
       const list = byHighlight.get(row.highlight_id) ?? []
@@ -458,6 +475,9 @@ export class StorySocialService {
         thumbnailUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.thumbnailURL : undefined,
         previewUrl: row.attachment_id ? derivatives.get(row.attachment_id)?.previewURL : undefined,
         caption: row.caption, durationMs: row.duration_ms, createdAt: row.created_at.toISOString(),
+        stickers: stickerMap.get(row.item_id) ?? [],
+        music: (row.music ?? null) as StoryMusic | null,
+        editedAt: row.edited_at ? row.edited_at.toISOString() : null,
       })
       byHighlight.set(row.highlight_id, list)
     }

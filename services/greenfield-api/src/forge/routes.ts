@@ -17,6 +17,8 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
+import multipart from '@fastify/multipart'
+import {OPENING_MAX_VIDEO_BYTES} from '@modula/greenfield-module-manifest'
 import {ForgeCodegenError} from './codegen.js'
 import {ForgeService} from './service.js'
 
@@ -151,6 +153,27 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    // Effect draft section (P9 Stage 1). Coarse gate only — the parser
+    // (codegen.ts, via the shared effect spec validator) is the strict
+    // gate: slugs, categories, spec ops/ranges, asset URLs and caps all
+    // live there, mirroring the browserExtensions entry above.
+    effects: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['effectId', 'title', 'description', 'category', 'spec'],
+        properties: {
+          effectId: {type: 'string', minLength: 3, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+          title: {type: 'string', minLength: 1, maxLength: 80},
+          description: {type: 'string', minLength: 1, maxLength: 500},
+          category: {type: 'string', enum: ['colour', 'light', 'vintage', 'mono', 'mood', 'portrait', 'seasonal', 'fun']},
+          spec: {type: 'object'},
+          previewAssetUrl: {type: 'string', minLength: 1, maxLength: 2000},
+          surfaces: {type: 'array', minItems: 1, maxItems: 3, items: {type: 'string', enum: ['stories', 'reels', 'camera']}},
+        },
+      },
+    },
     // Opening-experience draft section (module opening experience).
     // Coarse gate only — the parser (codegen.ts) is the strict gate: the
     // §6 rules, the caps and the text-only media rule all live there,
@@ -170,6 +193,51 @@ const DRAFT_BODY_SCHEMA = {
         announcement: {type: 'object'},
         feedbackPrompt: {type: 'object'},
         replay: {type: 'object'},
+      },
+    },
+    // Monetisation declaration (Monetisation §2.1, Phase M1). Coarse gate
+    // only — the parser (codegen.ts) is the strict gate: the mode/section
+    // consistency, price bounds, slot format and entitlement rules all live
+    // there, mirroring the opening entry above. The route schema must admit
+    // the block, or Fastify strips it before the parser ever sees it.
+    monetisation: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['mode'],
+      properties: {
+        mode: {type: 'string', enum: ['free', 'ads', 'premium', 'ads+premium']},
+        ads: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            slots: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['id', 'format'],
+                properties: {
+                  id: {type: 'string', minLength: 1, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+                  format: {type: 'string', enum: ['banner', 'interstitial', 'rewarded']},
+                  placement: {type: 'string', minLength: 1, maxLength: 200},
+                },
+              },
+            },
+            provider: {type: 'string', enum: ['modula-house']},
+          },
+        },
+        premium: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            priceMinor: {type: 'integer'},
+            currency: {type: 'string', pattern: '^[A-Z]{3}$'},
+            model: {type: 'string', enum: ['one-time', 'subscription']},
+            trialDays: {type: 'integer', minimum: 0, maximum: 365},
+            entitlement: {type: 'string', minLength: 1, maxLength: 220},
+            removesAds: {type: 'boolean'},
+          },
+        },
       },
     },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
@@ -247,6 +315,15 @@ export async function registerForgeRoutes(
   sessions: GreenfieldSessionService,
   routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig},
 ): Promise<void> {
+  // Multipart for the draft asset upload only: the plugin adds a parser
+  // for multipart/form-data and nothing else, so the JSON routes are
+  // untouched. The plugin fileSize limit is the largest single asset
+  // (OPENING_MAX_VIDEO_BYTES, the video cap): its 1 MiB default would
+  // refuse every legal upload over 1 MiB before the handler sees it. A
+  // file past that limit still fails inside the envelope: the plugin
+  // error surfaces on the part stream, the handler catches it, and the
+  // per-kind caps are enforced by the service.
+  await app.register(multipart, {limits: {fileSize: OPENING_MAX_VIDEO_BYTES}})
   const service = new ForgeService(db, config)
   const params = (request: FastifyRequest) => request.params as {id?: string}
   const draftId = (request: FastifyRequest) => String(params(request).id ?? '')
@@ -279,6 +356,52 @@ export async function registerForgeRoutes(
       return reply.send(successEnvelope(await service.patchDraft(auth.accountId, draftId(request), request.body ?? {}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Forge draft update failed')
+    }
+  })
+
+  app.post('/v1/forge/drafts/:id/assets', {...routeConfig.writeConfig, schema: {params: {type: 'object', additionalProperties: false, required: ['id'], properties: {id: UUID_PARAM}}}}, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      // multipart/form-data with a `slot` text field (the declared opening
+      // slot, e.g. splash.media) and one `file` part. No body schema: a
+      // multipart body cannot be JSON-schema validated, and the parts are
+      // read explicitly below so every refusal stays in the envelope.
+      let slot: string | null = null
+      let file: {bytes: Buffer; mime: string} | null = null
+      try {
+        for await (const part of request.parts()) {
+          if (part.type === 'field') {
+            if (part.fieldname === 'slot' && slot === null) slot = part.value as string
+          } else if (part.type === 'file') {
+            if (part.fieldname !== 'file' || file !== null) {
+              throw new Error('A single file part named file is required')
+            }
+            const chunks: Buffer[] = []
+            let total = 0
+            for await (const chunk of part.file) {
+              total += (chunk as Buffer).length
+              if (total > OPENING_MAX_VIDEO_BYTES) {
+                throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)
+              }
+              chunks.push(chunk as Buffer)
+            }
+            file = {bytes: Buffer.concat(chunks), mime: part.mimetype}
+          }
+        }
+      } catch (error) {
+        return sendError(reply, 'VALIDATION_FAILED', error instanceof Error ? error.message : 'Multipart upload could not be read', request.id)
+      }
+      if (slot === null || !slot.trim()) {
+        return sendError(reply, 'VALIDATION_FAILED', 'Multipart field slot is required', request.id)
+      }
+      if (file === null) {
+        return sendError(reply, 'VALIDATION_FAILED', 'Multipart file part file is required', request.id)
+      }
+      const result = await service.uploadDraftAsset(auth.accountId, draftId(request), slot.trim(), file.bytes, file.mime)
+      return reply.code(result.replaced ? 200 : 201).send(successEnvelope(result.asset, request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Forge draft asset upload failed')
     }
   })
 

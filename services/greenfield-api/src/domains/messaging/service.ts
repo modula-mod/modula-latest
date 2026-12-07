@@ -2,8 +2,10 @@ import {createHash, randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
 import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/badges.js'
 
+import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
@@ -587,9 +589,13 @@ function parseStoredInMailId(value: unknown, field: string): string | null {
 
 export class MessagingService {
   private readonly publicApiUrl: string
+  private readonly teenSafety: TeenSafetyConfig
+  private readonly teenSafetyService: TeenSafetyService
 
-  constructor(private readonly db: ModulaDb, options: {publicApiUrl?: string} = {}) {
+  constructor(private readonly db: ModulaDb, options: {publicApiUrl?: string; teenSafety?: TeenSafetyConfig} = {}) {
     this.publicApiUrl = (options.publicApiUrl ?? '').replace(/\/+$/, '')
+    this.teenSafety = options.teenSafety ?? TEEN_SAFETY_DEFAULTS
+    this.teenSafetyService = new TeenSafetyService(db, this.teenSafety)
   }
 
   // ---- shared helpers -------------------------------------------------
@@ -1067,6 +1073,12 @@ export class MessagingService {
     if (await this.isBlockedEitherWayWith(trx, viewer, recipient)) {
       fail('FORBIDDEN', 'You cannot message this account')
     }
+    // P17: age-gated messaging — who may DM a teen is a policy rule
+    // (young teens: parents-only by default; teens: followed-only).
+    // The check runs on this transaction, not the pool: a pool query
+    // from inside this advisory-locked transaction deadlocks the pool
+    // under concurrent DM creation (see TeenSafetyService Executor).
+    await this.teenSafetyService.assertDirectMessageAllowed(viewer, recipient, trx)
 
     const follows = await trx
       .selectFrom('follows')
@@ -2155,6 +2167,9 @@ export class MessagingService {
       .values({actor_id: viewer, last_active_at: at})
       .onConflict(oc => oc.column('actor_id').doUpdateSet({last_active_at: at}))
       .execute()
+    // P17: heartbeat-derived active minutes for the parent summary —
+    // only teens with a safety-settings row are tracked.
+    if (this.teenSafety.enabled) await recordTeenHeartbeat(this.db, viewer, at)
   }
 
   /** Actors sharing an active direct or group conversation with `viewer`, minus blocks. */

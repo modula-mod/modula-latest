@@ -12,6 +12,7 @@ on:
       - 'tools/decentralisation-atlas/**'
       - 'scripts/**'
       - 'docs/audits/api-atlas-01/**'
+      - 'docs/audits/module-platform-02b/**'
       - 'docs/architecture/**'
       - 'docs/validation/**'
       - '.github/workflows/**'
@@ -563,12 +564,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 154
+      - name: Primary CI database remains at schema 157
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 154_p19_verification_tiers_trusted_verifiers
+          scripts/verify-migration-tip.ts 157_teen_safety
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -758,6 +759,7 @@ jobs:
           tests/greenfield-backend-v1.provider-fabric.test.ts
           tests/greenfield-backend-v1.service-fabric.test.ts
           tests/migration-privilege-rollback.test.ts
+          tests/migration-p10-discovery-grants.test.ts
           tests/migration-no-transaction.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
@@ -773,6 +775,7 @@ jobs:
           tests/greenfield-backend-v1.provider-fabric.test.ts
           tests/greenfield-backend-v1.service-fabric.test.ts
           tests/migration-privilege-rollback.test.ts
+          tests/migration-p10-discovery-grants.test.ts
           tests/migration-no-transaction.test.ts
 
       # GF-TEST-DB-01: module settings, registry trust, publisher, Moliboo, GF-MOD and MPS publish.
@@ -1156,7 +1159,7 @@ jobs:
       # is no Postgres service. Naming it here runs it against the
       # migration-validation Postgres, and the report check proves every
       # test ran (none skipped).
-      - name: Forge codegen publish database integration (18 tests, zero skips)
+      - name: Forge codegen publish database integration (25 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -1176,14 +1179,14 @@ jobs:
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-codegen-publish-vitest.json
           tests/forge-codegen-publish.test.ts
           && node -e "const report=require('/tmp/forge-codegen-publish-vitest.json');
-          if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected Forge codegen publish result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==25||report.numPassedTests!==25||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected Forge codegen publish result 25 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 154_p19_verification_tiers_trusted_verifiers
+          scripts/verify-migration-tip.ts 157_teen_safety
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the

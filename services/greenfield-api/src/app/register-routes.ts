@@ -4,9 +4,11 @@ import {
   PREVIEW_ACTOR_CAPABILITIES,
   isModulaHandle,
   type AtmosphereFeedMode,
+  type BroadcastChannelReactionType,
   type CreatePostInput,
   type CreateReportInput,
   type ModerationActionType,
+  type PostArticlePatchInput,
   type ReportStatus,
   type SearchType,
   type UpdatePostInput,
@@ -31,8 +33,13 @@ import {RecordService} from '../records/service.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {BoardLayoutService} from '../domains/board/service.js'
 import {DiscoveryRepository} from '../domains/discovery/repository.js'
+import {AlgorithmControlsService, validateTopicPreference} from '../domains/discovery/algorithm-controls.js'
+import {ExploreService} from '../domains/discovery/explore.js'
+import {HashtagDiscoveryService} from '../domains/discovery/hashtags.js'
+import {TopicFeedService} from '../domains/discovery/topic-feeds.js'
 import {getBuiltInFeed} from '../domains/feeds/built-ins.js'
 import {FeedService} from '../domains/feeds/service.js'
+import {StarterPackService} from '../domains/starter-packs/service.js'
 import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
@@ -42,6 +49,9 @@ import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
+import {PostArticleService} from '../domains/posts/articles.js'
+import {BroadcastChannelService, type ChannelListFilter, type ChannelMessageCreateInput, type ChannelPollCreateInput, type ChannelPollPatchInput} from '../domains/channels/service.js'
+import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -75,6 +85,7 @@ import {MODULA_HOST_VERSION} from '../modules/module-domain.js'
 import {registerAiRoutes} from '../ai/index.js'
 import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
+import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
@@ -84,6 +95,9 @@ import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
 import {callsCapabilities, registerCallsRoutes, type CallPolicyHooks} from './register-calls-routes.js'
+import {registerLiveRoutes} from './register-live-routes.js'
+import {LiveService} from '../domains/live/service.js'
+import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
@@ -94,6 +108,9 @@ import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
+import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
+import {TeenSafetyService} from '../domains/teen-safety/service.js'
+import {registerAdsRoutes} from '../domains/ads/routes.js'
 import {registerPremiumRoutes} from '../premium/routes.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
 import {setPublicIdentityProjectionEnabled} from '../premium/badges.js'
@@ -102,12 +119,16 @@ import {registerBackendFabricRoutes} from '../backend-fabric/routes.js'
 import {registerDeveloperRoutes} from '../developers/routes.js'
 import {registerPublisherConsoleRoutes, type PublisherConsoleTestOptions} from '../publisher/routes.js'
 import {registerForgeRoutes} from '../forge/routes.js'
+import {registerEffectsRoutes} from './register-effects-routes.js'
 import {registerGubicPlayRoutes} from '../gubic/routes.js'
 import {registerEntitlementRoutes} from '../entitlements/routes.js'
 import {registerAccountDataRoutes} from '../account-data/routes.js'
 import {registerSupportRoutes} from '../support/routes.js'
 import {registerSettingsV2Routes} from '../settings-v2/routes.js'
 import {registerProviderRoutes} from '../providers/routes.js'
+import {registerMonetisationRoutes} from '../domains/monetisation/routes.js'
+import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
+import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
 import {registerNodusKaizenRoutes} from '../intelligence/kaizen/routes.js'
 import {registerFoundryRoutes} from '../intelligence/foundry/routes.js'
@@ -115,6 +136,7 @@ import {registerAttachmentRoutes} from './register-attachment-routes.js'
 import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
+import {registerPostComposerRoutes} from './register-post-composer-routes.js'
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
 import {nativeEndpointOptionsFromEnv, registerNativeEndpointRoutes} from './register-native-endpoint-routes.js'
 import {createNodusModelReleaseStore, registerNodusModelReleaseRoutes} from './nodus-model-releases.js'
@@ -230,15 +252,24 @@ function releaseIdentity(config: AppConfig) {
 const HOME_MODE_TO_FEED_ID: Record<string, string> = {following: 'following', forYou: 'for-you', modules: 'modules'}
 const FEED_ID_TO_HOME_MODE: Record<string, string> = {following: 'following', 'for-you': 'forYou', modules: 'modules'}
 
-export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null} = {}) {
+export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config: AppConfig, options: {publisherConsole?: PublisherConsoleTestOptions, premiumAppleVerifier?: PremiumAppleVerifier | null, monetisationProvider?: PaymentProvider | null} = {}) {
   app.addContentTypeParser('application/octet-stream', (request, payload, done) => done(null, payload))
   const profiles = new ProfileRepository(db)
   const posts = new PostRepository(db, config.publicApiUrl)
   const discovery = new DiscoveryRepository(db, config.publicApiUrl)
-  const feeds = new FeedService(db, config.publicApiUrl)
+  const liveService = new LiveService(db, config.live)
+  const hashtagDiscovery = new HashtagDiscoveryService(db, config.publicApiUrl)
+  const topicFeeds = new TopicFeedService(db, config.publicApiUrl)
+  const algorithmControls = new AlgorithmControlsService(db)
+  const explore = new ExploreService(db, config.publicApiUrl)
+  const feeds = new FeedService(db, config.publicApiUrl, {live: liveService})
+  const starterPacks = new StarterPackService(db, config.publicApiUrl, feeds)
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
+  const postArticles = new PostArticleService(db, config)
+  const channels = new BroadcastChannelService(db, config)
+  const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -246,8 +277,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const liveComments = new LiveCommentPublisher(db, messagingHub, features.liveComments)
   const postShares = new PostShareService(db)
   const postMediaStorage = new PostMediaStorage(config)
-  const profileWrites = new ProfileWriteService(db)
+  const profileWrites = new ProfileWriteService(db, config.teenSafety)
   const moderation = new ModerationRepository(db)
+  const teenSafety = new TeenSafetyService(db, config.teenSafety)
   const callHooks: CallPolicyHooks = {}
   const notifications = new NotificationRepository(db)
   const notificationPreferences = new NotificationPreferencesService(db)
@@ -339,6 +371,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerComposerRoutes(app, db, {feedConfig, publicApiUrl: config.publicApiUrl})
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
 
   app.get('/version.json', healthConfig, async (_request, reply) => {
     return reply.header('Cache-Control', 'no-store').send(releaseIdentity(config))
@@ -1887,6 +1920,87 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Starter Packs P11 (migration 155): shareable packs of up to 150
+  // accounts + up to 3 custom feeds (P3); one-tap follow applies the
+  // whole pack. GET /v1/starter-packs/:packId is the shared-link target
+  // (auth-optional preview, like GET /v1/feeds/:feedId); POST .../follow
+  // is the one-tap apply. There is no unfollow-all: the follows a pack
+  // creates are ordinary follows afterwards.
+  app.post('/v1/starter-packs', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      const created = await starterPacks.createStarterPack(auth.accountId, request.body, actorId)
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create starter pack')
+    }
+  })
+
+  app.get('/v1/starter-packs', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await starterPacks.listMyStarterPacks(auth.accountId), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load starter packs')
+    }
+  })
+
+  app.get('/v1/starter-packs/:packId', feedConfig, async (request, reply) => {
+    try {
+      const {packId} = request.params as {packId: string}
+      const detail = await starterPacks.getStarterPack(packId, request.auth?.accountId ?? null, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(detail, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load starter pack')
+    }
+  })
+
+  app.patch('/v1/starter-packs/:packId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      const updated = await starterPacks.updateStarterPack(auth.accountId, packId, request.body, actorId)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update starter pack')
+    }
+  })
+
+  app.delete('/v1/starter-packs/:packId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const deleted = await starterPacks.deleteStarterPack(auth.accountId, packId)
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete starter pack')
+    }
+  })
+
+  app.post('/v1/starter-packs/:packId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {packId} = request.params as {packId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const applied = await starterPacks.followStarterPack(auth.accountId, actorId, packId)
+      return reply.send(successEnvelope(applied, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow starter pack')
+    }
+  })
+
   app.get('/v1/feed/profile/:profileId', feedConfig, async (request, reply) => {
     try {
       const {profileId} = request.params as {profileId: string}
@@ -2097,6 +2211,433 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
+    }
+  })
+
+  // Broadcast channels P4 (migration 143): IG Broadcast Channels model.
+  // One-to-many creator channel: the owner posts announcements (text /
+  // photo / video / voice-note messages, plus polls); followers react and
+  // vote but cannot reply — there is deliberately no reply endpoint.
+  // Reads are public; reacting and voting require following the channel.
+  // Channel polls reuse the P6 post-poll machinery (same validation,
+  // one vote per actor, advisory-locked voting).
+  app.post('/v1/channels', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.createChannel(auth.accountId, actorId, request.body as never, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create channel')
+    }
+  })
+
+  app.get('/v1/channels', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const filter = (query.filter ?? 'all') as ChannelListFilter
+      if (filter !== 'all' && filter !== 'owned' && filter !== 'followed') {
+        return sendError(reply, 'VALIDATION_FAILED', 'filter must be all, owned or followed', request.id)
+      }
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await channels.listChannels(request.auth?.actorId ?? null, filter, limit, cursor)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channels')
+    }
+  })
+
+  app.get('/v1/channels/:channelId', feedConfig, async (request, reply) => {
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const channel = await channels.getChannel(channelId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(channel, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel')
+    }
+  })
+
+  app.patch('/v1/channels/:channelId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const updated = await channels.updateChannel(actorId, channelId, request.body as never, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update channel')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const deleted = await channels.deleteChannel(actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete channel')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const followed = await channels.followChannel(auth.accountId, actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(followed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow channel')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const unfollowed = await channels.unfollowChannel(auth.accountId, actorId, channelId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(unfollowed, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow channel')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages', feedConfig, async (request, reply) => {
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await channels.listMessages(channelId, request.auth?.actorId ?? null, limit, cursor)
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel messages')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId} = request.params as {channelId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.postMessage(actorId, channelId, request.body as ChannelMessageCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to post channel message')
+    }
+  })
+
+  app.delete('/v1/channels/:channelId/messages/:messageId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const deleted = await channels.deleteMessage(actorId, channelId, messageId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(deleted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete channel message')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/react', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const body = (request.body ?? {}) as {type?: BroadcastChannelReactionType | null}
+      if (!('type' in body)) return sendError(reply, 'VALIDATION_FAILED', 'type is required', request.id)
+      const reacted = await channels.setReaction(actorId, channelId, messageId, body.type ?? null, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(reacted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to react to channel message')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages/:messageId/reactions', feedConfig, async (request, reply) => {
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const reactions = await channels.getReactions(channelId, messageId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(reactions, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel message reactions')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const created = await channels.createPoll(actorId, channelId, messageId, request.body as ChannelPollCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create channel poll')
+    }
+  })
+
+  app.get('/v1/channels/:channelId/messages/:messageId/poll', feedConfig, async (request, reply) => {
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const poll = await channels.getPoll(channelId, messageId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(poll, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load channel poll')
+    }
+  })
+
+  app.post('/v1/channels/:channelId/messages/:messageId/poll/vote', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const body = (request.body ?? {}) as {optionId?: string}
+      if (typeof body.optionId !== 'string' || !body.optionId) return sendError(reply, 'VALIDATION_FAILED', 'optionId is required', request.id)
+      const voted = await channels.votePoll(actorId, channelId, messageId, body.optionId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(voted, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to vote on channel poll')
+    }
+  })
+
+  app.patch('/v1/channels/:channelId/messages/:messageId/poll', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {channelId, messageId} = request.params as {channelId: string; messageId: string}
+      const actorId = await actorIdForAccount(auth.accountId)
+      if (!actorId) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
+      const updated = await channels.cancelPoll(actorId, channelId, messageId, request.body as ChannelPollPatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to cancel channel poll')
+    }
+  })
+
+  // Posts P15 (Community Notes, migration 152): crowdsourced context
+  // on misleading posts. Anyone who can read the post and meets the
+  // contributor bar (active account, at least 7 days old) can write a
+  // note or rate one; a note is SHOWN only when raters across
+  // viewpoints agree it is helpful (bridging algorithm in
+  // domains/community-notes/bridging.ts). The display endpoint is
+  // the single note a reader should see under the post.
+  app.post('/v1/posts/:postId/community-notes', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const created = await communityNotes.createNote(auth.actorId, postId, request.body as CommunityNoteCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create community note')
+    }
+  })
+
+  app.get('/v1/posts/:postId/community-notes', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const query = (request.query ?? {}) as {status?: string}
+      const status = query.status === undefined ? undefined : query.status
+      if (status !== undefined && status !== 'helpful' && status !== 'needs_more_ratings' && status !== 'not_helpful') {
+        return sendError(reply, 'VALIDATION_FAILED', 'status must be helpful, needs_more_ratings or not_helpful', request.id)
+      }
+      const notes = await communityNotes.listNotes(postId, request.auth?.actorId ?? null, status)
+      return reply.send(successEnvelope(notes, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes')
+    }
+  })
+
+  app.get('/v1/posts/:postId/community-notes/display', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const display = await communityNotes.getDisplayNote(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(display, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community note display')
+    }
+  })
+
+  app.get('/v1/community-notes/eligibility', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const eligibility = await communityNotes.getEligibility(auth.actorId)
+      return reply.send(successEnvelope(eligibility, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes eligibility')
+    }
+  })
+
+  app.get('/v1/community-notes/open-data', feedConfig, async (request, reply) => {
+    try {
+      const query = (request.query ?? {}) as {limit?: string; offset?: string}
+      const limit = Math.min(1000, Math.max(1, Number(query.limit ?? 100) || 100))
+      const offset = Math.max(0, Number(query.offset ?? 0) || 0)
+      const data = await communityNotes.getOpenData(limit, offset)
+      return reply.send(successEnvelope(data, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes open data')
+    }
+  })
+
+  app.get('/v1/community-notes/:noteId', feedConfig, async (request, reply) => {
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const note = await communityNotes.getNote(noteId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(note, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community note')
+    }
+  })
+
+  app.post('/v1/community-notes/:noteId/ratings', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const rated = await communityNotes.rateNote(auth.actorId, noteId, request.body as CommunityNoteRateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(rated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to rate community note')
+    }
+  })
+
+  app.delete('/v1/community-notes/:noteId/ratings', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const rated = await communityNotes.deleteRating(auth.actorId, noteId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(rated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete community note rating')
+    }
+  })
+
+  app.delete('/v1/community-notes/:noteId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      await communityNotes.deleteNote(auth.actorId, noteId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope({deleted: true, noteId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete community note')
+    }
+  })
+
+  // Posts P12 (long-form posts / Articles, migration 156): the article
+  // is created inline with its post (POST /v1/posts with `article`).
+  // These routes read the full article (blocks + server-rendered HTML)
+  // and let the author edit it. Anyone who can read the post can read
+  // its article; only the author can edit it.
+  app.get('/v1/posts/:postId/article', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const article = await postArticles.getArticle(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(article, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load post article')
+    }
+  })
+
+  app.patch('/v1/posts/:postId/article', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const updated = await postArticles.updateArticle(auth.actorId, postId, request.body as PostArticlePatchInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update post article')
     }
   })
 
@@ -2413,6 +2954,12 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       const body = request.body as CreateReportInput
+      // P17 reporting on behalf: only a linked parent may file for their
+      // teen, and only for that teen. The link check lives in the teen
+      // safety service; the report itself is unchanged otherwise.
+      if (body.onBehalfOfActorId) {
+        await teenSafety.assertCanReportOnBehalf(auth.actorId, body.onBehalfOfActorId)
+      }
       const report = await moderation.createReport(auth.actorId, body)
       return reply.code(201).send(successEnvelope(report, request.id))
     } catch (error: any) {
@@ -2684,6 +3231,150 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/reels', feedConfig, async (request, reply) => {
     const data = await discovery.listReels(request.auth?.actorId ?? null)
     return reply.send(successEnvelope(data, request.id))
+  })
+
+  // P10 hashtag timelines + discovery polish (migration 142): hashtag
+  // timelines, hashtag follows, the Explore grid, curated topic feeds and
+  // "Your Algorithm" topic controls. Timelines and topic feeds are public
+  // like the home feed; follows and controls need a Greenfield session.
+  const parseRanking = (value: unknown): 'chrono' | 'ranking-v1' => {
+    if (value === undefined || value === null || value === '') return 'chrono'
+    if (value === 'chrono' || value === 'ranking-v1') return value
+    throw Object.assign(new Error('ranking must be chrono or ranking-v1'), {code: 'VALIDATION_FAILED'})
+  }
+
+  app.get('/v1/hashtags/following', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await hashtagDiscovery.listFollowedTags(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load followed hashtags')
+    }
+  })
+
+  app.get('/v1/hashtags/:tag', feedConfig, async (request, reply) => {
+    try {
+      const {tag} = request.params as {tag: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await hashtagDiscovery.getTimeline(
+        tag,
+        request.auth?.actorId ?? null,
+        request.auth?.accountId ?? null,
+        {limit, cursor, ranking},
+      )
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load hashtag timeline')
+    }
+  })
+
+  app.post('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.followTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to follow hashtag')
+    }
+  })
+
+  app.delete('/v1/hashtags/:tag/follow', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await hashtagDiscovery.unfollowTag(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to unfollow hashtag')
+    }
+  })
+
+  app.get('/v1/discover/explore', feedConfig, async (request, reply) => {
+    try {
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const page = await explore.getExplore(request.auth?.actorId ?? null, request.auth?.accountId ?? null, {limit, cursor})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load Explore grid')
+    }
+  })
+
+  app.get('/v1/topics', feedConfig, async (request, reply) => {
+    try {
+      const items = await topicFeeds.listTopicFeeds()
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feeds')
+    }
+  })
+
+  app.get('/v1/topics/:slug', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      return reply.send(successEnvelope(await topicFeeds.getTopicFeed(slug), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed')
+    }
+  })
+
+  app.get('/v1/topics/:slug/items', feedConfig, async (request, reply) => {
+    try {
+      const {slug} = request.params as {slug: string}
+      const query = request.query as Record<string, unknown>
+      const limit = parseLimit(query.limit)
+      const cursor = decodeCursor(query.cursor)
+      const ranking = parseRanking(query.ranking)
+      const page = await topicFeeds.resolveTopicFeedItems(slug, request.auth?.actorId ?? null, {limit, cursor, ranking})
+      return reply.send(successEnvelope(page, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic feed items')
+    }
+  })
+
+  app.get('/v1/me/algorithm/topics', feedConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const items = await algorithmControls.listControls(auth.accountId)
+      return reply.send(successEnvelope({items}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load topic controls')
+    }
+  })
+
+  app.put('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      const preference = validateTopicPreference((request.body as {preference?: unknown} | null)?.preference)
+      return reply.send(successEnvelope(await algorithmControls.setControl(auth.accountId, tag, preference), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to save topic control')
+    }
+  })
+
+  app.delete('/v1/me/algorithm/topics/:tag', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      const {tag} = request.params as {tag: string}
+      return reply.send(successEnvelope(await algorithmControls.deleteControl(auth.accountId, tag), request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to remove topic control')
+    }
   })
 
   app.get('/v1/atproto/connections', profileConfig, async (request, reply) => {
@@ -3201,18 +3892,28 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     hub: messagingHub,
     features,
   })
+  await registerReelsRoutes(app, db, config, {feedConfig, writeConfig})
   const messagingRegistration = await registerMessagingRoutes(app, db, {
     feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, mediaEnabled: config.messaging.mediaEnabled,
     callsCapabilities: callsCapabilities(config.calls),
     hub: messagingHub,
     features,
     messagingFeatures: config.messagingFeatures,
+    teenSafety: config.teenSafety,
   })
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
-  await registerCallsRoutes(app, db, {
+  const {signalling: callSignalling} = await registerCallsRoutes(app, db, {
     config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, bundleId: config.pushBundleId,
     messagingHub, hooks: callHooks,
+  })
+  await registerLiveRoutes(app, db, {
+    config: config.live, feedConfig, writeConfig, messagingHub, live: liveService,
+  })
+  // P5 live audio rooms share the calls signalling hub + TURN config.
+  await registerAudioRoomsRoutes(app, db, {
+    config: config.calls, feedConfig, writeConfig, publicApiUrl: config.publicApiUrl,
+    signalling: callSignalling,
   })
   await registerPushRoutes(app, db, {bundleId: config.pushBundleId, profileConfig, writeConfig, webPushVapidPublicKey: config.webPushVapidPublicKey})
   await registerAdminPushRoutes(app, db, config, greenfieldSessions, {profileConfig, adminWriteConfig: authWriteConfig})
@@ -3240,15 +3941,24 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
   await registerForgeRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  await registerEffectsRoutes(app, db, config, {profileConfig, writeConfig})
   await registerGubicPlayRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerEntitlementRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerAccountDataRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerSupportRoutes(app, db, config, greenfieldSessions, {healthConfig, profileConfig, writeConfig})
-  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  // One resolved provider for both route sets: the monetisation domain
+  // and the settings-v2 payout view must agree on whether money can
+  // move (a test-injected provider counts as configured; without an
+  // override the factory builds the configured Stripe provider).
+  const monetisationProvider = options.monetisationProvider ?? createPaymentProvider(config.monetisation)
+  await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {monetisationProvider})
+  await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   return {publisherReleaseJobRunner}
 }

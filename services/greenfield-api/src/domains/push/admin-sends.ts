@@ -167,6 +167,9 @@ export class AdminPushSendService {
         // recipient (Andrei, 2026-11-29): an admin announcement is
         // not a social self-notification.
         allowSelf: true,
+        // P17: operator broadcasts bypass teen quiet-hours suppression
+        // (the in-app Activity mirror still delivers the announcement).
+        bypassQuietHours: true,
         title,
         body,
         deepLink,

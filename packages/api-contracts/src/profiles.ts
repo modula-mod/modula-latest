@@ -91,6 +91,11 @@ export type ModulaProfileDto = {
    * false. Omitted for other viewers while likes are private.
    */
   likes?: {enabled: boolean; public: boolean; count?: number}
+  /**
+   * P1 LIVE badge: the id of the account's currently-live stream, or null
+   * when not live. The native app renders the LIVE ring from this.
+   */
+  liveStreamId?: string | null
 }
 
 /**

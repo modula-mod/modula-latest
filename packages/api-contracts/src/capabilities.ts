@@ -12,6 +12,8 @@ export type BackendCapability =
   | 'social:block'
   | 'social:mute'
   | 'saved:manage'
+  | 'ads:fill'
+  | 'ads:report'
   | 'module:install'
   | 'module:admin'
   | 'notifications:manage'
@@ -26,6 +28,7 @@ export type BackendCapability =
   | 'nodus:backup'
   | 'moduleReviews'
   | 'moliboo:bonding'
+  | 'family-centre:manage'
 
 export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:read',
@@ -41,6 +44,8 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:block',
   'social:mute',
   'saved:manage',
+  'ads:fill',
+  'ads:report',
   'module:install',
   'notifications:manage',
   'report:create',
@@ -52,6 +57,7 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'nodus:backup',
   'moduleReviews',
   'moliboo:bonding',
+  'family-centre:manage',
 ]
 
 export const STANDARD_SESSION_CAPABILITIES = PREVIEW_ACTOR_CAPABILITIES

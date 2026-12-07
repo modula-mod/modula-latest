@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {isTeenInQuietHours} from '../teen-safety/service.js'
 
 export const PUSH_CATEGORIES = [
   'likes',
@@ -13,10 +14,11 @@ export const PUSH_CATEGORIES = [
   'stories',
   'molibooCare',
   'gubicInvites',
+  'live',
 ] as const
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
 export type PushDeliveryCategory =
-  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system'
+  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system' | 'live'
 
 const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences']> = {
   likes: 'likes_enabled',
@@ -28,6 +30,7 @@ const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences
   stories: 'stories_enabled',
   molibooCare: 'moliboo_care_enabled',
   gubicInvites: 'gubic_invites_enabled',
+  live: 'live_enabled',
 }
 
 export interface PushPreferencesDto {
@@ -281,6 +284,12 @@ export interface EnqueuePushInput {
   data?: Record<string, unknown>
   /** Links the delivery to an admin-composed send (migration 111). */
   adminSendId?: string | null
+  /**
+   * P17: when true, the teen quiet-hours suppression below is skipped.
+   * Admin sends set this (operator intent — the in-app Activity mirror
+   * still delivers the announcement in-app); social pushes never do.
+   */
+  bypassQuietHours?: boolean
 }
 
 /**
@@ -289,10 +298,14 @@ export interface EnqueuePushInput {
  * are enqueued by the notifications_push_enqueue trigger (migration 080,
  * widened by 110). Recipients without a registered device or an active
  * web push subscription are skipped. Self-notifications are suppressed
- * unless allowSelf is set (admin sends).
+ * unless allowSelf is set (admin sends). P17: pushes to a teen inside
+ * their quiet hours are suppressed (the server backstop — the native
+ * client enforces local quiet hours; the notification itself is not
+ * created, so nothing buzzes the phone at night).
  */
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
   if (!input.allowSelf && input.actorId && input.actorId === input.recipientActorId) return false
+  if (!input.bypassQuietHours && (await isTeenInQuietHours(db, input.recipientActorId))) return false
   const result = await sql<{id: string}>`
     INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data, admin_send_id)
     SELECT ${randomUUID()}, ${input.recipientActorId}, ${input.category}, ${input.actorId ?? null},
