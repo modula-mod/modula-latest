@@ -3124,6 +3124,660 @@
       "services/greenfield-api/src/domains/attachments/service.ts#upload"
     ]
   },
+  "GET /v1/audio-rooms": {
+    "reads": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#listRooms",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#createRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/cancel": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#cancelRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#endRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#startRoom"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId/clips": {
+    "reads": [
+      "greenfield_audio_room_clips",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#listClips",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/end": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#cancelRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#endRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#startRoom"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/hand-lower": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#lowerHand",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#raiseHand",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/hand-raise": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#lowerHand",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#raiseHand",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId/invites": {
+    "reads": [
+      "greenfield_audio_room_invites",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#listInvites",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/invites": {
+    "reads": [
+      "actors",
+      "blocks",
+      "greenfield_audio_room_invites",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_invites"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#actorExists",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#inviteDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#inviteSpeaker",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/invites/:inviteId/respond": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_invites",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_invites",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#coHostCount",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#respondInvite",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#speakingCount"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/join": {
+    "reads": [
+      "actors",
+      "audio",
+      "blocks",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles",
+      "this"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#joinRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/leave": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#endRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#leaveRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/media-credentials": {
+    "reads": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#mediaCredentials",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/participants/:actorId/mute": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#muteParticipant",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/participants/:actorId/remove": {
+    "reads": [
+      "a",
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#removeParticipant",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/participants/:actorId/role": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#coHostCount",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#setRole",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#speakingCount"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId/reactions": {
+    "reads": [
+      "greenfield_audio_room_reactions",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#reactionSummary"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/reactions": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_room_reactions",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_reactions",
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#react",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#reactionSummary",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId/recordings": {
+    "reads": [
+      "greenfield_audio_room_recordings",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#listRecordings",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/recordings/:recordingId/clips": {
+    "reads": [
+      "a",
+      "greenfield_audio_room_clips",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_room_recordings",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_clips"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#createClip",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/recordings/:recordingId/complete": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_recordings",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_recordings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#completeRecording",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#recordingDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/recordings/:recordingId/stop": {
+    "reads": [
+      "greenfield_audio_room_recordings",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_recordings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#recordingDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#stopRecording"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/recordings/start": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_recordings",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_recordings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#recordingDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#startRecording"
+    ]
+  },
+  "GET /v1/audio-rooms/:roomId/signalling": {
+    "reads": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#socketSnapshot",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#stillAuthorized",
+      "services/greenfield-api/src/domains/calls/signalling-hub.ts#take"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/signalling-ticket": {
+    "reads": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms"
+    ],
+    "writes": [
+      "greenfield_audio_room_signalling_tickets"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#issueTicket",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled"
+    ]
+  },
+  "POST /v1/audio-rooms/:roomId/start": {
+    "reads": [
+      "actors",
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_audio_rooms"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#audit",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#cancelRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#endRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#expireIfOverdue",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#getRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#loadRoom",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantRow",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#publish",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#requireEnabled",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#startRoom"
+    ]
+  },
+  "GET /v1/audio-rooms/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#capabilities"
+    ]
+  },
   "POST /v1/auth/apple/link": {
     "reads": [
       "greenfield_authentication_methods",
@@ -9279,6 +9933,23 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/discovery/algorithm-controls.ts#setControl"
+    ]
+  },
+  "GET /v1/me/audio-rooms": {
+    "reads": [
+      "greenfield_audio_room_participants",
+      "greenfield_audio_rooms",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#listMyRooms",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#participantsFor",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#profiles",
+      "services/greenfield-api/src/domains/audio-rooms/service.ts#roomDto"
     ]
   },
   "GET /v1/me/call-settings": {

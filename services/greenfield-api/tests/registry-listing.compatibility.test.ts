@@ -114,6 +114,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '141_forge_draft_assets',
       '142_p10_discovery',
       '143_broadcast_channels',
+      '144_audio_rooms',
       '145_registry_product_monetisation',
       '146_ads_reporting_settlement',
       '147_creator_monetisation',

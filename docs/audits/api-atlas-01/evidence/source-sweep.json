@@ -296,6 +296,83 @@
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
     },
     {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 61,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('title must be text')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 64,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('title must contain 1-140 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 71,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('description must be text')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 74,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('description must contain 1-500 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 82,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('scheduledAt must be an ISO date-time')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 84,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(parsed.getTime())) throw new Error('scheduledAt must be an ISO date-time')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 85,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (parsed.getTime() <= now.getTime()) throw new Error('scheduledAt must be in the future')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 87,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('scheduledAt must be within 30 days')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 94,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('startMs must be a non-negative integer')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 97,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('endMs must be an integer greater than startMs')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 99,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (durationMs !== null && endMs > durationMs) throw new Error('endMs must not exceed the recording duration')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/calls/service.ts",
       "line": 340,
       "marker": "throw new Error",
@@ -3523,6 +3600,83 @@
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 61,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('title must be text')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 64,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('title must contain 1-140 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 71,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('description must be text')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 74,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('description must contain 1-500 characters')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 82,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (typeof value !== 'string') throw new Error('scheduledAt must be an ISO date-time')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 84,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (Number.isNaN(parsed.getTime())) throw new Error('scheduledAt must be an ISO date-time')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 85,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (parsed.getTime() <= now.getTime()) throw new Error('scheduledAt must be in the future')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 87,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('scheduledAt must be within 30 days')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 94,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('startMs must be a non-negative integer')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 97,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('endMs must be an integer greater than startMs')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
+      "line": 99,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (durationMs !== null && endMs > durationMs) throw new Error('endMs must not exceed the recording duration')"
     },
     {
       "file": "services/greenfield-api/src/domains/calls/service.ts",

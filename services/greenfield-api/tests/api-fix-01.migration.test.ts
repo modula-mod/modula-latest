@@ -185,6 +185,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '141_forge_draft_assets',
       '142_p10_discovery',
       '143_broadcast_channels',
+      '144_audio_rooms',
       '145_registry_product_monetisation',
       '146_ads_reporting_settlement',
       '147_creator_monetisation',
@@ -253,18 +254,19 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // monetisation): the sixth migrateDown rolls it back to 146; 146 is
     // reversible (ads reporting + settlement): the seventh migrateDown rolls
     // it back to 145; 145 is reversible (registry product monetisation):
-    // the eighth migrateDown rolls it back to 143; 143 is reversible
-    // (broadcast channels): the ninth migrateDown rolls it back to 142;
-    // 142 is reversible (P10 discovery tables): the tenth migrateDown rolls
-    // it back to 141; 141 is reversible (Forge draft assets): the eleventh
-    // migrateDown rolls it back to 140; 140 is reversible (GBA
-    // retro-emulation runtime category): the twelfth migrateDown rolls it back
-    // to 139; 139 is reversible (composer panels): the thirteenth
-    // migrateDown rolls it back to 138; 138 is reversible
-    // (browser-extension contribution type), so the fourteenth migrateDown
-    // rolls it back to 137; 137 is reversible (post polls), so the fifteenth
+    // the eighth migrateDown rolls it back to 144; 144 is reversible
+    // (P5 audio rooms): the ninth migrateDown rolls it back to 143; 143 is
+    // reversible (broadcast channels): the tenth migrateDown rolls it back
+    // to 142; 142 is reversible (P10 discovery tables): the eleventh
+    // migrateDown rolls it back to 141; 141 is reversible (Forge draft
+    // assets): the twelfth migrateDown rolls it back to 140; 140 is
+    // reversible (GBA retro-emulation runtime category): the thirteenth
+    // migrateDown rolls it back to 139; 139 is reversible (composer panels):
+    // the fourteenth migrateDown rolls it back to 138; 138 is reversible
+    // (browser-extension contribution type), so the fifteenth migrateDown
+    // rolls it back to 137; 137 is reversible (post polls), so the sixteenth
     // migrateDown rolls it back to 136; 136 is reversible (custom feeds), so
-    // the sixteenth migrateDown rolls it back to 135; 135 is forward-only
+    // the seventeenth migrateDown rolls it back to 135; 135 is forward-only
     // (Foundry provenance + the R7 backfill must never be auto-discarded),
     // so the next migrateDown refuses and the chain stays at 135.
 
@@ -276,6 +278,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     expect(await migrateDown(freshUrl)).toBe('147_creator_monetisation')
     expect(await migrateDown(freshUrl)).toBe('146_ads_reporting_settlement')
     expect(await migrateDown(freshUrl)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(freshUrl)).toBe('144_audio_rooms')
     expect(await migrateDown(freshUrl)).toBe('143_broadcast_channels')
     expect(await migrateDown(freshUrl)).toBe('142_p10_discovery')
     expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')
@@ -637,6 +640,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '141_forge_draft_assets',
       '142_p10_discovery',
       '143_broadcast_channels',
+      '144_audio_rooms',
       '145_registry_product_monetisation',
       '146_ads_reporting_settlement',
       '147_creator_monetisation',
