@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "b8d8754b37f73e4018928cdd8d58efa376f55e57",
-    "migrationTip": "155_starter_packs",
-    "migrationCount": 155,
+    "migrationsTreeSha": "72a8bba993c7a382d17141b298bdcccb84515743",
+    "migrationTip": "156_p12_long_form_posts",
+    "migrationCount": 156,
     "counts": {
-      "tables": 522,
+      "tables": 523,
       "byPrivacy": {
-        "public": 101,
+        "public": 102,
         "account-private": 233,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
-        "replicable": 143,
+        "replicable": 144,
         "metadata-only": 89,
         "non-replicable": 290
       },
       "byWriter": {
-        "greenfield-api": 405,
+        "greenfield-api": 406,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,11 +51,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 95,
+        "social": 96,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 49,
+      "withRowLevel": 50,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -4430,6 +4430,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-policy-audit",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_post_articles",
+      "introducedIn": "156_p12_long_form_posts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-post-articles",
+      "classificationSource": "rule",
+      "rowLevel": "only articles of public posts replicate"
     },
     {
       "table": "greenfield_post_draft_content",
