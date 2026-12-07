@@ -495,8 +495,7 @@ export class StoryService {
     const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey)
     const requestHash = idempotencyKey ? storyRequestHash({
       attachmentId, base64: input.base64, contentType: input.contentType, mediaKind: input.mediaKind,
-      caption, visibility, durationMs, effectId: input.effectId ?? null,
-      caption, visibility, durationMs, music, stickers,
+      caption, visibility, durationMs, effectId: input.effectId ?? null, music, stickers,
     }) : null
     if (idempotencyKey) {
       const existing = await this.findIdempotent(actorId, idempotencyKey)
