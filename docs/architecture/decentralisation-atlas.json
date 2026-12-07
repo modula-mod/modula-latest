@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "cedf9dd5f2a123640ed8d5d2fd2cd4148cdf01b0",
-    "migrationTip": "154_p9_effects",
-    "migrationCount": 154,
+    "migrationsTreeSha": "b8d8754b37f73e4018928cdd8d58efa376f55e57",
+    "migrationTip": "155_starter_packs",
+    "migrationCount": 155,
     "counts": {
-      "tables": 518,
+      "tables": 522,
       "byPrivacy": {
         "public": 101,
-        "account-private": 229,
+        "account-private": 233,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
-        "replicable": 139,
+        "replicable": 143,
         "metadata-only": 89,
         "non-replicable": 290
       },
       "byWriter": {
-        "greenfield-api": 401,
+        "greenfield-api": 405,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,11 +51,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 91,
+        "social": 95,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 48,
+      "withRowLevel": 49,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -5478,6 +5478,59 @@
       "classificationRule": "R-greenfield-sessions",
       "classificationSource": "rule",
       "notes": "Sessions are never copied (in-app MX-00 copy; V2 reauthorise list)."
+    },
+    {
+      "table": "greenfield_starter_pack_feeds",
+      "introducedIn": "155_starter_packs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-starter-pack-feeds",
+      "classificationSource": "rule",
+      "notes": "Pack feeds move with the pack; they reference custom feeds."
+    },
+    {
+      "table": "greenfield_starter_pack_follows",
+      "introducedIn": "155_starter_packs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-starter-pack-follows",
+      "classificationSource": "rule",
+      "notes": "Pack applications move as the account-owned edges; counts are re-derived at the destination."
+    },
+    {
+      "table": "greenfield_starter_pack_members",
+      "introducedIn": "155_starter_packs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-starter-pack-members",
+      "classificationSource": "rule",
+      "notes": "Pack members move with the pack; actor ids are public identifiers."
+    },
+    {
+      "table": "greenfield_starter_packs",
+      "introducedIn": "155_starter_packs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-starter-packs",
+      "classificationSource": "rule",
+      "rowLevel": "public pack content (title, description) replicates; the owner edge is re-attached at the destination",
+      "notes": "Shareable starter packs (P11): the pack is public content, the row is account-owned."
     },
     {
       "table": "greenfield_sticker_pack_releases",
