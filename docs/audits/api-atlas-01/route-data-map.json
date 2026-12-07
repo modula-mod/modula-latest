@@ -7965,11 +7965,13 @@
   },
   "GET /v1/family-centre/children": {
     "reads": [
+      "a",
       "actors",
       "greenfield_accounts",
       "greenfield_family_links",
       "greenfield_teen_safety_settings",
-      "profiles"
+      "profiles",
+      "the"
     ],
     "writes": [
       "greenfield_teen_safety_settings"
@@ -8042,6 +8044,7 @@
   },
   "GET /v1/family-centre/children/:teenActorId/summary": {
     "reads": [
+      "a",
       "actors",
       "follows",
       "greenfield_accounts",
@@ -8051,7 +8054,8 @@
       "greenfield_teen_safety_settings",
       "posts",
       "profiles",
-      "reports"
+      "reports",
+      "the"
     ],
     "writes": [
       "greenfield_teen_safety_settings"
@@ -16894,9 +16898,11 @@
   },
   "GET /v1/safety/me/settings": {
     "reads": [
+      "a",
       "actors",
       "greenfield_accounts",
-      "greenfield_teen_safety_settings"
+      "greenfield_teen_safety_settings",
+      "the"
     ],
     "writes": [
       "greenfield_teen_safety_settings"

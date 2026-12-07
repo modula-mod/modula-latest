@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "72a8bba993c7a382d17141b298bdcccb84515743",
-    "migrationTip": "156_p12_long_form_posts",
-    "migrationCount": 156,
+    "migrationsTreeSha": "fbf4211b3ac5ccc50d33d03a1514dc63518d398e",
+    "migrationTip": "157_teen_safety",
+    "migrationCount": 157,
     "counts": {
-      "tables": 523,
+      "tables": 526,
       "byPrivacy": {
         "public": 102,
-        "account-private": 233,
+        "account-private": 236,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
         "replicable": 144,
         "metadata-only": 89,
-        "non-replicable": 290
+        "non-replicable": 293
       },
       "byWriter": {
-        "greenfield-api": 406,
+        "greenfield-api": 409,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -52,6 +52,7 @@
         "registry": 39,
         "search": 7,
         "social": 96,
+        "safety": 3,
         "support": 1,
         "system": 4
       },
@@ -114,6 +115,7 @@
       "registry",
       "search",
       "social",
+      "safety",
       "support",
       "system"
     ],
@@ -2747,6 +2749,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-external-identities",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_family_links",
+      "introducedIn": "157_teen_safety.sql",
+      "source": "migration",
+      "owner": "safety",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-family-links",
+      "classificationSource": "rule",
+      "notes": "P17 parent-teen links: who is linked to whom is private family state; it never moves (a destination link is created fresh)."
     },
     {
       "table": "greenfield_feed_likes",
@@ -5687,6 +5702,32 @@
       "classificationRule": "R-support-cases",
       "classificationSource": "rule",
       "notes": "Contains the reporter private message + diagnostics."
+    },
+    {
+      "table": "greenfield_teen_daily_activity",
+      "introducedIn": "157_teen_safety.sql",
+      "source": "migration",
+      "owner": "safety",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-teen-daily-activity",
+      "classificationSource": "rule",
+      "notes": "P17 heartbeat-derived active minutes: a child's activity history never leaves the home node."
+    },
+    {
+      "table": "greenfield_teen_safety_settings",
+      "introducedIn": "157_teen_safety.sql",
+      "source": "migration",
+      "owner": "safety",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-teen-safety-settings",
+      "classificationSource": "rule",
+      "notes": "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."
     },
     {
       "table": "greenfield_tools",
