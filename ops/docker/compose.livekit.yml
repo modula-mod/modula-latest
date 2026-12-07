@@ -1,0 +1,56 @@
+# LiveKit for Modula P1 LIVE streaming. NOT part of the automated deploy:
+# ops/deploy/greenfield-production.sh only builds and restarts the API and
+# worker from compose.production.yml. Start this by hand after Andy approves:
+#
+#   docker compose -f ops/docker/compose.livekit.yml up -d
+#
+# See docs/ops/live-livekit.md for the DNS, TLS, env and smoke-test steps.
+# Status: documented, not deployed. Nothing here has been applied to the VPS.
+name: modula-livekit
+
+services:
+  livekit:
+    image: livekit/livekit-server:1.8
+    restart: unless-stopped
+    # RTC media needs a wide UDP range; host networking avoids publishing
+    # ~10k ports through docker-proxy and keeps the real client address.
+    network_mode: host
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 512
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    command: ['--config', '/etc/livekit/livekit.yaml']
+    volumes:
+      - /etc/modula/livekit.yaml:/etc/livekit/livekit.yaml:ro
+    environment:
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?set in /etc/modula/livekit.env}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?set in /etc/modula/livekit.env}
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:7880/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # LiveKit uses Redis for room state so a second node can join later.
+    # Single-node today; keep the data dir so a restart does not drop rooms.
+    network_mode: host
+    mem_limit: 256m
+    cpus: 1
+    command: ['redis-server', '--port', '6379', '--appendonly', 'yes', '--dir', '/data']
+    volumes:
+      - /var/lib/modula-livekit-redis:/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -24,6 +24,16 @@ export type ReelItemDto = {
   replyCount: number
   /** Reels are a presentation of canonical video posts, not a second post domain. */
   post?: SocialPostDto
+  /** Present only while an active Trial Reel is running on this reel (P7). */
+  trial?: {status: 'trial', endsAt: string}
+  /** Present when this reel is a Duet / Stitch / Remix of another reel (P7). */
+  remixOf?: {sourceReelId: string, kind: 'duet' | 'stitch' | 'remix'}
+  /**
+   * Reserved for P1 LIVE replays-as-Reels: the live stream this reel
+   * replays (the stream carries replay_reel_id; P1 sets this field when
+   * it publishes a replay as a reel). Absent until P1 lands.
+   */
+  replayOfLiveStreamId?: string
 }
 
 export type DiscoverResultDto = {
@@ -32,4 +42,60 @@ export type DiscoverResultDto = {
   featuredModules: FeaturedModuleDto[]
   media: PostMediaDto[]
   reels: ReelItemDto[]
+}
+
+/** "Your Algorithm" topic preference (P10): more / less / muted. */
+export type TopicPreference = 'more' | 'less' | 'muted'
+
+export type AlgorithmTopicControlDto = {
+  tag: string
+  preference: TopicPreference
+  updatedAt: string
+}
+
+export type RelatedTagDto = {
+  tag: string
+  uses: number
+}
+
+/** Hashtag metadata for GET /v1/hashtags/:tag (P10). */
+export type HashtagTimelineDto = {
+  tag: string
+  /** All-time count of public, non-deleted posts carrying the tag. */
+  postCount: number
+  followerCount: number
+  followed: boolean
+  relatedTags: RelatedTagDto[]
+}
+
+export type ExploreGridMediaDto = {
+  id: string
+  kind: 'image' | 'video'
+  url?: string
+  colour?: string
+  aspectRatio?: number
+  altText?: string
+}
+
+/** One Explore grid cell (P10): the post plus its first ready media block. */
+export type ExploreGridCellDto = {
+  kind: 'post'
+  id: string
+  media: ExploreGridMediaDto | null
+  post: SocialPostDto
+}
+
+export type TopicFeedKind = 'hashtag' | 'local'
+
+/** One curated topic feed (P10): STEM / Local and later additions. */
+export type TopicFeedDto = {
+  slug: string
+  title: string
+  description: string
+  icon: string | null
+  kind: TopicFeedKind
+  tags: string[]
+  /** Local feeds need a location on the viewer's profile to resolve. */
+  requiresLocation: boolean
+  sortOrder: number
 }

@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('141_community_notes')
+    expect((await migrateUp(url)).at(-1)).toBe('151_reels_completion')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('141')
+    expect(version.rows[0]?.value).toBe('151')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('141_community_notes')
+    expect(tip.rows[0]?.id).toBe('151_reels_completion')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -142,18 +142,38 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 141 is reversible (Community Notes): the first migrateDown rolls
-    // it back to 140. 140 is reversible (GBA retro-emulation runtime
-    // category): the next migrateDown rolls it back to 139; 139 is
-    // reversible (composer panels): the next migrateDown rolls it back
-    // to 138; 138 is reversible (browser-extension contribution type),
-    // so the next migrateDown rolls it back to 137; 137 is reversible
-    // (post polls), so the next migrateDown rolls it back to 136; 136
-    // is reversible (custom feeds), so the next migrateDown rolls it
-    // back to 135; 135 is forward-only (Foundry provenance
+    // 151 is reversible (P7 Reels completion): the first migrateDown
+    // rolls it back to 150; 150 is reversible (P1 LIVE streaming): the
+    // second migrateDown rolls it back to 149; 149 is reversible (post
+    // scheduling, drafts and edits): the third migrateDown rolls it back
+    // to 148; 148 is reversible (P10 discovery grants): the fourth
+    // migrateDown rolls it back to 147; 147 is reversible (creator
+    // monetisation): the fifth migrateDown rolls it back to 146; 146 is
+    // reversible (ads reporting + settlement): the sixth migrateDown rolls
+    // it back to 145; 145 is reversible (registry product monetisation):
+    // the seventh migrateDown rolls it back to 142; 142 is reversible
+    // (P10 discovery tables): the eighth migrateDown rolls it back to 141;
+    // 141 is reversible (Forge draft assets): the ninth migrateDown rolls
+    // it back to 140; 140 is reversible (GBA retro-emulation runtime
+    // category): the tenth migrateDown rolls it back to 139; 139 is
+    // reversible (composer panels): the eleventh migrateDown rolls it back
+    // to 138; 138 is reversible (browser-extension contribution type), so
+    // the twelfth migrateDown rolls it back to 137; 137 is reversible
+    // (post polls), so the thirteenth migrateDown rolls it back to 136;
+    // 136 is reversible (custom feeds), so the fourteenth migrateDown
+    // rolls it back to 135; 135 is forward-only (Foundry provenance
     // + the R7 backfill must never be auto-discarded), so the next migrateDown
     // refuses and the chain stays at 135.
-    expect(await migrateDown(url)).toBe('141_community_notes')
+
+    expect(await migrateDown(url)).toBe('151_reels_completion')
+    expect(await migrateDown(url)).toBe('150_live_streaming')
+    expect(await migrateDown(url)).toBe('149_post_scheduling_drafts_edits')
+    expect(await migrateDown(url)).toBe('148_p10_discovery_grants')
+    expect(await migrateDown(url)).toBe('147_creator_monetisation')
+    expect(await migrateDown(url)).toBe('146_ads_reporting_settlement')
+    expect(await migrateDown(url)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(url)).toBe('142_p10_discovery')
+    expect(await migrateDown(url)).toBe('141_forge_draft_assets')
     expect(await migrateDown(url)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(url)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(url)).toBe('138_browser_extension_contribution_type')

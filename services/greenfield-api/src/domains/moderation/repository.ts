@@ -6,7 +6,7 @@ import {AuditRepository} from '../audit/repository.js'
 import {commentAttachmentIds, expireUnreferencedCommentAttachments} from '../comments/media.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
-const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'other'])
+const REPORT_TARGETS = new Set(['profile', 'post', 'comment', 'story', 'message', 'module_review', 'live-stream', 'other'])
 const REPORT_CATEGORIES = new Set(['spam', 'harassment', 'impersonation', 'illegal-content', 'privacy', 'other'])
 const REVIEW_STATUSES = new Set<ReportStatus>(['reviewing', 'resolved', 'dismissed'])
 const ACTION_TYPES = new Set<ModerationActionType>(['warning_recorded', 'content_removed', 'no_action'])
@@ -362,6 +362,7 @@ export class ModerationRepository {
       if (item) return true
       return Boolean(await this.db.selectFrom('greenfield_story_groups').select('group_id').where('group_id', '=', targetId).where('deleted_at', 'is', null).executeTakeFirst())
     }
+    if (targetType === 'live-stream') return Boolean(await this.db.selectFrom('live_streams').select('id').where('id', '=', targetId).executeTakeFirst())
     return true
   }
 
