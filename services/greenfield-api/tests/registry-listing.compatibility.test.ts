@@ -129,6 +129,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '156_p12_long_form_posts',
       '157_teen_safety',
       '158_p19_verification_tiers_trusted_verifiers',
+      '159_p20_year_in_review_recaps',
     ])
 
     const created = await createServer(loadConfig())

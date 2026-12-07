@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T19:39:09.760Z",
+  "capturedAt": "2026-12-07T20:13:57.114Z",
   "source": {
-    "branch": "server/p19-verification",
-    "headAtCapture": "5049d5262ef8d303bdff85e4364a7f6b498e4241",
+    "branch": "server/p20-recap",
+    "headAtCapture": "85635469cce821f572e93f10f1a32dd11b59c9b6",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "92adbf04e784a9ed2afa283f6f717880cbe31d16712d9a939c8d620cb92b88da"
+    "apiSourceSha256": "e40df4649e0aa52119903af9be9fe3d0238dff7db713e838b5e6a0bef920a342"
   },
   "runtimeRoutes": [
     {
@@ -17587,6 +17587,87 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/recap",
+      "path": "/v1/me/recap",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/recap",
+      "path": "/v1/me/recap",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/recap/:year",
+      "path": "/v1/me/recap/:year",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/recap/:year",
+      "path": "/v1/me/recap/:year",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/recap/:year/regenerate",
+      "path": "/v1/me/recap/:year/regenerate",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/recap/:year/share",
+      "path": "/v1/me/recap/:year/share",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/recap/:year/share",
+      "path": "/v1/me/recap/:year/share",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/recap/share/:shareToken",
+      "path": "/v1/recap/share/:shareToken",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/recap/share/:shareToken",
+      "path": "/v1/recap/share/:shareToken",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

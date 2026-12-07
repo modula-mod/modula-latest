@@ -163,9 +163,10 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     // Upgrade: 148 applies the REVOKE + GRANT blocks and re-asserts the
     // schema version; 149 then applies on top, 150 (P1 LIVE) applies, 155
     // (starter packs) applies, 156 (P12 long-form posts) applies, 157
-    // (teen safety) applies, and 158 (P19 verification tiers + Trusted
-    // Verifiers) applies last, so the version ends at the ledger tip (158).
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers'])
+    // (teen safety) applies, 158 (P19 verification tiers + Trusted
+    // Verifiers) applies, and 159 (P20 Year in Review / Recap) applies
+    // last, so the version ends at the ledger tip (159).
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {
       expect(privilege(afterUp, table, 'modula_api')).toMatchObject({
@@ -181,12 +182,13 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
         can_select: false, can_insert: false, can_update: false, can_delete: false,
       })
     }
-    expect(await readSchemaVersion(url)).toBe('158')
-    expect(await readLedgerTip(url)).toBe('158_p19_verification_tiers_trusted_verifiers')
+    expect(await readSchemaVersion(url)).toBe('159')
+    expect(await readLedgerTip(url)).toBe('159_p20_year_in_review_recaps')
 
-    // Rollback: 158 rolls back first, then 157, then 156, then 155, then 154, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
+    // Rollback: 159 rolls back first, then 158, then 157, then 156, then 155, then 154, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
     // version returns to the 147 tip, and the privilege state is exactly the
     // pre-fix state again.
+    expect(await migrateDown(url)).toBe('159_p20_year_in_review_recaps')
     expect(await migrateDown(url)).toBe('158_p19_verification_tiers_trusted_verifiers')
     expect(await migrateDown(url)).toBe('157_teen_safety')
     expect(await migrateDown(url)).toBe('156_p12_long_form_posts')
@@ -204,11 +206,11 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readLedgerTip(url)).toBe('147_creator_monetisation')
 
     // Re-apply: the grants and the version come back.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers'])
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps'])
     const afterReup = await snapshotPrivileges(url)
     expect(afterReup).toEqual(afterUp)
-    expect(await readSchemaVersion(url)).toBe('158')
-    expect(await readLedgerTip(url)).toBe('158_p19_verification_tiers_trusted_verifiers')
+    expect(await readSchemaVersion(url)).toBe('159')
+    expect(await readLedgerTip(url)).toBe('159_p20_year_in_review_recaps')
   }, 180_000)
 
   it('gives every other migrated table SELECT coverage for a runtime role', async () => {
