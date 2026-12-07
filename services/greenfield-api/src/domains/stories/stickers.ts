@@ -6,7 +6,7 @@ import {OutboxRepository} from '../outbox/repository.js'
 import {storyItemLiveCutoff, type StoryService} from './service.js'
 
 /**
- * P8 Stories+ interactive stickers (migration 146).
+ * P8 Stories+ interactive stickers (migration 153).
  *
  * One sticker per kind per story item (poll, quiz, question, addYours).
  * A poll sticker reuses the P6 post-poll rules (migration 137): 2-4

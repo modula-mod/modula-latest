@@ -157,7 +157,7 @@ describeIfDb('Discovery P10', () => {
 
   it('applies migration 142 and seeds the STEM + Local topic feeds', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('152')
+    expect(version.value).toBe('153')
     for (const table of ['greenfield_topic_feeds', 'greenfield_hashtag_follows', 'greenfield_algorithm_topic_controls']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)

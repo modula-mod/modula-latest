@@ -785,7 +785,7 @@ export class StoryService {
     if (!viewerActorId) return false
     if (visibility === 'close') {
       // P8: Close Friends is a real audience — only the owner's list.
-      // Before migration 146 'close' behaved like 'followers'.
+      // Before migration 153 'close' behaved like 'followers'.
       const member = await db
         .selectFrom('greenfield_close_friends')
         .select('friend_actor_id')

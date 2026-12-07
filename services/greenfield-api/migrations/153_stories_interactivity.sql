@@ -1,4 +1,4 @@
--- 146_stories_interactivity: P8 Stories+ (interactive stickers, close
+-- 153_stories_interactivity: P8 Stories+ (interactive stickers, close
 -- friends, 15-minute story editing, music).
 --
 -- Interactive stickers live on story items (greenfield_story_stickers):
@@ -34,7 +34,7 @@
 -- No sequences (avoids the ledger-security sequence-coverage check).
 -- Reversible: dropping the tables/columns loses stickers, responses,
 -- close-friends lists, music references and edit markers; the down
--- migration drops them and the chain falls back to 145.
+-- migration drops them and the chain falls back to 152.
 --
 -- Atlas: R-close-friends (account-private / non-replicable),
 -- R-story-stickers (public / replicable, rowLevel: only stickers of
@@ -89,6 +89,9 @@ CREATE INDEX greenfield_story_sticker_responses_count_idx
 ALTER TABLE greenfield_story_items ADD COLUMN music JSONB;
 ALTER TABLE greenfield_story_items ADD COLUMN edited_at TIMESTAMPTZ;
 
+REVOKE ALL ON greenfield_close_friends FROM PUBLIC, modula_api, modula_worker;
+REVOKE ALL ON greenfield_story_stickers FROM PUBLIC, modula_api, modula_worker;
+REVOKE ALL ON greenfield_story_sticker_responses FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   greenfield_close_friends, greenfield_story_stickers, greenfield_story_sticker_responses
   TO modula_api, modula_worker;
@@ -96,5 +99,5 @@ GRANT SELECT ON
   greenfield_close_friends, greenfield_story_stickers, greenfield_story_sticker_responses
   TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '146')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '153')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

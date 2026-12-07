@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 
 /**
- * P8 Stories+ close friends (migration 146).
+ * P8 Stories+ close friends (migration 153).
  *
  * The owner's private list. A story posted with visibility 'close' is
  * viewable only by this list — previously 'close' behaved like
