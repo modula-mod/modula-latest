@@ -5,6 +5,7 @@ import {
   backendModeForManifest,
   dependencyRequestsFromManifest,
   manifestChecksum,
+  monetisationModeOf,
   satisfiesSemverRange,
   type GreenfieldModuleContributions,
   type GreenfieldModuleManifest,
@@ -44,6 +45,7 @@ type ContributionType =
   | 'newsroom'
   | 'browserExtension'
   | 'composerPanel'
+  | 'effect'
 
 export type GreenfieldModuleReleaseEvidence = {
   repository: string
@@ -88,6 +90,7 @@ const CONTRIBUTION_TYPE_BY_GROUP: Record<keyof GreenfieldModuleContributions, Co
   newsroom: 'newsroom',
   browserExtensions: 'browserExtension',
   composerPanels: 'composerPanel',
+  effects: 'effect',
 }
 
 export class GreenfieldModuleReleaseService {
@@ -123,6 +126,12 @@ export class GreenfieldModuleReleaseService {
     const backend = manifest.backend ?? {mode: 'greenfield-managed' as const}
     const productKind = productKindForManifest(manifest)
     if (productKind === 'plugin') await this.assertPluginImportable(manifest)
+    // Monetisation declaration (M1, migration 145): the registry stores
+    // the declared mode with the product record, plus the declared block
+    // as JSON, so listings serve the declaration and clients never trust
+    // the package's self-report. Absent means free (today's behaviour).
+    const monetisationMode = monetisationModeOf(manifest.monetisation)
+    const monetisationJson = manifest.monetisation ? JSON.parse(JSON.stringify(manifest.monetisation)) : null
     const signatureInput = releaseSignatureInput(manifest, evidence)
     const signing = new GreenfieldPublisherSigningKeyService(this.db)
     const signatureCheck = signatureInput
@@ -201,6 +210,8 @@ export class GreenfieldModuleReleaseService {
           license_status: manifest.license.status,
           trust_level: manifest.trust.requestedLevel,
           product_kind: productKind,
+          monetisation_mode: monetisationMode,
+          monetisation_json: monetisationJson ? jsonb(monetisationJson) : null,
           extension_product: jsonb(extensionProduct ?? {}),
           published_at: null,
           quarantined_at: null,

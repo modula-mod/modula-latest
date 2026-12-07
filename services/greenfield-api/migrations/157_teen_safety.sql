@@ -1,4 +1,4 @@
--- 153_teen_safety: Teen Accounts + Family Centre (P17).
+-- 157_teen_safety: Teen Accounts + Family Centre (P17).
 --
 -- TikTok Family Pairing / IG Teen Accounts model, Modula way:
 --   * age-gated defaults — under-18 accounts are private by default
@@ -41,7 +41,7 @@
 --
 -- No sequences (avoids the ledger-security sequence-coverage check).
 -- Reversible: dropping the tables/columns loses the links, settings and
--- activity history; the down migration restores schema_version 152.
+-- activity history; the down migration restores schema_version 156.
 
 ALTER TABLE greenfield_accounts
   ADD COLUMN date_of_birth DATE;
@@ -129,5 +129,5 @@ REVOKE ALL ON greenfield_teen_daily_activity FROM PUBLIC, modula_api, modula_wor
 GRANT SELECT ON greenfield_teen_daily_activity TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_teen_daily_activity TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '153')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '157')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

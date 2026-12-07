@@ -1380,7 +1380,8 @@
       "normalized": "/v1/stories/items/:param",
       "matchedRoutes": [
         "POST /v1/stories/:storyId/replies",
-        "DELETE /v1/stories/items/:itemId"
+        "DELETE /v1/stories/items/:itemId",
+        "PATCH /v1/stories/items/:itemId"
       ],
       "status": "matched"
     },

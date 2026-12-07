@@ -85,7 +85,21 @@ export function interModuleRequestCapability(targetModuleId: string, actionId: s
 
 /** Canonical reviewed capability required to invoke a declared module function. */
 export function governedFunctionInvokeCapability(moduleId: string, functionId: string): string {
-  return `functions:${moduleId}.function.${functionId}:invoke`
+  // Modules may declare functions by local id (echo) or by fully-qualified
+  // id (digital.modula.vault-notes.function.note.create). The capability is
+  // always built from the local id so a fully-qualified declaration does not
+  // double its own namespace prefix.
+  const local = functionId.startsWith(`${moduleId}.function.`)
+    ? functionId.slice(`${moduleId}.function.`.length)
+    : functionId
+  return `functions:${moduleId}.function.${local}:invoke`
+}
+
+/** Local part of a governed function id, without the module namespace prefix. */
+export function governedFunctionLocalId(moduleId: string, functionId: string): string {
+  return functionId.startsWith(`${moduleId}.function.`)
+    ? functionId.slice(`${moduleId}.function.`.length)
+    : functionId
 }
 
 export type GreenfieldFunctionExecutionMode =

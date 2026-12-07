@@ -12,6 +12,8 @@ export type BackendCapability =
   | 'social:block'
   | 'social:mute'
   | 'saved:manage'
+  | 'ads:fill'
+  | 'ads:report'
   | 'module:install'
   | 'module:admin'
   | 'notifications:manage'
@@ -42,6 +44,8 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:block',
   'social:mute',
   'saved:manage',
+  'ads:fill',
+  'ads:report',
   'module:install',
   'notifications:manage',
   'report:create',

@@ -9,11 +9,14 @@ import {registerRoutes} from './register-routes.js'
 import type {PublisherConsoleTestOptions} from '../publisher/routes.js'
 import type {PublisherReleaseJobRunner} from '../publisher/release-job-runner.js'
 import type {PremiumAppleVerifier} from '../premium/apple-verifier.js'
+import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 
 /** Programmatic test hooks only; never read from environment or production config. */
 export type CreateServerTestOptions = {
   publisherConsole?: PublisherConsoleTestOptions
   premiumAppleVerifier?: PremiumAppleVerifier | null
+  /** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */
+  monetisationProvider?: PaymentProvider | null
 }
 
 export type CreatedServer = {

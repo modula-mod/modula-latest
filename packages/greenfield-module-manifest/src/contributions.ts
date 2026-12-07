@@ -4,6 +4,7 @@ import type {
   GreenfieldBrowserExtensionPageAction,
   GreenfieldBrowserExtensionReaderTweaks,
 } from './browser.js'
+import type {EffectCategory, EffectSpec, EffectSurface} from './effects.js'
 
 export type GreenfieldModuleContributionBase = {
   id: string
@@ -183,6 +184,20 @@ export type GreenfieldModuleBrowserExtensionContribution = GreenfieldModuleContr
   pageActions?: GreenfieldBrowserExtensionPageAction[]
   reader?: GreenfieldBrowserExtensionReaderTweaks
 }
+
+/**
+ * An effect declared by a module (P9 Stage 1, Standard 2.1). The entry
+ * carries the effect identity, category and the declarative spec (see
+ * effects.ts — data only, never executable code). `id` is derived:
+ * `${moduleId}.effect.${effectId}`.
+ */
+export type GreenfieldModuleEffectContribution = GreenfieldModuleContributionBase & {
+  effectId: string
+  category: EffectCategory
+  spec: EffectSpec
+  previewAssetUrl?: string
+  surfaces?: EffectSurface[]
+}
 export type GreenfieldModuleComposerPanelSurface = 'chat' | 'comments' | 'creation' | 'stories'
 
 export type GreenfieldModuleComposerPanelCapability = 'composer.insertText' | 'composer.insertMedia'
@@ -233,6 +248,7 @@ export type GreenfieldModuleContributions = {
   newsroom?: GreenfieldModuleNewsroomContribution[]
   browserExtensions?: GreenfieldModuleBrowserExtensionContribution[]
   composerPanels?: GreenfieldModuleComposerPanelContribution[]
+  effects?: GreenfieldModuleEffectContribution[]
 }
 
 export const CONTRIBUTION_GROUPS = [
@@ -253,6 +269,7 @@ export const CONTRIBUTION_GROUPS = [
   'newsroom',
   'browserExtensions',
   'composerPanels',
+  'effects',
 ] as const
 
 export type GreenfieldModuleContributionGroup = (typeof CONTRIBUTION_GROUPS)[number]

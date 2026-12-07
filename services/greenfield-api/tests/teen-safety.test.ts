@@ -12,7 +12,7 @@ import {isTeenInQuietHours} from '../src/domains/teen-safety/service.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// P17 Teen Accounts + Family Centre (migration 153): age-gated defaults
+// P17 Teen Accounts + Family Centre (migration 157): age-gated defaults
 // (under-18 private by default, stricter messaging, screen-time and
 // quiet-hours limits), parental links with activity summaries that never
 // expose DM content, and reporting on behalf.
