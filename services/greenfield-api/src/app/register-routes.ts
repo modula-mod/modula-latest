@@ -79,6 +79,7 @@ import {MODULA_HOST_VERSION} from '../modules/module-domain.js'
 import {registerAiRoutes} from '../ai/index.js'
 import {registerPhase6sRoutes} from './register-phase6s-routes.js'
 import {registerPhase7fStoriesRoutes} from './register-phase7f-stories-routes.js'
+import {registerReelsRoutes} from './register-reels-routes.js'
 import {registerAdminPushRoutes} from './register-admin-push-routes.js'
 import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
@@ -3362,6 +3363,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     hub: messagingHub,
     features,
   })
+  await registerReelsRoutes(app, db, config, {feedConfig, writeConfig})
   const messagingRegistration = await registerMessagingRoutes(app, db, {
     feedConfig, writeConfig, publicApiUrl: config.publicApiUrl, mediaEnabled: config.messaging.mediaEnabled,
     callsCapabilities: callsCapabilities(config.calls),

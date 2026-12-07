@@ -119,6 +119,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '148_p10_discovery_grants',
       '149_post_scheduling_drafts_edits',
       '150_live_streaming',
+      '151_reels_completion',
     ])
 
     const created = await createServer(loadConfig())

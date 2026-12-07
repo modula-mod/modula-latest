@@ -147,28 +147,25 @@ unpublish a registry release — use the rollback endpoint above.
 ## 3. Single reel — `GET /v1/reels/:id`
 
 `GET /v1/reels` (the list) already works in production. The single-reel route
-the app calls when opening a reel detail is disabled unless
-`MODULA_REELS_BY_ID_ENABLED=true`. It requires an authenticated session and
-returns the same `ReelItemDto` shape as the list, under the same visibility
-rules. No code or data change is needed — this is a flag flip.
+the app calls when opening a reel detail is ungated since P7 Reels completion
+(migration 145): the `MODULA_REELS_BY_ID_ENABLED` env gate was removed
+because the flag was off in production and the route 404d for reels the list
+endpoint serves. A stale flag line in the env file is ignored. It requires
+an authenticated session and returns the same `ReelItemDto` shape as the
+list, under the same visibility rules.
 
-### Steps
+### Verify
 
-1. Add `MODULA_REELS_BY_ID_ENABLED=true` to `/etc/modula/greenfield-api.env`.
-2. Recreate the API container (see header) and verify with a real reel id
-   (take one from `GET /v1/reels`):
+Deploy the P7 build, then verify with a real reel id (take one from
+`GET /v1/reels`):
    - Unauthenticated: `curl -s -o /dev/null -w '%{http_code}' https://api.modula.digital/v1/reels/<id>`
-     → `401` (the flag is on; auth is required).
+     → `401` (auth is required).
    - Authenticated (a session bearer token):
      `curl -s -H 'Authorization: Bearer <access-token>' https://api.modula.digital/v1/reels/<id>`
      → `200` with the reel in the standard `{ok, data}` envelope.
    - An id that does not exist → `404`; a malformed id → `400`.
-   - If an authenticated request still 404s for a reel the list shows, the
-     flag did not load: confirm the line is in `/etc/modula/greenfield-api.env`
-     and that the container was recreated after the edit.
 
 ### Rollback
 
-Set `MODULA_REELS_BY_ID_ENABLED=false` (or remove the line) in
-`/etc/modula/greenfield-api.env` and recreate the API container. The route
-returns to 404 for everyone, including authenticated callers.
+There is no flag to flip any more. Rolling the route back to 404 means
+rolling the P7 build back.
