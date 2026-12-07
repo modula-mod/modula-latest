@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/p5-audio-rooms",
-      "sourceSha256": "3103e7e39058a9d414315737557945d2bb2925806771a91a8e48575c4688b167",
-      "capturedAt": "2026-12-07T15:21:06.492Z",
-      "routeCount": 1427
+      "branch": "server/p8-stories-plus",
+      "sourceSha256": "ed54ef45469ad1250babb236ce1ef3f051ac133fa0cd88e80de6300507188f3e",
+      "capturedAt": "2026-12-07T16:09:53.637Z",
+      "routeCount": 1440
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1427,
-    "applicationRuntimeRoutes": 1011,
-    "mappedApplicationRoutes": 1011,
+    "runtimeMethodRoutes": 1440,
+    "applicationRuntimeRoutes": 1021,
+    "mappedApplicationRoutes": 1021,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1011,
+    "sourceRoutes": 1021,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 416,
+    "explicitlyExcludedFrameworkRoutes": 419,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1221,6 +1221,21 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/me/close-friends",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/media/stories/:mediaFile",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2106,7 +2121,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1427 = 1011 application + 416 framework-derived"
+    "equation": "1440 = 1021 application + 419 framework-derived"
   },
   "routes": [
     {
@@ -3281,6 +3296,7 @@
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -3756,6 +3772,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -3931,6 +3948,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -6257,6 +6275,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -6691,6 +6710,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -70201,6 +70221,326 @@
       "contract": null
     },
     {
+      "id": "GET /v1/me/close-friends",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/me/close-friends",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/close-friends",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 431
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "closeFriends.list"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_close_friends",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/close-friends.ts#list"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/me/close-friends",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/me/close-friends",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/close-friends",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 441
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "closeFriends.add"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "blocks",
+          "follows",
+          "greenfield_close_friends",
+          "profiles"
+        ],
+        "writes": [
+          "greenfield_close_friends"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/close-friends.ts#add",
+          "services/greenfield-api/src/domains/stories/close-friends.ts#list"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "DELETE /v1/me/close-friends/:actorId",
+      "domain": "Platform",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/me/close-friends/:actorId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/close-friends/:actorId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 456
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "closeFriends.remove"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{actorId?: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [],
+        "writes": [
+          "greenfield_close_friends"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/close-friends.ts#remove"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/me/collections",
       "domain": "Platform",
       "method": "GET",
@@ -76663,7 +77003,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 366
+        "line": 511
       },
       "handler": "inline",
       "controllerServices": [
@@ -76729,6 +77069,7 @@
         "reads": [
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_highlight_items",
           "greenfield_story_highlights",
@@ -102455,6 +102796,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -102622,6 +102964,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -102775,6 +103118,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -102801,7 +103145,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 253
+        "line": 261
       },
       "handler": "inline",
       "controllerServices": [
@@ -102920,6 +103264,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103074,6 +103419,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103222,6 +103568,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103369,6 +103716,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103516,6 +103864,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103667,6 +104016,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103827,6 +104177,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -103987,6 +104338,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -104134,6 +104486,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -104282,6 +104635,7 @@
           "services/greenfield-api/tests/profile-not-visible.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -115847,6 +116201,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -116047,6 +116402,7 @@
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -117546,7 +117902,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 289
+        "line": 297
       },
       "handler": "inline",
       "controllerServices": [
@@ -117615,6 +117971,7 @@
           "attachments",
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_items",
           "greenfield_story_views",
@@ -117623,7 +117980,8 @@
         "writes": [
           "attachments",
           "greenfield_story_groups",
-          "greenfield_story_items"
+          "greenfield_story_items",
+          "greenfield_story_stickers"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/stories/service.ts#canViewGroup",
@@ -117653,6 +118011,7 @@
           "scripts/verify-phase7i-live-api-parity.mjs",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -117676,7 +118035,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 271
+        "line": 279
       },
       "handler": "inline",
       "controllerServices": [
@@ -117743,6 +118102,7 @@
         "reads": [
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_items",
           "greenfield_story_reactions",
@@ -117777,6 +118137,7 @@
           "scripts/verify-phase7i-live-api-parity.mjs",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -117800,7 +118161,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 335
+        "line": 480
       },
       "handler": "inline",
       "controllerServices": [
@@ -117870,6 +118231,7 @@
           "actors",
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_items",
           "idempotency_keys"
@@ -117902,6 +118264,7 @@
           "scripts/verify-phase7i-live-api-parity.mjs",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -117925,7 +118288,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 125
+        "line": 133
       },
       "handler": "inline",
       "controllerServices": [
@@ -118032,7 +118395,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 112
+        "line": 116
       },
       "handler": "inline",
       "controllerServices": [],
@@ -118103,7 +118466,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts"
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
         ]
       },
       "automatedTest": true,
@@ -118126,7 +118490,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 205
+        "line": 213
       },
       "handler": "inline",
       "controllerServices": [
@@ -118248,7 +118612,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 241
+        "line": 249
       },
       "handler": "inline",
       "controllerServices": [
@@ -118356,7 +118720,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 218
+        "line": 226
       },
       "handler": "inline",
       "controllerServices": [
@@ -118466,7 +118830,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 227
+        "line": 235
       },
       "handler": "inline",
       "controllerServices": [
@@ -118592,7 +118956,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 354
+        "line": 499
       },
       "handler": "inline",
       "controllerServices": [
@@ -118688,6 +119052,133 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "PATCH /v1/stories/items/:itemId",
+      "domain": "Media",
+      "method": "PATCH",
+      "effectiveRoute": "/v1/stories/items/:itemId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 342
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stories.editItem"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "blocks",
+          "follows",
+          "greenfield_close_friends",
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_views",
+          "profiles"
+        ],
+        "writes": [
+          "greenfield_story_items"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/service.ts#canViewGroup",
+          "services/greenfield-api/src/domains/stories/service.ts#canViewGroupWith",
+          "services/greenfield-api/src/domains/stories/service.ts#editItem",
+          "services/greenfield-api/src/domains/stories/service.ts#getGroup",
+          "services/greenfield-api/src/domains/stories/service.ts#isBlockedEitherDirectionWith"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -118711,7 +119202,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 182
+        "line": 190
       },
       "handler": "inline",
       "controllerServices": [
@@ -118805,6 +119296,7 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -118828,7 +119320,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 162
+        "line": 170
       },
       "handler": "inline",
       "controllerServices": [
@@ -118924,6 +119416,7 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -118947,7 +119440,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 150
+        "line": 158
       },
       "handler": "inline",
       "controllerServices": [
@@ -119042,6 +119535,720 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/stories/items/:itemId/stickers",
+      "domain": "Media",
+      "method": "POST",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 358
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.addSticker"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        201
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_sticker_responses",
+          "greenfield_story_stickers"
+        ],
+        "writes": [
+          "greenfield_story_stickers"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#addSticker",
+          "services/greenfield-api/src/domains/stories/stickers.ts#editableItem",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadForItems"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "DELETE /v1/stories/items/:itemId/stickers/:stickerId",
+      "domain": "Media",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers/:stickerId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers/:stickerId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 370
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.removeSticker"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_stickers"
+        ],
+        "writes": [
+          "greenfield_story_stickers"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#editableItem",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker",
+          "services/greenfield-api/src/domains/stories/stickers.ts#removeSticker"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "domain": "Media",
+      "method": "GET",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 409
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.listPublicResponses"
+      ],
+      "authentication": "none",
+      "authorization": {
+        "visibility": "PUBLIC",
+        "anonymousAllowed": true,
+        "optionalSession": true,
+        "sessionRequired": false,
+        "sessionKind": "none",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_sticker_responses",
+          "greenfield_story_stickers",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#listPublicResponses",
+          "services/greenfield-api/src/domains/stories/stickers.ts#listResponses",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+      "domain": "Media",
+      "method": "POST",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers/:stickerId/respond",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers/:stickerId/respond",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 382
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.respond"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:engage"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_sticker_responses",
+          "greenfield_story_stickers"
+        ],
+        "writes": [
+          "greenfield_story_sticker_responses"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#interactableItem",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadForItems",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker",
+          "services/greenfield-api/src/domains/stories/stickers.ts#respond"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "domain": "Media",
+      "method": "GET",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 398
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.listResponses"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_sticker_responses",
+          "greenfield_story_stickers",
+          "profiles"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#listResponses",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
+      "domain": "Media",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
+        "line": 419
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "stickers.deleteResponse"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{itemId?: string"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_story_groups",
+          "greenfield_story_items",
+          "greenfield_story_stickers"
+        ],
+        "writes": [
+          "greenfield_story_sticker_responses"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/stories/stickers.ts#deleteResponse",
+          "services/greenfield-api/src/domains/stories/stickers.ts#loadSticker"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "host bind mount: /var/lib/modula/greenfield-media"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/api/local/routes/storyRoutes.ts",
+          "src/data/repositories/api/ApiStoriesRepository.ts"
+        ],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -119065,7 +120272,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 323
+        "line": 468
       },
       "handler": "inline",
       "controllerServices": [
@@ -119134,6 +120341,7 @@
         "reads": [
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_items"
         ],
@@ -119163,6 +120371,7 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -119186,7 +120395,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 137
+        "line": 145
       },
       "handler": "inline",
       "controllerServices": [
@@ -119284,6 +120493,7 @@
         "tests": [
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
         ]
       },
@@ -119307,7 +120517,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase7f-stories-routes.ts",
-        "line": 265
+        "line": 273
       },
       "handler": "inline",
       "controllerServices": [
@@ -119369,6 +120579,7 @@
           "actors",
           "blocks",
           "follows",
+          "greenfield_close_friends",
           "greenfield_story_groups",
           "greenfield_story_items",
           "greenfield_story_views",
@@ -119399,7 +120610,8 @@
           "scripts/verify-phase7h-api-contract-parity.mjs",
           "scripts/verify-phase7h-live-contracts.mjs",
           "scripts/verify-phase7i-live-api-parity.mjs",
-          "services/greenfield-api/tests/phase7i.f5-stories.test.ts"
+          "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
         ]
       },
       "automatedTest": true,
@@ -120767,6 +121979,7 @@
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/push/admin-sends.ts",
         "services/greenfield-api/src/domains/reels/service.ts",
+        "services/greenfield-api/src/domains/stories/close-friends.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/premium/apple-service.ts",
         "services/greenfield-api/src/premium/badges.ts",
@@ -120879,6 +122092,7 @@
         "GET /v1/feeds/:feedId",
         "PATCH /v1/feeds/:feedId",
         "POST /v1/live/streams/:streamId/gifts",
+        "POST /v1/me/close-friends",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
         "PATCH /v1/me/membership/badge-visibility",
@@ -124787,6 +126001,7 @@
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/search/repository.ts",
+        "services/greenfield-api/src/domains/stories/close-friends.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/domains/stories/social.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
@@ -124835,6 +126050,7 @@
         "POST /v1/connections/:connectionId/refresh",
         "POST /v1/conversations/:id/calls",
         "GET /v1/feed/home",
+        "POST /v1/me/close-friends",
         "GET /v1/me/export",
         "GET /v1/media/stories/:mediaFile",
         "GET /v1/notifications",
@@ -124861,6 +126077,7 @@
         "POST /v1/stories/highlights",
         "GET /v1/stories/highlights/:highlightId",
         "PATCH /v1/stories/highlights/:highlightId",
+        "PATCH /v1/stories/items/:itemId",
         "GET /v1/stories/items/:itemId/reactions",
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/items/:itemId/viewers",
@@ -125187,6 +126404,7 @@
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/search/repository.ts",
+        "services/greenfield-api/src/domains/stories/close-friends.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
         "services/greenfield-worker/src/digests/digests.ts",
@@ -125209,6 +126427,7 @@
         "GET /v1/creator/insights",
         "GET /v1/discover",
         "GET /v1/feed/home",
+        "POST /v1/me/close-friends",
         "GET /v1/me/export",
         "GET /v1/media/stories/:mediaFile",
         "GET /v1/profiles/:handle",
@@ -125222,6 +126441,7 @@
         "POST /v1/stories",
         "GET /v1/stories/:groupId",
         "POST /v1/stories/:storyId/replies",
+        "PATCH /v1/stories/items/:itemId",
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/rail"
       ],
@@ -130532,6 +131752,47 @@
       "routeReads": [],
       "routeWrites": [],
       "orphanCandidate": true,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
+      "name": "greenfield_close_friends",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "application state for greenfield close friends",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "153_stories_interactivity.sql",
+      "sourceReads": [
+        "services/greenfield-api/src/domains/stories/close-friends.ts",
+        "services/greenfield-api/src/domains/stories/service.ts"
+      ],
+      "sourceWrites": [
+        "services/greenfield-api/src/domains/stories/close-friends.ts"
+      ],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [
+        "GET /v1/me/close-friends",
+        "POST /v1/me/close-friends",
+        "GET /v1/media/stories/:mediaFile",
+        "POST /v1/stories",
+        "GET /v1/stories/:groupId",
+        "POST /v1/stories/:storyId/replies",
+        "PATCH /v1/stories/items/:itemId",
+        "POST /v1/stories/items/:itemId/viewed",
+        "GET /v1/stories/rail"
+      ],
+      "routeWrites": [
+        "POST /v1/me/close-friends",
+        "DELETE /v1/me/close-friends/:actorId"
+      ],
+      "orphanCandidate": false,
       "writeOnlyCandidate": false,
       "readOnlyCandidate": false
     },
@@ -160872,6 +162133,7 @@
         "services/greenfield-api/src/domains/moderation/repository.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/domains/stories/social.ts",
+        "services/greenfield-api/src/domains/stories/stickers.ts",
         "services/greenfield-api/src/settings-v2/service.ts"
       ],
       "sourceWrites": [
@@ -160894,9 +162156,16 @@
         "GET /v1/stories/highlights/:highlightId",
         "PATCH /v1/stories/highlights/:highlightId",
         "DELETE /v1/stories/items/:itemId",
+        "PATCH /v1/stories/items/:itemId",
         "DELETE /v1/stories/items/:itemId/reaction",
         "PUT /v1/stories/items/:itemId/reaction",
         "GET /v1/stories/items/:itemId/reactions",
+        "POST /v1/stories/items/:itemId/stickers",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/responses",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail"
@@ -161093,6 +162362,7 @@
         "services/greenfield-api/src/domains/moderation/repository.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/domains/stories/social.ts",
+        "services/greenfield-api/src/domains/stories/stickers.ts",
         "services/greenfield-api/src/settings-v2/service.ts"
       ],
       "sourceWrites": [
@@ -161114,9 +162384,16 @@
         "GET /v1/stories/highlights/:highlightId",
         "PATCH /v1/stories/highlights/:highlightId",
         "DELETE /v1/stories/items/:itemId",
+        "PATCH /v1/stories/items/:itemId",
         "DELETE /v1/stories/items/:itemId/reaction",
         "PUT /v1/stories/items/:itemId/reaction",
         "GET /v1/stories/items/:itemId/reactions",
+        "POST /v1/stories/items/:itemId/stickers",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/responses",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
         "POST /v1/stories/items/:itemId/viewed",
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail"
@@ -161124,7 +162401,8 @@
       "routeWrites": [
         "POST /v1/admin/moderation/reports/:reportId/actions",
         "POST /v1/stories",
-        "DELETE /v1/stories/items/:itemId"
+        "DELETE /v1/stories/items/:itemId",
+        "PATCH /v1/stories/items/:itemId"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -161163,6 +162441,80 @@
         "POST /v1/account/data-requests/:requestId/advance",
         "DELETE /v1/stories/items/:itemId/reaction",
         "PUT /v1/stories/items/:itemId/reaction"
+      ],
+      "orphanCandidate": false,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
+      "name": "greenfield_story_sticker_responses",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "application state for greenfield story sticker responses",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "153_stories_interactivity.sql",
+      "sourceReads": [
+        "services/greenfield-api/src/domains/stories/stickers.ts"
+      ],
+      "sourceWrites": [
+        "services/greenfield-api/src/domains/stories/stickers.ts"
+      ],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [
+        "POST /v1/stories/items/:itemId/stickers",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/responses"
+      ],
+      "routeWrites": [
+        "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId"
+      ],
+      "orphanCandidate": false,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
+      "name": "greenfield_story_stickers",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "application state for greenfield story stickers",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "153_stories_interactivity.sql",
+      "sourceReads": [
+        "services/greenfield-api/src/domains/stories/stickers.ts"
+      ],
+      "sourceWrites": [
+        "services/greenfield-api/src/domains/stories/service.ts",
+        "services/greenfield-api/src/domains/stories/stickers.ts"
+      ],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [
+        "POST /v1/stories/items/:itemId/stickers",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "POST /v1/stories/items/:itemId/stickers/:stickerId/respond",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/responses",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId"
+      ],
+      "routeWrites": [
+        "POST /v1/stories",
+        "POST /v1/stories/items/:itemId/stickers",
+        "DELETE /v1/stories/items/:itemId/stickers/:stickerId"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -161260,6 +162612,7 @@
         "GET /v1/creator/insights",
         "POST /v1/stories",
         "GET /v1/stories/:groupId",
+        "PATCH /v1/stories/items/:itemId",
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail"
       ],
@@ -168466,8 +169819,10 @@
         "services/greenfield-api/src/domains/profiles/repository.ts",
         "services/greenfield-api/src/domains/profiles/writes.ts",
         "services/greenfield-api/src/domains/push/admin-sends.ts",
+        "services/greenfield-api/src/domains/stories/close-friends.ts",
         "services/greenfield-api/src/domains/stories/service.ts",
         "services/greenfield-api/src/domains/stories/social.ts",
+        "services/greenfield-api/src/domains/stories/stickers.ts",
         "services/greenfield-api/src/settings-v2/service.ts",
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/notifications/live.ts",
@@ -168554,6 +169909,8 @@
         "POST /v1/follow-requests/:requestId/accept",
         "GET /v1/me/audio-rooms",
         "GET /v1/me/calls",
+        "GET /v1/me/close-friends",
+        "POST /v1/me/close-friends",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
         "POST /v1/newsroom/release-notes/:editionId/send",
@@ -168586,7 +169943,10 @@
         "POST /v1/stories/highlights",
         "GET /v1/stories/highlights/:highlightId",
         "PATCH /v1/stories/highlights/:highlightId",
+        "PATCH /v1/stories/items/:itemId",
         "GET /v1/stories/items/:itemId/reactions",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/chain",
+        "GET /v1/stories/items/:itemId/stickers/:stickerId/responses",
         "GET /v1/stories/items/:itemId/viewers",
         "GET /v1/stories/rail",
         "GET /v1/topics/:slug/items"

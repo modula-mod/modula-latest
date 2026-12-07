@@ -8,7 +8,9 @@ import type {ModulaDb} from '../database/client.js'
 import {SOCIAL_FEATURES_ALL_OFF, type SocialFeaturesConfig} from '../config/env.js'
 import type {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {StoryService, storyItemLiveCutoff} from '../domains/stories/service.js'
+import {CloseFriendsService} from '../domains/stories/close-friends.js'
 import {HIGHLIGHT_ITEMS_MAX, HIGHLIGHT_TITLE_MAX, HIGHLIGHTS_MAX_PER_OWNER, StorySocialService} from '../domains/stories/social.js'
+import {STICKERS_MAX_PER_ITEM, StoryStickerService} from '../domains/stories/stickers.js'
 import {requireCapability} from '../security/auth-context.js'
 import type {SessionService} from '../security/session.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
@@ -103,6 +105,8 @@ export async function registerPhase7fStoriesRoutes(
 ): Promise<void> {
   const stories = new StoryService(db, config)
   const social = new StorySocialService(db, stories, config.publicApiUrl)
+  const stickers = new StoryStickerService(db, stories)
+  const closeFriends = new CloseFriendsService(db)
   const {feedConfig, writeConfig} = options
   const features: SocialFeaturesConfig = {...SOCIAL_FEATURES_ALL_OFF, ...(options.features ?? {})}
   const disabled = (reply: any, request: any, what: string) =>
@@ -112,13 +116,17 @@ export async function registerPhase7fStoriesRoutes(
   app.get('/v1/stories/capabilities', feedConfig, async (request, reply) => {
     if (rejectUnresolvedAuthorization(request, reply)) return reply
     return reply.send(successEnvelope({
-      version: 2,
+      version: 3,
       viewers: features.storyViewers,
       reactions: features.storyReactions ? {enabled: true, kind: 'emoji', singleEmoji: true} : {enabled: false},
       highlights: features.storyHighlights
         ? {enabled: true, maxPerProfile: HIGHLIGHTS_MAX_PER_OWNER, maxItems: HIGHLIGHT_ITEMS_MAX, titleMaxLength: HIGHLIGHT_TITLE_MAX}
         : {enabled: false},
       archive: features.storyHighlights,
+      stickers: {enabled: true, kinds: ['poll', 'quiz', 'question', 'addYours'], maxPerItem: STICKERS_MAX_PER_ITEM},
+      closeFriends: {enabled: true},
+      editing: {enabled: true, windowMinutes: 15},
+      music: {enabled: true, licensing: 'out-of-scope'},
     }, request.id))
   })
 
@@ -300,6 +308,8 @@ export async function registerPhase7fStoriesRoutes(
       height?: number
       durationMs?: number
       idempotencyKey?: string
+      stickers?: unknown
+      music?: unknown
     }
     try {
       const created = await stories.create(auth.actorId, {
@@ -313,10 +323,145 @@ export async function registerPhase7fStoriesRoutes(
         height: body.height,
         durationMs: body.durationMs,
         idempotencyKey: body.idempotencyKey,
+        stickers: body.stickers,
+        music: body.music,
       })
       return reply.code(201).send(successEnvelope(created, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to create story')
+    }
+  })
+
+  // ---- P8 Stories+ -----------------------------------------------------
+  // Interactive stickers, close friends, 15-minute editing, music.
+  // The viewers / reactions / highlights / archive flags above stay
+  // env-gated rollout switches (MODULA_STORY_*_ENABLED); they are NOT
+  // force-enabled here — the code behind them is complete (migration
+  // 096) and they flip on with the deploy-time env vars.
+
+  app.patch('/v1/stories/items/:itemId', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const params = request.params as {itemId?: string}
+    const body = (request.body ?? {}) as {caption?: unknown; music?: unknown}
+    if (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'caption' && key !== 'music')) {
+      return sendError(reply, 'VALIDATION_FAILED', 'Invalid story edit', request.id)
+    }
+    try {
+      const edited = await stories.editItem(auth.actorId, params.itemId ?? '', body)
+      return reply.send(successEnvelope(edited, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to edit story')
+    }
+  })
+
+  app.post('/v1/stories/items/:itemId/stickers', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const params = request.params as {itemId?: string}
+    try {
+      const sticker = await stickers.addSticker(auth.actorId, params.itemId ?? '', request.body)
+      return reply.code(201).send(successEnvelope(sticker, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to add story sticker')
+    }
+  })
+
+  app.delete('/v1/stories/items/:itemId/stickers/:stickerId', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const params = request.params as {itemId?: string; stickerId?: string}
+    try {
+      const result = await stickers.removeSticker(auth.actorId, params.itemId ?? '', params.stickerId ?? '')
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to remove story sticker')
+    }
+  })
+
+  app.post('/v1/stories/items/:itemId/stickers/:stickerId/respond', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    const params = request.params as {itemId?: string; stickerId?: string}
+    const body = (request.body ?? {}) as {optionId?: unknown; text?: unknown}
+    if (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'optionId' && key !== 'text')) {
+      return sendError(reply, 'VALIDATION_FAILED', 'Invalid sticker response', request.id)
+    }
+    try {
+      const sticker = await stickers.respond(auth.actorId, params.itemId ?? '', params.stickerId ?? '', body)
+      return reply.send(successEnvelope(sticker, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to respond to story sticker')
+    }
+  })
+
+  app.get('/v1/stories/items/:itemId/stickers/:stickerId/responses', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const params = request.params as {itemId?: string; stickerId?: string}
+    try {
+      return reply.send(successEnvelope(await stickers.listResponses(auth.actorId, params.itemId ?? '', params.stickerId ?? ''), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load sticker responses')
+    }
+  })
+
+  app.get('/v1/stories/items/:itemId/stickers/:stickerId/chain', feedConfig, async (request, reply) => {
+    if (rejectUnresolvedAuthorization(request, reply)) return reply
+    const params = request.params as {itemId?: string; stickerId?: string}
+    try {
+      return reply.send(successEnvelope(await stickers.listPublicResponses(request.auth?.actorId ?? null, params.itemId ?? '', params.stickerId ?? ''), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load Add Yours chain')
+    }
+  })
+
+  app.delete('/v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const params = request.params as {itemId?: string; stickerId?: string; responseId?: string}
+    try {
+      const result = await stickers.deleteResponse(auth.actorId, params.itemId ?? '', params.stickerId ?? '', params.responseId ?? '')
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to delete sticker response')
+    }
+  })
+
+  app.get('/v1/me/close-friends', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await closeFriends.list(auth.actorId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load Close Friends')
+    }
+  })
+
+  app.post('/v1/me/close-friends', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const body = (request.body ?? {}) as {actorId?: unknown}
+    if (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'actorId')) {
+      return sendError(reply, 'VALIDATION_FAILED', 'Invalid Close Friends request', request.id)
+    }
+    try {
+      const added = await closeFriends.add(auth.actorId, body.actorId)
+      return reply.code(201).send(successEnvelope(added, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to add Close Friend')
+    }
+  })
+
+  app.delete('/v1/me/close-friends/:actorId', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    const params = request.params as {actorId?: string}
+    try {
+      const result = await closeFriends.remove(auth.actorId, params.actorId ?? '')
+      return reply.send(successEnvelope(result, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to remove Close Friend')
     }
   })
 
