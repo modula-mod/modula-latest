@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "fdf95b9a526ceba0c70926f21dce1ac54fa32dc0",
+    "migrationsTreeSha": "72b6b292f347bdf6615133350807d2cac7e4a1d6",
     "migrationTip": "152_community_notes",
-    "migrationCount": 151,
+    "migrationCount": 152,
     "counts": {
-      "tables": 504,
+      "tables": 511,
       "byPrivacy": {
-        "public": 95,
-        "account-private": 223,
-        "secret": 28,
+        "public": 99,
+        "account-private": 225,
+        "secret": 29,
         "internal": 158
       },
       "byReplication": {
-        "replicable": 131,
+        "replicable": 137,
         "metadata-only": 88,
-        "non-replicable": 285
+        "non-replicable": 286
       },
       "byWriter": {
-        "greenfield-api": 387,
+        "greenfield-api": 394,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,11 +51,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 77,
+        "social": 84,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 42,
+      "withRowLevel": 46,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -953,6 +953,101 @@
       "classificationRule": "R-appearance-prefs",
       "classificationSource": "rule",
       "notes": "Preferences move with the account."
+    },
+    {
+      "table": "greenfield_audio_room_clips",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-audio-room-clips",
+      "classificationSource": "rule",
+      "rowLevel": "only clips of public rooms replicate",
+      "notes": "Clip windows over ready recordings (P5)."
+    },
+    {
+      "table": "greenfield_audio_room_invites",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-audio-room-invites",
+      "classificationSource": "rule",
+      "notes": "Speaker invites move with the invited account."
+    },
+    {
+      "table": "greenfield_audio_room_participants",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-audio-room-participants",
+      "classificationSource": "rule",
+      "notes": "Participation edges move with the account; roles are re-granted at the destination."
+    },
+    {
+      "table": "greenfield_audio_room_reactions",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-audio-room-reactions",
+      "classificationSource": "rule",
+      "rowLevel": "only reactions in public rooms replicate; counts only",
+      "notes": "Listener reactions (P5): free reactions, no gifts."
+    },
+    {
+      "table": "greenfield_audio_room_recordings",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-audio-room-recordings",
+      "classificationSource": "rule",
+      "rowLevel": "only recordings of public rooms replicate; storage keys resolve at the home node",
+      "notes": "Recording metadata (P5): the API stores the object key, never audio bytes."
+    },
+    {
+      "table": "greenfield_audio_room_signalling_tickets",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-audio-room-signalling-tickets",
+      "classificationSource": "rule",
+      "notes": "Single-use signalling ticket hashes: credential material, never leaves the home node."
+    },
+    {
+      "table": "greenfield_audio_rooms",
+      "introducedIn": "144_audio_rooms.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-audio-rooms",
+      "classificationSource": "rule",
+      "rowLevel": "only public rooms replicate",
+      "notes": "Live audio rooms (P5): the room card is public content, the host edge is re-attached at the destination."
     },
     {
       "table": "greenfield_auth_challenge_attempts",
