@@ -2,7 +2,7 @@ import type {ModulaProfileDto} from './profiles.js'
 
 export type PostReactionType = 'like' | 'love' | 'laugh' | 'fire' | 'celebrate' | 'insightful' | 'support' | 'curious'
 
-export type PostKind = 'text' | 'media' | 'link' | 'module'
+export type PostKind = 'text' | 'media' | 'link' | 'module' | 'long' | 'article'
 export type FeedMode = 'following' | 'forYou' | 'modules'
 export type PostAudience = 'public' | 'followers' | 'private'
 export type PostReplyPermission = 'everyone' | 'followers' | 'mentioned' | 'none'
@@ -118,6 +118,13 @@ export type SocialPostDto = {
   link?: PostLinkDto
   module?: PostModuleDto
   /**
+   * Article posts only (P12): the card summary — title, header image,
+   * excerpt, reading time. The full body is behind
+   * GET /v1/posts/:postId/article; `text` for an article post is the
+   * same excerpt.
+   */
+  article?: PostArticleSummaryDto
+  /**
    * Reply projection only (GET /v1/profiles/:handle/replies): the post this
    * reply was written on. The item `id` is the reply (comment) id, not a
    * post id; open the thread via `parentPostId`.
@@ -144,6 +151,22 @@ export type CreatePostInput = {
   content?: CreatePostContentInput[]
   idempotencyKey?: string
   publishToAtproto?: boolean
+  /**
+   * P12 long post (Threads Snippets model): `'long'` raises the text cap
+   * from 5,000 to 10,000 characters. Only `'long'` is client-selectable;
+   * `'article'` is derived when `article` is present, `'text'`/`'media'`
+   * are derived as before. AT Protocol publishing is rejected for
+   * long-form posts.
+   */
+  kind?: 'long'
+  /**
+   * P12 article (X Articles model): when present the post is kind
+   * `'article'` and `text` must be empty — the article body is the
+   * content. `posts.text` stores the derived plain-text body (search /
+   * hashtags / trending); the structured body lives behind
+   * GET /v1/posts/:postId/article.
+   */
+  article?: CreateArticleInput
 }
 
 export type UpdatePostInput = {
@@ -185,4 +208,77 @@ export type PostPollDto = {
   version: number
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Long-form posts / Articles (P12, migration 156). X Articles model:
+ * a title, a header image, and a structured body of blocks. Blocks are
+ * plain data — no raw HTML is accepted anywhere; the server renders
+ * `renderedHtml` from the blocks with escaping, so what the reader sees
+ * is exactly what the blocks describe.
+ */
+export type ArticleSpan = {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strikethrough?: boolean
+  /** Inline link target. http(s) only; any other scheme is rejected. */
+  link?: string
+}
+
+export type ArticleBlock =
+  | {type: 'heading'; level: 1 | 2 | 3; spans: ArticleSpan[]}
+  | {type: 'paragraph'; spans: ArticleSpan[]}
+  | {type: 'quote'; spans: ArticleSpan[]}
+  | {type: 'list'; ordered: boolean; items: ArticleSpan[][]}
+  | {type: 'divider'}
+  | {
+      type: 'image'
+      /** Owned, ready image attachment. Mutually exclusive with `url`. */
+      attachmentId?: string
+      /** External image. https only. Mutually exclusive with `attachmentId`. */
+      url?: string
+      altText?: string
+      caption?: string
+    }
+  | {type: 'code'; language?: string; text: string}
+
+export type CreateArticleInput = {
+  title: string
+  /** Owned, ready image attachment used as the header image. */
+  headerImageAttachmentId?: string
+  body: ArticleBlock[]
+}
+
+/**
+ * Feed / profile card summary for an article post. The full body lives
+ * behind GET /v1/posts/:postId/article; `SocialPostDto.text` for an
+ * article post is this same excerpt, so existing clients degrade to a
+ * card with a title instead of a 100,000-character body.
+ */
+export type PostArticleSummaryDto = {
+  title: string
+  headerImageUrl?: string
+  excerpt: string
+  readingTimeMinutes: number
+  wordCount: number
+}
+
+export type PostArticleDto = PostArticleSummaryDto & {
+  postId: string
+  body: ArticleBlock[]
+  /** Server-rendered from the blocks (escaped, http(s) links only). */
+  renderedHtml: string
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type PostArticlePatchInput = {
+  expectedVersion: number
+  title?: string
+  /** Pass null to clear the header image. */
+  headerImageAttachmentId?: string | null
+  body?: ArticleBlock[]
 }

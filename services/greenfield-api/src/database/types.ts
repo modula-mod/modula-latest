@@ -3,7 +3,7 @@ import type {Generated} from 'kysely'
 export type ActorKind = 'person' | 'team' | 'organisation' | 'service'
 export type ProfileKind = 'person' | 'creator' | 'professional' | 'organisation' | 'team'
 export type ProfileVisibility = 'public' | 'followers' | 'teams' | 'private'
-export type PostKind = 'text' | 'media' | 'link' | 'module'
+export type PostKind = 'text' | 'media' | 'link' | 'module' | 'long' | 'article'
 export type FeedMode = 'following' | 'forYou' | 'modules'
 export type Audience = 'public' | 'followers' | 'private'
 export type ReplyPermission = 'everyone' | 'followers' | 'mentioned' | 'none'
@@ -2238,6 +2238,18 @@ export interface Database {
     consumed_at: Date | null
     revoked_at: Date | null
     created_at: Date
+  }
+  greenfield_post_articles: {
+    post_id: string
+    title: string
+    header_image_attachment_id: string | null
+    body: unknown
+    body_text: string
+    reading_time_minutes: number
+    word_count: number
+    version: number
+    created_at: Date
+    updated_at: Date
   }
   greenfield_saved_collections: {
     collection_id: string
