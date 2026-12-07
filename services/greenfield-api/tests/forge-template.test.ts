@@ -52,6 +52,6 @@ describe('forge template (Standard 2.1.0)', () => {
     expect(FORGE_STANDARD_VERSION).toBe('2.1.0')
     expect(FORGE_STANDARD_VERSION).toBe(template.standardVersion)
     expect(FORGE_TEMPLATE_SOURCE_COMMIT).toMatch(/^[0-9a-f]{40}$/)
-    expect(FORGE_TEMPLATE_PIN).toBe(`v5:${FORGE_TEMPLATE_SOURCE_COMMIT}`)
+    expect(FORGE_TEMPLATE_PIN).toBe(`v6:${FORGE_TEMPLATE_SOURCE_COMMIT}`)
   })
 })

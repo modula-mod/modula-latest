@@ -38,15 +38,21 @@ import {
   OPENING_SECTION_VERSION,
   classifyPermissionRisk,
   collectOnboardingAssets,
+  collectOpeningAssets,
   createDefaultModuleSectionVersions,
   EFFECT_MAX_EFFECTS_PER_MODULE,
   hasOpeningMedia,
   isSupportedModulePermission,
   manifestChecksum,
+  monetisationDeclarationsAgree,
+  monetisationMismatchReason,
+  monetisationModeOf,
   openingItemsFromGrouped,
   validateBrowserExtensionDeclaration,
   validateGreenfieldModuleManifest,
+  validateGreenfieldModuleMonetisation,
   validateOpening,
+  validateOpeningAssetsAgainstPackage,
   validatePermissionRequest,
   type EffectCategory,
   type EffectSpec,
@@ -54,6 +60,7 @@ import {
   type GreenfieldBrowserExtensionPageAction,
   type GreenfieldBrowserExtensionReaderTweaks,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleMonetisation,
   type GreenfieldModuleOpening,
   type GreenfieldModulePlatform,
 } from '@modula/greenfield-module-manifest'
@@ -77,12 +84,18 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * v5: Forge emits the optional opening experience as the typed `onboarding`
  * section (Standard 2.1.0): the eleven opening elements as
  * `onboarding.items[]` in canonical order, with
- * `sectionVersions.onboarding` set to 2.1.0. Text-only: opening media
- * assets are refused at parse time until the Forge asset upload endpoint
- * (POST /v1/forge/drafts/:id/assets) lands, so a generated package never
- * carries a media reference it cannot fulfil.
+ * `sectionVersions.onboarding` set to 2.1.0. Opening media assets are
+ * resolved at generate time against the uploads the Forge asset endpoint
+ * (POST /v1/forge/drafts/:id/assets) stored for the draft
+ * (resolveForgeOpeningAssets): a declared asset with no upload, or an
+ * upload whose bytes do not match the declaration, fails closed, so a
+ * generated package never carries a media reference it cannot fulfil.
+ * v6: Forge emits the optional monetisation declaration (Monetisation
+ * Programme §2.1, Phase M1) into both the adapter manifest and the MPS
+ * 1.0 product manifest, and validation gains the monetisation agreement
+ * check (draft declaration = generated manifest = product manifest).
  */
-export const FORGE_TEMPLATE_PIN = `v5:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v6:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
@@ -208,10 +221,30 @@ export type ForgeDraftInput = {
   browserExtensions?: ForgeDraftBrowserExtension[]
   /** Optional effects (P9 Stage 1): emitted as contributions.effects. Data only — see effects.ts. */
   effects?: ForgeDraftEffect[]
-  /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Text-only until the asset endpoint lands. */
+  /** Optional opening experience (grouped v1 shape): emitted as the typed `onboarding` section. Declared media is resolved against stored uploads at generate time (resolveForgeOpeningAssets). */
   opening?: ForgeDraftOpening
+  /**
+   * Optional monetisation declaration (§2.1): emitted verbatim into the
+   * generated adapter manifest and the MPS 1.0 product manifest. Absent
+   * means free. Validated by the shared manifest-package rules at parse
+   * time; the agreement check (check 7) proves codegen carried it
+   * unchanged into both artifacts.
+   */
+  monetisation?: GreenfieldModuleMonetisation
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
+}
+
+/**
+ * A stored Forge opening-media upload, as the asset endpoint records it:
+ * the opening slot it fills, the blob digest, the actual byte count, and
+ * the mime the client sent.
+ */
+export type ForgeStoredOpeningAsset = {
+  slot: string
+  sha256: string
+  sizeBytes: number
+  mime: string
 }
 
 export type ForgeGeneratedModule = {
@@ -265,7 +298,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'sourceRepository'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -573,16 +606,13 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       const first = openingIssues[0]!
       fail('FORGE_UNGENERATABLE', `Draft opening ${first.code} at ${first.path}: ${first.message}`)
     }
-    // Text-only until the asset endpoint lands: codegen cannot invent media
-    // bytes, and emitting a reference the package cannot fulfil would ship
-    // a manifest whose splash the host can never render. The endpoint
-    // (POST /v1/forge/drafts/:id/assets) is the named follow-up.
-    if (hasOpeningMedia(draft.opening)) {
-      fail(
-        'FORGE_UNGENERATABLE',
-        'Draft opening declares media assets, which need the Forge asset upload endpoint (POST /v1/forge/drafts/:id/assets) — it has not landed yet; declare text-only opening for now',
-      )
-    }
+    // Media declarations are stored unresolved: parse only proves the
+    // declaration itself is well-formed (validateOpening above). Whether
+    // the bytes exist is a generate-time question - resolveForgeOpeningAssets
+    // checks every declared asset against the uploads the asset endpoint
+    // stored for the draft, and fails closed when one is missing or does
+    // not match the declaration. Codegen never invents media bytes, and
+    // never emits a reference the package cannot fulfil.
     opening = draft.opening as ForgeDraftOpening
   }
   let sourceRepository: string | undefined
@@ -592,7 +622,79 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     sourceRepository = draft.sourceRepository
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, effects, opening, sourceRepository}
+  // Monetisation declaration (§2.1): the field rules live in the manifest
+  // package (single source of truth, shared with the manifest validator
+  // and MPS ingest); the parser is the strict gate, mirroring the
+  // browserExtensions entry above.
+  let monetisation: GreenfieldModuleMonetisation | undefined
+  if (draft.monetisation !== undefined) {
+    const monetisationIssues: Array<{path: string; code: string; message: string}> = []
+    validateGreenfieldModuleMonetisation(draft.monetisation, 'monetisation', (path, code, message) =>
+      monetisationIssues.push({path, code, message}),
+    )
+    if (monetisationIssues.length > 0) {
+      const first = monetisationIssues[0]!
+      fail('FORGE_UNGENERATABLE', `Draft monetisation ${first.code} at ${first.path}: ${first.message}`)
+    }
+    monetisation = draft.monetisation as GreenfieldModuleMonetisation
+  }
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, effects, opening, monetisation, sourceRepository}
+}
+
+/** Slot of a declared opening asset: the collectOpeningAssets path minus the `$.opening.` prefix. */
+function openingAssetSlot(path: string): string {
+  return path.startsWith('$.opening.') ? path.slice('$.opening.'.length) : path
+}
+
+/**
+ * Resolve a parsed draft's declared opening media against the uploads the
+ * Forge asset endpoint stored for the draft. Pure: same input + same
+ * stored uploads -> same resolved input.
+ *
+ * Every declared asset must have a stored upload for its slot, and the
+ * stored bytes must match the declaration (validateOpeningAssetsAgainstPackage
+ * is the single source of truth for the digest / size / total checks, in
+ * opening.ts). A declared asset with no upload fails closed naming the
+ * upload endpoint; a mismatch fails closed naming the check. A declared
+ * asset that omits sizeBytes has it filled from the stored upload, so the
+ * manifest and the package size check measure actual bytes.
+ *
+ * Callers that only parse a draft (create / patch) do NOT call this: a
+ * draft may declare media before its bytes are uploaded. Generate,
+ * validate, submit, approve, reject and publish all resolve, through
+ * ForgeService.rederive / generate.
+ */
+export function resolveForgeOpeningAssets(input: ForgeDraftInput, stored: Map<string, ForgeStoredOpeningAsset>): ForgeDraftInput {
+  if (!input.opening) return input
+  const declared = collectOpeningAssets(input.opening)
+  if (declared.length === 0) return input
+  for (const {path} of declared) {
+    const slot = openingAssetSlot(path)
+    if (!stored.has(slot)) {
+      fail(
+        'FORGE_UNGENERATABLE',
+        `Draft opening asset at ${slot} has no upload yet; upload it via POST /v1/forge/drafts/:id/assets`,
+      )
+    }
+  }
+  const files = new Map<string, {sha256: string; sizeBytes: number}>()
+  for (const {asset, path} of declared) {
+    const upload = stored.get(openingAssetSlot(path))!
+    files.set(asset.path, {sha256: upload.sha256, sizeBytes: upload.sizeBytes})
+  }
+  const issues: Array<{path: string; code: string; message: string}> = []
+  validateOpeningAssetsAgainstPackage(declared, files, (path, code, message) => issues.push({path, code, message}))
+  if (issues.length > 0) {
+    const first = issues[0]!
+    fail('FORGE_UNGENERATABLE', `Draft opening asset ${first.code} at ${first.path}: ${first.message}`)
+  }
+  const resolved = structuredClone(input)
+  for (const {asset, path} of collectOpeningAssets(resolved.opening)) {
+    if (typeof asset.sizeBytes !== 'number') {
+      asset.sizeBytes = stored.get(openingAssetSlot(path))!.sizeBytes
+    }
+  }
+  return resolved
 }
 
 function recordSchemaFor(collection: ForgeDraftCollection): Record<string, unknown> {
@@ -678,6 +780,10 @@ export function generateForgeModule(
     },
     permissions: input.permissions.map(({permission, reason}) => ({id: permission, reason, category: 'records', required: true, risk: classifyPermissionRisk(permission)})),
     capabilities: {provides: [], requires: [], requests: [], providerRoles: []},
+    // Monetisation declaration (§2.1): the same block the adapter manifest
+    // carries, so the product record and the module manifest can never
+    // disagree about what the contribution earns. Absent means free.
+    ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
   }
   const productManifestBytes = Buffer.from(`${canonicalJsonStringify(productManifest)}\n`, 'utf8')
   const productManifestSha256 = sha256Hex(productManifestBytes)
@@ -709,6 +815,10 @@ export function generateForgeModule(
     source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
     license: {status: 'firstParty', evidenceIds: ['forge-generated-first-party']},
     trust: {requestedLevel: 'firstParty'},
+    // Monetisation declaration (§2.1): emitted verbatim from the draft.
+    // Absent means free; the agreement check (check 7) proves codegen
+    // carried it unchanged into this manifest and the product manifest.
+    ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
     compatibility: {minimumGreenfieldVersion: '0.1.0', minimumModulaHostVersion: '0.1.0', protocolVersions: ['greenfield.v1'], platforms: ['server', 'web', 'ios', 'android']},
     permissions: input.permissions.map(({permission, reason}) => ({permission, reason, risk: classifyPermissionRisk(permission)})),
     dependencies: [],
@@ -1197,5 +1307,106 @@ export function validateGeneratedModule(input: ForgeDraftInput, generated: Forge
     check('signature-readiness', 'Signature readiness (statement inputs well-formed; unsigned)', failures)
   }
 
+  // 7. Monetisation agreement (§2.2): the draft declaration, the generated
+  // adapter manifest and the MPS product manifest must carry the same
+  // declaration (absent = free). A contribution that earns differently
+  // from what it declared cannot proceed: the mismatch is a publish
+  // blocker, and the same agreement is re-checked at publish time and at
+  // MPS ingest/sync.
+  check('monetisation', 'Monetisation declaration agreement (draft = manifest = product manifest)', monetisationAgreementFailures(input, generated))
+
+  // 8. Third-party ad SDKs (§2.2, Phase M3): v1 is house ads only
+  // (D-A2). A contribution that references a third-party ad SDK or
+  // network fails the review scan.
+  check('ads-sdk', 'Third-party ad SDKs (house ads only, v1)', thirdPartyAdSdkFailures(input, generated))
+
   return {passed: checks.every(c => c.passed), checks, packageSha256: generated.packageSha256}
+}
+
+/**
+ * Third-party ad SDK identifiers (Monetisation Programme §2.2, Phase M3).
+ * v1 is house ads only (D-A2): any reference to one of these in the
+ * generated module fails the review scan. Tokens are matched as
+ * substrings on lowercased text, so package names, hostnames and SDK
+ * class prefixes all trip the scan.
+ */
+const THIRD_PARTY_AD_SDK_TOKENS = [
+  'admob',
+  'google-mobile-ads',
+  'googlesyndication',
+  'doubleclick',
+  'applovin',
+  'unityads',
+  'unity-ads',
+  'ironsource',
+  'chartboost',
+  'mopub',
+  'vungle',
+  'tapjoy',
+  'inmobi',
+  'audience-network',
+  'facebook-audience',
+  'amazon-aps',
+  'startapp',
+  'appodeal',
+  'pangle',
+  'mintegral',
+] as const
+
+/**
+ * Pure scan for third-party ad SDK references in a draft + its
+ * generated artifacts. Returns the failure strings (empty when the
+ * module is clean). The scan reads the generated module (manifest,
+ * product manifest, frontend artifact, package.json) plus the
+ * draft's permission and function-capability strings — the only
+ * places a structured Forge draft can name an SDK. Each token is
+ * reported once, at its first location.
+ */
+export function thirdPartyAdSdkFailures(input: ForgeDraftInput, generated: ForgeGeneratedModule): string[] {
+  const haystacks: Array<{where: string; text: string}> = [
+    {where: 'manifest', text: JSON.stringify(generated.manifest)},
+    {where: 'product manifest', text: JSON.stringify(generated.productManifest)},
+    {where: 'frontend artifact', text: JSON.stringify(generated.frontendArtifact)},
+    {where: 'package.json', text: JSON.stringify(generated.packageJson)},
+    {where: 'draft permissions', text: (input.permissions ?? []).map(entry => entry.permission).join(' ')},
+    {where: 'draft function capabilities', text: (input.functions ?? []).flatMap(fn => fn.capabilities ?? []).join(' ')},
+  ]
+  const failures: string[] = []
+  for (const token of THIRD_PARTY_AD_SDK_TOKENS) {
+    const hit = haystacks.find(haystack => haystack.text.toLowerCase().includes(token))
+    if (hit) {
+      failures.push(`Third-party ad SDK reference '${token}' found in ${hit.where} (house ads only in v1)`)
+    }
+  }
+  return failures
+}
+
+/**
+ * Pure agreement check for a draft + its generated artifacts: the declared
+ * monetisation (from the draft) must equal the generated adapter
+ * manifest's block and the generated product manifest's block. Returns
+ * the failure strings (empty when they agree). ForgeService.publish calls
+ * this on the re-derived package before any signature check, so a package
+ * whose runtime behaviour contradicts its declaration is refused there
+ * too; MPS ingest runs the same comparison against the linked release.
+ */
+export function monetisationAgreementFailures(input: ForgeDraftInput, generated: ForgeGeneratedModule): string[] {
+  const failures: string[] = []
+  const declared = input.monetisation ?? null
+  const manifestMonetisation = (generated.manifest as unknown as {monetisation?: GreenfieldModuleMonetisation}).monetisation ?? null
+  const productMonetisation = (generated.productManifest as {monetisation?: GreenfieldModuleMonetisation}).monetisation ?? null
+  const declaredReason = monetisationMismatchReason(declared, manifestMonetisation)
+  if (declaredReason) {
+    failures.push(`Generated manifest monetisation disagrees with the draft declaration: ${declaredReason} (declared mode ${monetisationModeOf(declared)}, manifest mode ${monetisationModeOf(manifestMonetisation)})`)
+  }
+  const productReason = monetisationMismatchReason(declared, productMonetisation)
+  if (productReason) {
+    failures.push(`Product manifest monetisation disagrees with the draft declaration: ${productReason} (declared mode ${monetisationModeOf(declared)}, product mode ${monetisationModeOf(productMonetisation)})`)
+  }
+  if (!monetisationDeclarationsAgree(manifestMonetisation, productMonetisation)) {
+    failures.push(
+      `Adapter manifest and product manifest monetisation disagree (manifest mode ${monetisationModeOf(manifestMonetisation)}, product mode ${monetisationModeOf(productMonetisation)})`,
+    )
+  }
+  return failures
 }

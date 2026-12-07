@@ -113,7 +113,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, replyRows, likeRows] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, replyRows, likeRows, liveStreamRows] = await Promise.all([
       linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -141,6 +141,8 @@ export class ProfileRepository {
         'greenfield_reactions.actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
       ]).where('greenfield_reactions.actor_id', 'in', visibleActorIds).where('greenfield_reactions.reaction_type', '=', 'like')
         .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_reactions.actor_id').execute(),
+      // P1 LIVE badge: at most one live stream per host (partial unique index).
+      this.db.selectFrom('live_streams').select(['host_actor_id as actor_id', 'id']).where('host_actor_id', 'in', visibleActorIds).where('status', '=', 'live').execute(),
     ])
 
     const linksByProfile = new Map<string, typeof links>()
@@ -151,12 +153,14 @@ export class ProfileRepository {
     const replyCounts = new Map(replyRows.map(row => [row.actor_id, row.count]))
     const likeCounts = new Map(likeRows.map(row => [row.actor_id, row.count]))
     const followsViewer = new Set(followsViewerRows.map(row => row.follower_actor_id))
+    const liveStreamIds = new Map(liveStreamRows.map(row => [row.actor_id, row.id]))
 
     for (const row of visible) {
       const dto = mapProfile(row, linksByProfile.get(row.id) ?? [], {
         followers: followerCounts.get(row.actor_id) ?? 0,
         following: followingCounts.get(row.actor_id) ?? 0,
         posts: postCounts.get(row.actor_id) ?? 0,
+        liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
       })
       result.set(row.actor_id, {
         ...dto,
@@ -297,7 +301,7 @@ export class ProfileRepository {
     if (!isSelf) linkQuery = linkQuery.where('visibility', '=', 'public')
     const links = await linkQuery.orderBy('sort_order', 'asc').execute()
 
-    const [followers, following, posts, replies, likes] = await Promise.all([
+    const [followers, following, posts, replies, likes, liveStream] = await Promise.all([
       this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('followed_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
       this.db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('follower_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).executeTakeFirst(),
       this.db.selectFrom('posts').select(sql<number>`count(*)::int`.as('count')).where('author_actor_id', '=', row.actor_id).where('deleted_at', 'is', null).where('audience', '=', 'public').executeTakeFirst(),
@@ -307,6 +311,8 @@ export class ProfileRepository {
       this.db.selectFrom('greenfield_reactions').innerJoin('posts', 'posts.id', 'greenfield_reactions.post_id').select(sql<number>`count(*)::int`.as('count'))
         .where('greenfield_reactions.actor_id', '=', row.actor_id).where('greenfield_reactions.reaction_type', '=', 'like')
         .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').executeTakeFirst(),
+      // P1 LIVE badge: at most one live stream per host (partial unique index).
+      this.db.selectFrom('live_streams').select('id').where('host_actor_id', '=', row.actor_id).where('status', '=', 'live').executeTakeFirst(),
     ])
 
     let isFollowing = false
@@ -317,7 +323,7 @@ export class ProfileRepository {
       followsViewer = b
     }
 
-    const dto = mapProfile(row, links, {followers: followers?.count ?? 0, following: following?.count ?? 0, posts: posts?.count ?? 0})
+    const dto = mapProfile(row, links, {followers: followers?.count ?? 0, following: following?.count ?? 0, posts: posts?.count ?? 0, liveStreamId: liveStream?.id ?? null})
     return {...dto, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
   }
 }

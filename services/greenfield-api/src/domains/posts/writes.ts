@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import type {CreatePostInput, SocialPostDto, UpdatePostInput} from '@modula/api-contracts'
+import type {CreatePostInput, PostEditDto, SocialPostDto, UpdatePostInput} from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -10,6 +10,10 @@ import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {PostRepository} from './repository.js'
+
+/** P13: a post can be edited within 1 hour of posting, at most 5 times. Modula's edit is free (unlike X Premium). */
+export const POST_EDIT_WINDOW_MS = 60 * 60 * 1000
+export const POST_EDIT_MAX_COUNT = 5
 
 export type PostWriteContext = {
   requestId?: string | null
@@ -149,6 +153,17 @@ export class PostWriteService {
           .where('attachment_id', 'in', contentInput.map(item => item.attachmentId))
           .execute()
         const reservationsByAttachment = new Map(draftReservations.map(item => [item.attachment_id, item.draft_id]))
+        // P13: an attachment reserved by a pending scheduled post is just as
+        // unavailable as one reserved by a draft — otherwise the direct post
+        // would steal media the scheduled publish still needs.
+        const scheduledReservations = contentInput.length === 0 ? [] : await trx
+          .selectFrom('greenfield_scheduled_post_content as content')
+          .innerJoin('greenfield_scheduled_posts as scheduled', 'scheduled.scheduled_post_id', 'content.scheduled_post_id')
+          .select(['content.attachment_id'])
+          .where('content.attachment_id', 'in', contentInput.map(item => item.attachmentId))
+          .where('scheduled.state', '=', 'pending')
+          .execute()
+        const scheduledReserved = new Set(scheduledReservations.map(item => item.attachment_id))
         for (const item of contentInput) {
           const attachment = byId.get(item.attachmentId)
           if (!attachment || attachment.owner_account_id !== actor.account_id) {
@@ -163,6 +178,9 @@ export class PostWriteService {
           const reservedByDraft = reservationsByAttachment.get(item.attachmentId)
           if (reservedByDraft && reservedByDraft !== context.draftId) {
             throw Object.assign(new Error('Attachment is reserved by a draft'), {code: 'CONFLICT'})
+          }
+          if (scheduledReserved.has(item.attachmentId)) {
+            throw Object.assign(new Error('Attachment is reserved by a scheduled post'), {code: 'CONFLICT'})
           }
         }
         await trx
@@ -192,6 +210,8 @@ export class PostWriteService {
             community_id: communityId,
             community_moderation_state: communityId ? 'visible' : null,
             community_featured_at: null,
+            edited_at: null,
+            edit_count: 0,
             created_at: now,
             updated_at: now,
             deleted_at: null,
@@ -347,6 +367,14 @@ export class PostWriteService {
     if (row.version !== input.expectedVersion) {
       throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
     }
+    // P13: edit within 1 hour of posting, at most 5 edits. The window is
+    // measured from the post's creation, not from the previous edit.
+    if (Date.now() - row.created_at.getTime() > POST_EDIT_WINDOW_MS) {
+      throw Object.assign(new Error('Posts can only be edited within 1 hour of posting'), {code: 'CONFLICT'})
+    }
+    if (row.edit_count >= POST_EDIT_MAX_COUNT) {
+      throw Object.assign(new Error('A post can be edited at most 5 times'), {code: 'CONFLICT'})
+    }
     if (row.community_id) {
       const community = await this.db
         .selectFrom('greenfield_community_memberships as membership')
@@ -364,17 +392,37 @@ export class PostWriteService {
     }
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
     const nextVersion = row.version + 1
-    await this.db.transaction().execute(async trx => {
+    const editNumber = row.edit_count + 1
+    // A concurrent edit that slips past the pre-checks collides on the
+    // (post_id, edit_number) unique key; map that back to a version
+    // conflict instead of leaking a raw Postgres error.
+    try {
+      await this.db.transaction().execute(async trx => {
       const now = new Date()
+      // P13: every edit keeps its previous text, so the history endpoint can
+      // show what changed. edited_at/edit_count on the post row render the
+      // 'Edited' label without an extra query on feed hydration.
+      await trx.insertInto('greenfield_post_edits').values({
+        edit_id: randomUUID(), post_id: postId, editor_actor_id: actorId,
+        previous_text: row.text ?? '', new_text: text, edit_number: editNumber, created_at: now,
+      }).execute()
       const updated = await trx
         .updateTable('posts')
-        .set({text, updated_at: now, version: nextVersion})
+        .set({text, updated_at: now, version: nextVersion, edited_at: now, edit_count: editNumber})
         .where('id', '=', postId)
         .where('version', '=', input.expectedVersion)
         .executeTakeFirst()
       if (Number(updated.numUpdatedRows ?? 0) === 0) {
         throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
       }
+      // The text changed, so the search index must be rebuilt for this post;
+      // without this an edited post keeps ranking under its old text.
+      await new OutboxRepository(this.db).enqueue(trx, {
+        eventType: 'search.index.post',
+        aggregateType: 'post',
+        aggregateId: postId,
+        payload: {postId},
+      })
       if (!row.community_id && row.audience === 'public') {
         await new OutboxRepository(this.db).enqueue(trx, {
           eventType: 'atproto.publish.update',
@@ -394,7 +442,7 @@ export class PostWriteService {
       }
       await new AuditRepository(trx).append(
         'post.updated',
-        {expectedVersion: input.expectedVersion},
+        {expectedVersion: input.expectedVersion, editNumber},
         {type: 'post', id: postId, actorId},
       )
       await new GreenfieldEventBus(trx).publish({
@@ -417,10 +465,29 @@ export class PostWriteService {
         metadata: {source: 'greenfield.posts'},
         occurredAt: now,
       })
-    })
+      })
+    } catch (error) {
+      if ((error as {code?: string})?.code === '23505') {
+        throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+      }
+      throw error
+    }
     const post = await this.posts.getByIdForAuthor(postId, actorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     return post
+  }
+
+  /** Edit history for anyone who can read the post (GET /v1/posts/:postId/edits). */
+  async listEdits(viewerActorId: string, postId: string): Promise<PostEditDto[]> {
+    const post = await this.posts.getById(postId, viewerActorId)
+    if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const rows = await this.db.selectFrom('greenfield_post_edits').selectAll()
+      .where('post_id', '=', postId).orderBy('edit_number', 'asc').execute()
+    return rows.map(row => ({
+      id: row.edit_id, postId: row.post_id, editorActorId: row.editor_actor_id,
+      previousText: row.previous_text, newText: row.new_text,
+      editNumber: row.edit_number, createdAt: row.created_at.toISOString(),
+    }))
   }
 
   async delete(actorId: string, postId: string, context: PostWriteContext = {}): Promise<void> {

@@ -30,6 +30,7 @@ const PREFERENCE_COLUMN: Record<string, string> = {
   stories: 'stories_enabled',
   moliboo_care: 'moliboo_care_enabled',
   gubic_invites: 'gubic_invites_enabled',
+  live: 'live_enabled',
 }
 
 /** Exponential backoff: 30s, 1m, 2m, 4m, 8m … capped at 1h. */

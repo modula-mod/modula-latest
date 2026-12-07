@@ -17,7 +17,7 @@ describe('push device + preference validation', () => {
     expect(isValidTimeZone('Mars/Olympus')).toBe(false)
   })
   it('exposes every product push category', () => {
-    expect([...PUSH_CATEGORIES]).toEqual(['likes', 'comments', 'replies', 'mentions', 'follows', 'messages', 'stories', 'molibooCare', 'gubicInvites'])
+    expect([...PUSH_CATEGORIES]).toEqual(['likes', 'comments', 'replies', 'mentions', 'follows', 'messages', 'stories', 'molibooCare', 'gubicInvites', 'live'])
   })
   it('validates web push subscriptions', () => {
     const p256dh = Buffer.alloc(65).toString('base64url')

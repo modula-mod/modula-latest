@@ -18,6 +18,7 @@
     "test:src": "node --import tsx --test --test-reporter=spec src/tests/*.test.ts"
   },
   "dependencies": {
+    "@modula/greenfield-module-manifest": "workspace:*",
     "@modula/greenfield-module-ui-contracts": "workspace:*"
   },
   "devDependencies": {
