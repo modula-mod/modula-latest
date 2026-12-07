@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T13:03:24.944Z",
+  "capturedAt": "2026-12-07T13:49:47.263Z",
   "source": {
-    "branch": "server/p1-live-streaming",
-    "headAtCapture": "049417f1e69c49dae387111a760ec072e17d42c1",
+    "branch": "server/p7-reels",
+    "headAtCapture": "7781df88b4a529c7b4b1c13bce01bbd2a5711559",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "990e1c7462fac72efe5e21719c25ac61bd99e995c8302275c2b0bbd962f431f6"
+    "apiSourceSha256": "aa9c7a92599273165d99ce9d0df1fe7f6cf176a5cc6805fcbd76fd7f136bdaee"
   },
   "runtimeRoutes": [
     {
@@ -9641,6 +9641,312 @@
       "method": "HEAD",
       "url": "/v1/media/stories/:mediaFile",
       "path": "/v1/media/stories/:mediaFile",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/:id/remixes",
+      "path": "/v1/reels/:id/remixes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/:id/remixes",
+      "path": "/v1/reels/:id/remixes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/remixes",
+      "path": "/v1/reels/:id/remixes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/remix",
+      "path": "/v1/reels/:id/remix",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/reels/:id/remixes/:remixId",
+      "path": "/v1/reels/:id/remixes/:remixId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/:id/remix-settings",
+      "path": "/v1/reels/:id/remix-settings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/:id/remix-settings",
+      "path": "/v1/reels/:id/remix-settings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/reels/:id/remix-settings",
+      "path": "/v1/reels/:id/remix-settings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/series",
+      "path": "/v1/reels/series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/series",
+      "path": "/v1/reels/series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/series",
+      "path": "/v1/reels/series",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/series/:seriesId",
+      "path": "/v1/reels/series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/series/:seriesId",
+      "path": "/v1/reels/series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/reels/series/:seriesId",
+      "path": "/v1/reels/series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/reels/series/:seriesId",
+      "path": "/v1/reels/series/:seriesId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/series/:seriesId/items",
+      "path": "/v1/reels/series/:seriesId/items",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/series/:seriesId/reels",
+      "path": "/v1/reels/series/:seriesId/reels",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/reels/series/:seriesId/items/:reelId",
+      "path": "/v1/reels/series/:seriesId/items/:reelId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/templates",
+      "path": "/v1/reels/templates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/templates",
+      "path": "/v1/reels/templates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/templates",
+      "path": "/v1/reels/templates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/templates/:templateId",
+      "path": "/v1/reels/templates/:templateId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/templates/:templateId",
+      "path": "/v1/reels/templates/:templateId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/reels/templates/:templateId",
+      "path": "/v1/reels/templates/:templateId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/reels/templates/:templateId",
+      "path": "/v1/reels/templates/:templateId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/templates/:templateId/use",
+      "path": "/v1/reels/templates/:templateId/use",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/trial",
+      "path": "/v1/reels/:id/trial",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/trials",
+      "path": "/v1/reels/trials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/trials",
+      "path": "/v1/reels/trials",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/trial/promote",
+      "path": "/v1/reels/:id/trial/promote",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/trial/discard",
+      "path": "/v1/reels/:id/trial/discard",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/reels/:id/views",
+      "path": "/v1/reels/:id/views",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/reels/:id/retention",
+      "path": "/v1/reels/:id/retention",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/reels/:id/retention",
+      "path": "/v1/reels/:id/retention",
       "prefix": "",
       "schema": null,
       "config": null,
