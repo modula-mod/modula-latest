@@ -154,8 +154,8 @@ describeIfDb('Feeds P3 custom feeds', () => {
 
   it('applies migration 136 and creates the custom-feed tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    // The shared primary database tip is 157 on this branch (141 plus the 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156 and 157 migrations); this pins the tip, not 136 itself.
-    expect(version.value).toBe('157')
+    // The shared primary database tip is 158 on this branch (141 plus the 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 157 and 158 migrations); this pins the tip, not 136 itself.
+    expect(version.value).toBe('158')
     for (const table of ['greenfield_custom_feeds', 'greenfield_custom_feed_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)

@@ -1,4 +1,4 @@
--- 154_p19_verification_tiers_trusted_verifiers (down)
+-- 158_p19_verification_tiers_trusted_verifiers (down)
 --
 -- Drops every P19 table and the verification-status provenance columns.
 -- Refuses silently dropping live data is NOT the point here: a rollback is
@@ -20,5 +20,5 @@ DROP TABLE IF EXISTS greenfield_trusted_verifications;
 DROP TABLE IF EXISTS greenfield_trusted_verifier_members;
 DROP TABLE IF EXISTS greenfield_trusted_verifier_orgs;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '153')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '157')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

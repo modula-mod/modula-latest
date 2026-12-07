@@ -1,4 +1,4 @@
--- 154_p19_verification_tiers_trusted_verifiers: P19 verification tiers +
+-- 158_p19_verification_tiers_trusted_verifiers: P19 verification tiers +
 -- Trusted Verifiers.
 --
 -- Bluesky Trusted Verifiers model: approved organisations verify accounts
@@ -141,5 +141,32 @@ ALTER TABLE greenfield_verification_statuses
   ADD COLUMN verified_via TEXT CHECK (verified_via IS NULL OR verified_via IN ('application', 'trusted_verifier')),
   ADD COLUMN verified_by_org_id TEXT REFERENCES greenfield_trusted_verifier_orgs(org_id);
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '154')
+-- Runtime role privileges (148/149 pattern): the API reads and writes
+-- these tables; the worker and backup roles read them. Without this
+-- block the P10 SELECT-coverage test fails on the new tables.
+REVOKE ALL ON greenfield_trusted_verifier_orgs FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_trusted_verifier_orgs TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_trusted_verifier_orgs TO modula_api;
+
+REVOKE ALL ON greenfield_trusted_verifier_members FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_trusted_verifier_members TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_trusted_verifier_members TO modula_api;
+
+REVOKE ALL ON greenfield_trusted_verifications FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_trusted_verifications TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_trusted_verifications TO modula_api;
+
+REVOKE ALL ON greenfield_verified_tier_subscriptions FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_verified_tier_subscriptions TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_verified_tier_subscriptions TO modula_api;
+
+REVOKE ALL ON greenfield_verification_impersonation_reports FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_verification_impersonation_reports TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_verification_impersonation_reports TO modula_api;
+
+REVOKE ALL ON greenfield_verification_impersonation_alerts FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_verification_impersonation_alerts TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_verification_impersonation_alerts TO modula_api;
+
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '158')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
