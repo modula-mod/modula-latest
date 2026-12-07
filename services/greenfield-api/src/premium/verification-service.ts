@@ -1,6 +1,10 @@
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {invalidatePublicIdentity, VERIFICATION_TYPES, type VerificationType} from './badges.js'
+import type {ImpersonationService} from './impersonation.js'
+import type {PaidVerifiedTierService} from './paid-verified-tier.js'
+import type {TrustedVerifierService} from './trusted-verifiers.js'
+import {VERIFIED_BILLING_DEPENDENCY} from './verified-billing.js'
 
 type VerificationState = 'unverified' | 'pending' | 'under_review' | 'verified' | 'paused' | 'denied' | 'revoked'
 type ApplicationState = Exclude<VerificationState, 'unverified'>
@@ -15,7 +19,14 @@ const TRANSITIONS: Record<ApplicationState, Partial<Record<string, ApplicationSt
 }
 
 export class VerificationService {
-  constructor(private readonly db: ModulaDb) {}
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly dependencies: {
+      paidTier?: PaidVerifiedTierService
+      impersonation?: ImpersonationService
+      trustedVerifiers?: TrustedVerifierService
+    } = {},
+  ) {}
 
   async me(accountId: string) {
     const status = await this.db.selectFrom('greenfield_verification_statuses').selectAll().where('account_id', '=', accountId).executeTakeFirst()
@@ -25,6 +36,19 @@ export class VerificationService {
     const appeals = await this.db.selectFrom('greenfield_verification_appeals')
       .select(['appeal_id', 'application_id', 'state', 'statement', 'review_reason', 'revision', 'created_at', 'updated_at'])
       .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute()
+    const trustedVerifier = (await this.dependencies.trustedVerifiers?.orgOwnedBy(accountId)) ?? null
+    const paidTier = this.dependencies.paidTier
+      ? await this.dependencies.paidTier.meBlock(accountId)
+      : {
+          active: false,
+          status: null,
+          entitlementSource: null,
+          effectiveAt: null,
+          expiresAt: null,
+          impersonationMonitoring: false,
+          billing: {available: false, provider: null, dependency: VERIFIED_BILLING_DEPENDENCY},
+        }
+    const openAlerts = (await this.dependencies.impersonation?.openAlertCount(accountId)) ?? 0
     return {
       schemaVersion: 1,
       status: status?.state ?? 'unverified',
@@ -33,6 +57,14 @@ export class VerificationService {
       reverificationDueAt: status?.reverification_due_at?.toISOString() ?? null,
       revision: status?.revision ?? 0,
       documentCollection: {enabled: false},
+      // P19 provenance: which route verified this account, and by whom.
+      verifiedVia: (status?.verified_via ?? null) as 'application' | 'trusted_verifier' | null,
+      verifiedByOrgId: status?.verified_by_org_id ?? null,
+      // P19: the trusted-verifier organisation this account owns, if any.
+      trustedVerifier,
+      // P19: paid verified tier. A subscription badge, never identity verification.
+      paidTier,
+      impersonationAlerts: {open: openAlerts},
       applications: applications.map(presentApplication),
       appeals: appeals.map(row => ({...row, created_at: undefined, updated_at: undefined, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()})),
     }
@@ -44,6 +76,11 @@ export class VerificationService {
     const statement = optionalText(input.statement, 1000)
     const open = await this.db.selectFrom('greenfield_verification_applications').select('application_id').where('account_id', '=', accountId).where('state', 'in', ['pending', 'under_review', 'verified', 'paused']).executeTakeFirst()
     if (open) conflict('An active verification application already exists')
+    // P19: one active verification per account, whichever route granted it.
+    // A trusted-verifier grant counts as verified; re-applying would fork
+    // provenance between the grant and the application.
+    const current = await this.db.selectFrom('greenfield_verification_statuses').select('state').where('account_id', '=', accountId).executeTakeFirst()
+    if (current?.state === 'verified') conflict('Account is already verified')
     const now = new Date()
     const applicationId = uuidv7()
     const previous = await this.db.selectFrom('greenfield_verification_statuses').select('state').where('account_id', '=', accountId).executeTakeFirst()
@@ -110,10 +147,14 @@ export class VerificationService {
         account_id: application.account_id, state: next, verification_type: next === 'verified' ? application.requested_type : null,
         active_application_id: applicationId, effective_at: now, reverification_due_at: reverificationDueAt,
         revision: (existing?.revision ?? 0) + 1, updated_at: now,
+        verified_via: next === 'verified' ? 'application' : null,
+        verified_by_org_id: null,
       }).onConflict(oc => oc.column('account_id').doUpdateSet({
         state: next, verification_type: next === 'verified' ? application.requested_type : null,
         active_application_id: applicationId, effective_at: now, reverification_due_at: reverificationDueAt,
         revision: (existing?.revision ?? 0) + 1, updated_at: now,
+        verified_via: next === 'verified' ? 'application' : null,
+        verified_by_org_id: null,
       })).execute()
       await this.insertEvent(trx as unknown as ModulaDb, {accountId: application.account_id, applicationId, appealId: null, eventType: `review_${action}`, from: application.state, to: next, actorId: reviewerActorId, reason})
     })

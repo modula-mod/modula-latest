@@ -14,6 +14,10 @@ export type PublicIdentitySummary = {
   schemaVersion: 1
   verification: {status: 'unverified' | 'verified'; type: PublicVerificationType | null; mark: PublicVerificationMark | null}
   membership: {tier: PublicPremiumTier; status: 'core' | 'active' | 'grace' | 'expired' | 'revoked' | 'downgraded'; badgeVisible: boolean; mark: 'modula_unit' | null}
+  /** P19: trusted-verifier organisation this account owns, if any (scalloped badge while active). */
+  trustedVerifier?: {orgId: string; name: string; mark: 'trusted_verifier_scallop' | null; status: 'active' | 'suspended'} | null
+  /** P19: paid verified tier subscription badge. Independent of identity verification. */
+  paidVerification?: {active: boolean; mark: 'paid_verified_check' | null; impersonationMonitoring: boolean} | null
 }
 
 export type ProfileFocusStatus = {

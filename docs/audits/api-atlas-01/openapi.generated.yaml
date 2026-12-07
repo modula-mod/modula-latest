@@ -4191,7 +4191,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:117",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:128",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4223,7 +4223,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:138",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:149",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4255,7 +4255,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:197",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:305",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4280,7 +4280,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:182",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:290",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -4312,7 +4312,246 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:188",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:296",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/impersonation-alerts": {
+      "get": {
+        "operationId": "get_v1_admin_qa_verification_impersonation_alerts",
+        "summary": "Admin: GET /v1/admin/qa/verification/impersonation-alerts",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:395",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/impersonation-alerts/{alertId}/transitions": {
+      "post": {
+        "operationId": "post_v1_admin_qa_verification_impersonation_alerts_alertId_transitions",
+        "summary": "Admin: POST /v1/admin/qa/verification/impersonation-alerts/:alertId/transitions",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:401",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/paid-tier/{handle}": {
+      "put": {
+        "operationId": "put_v1_admin_qa_verification_paid_tier_handle",
+        "summary": "Admin: PUT /v1/admin/qa/verification/paid-tier/:handle",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:375",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/trusted-verifiers": {
+      "get": {
+        "operationId": "get_v1_admin_qa_verification_trusted_verifiers",
+        "summary": "Admin: GET /v1/admin/qa/verification/trusted-verifiers",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:317",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post_v1_admin_qa_verification_trusted_verifiers",
+        "summary": "Admin: POST /v1/admin/qa/verification/trusted-verifiers",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:323",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/trusted-verifiers/{orgId}/members": {
+      "post": {
+        "operationId": "post_v1_admin_qa_verification_trusted_verifiers_orgId_members",
+        "summary": "Admin: POST /v1/admin/qa/verification/trusted-verifiers/:orgId/members",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:348",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/trusted-verifiers/{orgId}/members/{handle}": {
+      "delete": {
+        "operationId": "delete_v1_admin_qa_verification_trusted_verifiers_orgId_members_handle",
+        "summary": "Admin: DELETE /v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          },
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:364",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/qa/verification/trusted-verifiers/{orgId}/transitions": {
+      "post": {
+        "operationId": "post_v1_admin_qa_verification_trusted_verifiers_orgId_transitions",
+        "summary": "Admin: POST /v1/admin/qa/verification/trusted-verifiers/:orgId/transitions",
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:339",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19300,7 +19539,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:55",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:66",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19332,7 +19571,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:61",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:72",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19382,7 +19621,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:49",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:60",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19407,7 +19646,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:83",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:94",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -19432,7 +19671,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:70",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:81",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -20516,7 +20755,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:160",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:171",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -20541,7 +20780,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:166",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:177",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -20573,7 +20812,132 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:172",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:183",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/verification/impersonation-alerts": {
+      "get": {
+        "operationId": "get_v1_me_verification_impersonation_alerts",
+        "summary": "Platform: GET /v1/me/verification/impersonation-alerts",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:233",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/verification/impersonation-alerts/scan": {
+      "post": {
+        "operationId": "post_v1_me_verification_impersonation_alerts_scan",
+        "summary": "Platform: POST /v1/me/verification/impersonation-alerts/scan",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:239",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/verification/impersonation-reports": {
+      "post": {
+        "operationId": "post_v1_me_verification_impersonation_reports",
+        "summary": "Platform: POST /v1/me/verification/impersonation-reports",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:249",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/verification/paid-tier/cancel": {
+      "post": {
+        "operationId": "post_v1_me_verification_paid_tier_cancel",
+        "summary": "Platform: POST /v1/me/verification/paid-tier/cancel",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:279",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/verification/paid-tier/enroll": {
+      "post": {
+        "operationId": "post_v1_me_verification_paid_tier_enroll",
+        "summary": "Platform: POST /v1/me/verification/paid-tier/enroll",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:266",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -26404,7 +26768,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:105",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:116",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -26424,7 +26788,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:93",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:104",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -26449,7 +26813,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:43",
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:54",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -31306,6 +31670,143 @@
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
         "x-modula-contract": null
+      }
+    },
+    "/v1/verification/tiers": {
+      "get": {
+        "operationId": "get_v1_verification_tiers",
+        "summary": "Platform: GET /v1/verification/tiers",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:194",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
+    "/v1/verification/trusted-verifiers": {
+      "get": {
+        "operationId": "get_v1_verification_trusted_verifiers",
+        "summary": "Platform: GET /v1/verification/trusted-verifiers",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:200",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
+    "/v1/verification/trusted-verifiers/{orgId}": {
+      "get": {
+        "operationId": "get_v1_verification_trusted_verifiers_orgId",
+        "summary": "Platform: GET /v1/verification/trusted-verifiers/:orgId",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:205",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
+      }
+    },
+    "/v1/verification/trusted-verifiers/{orgId}/verifications": {
+      "post": {
+        "operationId": "post_v1_verification_trusted_verifiers_orgId_verifications",
+        "summary": "Platform: POST /v1/verification/trusted-verifiers/:orgId/verifications",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:214",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/verification/trusted-verifiers/{orgId}/verifications/{verificationId}/revoke": {
+      "post": {
+        "operationId": "post_v1_verification_trusted_verifiers_orgId_verifications_verificationId_revoke",
+        "summary": "Platform: POST /v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          },
+          {
+            "name": "verificationId",
+            "in": "path",
+            "required": true,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/premium/routes.ts:223",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/v1/version": {

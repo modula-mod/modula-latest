@@ -5,30 +5,30 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "fbf4211b3ac5ccc50d33d03a1514dc63518d398e",
-    "migrationTip": "157_teen_safety",
-    "migrationCount": 157,
+    "migrationsTreeSha": "92ef89170a6073b717d817a739b827c103c0757e",
+    "migrationTip": "158_p19_verification_tiers_trusted_verifiers",
+    "migrationCount": 158,
     "counts": {
-      "tables": 526,
+      "tables": 532,
       "byPrivacy": {
-        "public": 102,
-        "account-private": 236,
+        "public": 104,
+        "account-private": 240,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
         "replicable": 144,
-        "metadata-only": 89,
-        "non-replicable": 293
+        "metadata-only": 92,
+        "non-replicable": 296
       },
       "byWriter": {
-        "greenfield-api": 409,
+        "greenfield-api": 415,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
       },
       "byOwner": {
-        "accounts": 19,
+        "accounts": 25,
         "ai": 20,
         "atproto": 8,
         "auth": 17,
@@ -5768,6 +5768,45 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_trusted_verifications",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "metadata-only",
+      "classificationRule": "R-trusted-verifications",
+      "classificationSource": "rule",
+      "notes": "A trusted-verifier grant asserts verified state as metadata, like the application route; the grant itself never moves."
+    },
+    {
+      "table": "greenfield_trusted_verifier_members",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "metadata-only",
+      "classificationRule": "R-trusted-verifier-orgs",
+      "classificationSource": "rule",
+      "notes": "Approved verifier organisations are listed in the public directory; grants and membership stay account-private."
+    },
+    {
+      "table": "greenfield_trusted_verifier_orgs",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "metadata-only",
+      "classificationRule": "R-trusted-verifier-orgs",
+      "classificationSource": "rule",
+      "notes": "Approved verifier organisations are listed in the public directory; grants and membership stay account-private."
+    },
+    {
       "table": "greenfield_usage_events",
       "introducedIn": "049_greenfield_backend_v1_entitlements_usage.sql",
       "source": "migration",
@@ -5816,6 +5855,30 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_verification_impersonation_alerts",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-verification-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_verification_impersonation_reports",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-verification-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_verification_statuses",
       "introducedIn": "076_greenfield_premium_entitlements.sql",
       "source": "migration",
@@ -5827,6 +5890,19 @@
       "classificationRule": "R-verification-statuses",
       "classificationSource": "rule",
       "notes": "Verified state may be asserted as metadata; applications and evidence never move."
+    },
+    {
+      "table": "greenfield_verified_tier_subscriptions",
+      "introducedIn": "158_p19_verification_tiers_trusted_verifiers.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-verified-tier-subscriptions",
+      "classificationSource": "rule",
+      "notes": "Paid verified tier subscription state is billing-adjacent and stays on the home node."
     },
     {
       "table": "greenfield_widgets",

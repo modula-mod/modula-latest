@@ -90,7 +90,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 157 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 158 (125 forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -864,29 +864,33 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
-    // 157 is reversible (teen safety): the first migrateDown rolls it back to 156; 156 is reversible (P12 long-form
-    // posts): the second migrateDown rolls it back to 155; 155 is reversible (starter packs): the third migrateDown
-    // rolls it back to 154; 154 is reversible (P9 AR effects, Stage 1): the fourth migrateDown rolls it back to 153;
-    // 153 is reversible (Stories+ interactivity): the fifth migrateDown rolls it back to 152; 152 is reversible
-    // (Community Notes): the sixth migrateDown rolls it back to 151; 151 is reversible (P7 Reels completion): the
-    // seventh migrateDown rolls it back to 150; 150 is reversible (P1 LIVE streaming): the eighth migrateDown rolls
-    // it back to 149; 149 is reversible (post scheduling, drafts and edits): the ninth migrateDown rolls it back to
-    // 148; 148 is reversible (P10 discovery grants): the tenth migrateDown rolls it back to 147; 147 is reversible
-    // (creator monetisation): the eleventh migrateDown rolls it back to 146; 146 is reversible (ads reporting +
-    // settlement): the twelfth migrateDown rolls it back to 145; 145 is reversible (registry product monetisation):
-    // the thirteenth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the fourteenth migrateDown
-    // rolls it back to 143; 143 is reversible (broadcast channels): the fifteenth migrateDown rolls it back to 142;
-    // 142 is reversible (P10 discovery tables): the sixteenth migrateDown rolls it back to 141; 141 is reversible
-    // (Forge draft assets): the seventeenth migrateDown rolls it back to 140; 140 is reversible (GBA retro-emulation
-    // runtime category): the eighteenth migrateDown rolls it back to 139; 139 is reversible (composer panels): the
-    // nineteenth migrateDown rolls it back to 138; 138 is reversible (browser-extension contribution type): the
-    // twentieth migrateDown rolls it back to 137; 137 is reversible (post polls): the twenty-first migrateDown rolls
-    // it back to 136; 136 is reversible (custom feeds): the twenty-second migrateDown rolls it back to 135; 135 is
-    // forward-only (Foundry provenance + the R7 backfill must never be auto-discarded), so the next migrateDown
-    // refuses and the ledger stays at 135. 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150,
-    // 151, 152, 153, 154, 155, 156 and 157 are re-applied afterwards so the shared primary database is left at the
-    // tip the later workflow steps expect.
+    // 158 is reversible (P19 verification tiers + Trusted Verifiers): the first migrateDown rolls it back to
+    // 157; 157 is reversible (teen safety): the second migrateDown rolls it back to 156; 156 is reversible
+    // (P12 long-form posts): the third migrateDown rolls it back to 155; 155 is reversible (starter packs):
+    // the fourth migrateDown rolls it back to 154; 154 is reversible (P9 AR effects, Stage 1): the fifth
+    // migrateDown rolls it back to 153; 153 is reversible (Stories+ interactivity): the sixth migrateDown
+    // rolls it back to 152; 152 is reversible (Community Notes): the seventh migrateDown rolls it back to
+    // 151; 151 is reversible (P7 Reels completion): the eighth migrateDown rolls it back to 150; 150 is
+    // reversible (P1 LIVE streaming): the ninth migrateDown rolls it back to 149; 149 is reversible (post
+    // scheduling, drafts and edits): the tenth migrateDown rolls it back to 148; 148 is reversible (P10
+    // discovery grants): the eleventh migrateDown rolls it back to 147; 147 is reversible (creator
+    // monetisation): the twelfth migrateDown rolls it back to 146; 146 is reversible (ads reporting +
+    // settlement): the thirteenth migrateDown rolls it back to 145; 145 is reversible (registry product
+    // monetisation): the fourteenth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the
+    // fifteenth migrateDown rolls it back to 143; 143 is reversible (broadcast channels): the sixteenth
+    // migrateDown rolls it back to 142; 142 is reversible (P10 discovery tables): the seventeenth migrateDown
+    // rolls it back to 141; 141 is reversible (Forge draft assets): the eighteenth migrateDown rolls it back
+    // to 140; 140 is reversible (GBA retro-emulation runtime category): the nineteenth migrateDown rolls it
+    // back to 139; 139 is reversible (composer panels): the twentieth migrateDown rolls it back to 138; 138
+    // is reversible (browser-extension contribution type): the twenty-first migrateDown rolls it back to 137;
+    // 137 is reversible (post polls): the twenty-second migrateDown rolls it back to 136; 136 is reversible
+    // (custom feeds): the twenty-third migrateDown rolls it back to 135; 135 is forward-only (Foundry
+    // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
+    // ledger stays at 135. 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151,
+    // 152, 153, 154, 155, 156, 157 and 158 are re-applied afterwards so the shared primary database is left
+    // at the tip the later workflow steps expect.
 
+    expect(await migrateDown(adminUrl!)).toBe('158_p19_verification_tiers_trusted_verifiers')
     expect(await migrateDown(adminUrl!)).toBe('157_teen_safety')
     expect(await migrateDown(adminUrl!)).toBe('156_p12_long_form_posts')
     expect(await migrateDown(adminUrl!)).toBe('155_starter_packs')
@@ -914,11 +918,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('157_teen_safety')
+    expect(restoredTip.rows[0]?.id).toBe('158_p19_verification_tiers_trusted_verifiers')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('157')
+    expect(restoredVersion.rows[0]?.value).toBe('158')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

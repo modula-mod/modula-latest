@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T18:57:48.789Z",
+  "capturedAt": "2026-12-07T19:39:09.760Z",
   "source": {
-    "branch": "server/p17-safety",
-    "headAtCapture": "0628071736b0ce29691acb4e78791a020296c5bf",
+    "branch": "server/p19-verification",
+    "headAtCapture": "5049d5262ef8d303bdff85e4364a7f6b498e4241",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "a0d05cfb8d1213754b2486b01fbc0a29028a456f4c55074953b4a4f4f0b7bed7"
+    "apiSourceSha256": "92adbf04e784a9ed2afa283f6f717880cbe31d16712d9a939c8d620cb92b88da"
   },
   "runtimeRoutes": [
     {
@@ -16339,6 +16339,254 @@
     },
     {
       "method": "GET",
+      "url": "/v1/verification/tiers",
+      "path": "/v1/verification/tiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/verification/tiers",
+      "path": "/v1/verification/tiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/verification/trusted-verifiers",
+      "path": "/v1/verification/trusted-verifiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/verification/trusted-verifiers",
+      "path": "/v1/verification/trusted-verifiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/verification/trusted-verifiers/:orgId",
+      "path": "/v1/verification/trusted-verifiers/:orgId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/verification/trusted-verifiers/:orgId",
+      "path": "/v1/verification/trusted-verifiers/:orgId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/verification/trusted-verifiers/:orgId/verifications",
+      "path": "/v1/verification/trusted-verifiers/:orgId/verifications",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke",
+      "path": "/v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId",
+            "verificationId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            },
+            "verificationId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/verification/impersonation-alerts",
+      "path": "/v1/me/verification/impersonation-alerts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/verification/impersonation-alerts",
+      "path": "/v1/me/verification/impersonation-alerts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/verification/impersonation-alerts/scan",
+      "path": "/v1/me/verification/impersonation-alerts/scan",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 0
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/verification/impersonation-reports",
+      "path": "/v1/me/verification/impersonation-reports",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "impersonatedHandle",
+            "suspectHandle",
+            "statement"
+          ],
+          "properties": {
+            "impersonatedHandle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "suspectHandle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/verification/paid-tier/enroll",
+      "path": "/v1/me/verification/paid-tier/enroll",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "successUrl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "cancelUrl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/verification/paid-tier/cancel",
+      "path": "/v1/me/verification/paid-tier/cancel",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 0
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/admin/qa/verification/applications",
       "path": "/v1/admin/qa/verification/applications",
       "prefix": "",
@@ -16393,6 +16641,259 @@
           ],
           "properties": {
             "appealId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/trusted-verifiers",
+      "path": "/v1/admin/qa/verification/trusted-verifiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/trusted-verifiers",
+      "path": "/v1/admin/qa/verification/trusted-verifiers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/qa/verification/trusted-verifiers",
+      "path": "/v1/admin/qa/verification/trusted-verifiers",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "slug",
+            "ownerHandle",
+            "scopeTypes"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 80
+            },
+            "website": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "ownerHandle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "scopeTypes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/qa/verification/trusted-verifiers/:orgId/transitions",
+      "path": "/v1/admin/qa/verification/trusted-verifiers/:orgId/transitions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/qa/verification/trusted-verifiers/:orgId/members",
+      "path": "/v1/admin/qa/verification/trusted-verifiers/:orgId/members",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "verifier"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle",
+      "path": "/v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orgId",
+            "handle"
+          ],
+          "properties": {
+            "orgId": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            },
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/admin/qa/verification/paid-tier/:handle",
+      "path": "/v1/admin/qa/verification/paid-tier/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "revoked"
+              ]
+            },
+            "effectiveAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/qa/verification/impersonation-alerts",
+      "path": "/v1/admin/qa/verification/impersonation-alerts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/qa/verification/impersonation-alerts",
+      "path": "/v1/admin/qa/verification/impersonation-alerts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/qa/verification/impersonation-alerts/:alertId/transitions",
+      "path": "/v1/admin/qa/verification/impersonation-alerts/:alertId/transitions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alertId"
+          ],
+          "properties": {
+            "alertId": {
               "type": "string",
               "minLength": 10,
               "maxLength": 80

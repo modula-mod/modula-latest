@@ -3,6 +3,11 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {requireAuth, requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
+import {ImpersonationService} from './impersonation.js'
+import {PaidVerifiedTierService} from './paid-verified-tier.js'
+import {TrustedVerifierService} from './trusted-verifiers.js'
+import {verificationTiers} from './verification-tiers.js'
+import {UnavailableVerifiedBillingProvider, type VerifiedBillingProvider} from './verified-billing.js'
 import {PremiumAppleService} from './apple-service.js'
 import {createPremiumAppleVerifier, type PremiumAppleVerifier} from './apple-verifier.js'
 import {PremiumService} from './service.js'
@@ -31,12 +36,18 @@ export async function registerPremiumRoutes(
   db: ModulaDb,
   config: AppConfig,
   routeConfig: {profileConfig: Record<string, unknown>; writeConfig: Record<string, unknown>},
-  dependencies: {appleVerifier?: PremiumAppleVerifier | null} = {},
+  dependencies: {appleVerifier?: PremiumAppleVerifier | null; verifiedBillingProvider?: VerifiedBillingProvider | null} = {},
 ) {
   const appleVerifier = dependencies.appleVerifier === undefined ? createPremiumAppleVerifier(config) : dependencies.appleVerifier
   const apple = new PremiumAppleService(db, appleVerifier)
   const premium = new PremiumService(db, config.environment !== 'production', () => apple.purchaseStatus())
-  const verification = new VerificationService(db)
+  // P19: the billing provider is P2's to wire. Until then enrolment fails
+  // closed with CAPABILITY_UNAVAILABLE naming the P2 dependency.
+  const verifiedBillingProvider = dependencies.verifiedBillingProvider ?? new UnavailableVerifiedBillingProvider()
+  const paidTier = new PaidVerifiedTierService(db, verifiedBillingProvider, config.premium.verificationPaidTierBillingEnabled)
+  const impersonation = new ImpersonationService(db)
+  const trustedVerifiers = new TrustedVerifierService(db)
+  const verification = new VerificationService(db, {paidTier, impersonation, trustedVerifiers})
 
   if (config.premium.enabled) {
     await apple.syncAdapterRegistration()
@@ -178,6 +189,103 @@ export async function registerPremiumRoutes(
       catch (error) { return fail(reply, error, request.id, 'Unable to create verification appeal') }
     })
 
+    // P19 — public verification tiers. No auth: this is the directory
+    // clients render before anyone signs in.
+    app.get('/v1/verification/tiers', routeConfig.profileConfig, async (request, reply) => {
+      try { return reply.send(successEnvelope({schemaVersion: 1, tiers: verificationTiers(paidTier.billingBlock())}, request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to load verification tiers') }
+    })
+
+    // P19 — public trusted-verifier directory. No auth, same as profiles.
+    app.get('/v1/verification/trusted-verifiers', routeConfig.profileConfig, async (request, reply) => {
+      try { return reply.send(successEnvelope({schemaVersion: 1, organisations: await trustedVerifiers.listPublicOrgs()}, request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to load trusted verifier organisations') }
+    })
+
+    app.get('/v1/verification/trusted-verifiers/:orgId', {
+      ...routeConfig.profileConfig,
+      schema: {params: {type: 'object', additionalProperties: false, required: ['orgId'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}}}},
+    }, async (request, reply) => {
+      try { return reply.send(successEnvelope({schemaVersion: 1, ...(await trustedVerifiers.getPublicOrg((request.params as {orgId: string}).orgId))}, request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to load trusted verifier organisation') }
+    })
+
+    // P19 — an active member verifies an account on the org's behalf.
+    app.post('/v1/verification/trusted-verifiers/:orgId/verifications', {
+      ...routeConfig.writeConfig,
+      schema: {params: {type: 'object', additionalProperties: false, required: ['orgId'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}}}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.code(201).send(successEnvelope(await trustedVerifiers.grantVerification(auth.actorId, auth.accountId, (request.params as {orgId: string}).orgId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to verify account') }
+    })
+
+    app.post('/v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke', {
+      ...routeConfig.writeConfig,
+      schema: {params: {type: 'object', additionalProperties: false, required: ['orgId', 'verificationId'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}, verificationId: {type: 'string', minLength: 10, maxLength: 80}}}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.send(successEnvelope(await trustedVerifiers.revokeGrant(auth.actorId, auth.accountId, (request.params as {orgId: string}).orgId, (request.params as {verificationId: string}).verificationId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to revoke verification') }
+    })
+
+    // P19 — impersonation monitoring: alerts for the caller's verified account.
+    app.get('/v1/me/verification/impersonation-alerts', routeConfig.profileConfig, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.send(successEnvelope({schemaVersion: 1, alerts: await impersonation.listAlerts(auth.accountId)}, request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to load impersonation alerts') }
+    })
+
+    app.post('/v1/me/verification/impersonation-alerts/scan', {
+      ...routeConfig.writeConfig,
+      preValidation: rejectUnknownBody([]),
+      schema: {body: {type: 'object', additionalProperties: false, maxProperties: 0}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.send(successEnvelope({schemaVersion: 1, ...(await impersonation.scan(auth.accountId))}, request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to scan for impersonation') }
+    })
+
+    app.post('/v1/me/verification/impersonation-reports', {
+      ...routeConfig.writeConfig,
+      preValidation: rejectUnknownBody(['impersonatedHandle', 'suspectHandle', 'statement']),
+      schema: {body: {type: 'object', additionalProperties: false, required: ['impersonatedHandle', 'suspectHandle', 'statement'], properties: {
+        impersonatedHandle: {type: 'string', minLength: 1, maxLength: 80},
+        suspectHandle: {type: 'string', minLength: 1, maxLength: 80},
+        statement: {type: 'string', minLength: 1, maxLength: 1000},
+      }}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.code(201).send(successEnvelope(await impersonation.createReport(auth.accountId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to report impersonation') }
+    })
+
+    // P19 — paid verified tier enrolment. Fails closed with 503 naming the
+    // P2 billing dependency until P2 wires a provider. Grants nothing: the
+    // tier is granted only when P2 confirms payment.
+    app.post('/v1/me/verification/paid-tier/enroll', {
+      ...routeConfig.writeConfig,
+      preValidation: rejectUnknownBody(['successUrl', 'cancelUrl']),
+      schema: {body: {type: 'object', additionalProperties: false, properties: {
+        successUrl: {type: 'string', minLength: 1, maxLength: 500},
+        cancelUrl: {type: 'string', minLength: 1, maxLength: 500},
+      }}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.send(successEnvelope(await paidTier.enroll(auth.accountId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to start paid verified enrolment') }
+    })
+
+    app.post('/v1/me/verification/paid-tier/cancel', {
+      ...routeConfig.writeConfig,
+      preValidation: rejectUnknownBody([]),
+      schema: {body: {type: 'object', additionalProperties: false, maxProperties: 0}},
+    }, async (request, reply) => {
+      const auth = requireAuth(request, reply); if (!auth) return
+      try { return reply.send(successEnvelope(await paidTier.cancel(auth.accountId, auth.actorId), request.id)) }
+      catch (error) { return fail(reply, error, request.id, 'Unable to cancel paid verified tier') }
+    })
+
     if (config.premium.verificationQaReviewEnabled) {
       app.get('/v1/admin/qa/verification/applications', routeConfig.profileConfig, async (request, reply) => {
         if (!requireCapability(request, reply, 'admin:moderation')) return
@@ -201,6 +309,102 @@ export async function registerPremiumRoutes(
         const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
         try { return reply.send(successEnvelope(await verification.transitionAppeal(auth.actorId, (request.params as {appealId: string}).appealId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
         catch (error) { return fail(reply, error, request.id, 'Unable to review verification appeal') }
+      })
+
+      // P19 — QA-only trusted-verifier organisation administration. Same gate
+      // as application review: refused in production until a production
+      // admin console exists.
+      app.get('/v1/admin/qa/verification/trusted-verifiers', routeConfig.profileConfig, async (request, reply) => {
+        if (!requireCapability(request, reply, 'admin:moderation')) return
+        try { return reply.send(successEnvelope(await trustedVerifiers.listOrgsForAdmin((request.query as {state?: string}).state), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to list trusted verifier organisations') }
+      })
+
+      app.post('/v1/admin/qa/verification/trusted-verifiers', {
+        ...routeConfig.writeConfig,
+        preValidation: rejectUnknownBody(['name', 'slug', 'website', 'ownerHandle', 'scopeTypes']),
+        schema: {body: {type: 'object', additionalProperties: false, required: ['name', 'slug', 'ownerHandle', 'scopeTypes'], properties: {
+          name: {type: 'string', minLength: 1, maxLength: 120},
+          slug: {type: 'string', minLength: 3, maxLength: 80},
+          website: {type: 'string', minLength: 1, maxLength: 255},
+          ownerHandle: {type: 'string', minLength: 1, maxLength: 80},
+          scopeTypes: {type: 'array', minItems: 1, maxItems: 5, items: {type: 'string'}},
+        }}},
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
+        try { return reply.code(201).send(successEnvelope(await trustedVerifiers.createOrg(auth.actorId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to create trusted verifier organisation') }
+      })
+
+      app.post('/v1/admin/qa/verification/trusted-verifiers/:orgId/transitions', {
+        ...routeConfig.writeConfig,
+        schema: {params: {type: 'object', additionalProperties: false, required: ['orgId'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}}}},
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
+        try { return reply.send(successEnvelope(await trustedVerifiers.transitionOrg(auth.actorId, (request.params as {orgId: string}).orgId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to review trusted verifier organisation') }
+      })
+
+      app.post('/v1/admin/qa/verification/trusted-verifiers/:orgId/members', {
+        ...routeConfig.writeConfig,
+        preValidation: rejectUnknownBody(['handle', 'role']),
+        schema: {
+          params: {type: 'object', additionalProperties: false, required: ['orgId'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}}},
+          body: {type: 'object', additionalProperties: false, required: ['handle'], properties: {
+            handle: {type: 'string', minLength: 1, maxLength: 80},
+            role: {type: 'string', enum: ['verifier']},
+          }},
+        },
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
+        try { return reply.code(201).send(successEnvelope(await trustedVerifiers.addMember(auth.actorId, (request.params as {orgId: string}).orgId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to add trusted verifier member') }
+      })
+
+      app.delete('/v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle', {
+        ...routeConfig.writeConfig,
+        schema: {params: {type: 'object', additionalProperties: false, required: ['orgId', 'handle'], properties: {orgId: {type: 'string', minLength: 10, maxLength: 80}, handle: {type: 'string', minLength: 1, maxLength: 80}}}},
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
+        try { return reply.send(successEnvelope(await trustedVerifiers.removeMember(auth.actorId, (request.params as {orgId: string}).orgId, (request.params as {handle: string}).handle), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to remove trusted verifier member') }
+      })
+
+      // P19 — QA-only paid-tier grant, mirroring the Premium QA fixture.
+      // Lets the tier be tested end-to-end without billing.
+      app.put('/v1/admin/qa/verification/paid-tier/:handle', {
+        ...routeConfig.writeConfig,
+        preValidation: rejectUnknownBody(['status', 'effectiveAt', 'expiresAt']),
+        schema: {
+          params: {type: 'object', additionalProperties: false, required: ['handle'], properties: {handle: {type: 'string', minLength: 1, maxLength: 80}}},
+          body: {type: 'object', additionalProperties: false, properties: {
+            status: {type: 'string', enum: ['active', 'revoked']},
+            effectiveAt: {type: 'string', format: 'date-time'},
+            expiresAt: {type: 'string', format: 'date-time'},
+          }},
+        },
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:ops'); if (!auth) return
+        const header = request.headers['idempotency-key']
+        if (typeof header !== 'string' || header.trim().length < 8) return reply.code(400).send(failureEnvelope('VALIDATION_FAILED', 'Idempotency-Key of at least 8 characters is required', request.id))
+        try { return reply.send(successEnvelope(await paidTier.grantQaFixture(auth.actorId, (request.params as {handle: string}).handle, (request.body ?? {}) as Record<string, unknown>, header.trim()), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to assign QA paid verified tier') }
+      })
+
+      // P19 — QA-only impersonation alert review.
+      app.get('/v1/admin/qa/verification/impersonation-alerts', routeConfig.profileConfig, async (request, reply) => {
+        if (!requireCapability(request, reply, 'admin:moderation')) return
+        try { return reply.send(successEnvelope(await impersonation.listAlertsForAdmin((request.query as {state?: string}).state), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to list impersonation alerts') }
+      })
+
+      app.post('/v1/admin/qa/verification/impersonation-alerts/:alertId/transitions', {
+        ...routeConfig.writeConfig,
+        schema: {params: {type: 'object', additionalProperties: false, required: ['alertId'], properties: {alertId: {type: 'string', minLength: 10, maxLength: 80}}}},
+      }, async (request, reply) => {
+        const auth = requireCapability(request, reply, 'admin:moderation'); if (!auth) return
+        try { return reply.send(successEnvelope(await impersonation.transitionAlert(auth.actorId, (request.params as {alertId: string}).alertId, (request.body ?? {}) as Record<string, unknown>), request.id)) }
+        catch (error) { return fail(reply, error, request.id, 'Unable to review impersonation alert') }
       })
     }
   }
