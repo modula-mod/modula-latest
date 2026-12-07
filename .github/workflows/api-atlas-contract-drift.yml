@@ -12,6 +12,7 @@ on:
       - 'tools/decentralisation-atlas/**'
       - 'scripts/**'
       - 'docs/audits/api-atlas-01/**'
+      - 'docs/audits/module-platform-02b/**'
       - 'docs/architecture/**'
       - 'docs/validation/**'
       - '.github/workflows/**'
