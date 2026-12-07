@@ -91,9 +91,9 @@ describeIfDb('P9 effects (Stage 1)', () => {
   const authed = (token: string, method: string, url: string, payload?: unknown) =>
     app.inject({method, url, headers: {authorization: `Bearer ${token}`}, payload})
 
-  it('applies migration 154 (tip 158) and admits effect contributions', async () => {
+  it('applies migration 154 (tip 159) and admits effect contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('158')
+    expect(version.value).toBe('159')
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
     expect(check.rows[0]?.definition).toContain("'effect'")
     for (const table of ['greenfield_effects', 'greenfield_effect_reviews', 'greenfield_effect_favourites', 'greenfield_effect_uses']) {

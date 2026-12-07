@@ -11,7 +11,7 @@ import {followerMilestones, longestDayStreak, recapYearWindow} from '../src/doma
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Year in Review / Recap (P20, migration 155): the /v1/me/recap routes,
+// Year in Review / Recap (P20, migration 159): the /v1/me/recap routes,
 // recap generation from existing data (top posts, Moliboo moments,
 // most-played games, year in numbers), snapshot finality for past years,
 // regenerate, and the share-token flow.
@@ -130,9 +130,9 @@ describeIfDb('Year in Review P20 recap', () => {
     return (data.cards as any[]).find(card => card.kind === kind) ?? null
   }
 
-  it('applies migration 155 and creates the recap table', async () => {
+  it('applies migration 159 and creates the recap table', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('155')
+    expect(version.value).toBe('159')
     const count = await db.selectFrom('greenfield_year_recaps').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(count.count)).toBeGreaterThanOrEqual(0)
   })

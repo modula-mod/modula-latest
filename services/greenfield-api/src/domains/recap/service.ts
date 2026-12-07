@@ -31,7 +31,7 @@ import {AuditRepository} from '../audit/repository.js'
  *   top Moliboo moments, care streaks, born/revealed this year.
  *
  * Snapshots: one row per (account, year) in greenfield_year_recaps
- * (migration 155). A snapshot generated after the year ended is final
+ * (migration 159). A snapshot generated after the year ended is final
  * and is never recomputed on read; while the year is still running the
  * stored snapshot refreshes at most once an hour. POST regenerate always
  * recomputes (data corrections). Sharing is opt-in per year via an

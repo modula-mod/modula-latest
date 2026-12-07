@@ -1,4 +1,4 @@
--- 155_year_in_review_recaps: Year in Review / Recap (P20, FEATURES.md §12).
+-- 159_p20_year_in_review_recaps: Year in Review / Recap (P20, FEATURES.md §12).
 --
 -- YouTube Recap 2026 model, Modula way: a personalised annual recap of up
 -- to 13 cards, generated from data that already exists — top posts, top
@@ -23,7 +23,7 @@
 -- No sequences (avoids the ledger-security sequence-coverage check).
 -- Reversible: dropping the table loses the generated snapshots only —
 -- every card is recomputable from the source tables, so the down
--- migration is lossless in substance. The chain falls back to 154.
+-- migration is lossless in substance. The chain falls back to 158.
 --
 -- Atlas: R-year-recaps (account-private / non-replicable — a recap is the
 -- owner's private year summary; a shared recap moves only via its
@@ -58,5 +58,5 @@ REVOKE ALL ON greenfield_year_recaps FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT ON greenfield_year_recaps TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_year_recaps TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '155')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '159')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
