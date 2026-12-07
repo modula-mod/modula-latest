@@ -8,6 +8,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldDomainEventRepository} from '../../events/domain-events.js'
 import {AttachmentPolicy} from '../attachments/policy.js'
+import {EffectsService} from '../effects/service.js'
 import {derivativeUrlsForAttachments, inspectImageDimensions, verifyAttachmentSignature} from '../attachments/service.js'
 import {MessagingService, normalizeMessageText, type StoryMessageContext} from '../messaging/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
@@ -52,6 +53,8 @@ export type StoryItemDto = {
   thumbnailUrl?: string
   previewUrl?: string
   caption: string | null
+  /** The effect applied to this item, if any (P9 Stage 1). */
+  effectId: string | null
   status: 'uploading' | 'ready' | 'failed'
   durationMs: number | null
   viewed: boolean
@@ -85,6 +88,8 @@ type CreateStoryInput = {
   height?: number
   durationMs?: number
   idempotencyKey?: string
+  /** Approved effect id or slug to apply to the item (P9 Stage 1). */
+  effectId?: string
   stickers?: unknown
   music?: unknown
 }
@@ -106,6 +111,7 @@ const SUPPORTED = {
 
 export class StoryService {
   private readonly messaging: MessagingService
+  private readonly effects: EffectsService
   private readonly stickers: StoryStickerService
 
   constructor(
@@ -113,6 +119,7 @@ export class StoryService {
     private readonly config: AppConfig,
   ) {
     this.messaging = new MessagingService(db)
+    this.effects = new EffectsService(db)
     this.stickers = new StoryStickerService(db, this)
   }
 
@@ -308,6 +315,7 @@ export class StoryService {
         thumbnailUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.thumbnailURL : undefined,
         previewUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.previewURL : undefined,
         caption: item.caption,
+        effectId: item.effect_id,
         status: item.status,
         durationMs: item.duration_ms,
         viewed: viewedIds.has(item.item_id),
@@ -487,7 +495,7 @@ export class StoryService {
     const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey)
     const requestHash = idempotencyKey ? storyRequestHash({
       attachmentId, base64: input.base64, contentType: input.contentType, mediaKind: input.mediaKind,
-      caption, visibility, durationMs, music, stickers,
+      caption, visibility, durationMs, effectId: input.effectId ?? null, music, stickers,
     }) : null
     if (idempotencyKey) {
       const existing = await this.findIdempotent(actorId, idempotencyKey)
@@ -502,7 +510,12 @@ export class StoryService {
     }
 
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
-    if (!actor) throw domainError('Story owner not found', 'NOT_FOUND')
+    if (!actor || !actor.account_id) throw domainError('Story owner not found', 'NOT_FOUND')
+    const ownerAccountId = actor.account_id
+    // An effect id is validated up front (must be a listed effect) so a
+    // bad id fails before any media is written; the use is recorded in
+    // the same transaction as the item insert below.
+    const effectId = input.effectId ? await this.effects.resolveApprovedEffectId(input.effectId) : null
     const now = new Date()
     const expiresAt = new Date(now.getTime() + STORY_TTL_MS)
     const itemId = randomUUID()
@@ -569,9 +582,13 @@ export class StoryService {
           media_file_name: inline?.fileName ?? null, attachment_id: attachmentId, idempotency_key: idempotencyKey,
           request_hash: requestHash, caption, status: 'ready', sort_order: (maxOrder?.max ?? -1) + 1,
           duration_ms: input.mediaKind === 'video' ? durationMs : IMAGE_DURATION_MS,
+          effect_id: effectId,
           music: music ?? null, edited_at: null,
           created_at: now, deleted_at: null,
         }).execute()
+        if (effectId) {
+          await this.effects.recordUseInTransaction(trx, ownerAccountId, effectId, 'stories', 'story', itemId)
+        }
         if (stickers.length) {
           await trx.insertInto('greenfield_story_stickers').values(stickers.map(sticker => ({
             sticker_id: randomUUID(),
@@ -920,6 +937,7 @@ function storyRequestHash(input: {
   caption: string | null
   visibility: 'public' | 'followers' | 'close'
   durationMs?: number
+  effectId?: string | null
   music: StoryMusic | null
   stickers: NormalizedSticker[]
 }): string {
@@ -931,6 +949,7 @@ function storyRequestHash(input: {
     caption: input.caption,
     visibility: input.visibility,
     durationMs: input.durationMs ?? null,
+    effectId: input.effectId ?? null,
     music: input.music ?? null,
     stickers: input.stickers,
   })).digest('hex')

@@ -59,6 +59,8 @@ import {
   type ForgeGeneratedModule,
   type ForgeStoredOpeningAsset,
 } from './codegen.js'
+import {EffectsService} from '../domains/effects/service.js'
+import {validateEffectDefinition} from '../domains/effects/spec.js'
 
 export const FORGE_DRAFT_TRANSITIONS: Record<string, string[]> = {
   draft: ['generated'],
@@ -192,6 +194,7 @@ export class ForgeService {
   private readonly publishers: GreenfieldModulePublisherService
   private readonly releases: GreenfieldModuleReleaseService
   private readonly signingKeys: GreenfieldPublisherSigningKeyService
+  private readonly effects: EffectsService
   private readonly manifests = new GreenfieldModuleManifestService()
 
   constructor(db: ModulaDb, config?: AppConfig) {
@@ -202,6 +205,7 @@ export class ForgeService {
     // release-job processor uses for its publish path.
     this.releases = new GreenfieldModuleReleaseService(db)
     this.signingKeys = new GreenfieldPublisherSigningKeyService(db)
+    this.effects = new EffectsService(db)
   }
 
   async requireAdminAccount(accountId: string): Promise<void> {
@@ -362,6 +366,7 @@ export class ForgeService {
     // Any edit after generation clears the generated manifest and reopens
     // the draft. Editing an approved draft voids its approval: the publish
     // step refuses any approval whose hash no longer matches.
+    const wasApproved = row.status === 'approved'
     const updated = await this.setStatus(draftId, 'draft', {
       module_id: input.moduleId,
       version: input.version,
@@ -373,6 +378,11 @@ export class ForgeService {
       template_pin: null,
       template_source_commit: null,
     })
+    // P9: editing an approved draft voids its approval, so its listed
+    // effects leave the browser until the draft is reviewed again.
+    if (wasApproved) {
+      await this.effects.withdrawForgeEffects(draftId)
+    }
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 
@@ -580,9 +590,18 @@ export class ForgeService {
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }
-    const {generated} = await this.rederive(row)
+    const {input, generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256 || !row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since submission; the draft must be re-validated and re-submitted')
+    }
+    // P9: an effects-bearing draft lists its effects in the browser on
+    // approval. Slugs are globally unique, so a slug already claimed by
+    // another draft (or the Modula pack) is refused BEFORE any write —
+    // the sync below then cannot fail on a conflict and leave an
+    // approved draft with unlisted effects.
+    const validatedEffects = (input.effects ?? []).map(effect => validateEffectDefinition(effect))
+    if (validatedEffects.length > 0) {
+      await this.effects.assertEffectSlugsAvailable(row.module_id, validatedEffects.map(effect => effect.effectId))
     }
     const now = new Date()
     await this.db
@@ -599,6 +618,26 @@ export class ForgeService {
       } as never)
       .execute()
     const updated = await this.setStatus(draftId, 'approved')
+    // P9: the approval is the listing gate for effects (the spec is data
+    // served from the registry; the signed publish still governs the
+    // containing module). See syncForgeEffectsOnApproval. The sync runs
+    // even when the draft declares no effects: a new version that drops
+    // every effect must withdraw the module's previously listed rows,
+    // and the sync's module-scoped withdrawal is what does that.
+    const owner = await this.db
+      .selectFrom('greenfield_accounts')
+      .select('primary_handle')
+      .where('account_id', '=', row.owner_account_id)
+      .executeTakeFirst()
+    await this.effects.syncForgeEffectsOnApproval({
+      draftId,
+      moduleId: row.module_id,
+      packageSha256: row.package_sha256!,
+      reviewerAccountId: adminAccountId,
+      ownerAccountId: row.owner_account_id,
+      ownerHandle: owner?.primary_handle ?? null,
+      effects: validatedEffects,
+    })
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 

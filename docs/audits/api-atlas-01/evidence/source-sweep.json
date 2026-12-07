@@ -401,6 +401,27 @@
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
+      "file": "services/greenfield-api/src/domains/effects/service.ts",
+      "line": 688,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/effects/spec.ts",
+      "line": 85,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Effect must be a JSON object')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/effects/spec.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(issues.join('; '))"
+    },
+    {
       "file": "services/greenfield-api/src/domains/gifs/service.ts",
       "line": 4,
       "marker": "placeholder",
@@ -563,14 +584,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 357,
+      "line": 378,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 364,
+      "line": 385,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -1998,7 +2019,7 @@
     },
     {
       "file": "packages/greenfield-module-manifest/src/contributions.ts",
-      "line": 214,
+      "line": 229,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "/** Pickable items the host renders. May be empty (empty grid, never fake items). */"
@@ -3707,6 +3728,27 @@
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
+      "file": "services/greenfield-api/src/domains/effects/service.ts",
+      "line": 688,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/effects/spec.ts",
+      "line": 85,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Effect must be a JSON object')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/effects/spec.ts",
+      "line": 143,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(issues.join('; '))"
+    },
+    {
       "file": "services/greenfield-api/src/domains/gifs/service.ts",
       "line": 4,
       "marker": "placeholder",
@@ -3869,14 +3911,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 357,
+      "line": 378,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 364,
+      "line": 385,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -5304,7 +5346,7 @@
     },
     {
       "file": "packages/greenfield-module-manifest/src/contributions.ts",
-      "line": 214,
+      "line": 229,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "/** Pickable items the host renders. May be empty (empty grid, never fake items). */"

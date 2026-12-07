@@ -153,6 +153,27 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
+    // Effect draft section (P9 Stage 1). Coarse gate only — the parser
+    // (codegen.ts, via the shared effect spec validator) is the strict
+    // gate: slugs, categories, spec ops/ranges, asset URLs and caps all
+    // live there, mirroring the browserExtensions entry above.
+    effects: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['effectId', 'title', 'description', 'category', 'spec'],
+        properties: {
+          effectId: {type: 'string', minLength: 3, maxLength: 80, pattern: '^[a-z][a-z0-9-]*$'},
+          title: {type: 'string', minLength: 1, maxLength: 80},
+          description: {type: 'string', minLength: 1, maxLength: 500},
+          category: {type: 'string', enum: ['colour', 'light', 'vintage', 'mono', 'mood', 'portrait', 'seasonal', 'fun']},
+          spec: {type: 'object'},
+          previewAssetUrl: {type: 'string', minLength: 1, maxLength: 2000},
+          surfaces: {type: 'array', minItems: 1, maxItems: 3, items: {type: 'string', enum: ['stories', 'reels', 'camera']}},
+        },
+      },
+    },
     // Opening-experience draft section (module opening experience).
     // Coarse gate only — the parser (codegen.ts) is the strict gate: the
     // §6 rules, the caps and the text-only media rule all live there,

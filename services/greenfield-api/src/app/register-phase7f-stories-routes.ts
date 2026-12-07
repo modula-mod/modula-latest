@@ -308,6 +308,7 @@ export async function registerPhase7fStoriesRoutes(
       height?: number
       durationMs?: number
       idempotencyKey?: string
+      effectId?: string
       stickers?: unknown
       music?: unknown
     }
@@ -323,6 +324,7 @@ export async function registerPhase7fStoriesRoutes(
         height: body.height,
         durationMs: body.durationMs,
         idempotencyKey: body.idempotencyKey,
+        effectId: body.effectId,
         stickers: body.stickers,
         music: body.music,
       })

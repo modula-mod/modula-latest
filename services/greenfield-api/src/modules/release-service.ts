@@ -45,6 +45,7 @@ type ContributionType =
   | 'newsroom'
   | 'browserExtension'
   | 'composerPanel'
+  | 'effect'
 
 export type GreenfieldModuleReleaseEvidence = {
   repository: string
@@ -89,6 +90,7 @@ const CONTRIBUTION_TYPE_BY_GROUP: Record<keyof GreenfieldModuleContributions, Co
   newsroom: 'newsroom',
   browserExtensions: 'browserExtension',
   composerPanels: 'composerPanel',
+  effects: 'effect',
 }
 
 export class GreenfieldModuleReleaseService {

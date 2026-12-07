@@ -955,6 +955,51 @@
       "services/greenfield-api/src/developers/service.ts#requireAdmin"
     ]
   },
+  "GET /v1/admin/effects": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#listAdminEffects"
+    ]
+  },
+  "POST /v1/admin/effects/:id/feature": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [
+      "greenfield_effects"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow",
+      "services/greenfield-api/src/domains/effects/service.ts#requireAdminAccount",
+      "services/greenfield-api/src/domains/effects/service.ts#setFeatured"
+    ]
+  },
+  "POST /v1/admin/effects/:id/remove": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [
+      "greenfield_effect_reviews",
+      "greenfield_effects"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow",
+      "services/greenfield-api/src/domains/effects/service.ts#removeEffect",
+      "services/greenfield-api/src/domains/effects/service.ts#requireAdminAccount"
+    ]
+  },
   "GET /v1/admin/forge/reviews": {
     "reads": [
       "forge_drafts",
@@ -974,7 +1019,9 @@
     "reads": [
       "forge_draft_assets",
       "forge_drafts",
-      "forge_reviews"
+      "forge_reviews",
+      "greenfield_accounts",
+      "the"
     ],
     "writes": [
       "forge_drafts",
@@ -7513,6 +7560,107 @@
       "services/greenfield-api/src/domains/discovery/explore.ts#getExplore"
     ]
   },
+  "GET /v1/effects": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#listEffects"
+    ]
+  },
+  "GET /v1/effects/:id": {
+    "reads": [
+      "greenfield_effect_favourites",
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#getEffect",
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow"
+    ]
+  },
+  "POST /v1/effects/:id/apply": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [
+      "greenfield_effect_uses",
+      "greenfield_effects"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow",
+      "services/greenfield-api/src/domains/effects/service.ts#insertUseIn",
+      "services/greenfield-api/src/domains/effects/service.ts#recordUse",
+      "services/greenfield-api/src/domains/effects/service.ts#resolveApprovedEffectIdIn"
+    ]
+  },
+  "DELETE /v1/effects/:id/favourite": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [
+      "greenfield_effect_favourites",
+      "greenfield_effects"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow",
+      "services/greenfield-api/src/domains/effects/service.ts#unfavourite"
+    ]
+  },
+  "POST /v1/effects/:id/favourite": {
+    "reads": [
+      "greenfield_effect_favourites",
+      "greenfield_effects"
+    ],
+    "writes": [
+      "greenfield_effect_favourites",
+      "greenfield_effects"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#favourite",
+      "services/greenfield-api/src/domains/effects/service.ts#getEffectRow"
+    ]
+  },
+  "GET /v1/effects/categories": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#listCategories"
+    ]
+  },
+  "GET /v1/effects/featured": {
+    "reads": [
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#listFeatured"
+    ]
+  },
   "GET /v1/extensions": {
     "reads": [
       "greenfield_extension_versions",
@@ -10282,6 +10430,19 @@
       "services/greenfield-api/src/domains/drafts/service.ts#ownedDraft",
       "services/greenfield-api/src/domains/drafts/service.ts#publish",
       "services/greenfield-api/src/domains/drafts/service.ts#toDto"
+    ]
+  },
+  "GET /v1/me/effects/favourites": {
+    "reads": [
+      "greenfield_effect_favourites",
+      "greenfield_effects"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/effects/service.ts#listFavourites"
     ]
   },
   "GET /v1/me/entitlements": {
