@@ -402,7 +402,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
-      "line": 672,
+      "line": 688,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
@@ -584,14 +584,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 357,
+      "line": 378,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 364,
+      "line": 385,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -3729,7 +3729,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
-      "line": 672,
+      "line": 688,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
@@ -3911,14 +3911,14 @@
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 357,
+      "line": 378,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 364,
+      "line": 385,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"

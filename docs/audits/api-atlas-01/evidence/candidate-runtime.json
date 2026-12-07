@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T16:09:53.637Z",
+  "capturedAt": "2026-12-07T16:59:26.626Z",
   "source": {
-    "branch": "server/p8-stories-plus",
-    "headAtCapture": "18d56b2929b70a5646e2de7b2b43ed793d39aaa5",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ed54ef45469ad1250babb236ce1ef3f051ac133fa0cd88e80de6300507188f3e"
+    "branch": "server/p9-effects",
+    "headAtCapture": "0cea846d10010e498a97e19d9aa114e04e1dddfe",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "90cc357c165acee2eff452a752979429de2aedb82700ec351334417238753d00"
   },
   "runtimeRoutes": [
     {
@@ -20533,6 +20533,72 @@
                 }
               }
             },
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "effectId",
+                  "title",
+                  "description",
+                  "category",
+                  "spec"
+                ],
+                "properties": {
+                  "effectId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "colour",
+                      "light",
+                      "vintage",
+                      "mono",
+                      "mood",
+                      "portrait",
+                      "seasonal",
+                      "fun"
+                    ]
+                  },
+                  "spec": {
+                    "type": "object"
+                  },
+                  "previewAssetUrl": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "surfaces": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "stories",
+                        "reels",
+                        "camera"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
             "opening": {
               "type": "object",
               "additionalProperties": false,
@@ -21088,6 +21154,72 @@
                 }
               }
             },
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "effectId",
+                  "title",
+                  "description",
+                  "category",
+                  "spec"
+                ],
+                "properties": {
+                  "effectId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "colour",
+                      "light",
+                      "vintage",
+                      "mono",
+                      "mood",
+                      "portrait",
+                      "seasonal",
+                      "fun"
+                    ]
+                  },
+                  "spec": {
+                    "type": "object"
+                  },
+                  "previewAssetUrl": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "surfaces": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "stories",
+                        "reels",
+                        "camera"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
             "opening": {
               "type": "object",
               "additionalProperties": false,
@@ -21521,6 +21653,683 @@
             "id": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/effects",
+      "path": "/v1/effects",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/effects",
+      "path": "/v1/effects",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/effects/categories",
+      "path": "/v1/effects/categories",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/effects/categories",
+      "path": "/v1/effects/categories",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/effects/featured",
+      "path": "/v1/effects/featured",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/effects/featured",
+      "path": "/v1/effects/featured",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/effects/:id",
+      "path": "/v1/effects/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/effects/:id",
+      "path": "/v1/effects/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/effects/:id/favourite",
+      "path": "/v1/effects/:id/favourite",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/effects/:id/favourite",
+      "path": "/v1/effects/:id/favourite",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/effects/favourites",
+      "path": "/v1/me/effects/favourites",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/effects/favourites",
+      "path": "/v1/me/effects/favourites",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/effects/:id/apply",
+      "path": "/v1/effects/:id/apply",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "surface"
+          ],
+          "properties": {
+            "surface": {
+              "type": "string",
+              "enum": [
+                "stories",
+                "reels",
+                "camera"
+              ]
+            },
+            "subjectType": {
+              "type": "string",
+              "enum": [
+                "story",
+                "reel"
+              ]
+            },
+            "subjectId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/effects",
+      "path": "/v1/admin/effects",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/effects",
+      "path": "/v1/admin/effects",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "q": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "featured",
+                "popular",
+                "newest"
+              ]
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/effects/:id/remove",
+      "path": "/v1/admin/effects/:id/remove",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/effects/:id/feature",
+      "path": "/v1/admin/effects/:id/feature",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "featured"
+          ],
+          "properties": {
+            "featured": {
+              "type": "boolean"
             }
           }
         }
