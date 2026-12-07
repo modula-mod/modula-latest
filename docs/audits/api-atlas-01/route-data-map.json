@@ -16910,6 +16910,165 @@
       "services/greenfield-api/src/sessions/service.ts#revokeFamily"
     ]
   },
+  "GET /v1/starter-packs": {
+    "reads": [
+      "actors",
+      "greenfield_starter_pack_follows",
+      "greenfield_starter_packs",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#countsByPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#listMyStarterPacks",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#ownerHandleForAccount",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packFollowedSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packRowToSummary",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#shareUrl"
+    ]
+  },
+  "POST /v1/starter-packs": {
+    "reads": [
+      "actors",
+      "follow_requests",
+      "follows",
+      "greenfield_custom_feeds",
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_follows",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#assertFeedsExist",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#countsByPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#createStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#followedActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPackFollowState",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#ownerHandleForAccount",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packFollowedSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#pendingActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#shareUrl"
+    ]
+  },
+  "DELETE /v1/starter-packs/:packId": {
+    "reads": [
+      "greenfield_starter_packs"
+    ],
+    "writes": [
+      "greenfield_starter_packs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#deleteStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadOwnedPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadPack"
+    ]
+  },
+  "GET /v1/starter-packs/:packId": {
+    "reads": [
+      "actors",
+      "follow_requests",
+      "follows",
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_follows",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#countsByPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#followedActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPackFollowState",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#ownerHandleForAccount",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packFollowedSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#pendingActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#shareUrl"
+    ]
+  },
+  "PATCH /v1/starter-packs/:packId": {
+    "reads": [
+      "actors",
+      "follow_requests",
+      "follows",
+      "greenfield_custom_feeds",
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_follows",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs",
+      "starter"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#assertFeedsExist",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#countsByPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#followedActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPackFollowState",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadOwnedPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#ownerHandleForAccount",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packFollowedSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#pendingActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#shareUrl",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#updateStarterPack"
+    ]
+  },
+  "POST /v1/starter-packs/:packId/follow": {
+    "reads": [
+      "follow_requests",
+      "follows",
+      "greenfield_starter_pack_feeds",
+      "greenfield_starter_pack_follows",
+      "greenfield_starter_pack_members",
+      "greenfield_starter_packs",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_starter_pack_follows"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/starter-packs/service.ts#countsByPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#followStarterPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#followedActorSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#getStarterPackFollowState",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#loadPack",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#packFollowedSet",
+      "services/greenfield-api/src/domains/starter-packs/service.ts#pendingActorSet"
+    ]
+  },
   "GET /v1/status": {
     "reads": [],
     "writes": [],
