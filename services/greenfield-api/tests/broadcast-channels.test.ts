@@ -129,9 +129,9 @@ describeIfDb('Broadcast channels P4', () => {
     return authed(user, 'POST', `/v1/channels/${channelId}/messages/${messageId}/poll`, pollBody(body))
   }
 
-  it('applies migration 143 (tip 153) and creates the broadcast-channel tables', async () => {
+  it('applies migration 143 (tip 154) and creates the broadcast-channel tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('153')
+    expect(version.value).toBe('154')
     for (const table of [
       'greenfield_broadcast_channels',
       'greenfield_broadcast_channel_follows',

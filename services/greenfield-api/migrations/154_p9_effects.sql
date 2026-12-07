@@ -1,4 +1,4 @@
--- 147_p9_effects
+-- 154_p9_effects
 --
 -- P9 AR effects, Stage 1 (2D effect/filter pack + effect SDK for Forge).
 -- An effect is declarative DATA, never executable code: a JSON pipeline of
@@ -38,7 +38,7 @@
 --
 -- Reversible: the down migration drops the effect tables first, then the
 -- story column, then narrows the CHECK back. Down sets schema_version to
--- '140', the current tip on main.
+-- '153', the tip before this migration.
 
 ALTER TABLE greenfield_module_contributions
   DROP CONSTRAINT IF EXISTS greenfield_module_contributions_contribution_type_check;
@@ -116,9 +116,17 @@ ALTER TABLE greenfield_story_items
   ADD COLUMN effect_id UUID REFERENCES greenfield_effects(effect_id) ON DELETE SET NULL;
 CREATE INDEX greenfield_story_items_effect_idx ON greenfield_story_items(effect_id) WHERE effect_id IS NOT NULL;
 
+REVOKE ALL ON greenfield_effects FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_effects TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_effects TO modula_api;
+REVOKE ALL ON greenfield_effect_reviews FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_effect_reviews TO modula_worker, modula_backup;
 GRANT SELECT, INSERT ON greenfield_effect_reviews TO modula_api;
+REVOKE ALL ON greenfield_effect_favourites FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_effect_favourites TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_effect_favourites TO modula_api;
+REVOKE ALL ON greenfield_effect_uses FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON greenfield_effect_uses TO modula_worker, modula_backup;
 GRANT SELECT, INSERT ON greenfield_effect_uses TO modula_api;
 
 -- Modula first-party 2D pack (P9 Stage 1). Pure adjustment pipelines, no
@@ -141,5 +149,5 @@ VALUES
   ('0512386e-8bed-418e-bcea-03215ac89c94', 'frost', 'Frost', 'Cold winter morning: icy blues, lifted brightness.', 'seasonal', 'filter', '{"version":1,"steps":[{"op":"temperature","value":-0.4},{"op":"brightness","value":0.1},{"op":"saturation","value":-0.1},{"op":"contrast","value":0.05}]}'::jsonb, NULL, '{stories,reels,camera}', NULL, 'modula', 'modula', NULL, NULL, NULL, NULL, 'approved', FALSE, 0, 0, NOW(), NOW()),
   ('7617843a-3b92-4faf-987b-ab1a005abd7f', 'studio', 'Studio', 'Clean studio portrait: a little snap, a little clarity, nothing else.', 'portrait', 'filter', '{"version":1,"steps":[{"op":"contrast","value":0.1},{"op":"saturation","value":0.08},{"op":"sharpen","value":0.4},{"op":"vignette","value":0.1}]}'::jsonb, NULL, '{stories,reels,camera}', NULL, 'modula', 'modula', NULL, NULL, NULL, NULL, 'approved', FALSE, 0, 0, NOW(), NOW());
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '147')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '154')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
