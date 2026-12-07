@@ -1,5 +1,5 @@
 /**
- * Community Notes DTOs (P15, migration 141).
+ * Community Notes DTOs (P15, migration 152).
  *
  * A note is SHOWN only when raters across viewpoints agree it is
  * helpful — see services/greenfield-api/src/domains/community-notes/

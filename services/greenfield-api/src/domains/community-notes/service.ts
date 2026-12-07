@@ -25,7 +25,7 @@ type DbTransaction = Transaction<Database>
 type CommunityNoteRow = Database['greenfield_community_notes']
 
 /**
- * Community Notes (P15, migration 141) — X Community Notes model,
+ * Community Notes (P15, migration 152) — X Community Notes model,
  * Modula way.
  *
  * - Anyone who can read a post and meets the contributor bar can

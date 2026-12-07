@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Community Notes P15 (migration 141): crowdsourced context on
+// Community Notes P15 (migration 152): crowdsourced context on
 // misleading posts. Notes + ratings + the bridging algorithm
 // (a note is shown only when raters across viewpoints agree it is
 // helpful) + the display endpoint + the open dataset. Contributors

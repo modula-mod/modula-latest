@@ -1,4 +1,4 @@
--- 141_community_notes: Community Notes (P15, "Context" module).
+-- 152_community_notes: Community Notes (P15, "Context" module).
 --
 -- X Community Notes model, Modula way: crowdsourced context on
 -- misleading posts. Anyone who can read a post and meets the
@@ -29,7 +29,7 @@
 -- ratings. No sequences (avoids the ledger-security
 -- sequence-coverage check). Reversible: dropping the tables loses
 -- the notes and their ratings; the down migration drops them and the
--- chain falls back to 140.
+-- chain falls back to 151.
 --
 -- Atlas: R-community-notes (public / replicable, rowLevel: only
 -- notes of public posts replicate), R-community-note-ratings
@@ -132,5 +132,5 @@ REVOKE ALL ON greenfield_community_note_ratings FROM PUBLIC, modula_api, modula_
 GRANT SELECT ON greenfield_community_note_ratings TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_community_note_ratings TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '152')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

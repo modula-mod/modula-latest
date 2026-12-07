@@ -1,7 +1,7 @@
--- 141_community_notes (down)
+-- 152_community_notes (down)
 --
 -- Drops the community-note tables and their event-schema registry
--- rows and restores schema version 140. Community notes are
+-- rows and restores schema version 151. Community notes are
 -- user-created content: dropping them loses the notes and their
 -- ratings. The open dataset served from these tables goes with them;
 -- re-creating a note after a downgrade starts its bridging history
@@ -19,5 +19,5 @@ WHERE event_version = '1.0.0'
 DROP TABLE IF EXISTS greenfield_community_note_ratings;
 DROP TABLE IF EXISTS greenfield_community_notes;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '140')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '151')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
