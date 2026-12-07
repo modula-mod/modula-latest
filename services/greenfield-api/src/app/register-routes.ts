@@ -46,6 +46,7 @@ import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../domains/posts/ranked-cursor.js'
 import {PostPollService, type PostPollCreateInput, type PostPollPatchInput} from '../domains/posts/polls.js'
+import {CommunityNoteService, type CommunityNoteCreateInput, type CommunityNoteRateInput} from '../domains/community-notes/service.js'
 import {PostWriteService} from '../domains/posts/writes.js'
 import {ReactionService} from '../domains/reactions/service.js'
 import {PostShareService, type PostShareChannel} from '../domains/shares/service.js'
@@ -256,6 +257,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const sessions = new SessionService(db, config)
   const postWrites = new PostWriteService(db, config)
   const postPolls = new PostPollService(db, config)
+  const communityNotes = new CommunityNoteService(db, config)
   const reactions = new ReactionService(db)
   // One in-process realtime hub serves the messaging socket, calls and live comments.
   const features = socialFeatures(config)
@@ -2115,6 +2117,136 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(updated, request.id))
     } catch (error: any) {
       return mapDomainError(reply, error, request.id, 'Failed to cancel post poll')
+    }
+  })
+
+
+  // Posts P15 (Community Notes, migration 152): crowdsourced context
+  // on misleading posts. Anyone who can read the post and meets the
+  // contributor bar (active account, at least 7 days old) can write a
+  // note or rate one; a note is SHOWN only when raters across
+  // viewpoints agree it is helpful (bridging algorithm in
+  // domains/community-notes/bridging.ts). The display endpoint is
+  // the single note a reader should see under the post.
+  app.post('/v1/posts/:postId/community-notes', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const created = await communityNotes.createNote(auth.actorId, postId, request.body as CommunityNoteCreateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.code(201).send(successEnvelope(created, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to create community note')
+    }
+  })
+
+  app.get('/v1/posts/:postId/community-notes', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const query = (request.query ?? {}) as {status?: string}
+      const status = query.status === undefined ? undefined : query.status
+      if (status !== undefined && status !== 'helpful' && status !== 'needs_more_ratings' && status !== 'not_helpful') {
+        return sendError(reply, 'VALIDATION_FAILED', 'status must be helpful, needs_more_ratings or not_helpful', request.id)
+      }
+      const notes = await communityNotes.listNotes(postId, request.auth?.actorId ?? null, status)
+      return reply.send(successEnvelope(notes, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes')
+    }
+  })
+
+  app.get('/v1/posts/:postId/community-notes/display', feedConfig, async (request, reply) => {
+    try {
+      const {postId} = request.params as {postId: string}
+      const display = await communityNotes.getDisplayNote(postId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(display, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community note display')
+    }
+  })
+
+  app.get('/v1/community-notes/eligibility', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const eligibility = await communityNotes.getEligibility(auth.actorId)
+      return reply.send(successEnvelope(eligibility, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes eligibility')
+    }
+  })
+
+  app.get('/v1/community-notes/open-data', feedConfig, async (request, reply) => {
+    try {
+      const query = (request.query ?? {}) as {limit?: string; offset?: string}
+      const limit = Math.min(1000, Math.max(1, Number(query.limit ?? 100) || 100))
+      const offset = Math.max(0, Number(query.offset ?? 0) || 0)
+      const data = await communityNotes.getOpenData(limit, offset)
+      return reply.send(successEnvelope(data, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community notes open data')
+    }
+  })
+
+  app.get('/v1/community-notes/:noteId', feedConfig, async (request, reply) => {
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const note = await communityNotes.getNote(noteId, request.auth?.actorId ?? null)
+      return reply.send(successEnvelope(note, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load community note')
+    }
+  })
+
+  app.post('/v1/community-notes/:noteId/ratings', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const rated = await communityNotes.rateNote(auth.actorId, noteId, request.body as CommunityNoteRateInput, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(rated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to rate community note')
+    }
+  })
+
+  app.delete('/v1/community-notes/:noteId/ratings', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      const rated = await communityNotes.deleteRating(auth.actorId, noteId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope(rated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete community note rating')
+    }
+  })
+
+  app.delete('/v1/community-notes/:noteId', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      const {noteId} = request.params as {noteId: string}
+      await communityNotes.deleteNote(auth.actorId, noteId, {
+        requestId: request.id,
+        correlationId: request.id,
+      })
+      return reply.send(successEnvelope({deleted: true, noteId}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to delete community note')
     }
   })
 

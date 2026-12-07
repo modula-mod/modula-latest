@@ -305,6 +305,8 @@ export const RULES = [
   {id: "R-post-polls", prefix: "greenfield_post_polls", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only polls of public posts replicate"},
   {id: "R-post-poll-options", prefix: "greenfield_post_poll_options", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only options of polls of public posts replicate"},
   {id: "R-post-poll-votes", prefix: "greenfield_post_poll_votes", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Votes are sensitive even when the poll is public."},
+  {id: "R-community-notes", prefix: "greenfield_community_notes", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only notes of public posts replicate"},
+  {id: "R-community-note-ratings", prefix: "greenfield_community_note_ratings", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Ratings are sensitive even when the note is public; the open dataset publishes them under a hashed rater pseudonym."},
   {id: "R-reel-settings", prefix: "greenfield_reel_settings", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "P7 Reels: per-reel Duet/Stitch/Remix opt-outs. Creator preferences; they do not move."},
   {id: "R-reel-remixes", prefix: "greenfield_reel_remixes", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only remixes of public reels replicate"},
   {id: "R-reel-series", prefix: "greenfield_reel_series", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only series whose episodes are public reels replicate"},

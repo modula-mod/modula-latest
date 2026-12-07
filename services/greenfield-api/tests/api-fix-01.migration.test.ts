@@ -191,6 +191,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '149_post_scheduling_drafts_edits',
       '150_live_streaming',
       '151_reels_completion',
+      '152_community_notes',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -198,7 +199,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('151')
+    expect(version.rows[0]?.value).toBe('152')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -207,7 +208,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('151_reels_completion')
+    expect(applied.at(-1)).toBe('152_community_notes')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -241,29 +242,31 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 151 is reversible (P7 Reels completion): the first migrateDown
-    // rolls it back to 150; 150 is reversible (P1 LIVE streaming): the
-    // second migrateDown rolls it back to 149; 149 is reversible (post
-    // scheduling, drafts and edits): the third migrateDown rolls it back
-    // to 148; 148 is reversible (P10 discovery grants): the fourth
+    // 152 is reversible (Community Notes): the first migrateDown
+    // rolls it back to 151; 151 is reversible (P7 Reels completion): the
+    // second migrateDown rolls it back to 150; 150 is reversible (P1 LIVE streaming): the
+    // third migrateDown rolls it back to 149; 149 is reversible (post
+    // scheduling, drafts and edits): the fourth migrateDown rolls it back
+    // to 148; 148 is reversible (P10 discovery grants): the fifth
     // migrateDown rolls it back to 147; 147 is reversible (creator
-    // monetisation): the fifth migrateDown rolls it back to 146; 146 is
-    // reversible (ads reporting + settlement): the sixth migrateDown rolls
+    // monetisation): the sixth migrateDown rolls it back to 146; 146 is
+    // reversible (ads reporting + settlement): the seventh migrateDown rolls
     // it back to 145; 145 is reversible (registry product monetisation):
-    // the seventh migrateDown rolls it back to 142; 142 is reversible
-    // (P10 discovery tables): the eighth migrateDown rolls it back to 141;
-    // 141 is reversible (Forge draft assets): the ninth migrateDown rolls
+    // the eighth migrateDown rolls it back to 142; 142 is reversible
+    // (P10 discovery tables): the ninth migrateDown rolls it back to 141;
+    // 141 is reversible (Forge draft assets): the tenth migrateDown rolls
     // it back to 140; 140 is reversible (GBA retro-emulation runtime
-    // category): the tenth migrateDown rolls it back to 139; 139 is
-    // reversible (composer panels): the eleventh migrateDown rolls it back
+    // category): the eleventh migrateDown rolls it back to 139; 139 is
+    // reversible (composer panels): the twelfth migrateDown rolls it back
     // to 138; 138 is reversible (browser-extension contribution type), so
-    // the twelfth migrateDown rolls it back to 137; 137 is reversible
-    // (post polls), so the thirteenth migrateDown rolls it back to 136;
-    // 136 is reversible (custom feeds), so the fourteenth migrateDown
+    // the thirteenth migrateDown rolls it back to 137; 137 is reversible
+    // (post polls), so the fourteenth migrateDown rolls it back to 136;
+    // 136 is reversible (custom feeds), so the fifteenth migrateDown
     // rolls it back to 135; 135 is forward-only (Foundry provenance
     // + the R7 backfill must never be auto-discarded), so the next migrateDown
     // refuses and the chain stays at 135.
 
+    expect(await migrateDown(freshUrl)).toBe('152_community_notes')
     expect(await migrateDown(freshUrl)).toBe('151_reels_completion')
     expect(await migrateDown(freshUrl)).toBe('150_live_streaming')
     expect(await migrateDown(freshUrl)).toBe('149_post_scheduling_drafts_edits')
@@ -637,6 +640,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '149_post_scheduling_drafts_edits',
       '150_live_streaming',
       '151_reels_completion',
+      '152_community_notes',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -651,7 +655,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('151')
+    expect(version.rows[0]?.value).toBe('152')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()
