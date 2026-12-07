@@ -193,14 +193,16 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '149_post_scheduling_drafts_edits',
       '150_live_streaming',
       '151_reels_completion',
-      '152_community_notes',    ])
+      '152_community_notes',
+    ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
     const version = await verified.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('152')    expect(follows.rows[0]?.count).toBe(1)
+    expect(version.rows[0]?.value).toBe('152')
+    expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
     await verified.end()
@@ -208,7 +210,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('152_community_notes')    const client = new pg.Client({connectionString: freshUrl})
+    expect(applied.at(-1)).toBe('152_community_notes')
+    const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
     const constraints = await client.query(
@@ -278,7 +281,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     expect(await migrateDown(freshUrl)).toBe('144_audio_rooms')
     expect(await migrateDown(freshUrl)).toBe('143_broadcast_channels')
     expect(await migrateDown(freshUrl)).toBe('142_p10_discovery')
-    expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')    expect(await migrateDown(freshUrl)).toBe('140_gubic_retro_emulation_runtime_category')
+    expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')
+    expect(await migrateDown(freshUrl)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(freshUrl)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(freshUrl)).toBe('138_browser_extension_contribution_type')
     expect(await migrateDown(freshUrl)).toBe('137_post_polls')
@@ -644,7 +648,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '149_post_scheduling_drafts_edits',
       '150_live_streaming',
       '151_reels_completion',
-      '152_community_notes',    ])
+      '152_community_notes',
+    ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
@@ -658,7 +663,8 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('152')    expect(account.rows[0]?.count).toBe(1)
+    expect(version.rows[0]?.value).toBe('152')
+    expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()
   }, 120_000)

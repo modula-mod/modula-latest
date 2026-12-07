@@ -904,7 +904,8 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(await migrateDown(adminUrl!)).toBe('144_audio_rooms')
     expect(await migrateDown(adminUrl!)).toBe('143_broadcast_channels')
     expect(await migrateDown(adminUrl!)).toBe('142_p10_discovery')
-    expect(await migrateDown(adminUrl!)).toBe('141_forge_draft_assets')    expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
+    expect(await migrateDown(adminUrl!)).toBe('141_forge_draft_assets')
+    expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
     expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
     expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
@@ -918,7 +919,8 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(restoredTip.rows[0]?.id).toBe('152_community_notes')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('152')    // The 132..126 rollback coverage runs against a scratch database
+    expect(restoredVersion.rows[0]?.value).toBe('152')
+    // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
     // back to 125; 125 is forward-only, so the next migrateDown refuses
