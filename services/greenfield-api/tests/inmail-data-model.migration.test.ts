@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('156_p12_long_form_posts')
+    expect((await migrateUp(url)).at(-1)).toBe('157_teen_safety')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('156')
+    expect(version.rows[0]?.value).toBe('157')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('156_p12_long_form_posts')
+    expect(tip.rows[0]?.id).toBe('157_teen_safety')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -142,29 +142,28 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     expect(rows.rows[0]?.send_error).toBeNull()
     await after.end()
 
-    // 156 is reversible (P12 long-form posts): the first migrateDown rolls it back to 155; 155 is reversible
-    // (starter packs): the second migrateDown rolls it back to 154; 154 is reversible
-    // (P9 AR effects, Stage 1): the third migrateDown rolls it back to 153; 153 is reversible
-    // (Stories+ interactivity): the fourth migrateDown rolls it back to 152; 152 is reversible
-    // (Community Notes): the fifth migrateDown rolls it back to 151; 151 is reversible (P7 Reels
-    // completion): the sixth migrateDown rolls it back to 150; 150 is reversible (P1 LIVE streaming):
-    // the seventh migrateDown rolls it back to 149; 149 is reversible (post scheduling, drafts and
-    // edits): the eighth migrateDown rolls it back to 148; 148 is reversible (P10 discovery grants):
-    // the ninth migrateDown rolls it back to 147; 147 is reversible (creator monetisation): the tenth
-    // migrateDown rolls it back to 146; 146 is reversible (ads reporting + settlement): the eleventh
-    // migrateDown rolls it back to 145; 145 is reversible (registry product monetisation): the
-    // twelfth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the thirteenth
-    // migrateDown rolls it back to 143; 143 is reversible (broadcast channels): the fourteenth
-    // migrateDown rolls it back to 142; 142 is reversible (P10 discovery tables): the fifteenth
-    // migrateDown rolls it back to 141; 141 is reversible (Forge draft assets): the sixteenth
-    // migrateDown rolls it back to 140; 140 is reversible (GBA retro-emulation runtime category): the
-    // seventeenth migrateDown rolls it back to 139; 139 is reversible (composer panels): the eighteenth
-    // migrateDown rolls it back to 138; 138 is reversible (browser-extension contribution type), so
-    // the nineteenth migrateDown rolls it back to 137; 137 is reversible (post polls), so the
-    // twentieth migrateDown rolls it back to 136; 136 is reversible (custom feeds), so the twenty-first
-    // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance + the R7 backfill must
-    // never be auto-discarded), so the next migrateDown refuses and the chain stays at 135.
+    // 157 is reversible (teen safety): the first migrateDown rolls it back to 156; 156 is reversible (P12 long-form
+    // posts): the second migrateDown rolls it back to 155; 155 is reversible (starter packs): the third migrateDown
+    // rolls it back to 154; 154 is reversible (P9 AR effects, Stage 1): the fourth migrateDown rolls it back to 153;
+    // 153 is reversible (Stories+ interactivity): the fifth migrateDown rolls it back to 152; 152 is reversible
+    // (Community Notes): the sixth migrateDown rolls it back to 151; 151 is reversible (P7 Reels completion): the
+    // seventh migrateDown rolls it back to 150; 150 is reversible (P1 LIVE streaming): the eighth migrateDown rolls
+    // it back to 149; 149 is reversible (post scheduling, drafts and edits): the ninth migrateDown rolls it back to
+    // 148; 148 is reversible (P10 discovery grants): the tenth migrateDown rolls it back to 147; 147 is reversible
+    // (creator monetisation): the eleventh migrateDown rolls it back to 146; 146 is reversible (ads reporting +
+    // settlement): the twelfth migrateDown rolls it back to 145; 145 is reversible (registry product monetisation):
+    // the thirteenth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the fourteenth migrateDown
+    // rolls it back to 143; 143 is reversible (broadcast channels): the fifteenth migrateDown rolls it back to 142;
+    // 142 is reversible (P10 discovery tables): the sixteenth migrateDown rolls it back to 141; 141 is reversible
+    // (Forge draft assets): the seventeenth migrateDown rolls it back to 140; 140 is reversible (GBA retro-emulation
+    // runtime category): the eighteenth migrateDown rolls it back to 139; 139 is reversible (composer panels): the
+    // nineteenth migrateDown rolls it back to 138; 138 is reversible (browser-extension contribution type): the
+    // twentieth migrateDown rolls it back to 137; 137 is reversible (post polls): the twenty-first migrateDown rolls
+    // it back to 136; 136 is reversible (custom feeds): the twenty-second migrateDown rolls it back to 135; 135 is
+    // forward-only (Foundry provenance + the R7 backfill must never be auto-discarded), so the next migrateDown
+    // refuses and the chain stays at 135.
 
+    expect(await migrateDown(url)).toBe('157_teen_safety')
     expect(await migrateDown(url)).toBe('156_p12_long_form_posts')
     expect(await migrateDown(url)).toBe('155_starter_packs')
     expect(await migrateDown(url)).toBe('154_p9_effects')

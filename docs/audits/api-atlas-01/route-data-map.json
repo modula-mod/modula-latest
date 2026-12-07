@@ -266,6 +266,20 @@
       "services/greenfield-api/src/accounts/service.ts#patchMe"
     ]
   },
+  "GET /v1/accounts/me/age": {
+    "reads": [
+      "actors",
+      "greenfield_accounts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#getAge"
+    ]
+  },
   "GET /v1/accounts/me/app-preferences": {
     "reads": [
       "greenfield_account_app_preferences",
@@ -344,6 +358,25 @@
     "evidence": [
       "services/greenfield-api/src/settings-v2/service.ts#blocks",
       "services/greenfield-api/src/settings-v2/service.ts#mapRelations"
+    ]
+  },
+  "POST /v1/accounts/me/date-of-birth": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_teen_safety_settings"
+    ],
+    "writes": [
+      "greenfield_accounts",
+      "greenfield_teen_safety_settings",
+      "profiles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#setDateOfBirth"
     ]
   },
   "POST /v1/accounts/me/handle": {
@@ -655,6 +688,7 @@
       "greenfield_email_verifications",
       "greenfield_records",
       "greenfield_repositories",
+      "greenfield_teen_safety_settings",
       "profiles"
     ],
     "emits": [],
@@ -7927,6 +7961,215 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/extensions/installation-service.ts#listInstalled"
+    ]
+  },
+  "GET /v1/family-centre/children": {
+    "reads": [
+      "a",
+      "actors",
+      "greenfield_accounts",
+      "greenfield_family_links",
+      "greenfield_teen_safety_settings",
+      "profiles",
+      "the"
+    ],
+    "writes": [
+      "greenfield_teen_safety_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#getSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#listChildren",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto"
+    ]
+  },
+  "POST /v1/family-centre/children/:teenActorId/allow-public-profile": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_family_links",
+      "greenfield_teen_safety_settings"
+    ],
+    "writes": [
+      "greenfield_teen_safety_settings",
+      "profiles",
+      "public"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#activeLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#requireActiveLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#setAllowPublicProfile",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto"
+    ]
+  },
+  "PATCH /v1/family-centre/children/:teenActorId/limits": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_family_links",
+      "greenfield_teen_safety_settings"
+    ],
+    "writes": [
+      "child",
+      "greenfield_teen_safety_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#activeLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#requireActiveLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#updateChildLimits",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#validatedSettingsPatch"
+    ]
+  },
+  "GET /v1/family-centre/children/:teenActorId/summary": {
+    "reads": [
+      "a",
+      "actors",
+      "follows",
+      "greenfield_accounts",
+      "greenfield_comments",
+      "greenfield_family_links",
+      "greenfield_teen_daily_activity",
+      "greenfield_teen_safety_settings",
+      "posts",
+      "profiles",
+      "reports",
+      "the"
+    ],
+    "writes": [
+      "greenfield_teen_safety_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#activeLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#getChildSummary",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#getSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#reportSlice",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#reportsAgainstTeen",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#requireActiveLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto"
+    ]
+  },
+  "GET /v1/family-centre/links": {
+    "reads": [
+      "greenfield_family_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#listLinks",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary"
+    ]
+  },
+  "POST /v1/family-centre/links": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_family_links",
+      "greenfield_teen_safety_settings",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_family_links",
+      "greenfield_teen_safety_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#createLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary"
+    ]
+  },
+  "POST /v1/family-centre/links/:linkId/accept": {
+    "reads": [
+      "greenfield_family_links",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_family_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#acceptLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary"
+    ]
+  },
+  "POST /v1/family-centre/links/:linkId/decline": {
+    "reads": [
+      "greenfield_family_links",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_family_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#declineLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary"
+    ]
+  },
+  "POST /v1/family-centre/links/:linkId/revoke": {
+    "reads": [
+      "greenfield_family_links",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_family_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#linkForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#profileSummary",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#revokeLink"
     ]
   },
   "GET /v1/feed/home": {
@@ -16484,6 +16727,7 @@
   "POST /v1/reports": {
     "reads": [
       "greenfield_comments",
+      "greenfield_family_links",
       "greenfield_module_reviews",
       "greenfield_story_groups",
       "greenfield_story_items",
@@ -16501,7 +16745,10 @@
     "evidence": [
       "services/greenfield-api/src/domains/moderation/repository.ts#createReport",
       "services/greenfield-api/src/domains/moderation/repository.ts#getReport",
-      "services/greenfield-api/src/domains/moderation/repository.ts#reportTargetExists"
+      "services/greenfield-api/src/domains/moderation/repository.ts#reportTargetExists",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#activeLink",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#assertCanReportOnBehalf",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#requireActiveLink"
     ]
   },
   "GET /v1/reports/me": {
@@ -16639,6 +16886,60 @@
     "evidence": [
       "services/greenfield-api/src/records/service.ts#getForAccount",
       "services/greenfield-api/src/records/service.ts#mutate"
+    ]
+  },
+  "GET /v1/safety/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "GET /v1/safety/me/settings": {
+    "reads": [
+      "a",
+      "actors",
+      "greenfield_accounts",
+      "greenfield_teen_safety_settings",
+      "the"
+    ],
+    "writes": [
+      "greenfield_teen_safety_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#getSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto"
+    ]
+  },
+  "PATCH /v1/safety/me/settings": {
+    "reads": [
+      "actors",
+      "greenfield_accounts",
+      "greenfield_teen_safety_settings"
+    ],
+    "writes": [
+      "greenfield_teen_safety_settings",
+      "safety"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ageGroupForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#dateOfBirthForActor",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#ensureSettingsInTransaction",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#settingsDto",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#updateSettings",
+      "services/greenfield-api/src/domains/teen-safety/service.ts#validatedSettingsPatch"
     ]
   },
   "GET /v1/saves": {

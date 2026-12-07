@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
+import type {TeenSafetyConfig} from '../../config/index.js'
 import {MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
 
 /**
@@ -73,7 +74,7 @@ function scheduledDto(row: any): ScheduledMessageDto {
 }
 
 export class MessagingFeaturesService extends MessagingService {
-  constructor(private readonly fdb: ModulaDb, options: {publicApiUrl?: string} = {}) {
+  constructor(private readonly fdb: ModulaDb, options: {publicApiUrl?: string; teenSafety?: TeenSafetyConfig} = {}) {
     super(fdb, options)
   }
 
