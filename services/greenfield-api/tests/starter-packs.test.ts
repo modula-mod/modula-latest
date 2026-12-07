@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Starter Packs P11 (migration 149): pack create/resolve/list/update/
+// Starter Packs P11 (migration 155): pack create/resolve/list/update/
 // delete and the one-tap follow-all (members + custom feeds).
 describeIfDb('Starter Packs P11', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
@@ -127,9 +127,9 @@ describeIfDb('Starter Packs P11', () => {
       .execute()
   }
 
-  it('applies migration 149 and creates the starter-pack tables', async () => {
+  it('applies migration 155 and creates the starter-pack tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('149')
+    expect(version.value).toBe('155')
     for (const table of ['greenfield_starter_packs', 'greenfield_starter_pack_members', 'greenfield_starter_pack_feeds', 'greenfield_starter_pack_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)

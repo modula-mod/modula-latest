@@ -1914,7 +1914,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
-  // Starter Packs P11 (migration 149): shareable packs of up to 150
+  // Starter Packs P11 (migration 155): shareable packs of up to 150
   // accounts + up to 3 custom feeds (P3); one-tap follow applies the
   // whole pack. GET /v1/starter-packs/:packId is the shared-link target
   // (auth-optional preview, like GET /v1/feeds/:feedId); POST .../follow

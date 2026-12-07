@@ -24,7 +24,7 @@ type PackRow = Selectable<Database['greenfield_starter_packs']>
 /**
  * Starter packs (P11) — see ./starter-packs.ts for the model.
  *
- * The service owns the pack tables (migration 149) and reuses the P3
+ * The service owns the pack tables (migration 155) and reuses the P3
  * feed service for feed detail/follow and the profile write service for
  * the per-member follow, so a pack apply is exactly "follow each member
  * as the user would, then follow each feed" — private accounts become

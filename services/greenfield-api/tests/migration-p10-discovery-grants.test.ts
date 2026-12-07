@@ -162,8 +162,8 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
 
     // Upgrade: 148 applies the REVOKE + GRANT blocks and re-asserts the
     // schema version; 149 then applies on top, 150 (P1 LIVE) applies, and
-    // 154 (P9 AR effects, Stage 1) applies last, so the version ends at the ledger tip (154).
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects'])
+    // 155 (starter packs) applies last, so the version ends at the ledger tip (155).
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {
       expect(privilege(afterUp, table, 'modula_api')).toMatchObject({
@@ -179,12 +179,13 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
         can_select: false, can_insert: false, can_update: false, can_delete: false,
       })
     }
-    expect(await readSchemaVersion(url)).toBe('154')
-    expect(await readLedgerTip(url)).toBe('154_p9_effects')
+    expect(await readSchemaVersion(url)).toBe('155')
+    expect(await readLedgerTip(url)).toBe('155_starter_packs')
 
-    // Rollback: 154 rolls back first, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
+    // Rollback: 155 rolls back first, then 154, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
     // version returns to the 147 tip, and the privilege state is exactly the
     // pre-fix state again.
+    expect(await migrateDown(url)).toBe('155_starter_packs')
     expect(await migrateDown(url)).toBe('154_p9_effects')
     expect(await migrateDown(url)).toBe('153_stories_interactivity')
     expect(await migrateDown(url)).toBe('152_community_notes')
@@ -198,11 +199,11 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readLedgerTip(url)).toBe('147_creator_monetisation')
 
     // Re-apply: the grants and the version come back.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects'])
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs'])
     const afterReup = await snapshotPrivileges(url)
     expect(afterReup).toEqual(afterUp)
-    expect(await readSchemaVersion(url)).toBe('154')
-    expect(await readLedgerTip(url)).toBe('154_p9_effects')
+    expect(await readSchemaVersion(url)).toBe('155')
+    expect(await readLedgerTip(url)).toBe('155_starter_packs')
   }, 180_000)
 
   it('gives every other migrated table SELECT coverage for a runtime role', async () => {

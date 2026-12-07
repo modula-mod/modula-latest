@@ -1,4 +1,4 @@
--- 149_starter_packs: shareable starter packs (P11, FEATURES.md §12).
+-- 155_starter_packs: shareable starter packs (P11, FEATURES.md §12).
 --
 -- Bluesky/X model: a pack is a shareable list of up to 150 accounts plus
 -- up to 3 custom feeds (P3, migration 136). A new user taps once
@@ -22,7 +22,7 @@
 --
 -- No sequences (avoids the ledger-security sequence-coverage check).
 -- Reversible: packs are user-created content; the down migration drops
--- all four tables and the chain falls back to 148.
+-- all four tables and the chain falls back to 154.
 --
 -- Atlas: R-starter-packs, R-starter-pack-members, R-starter-pack-feeds,
 -- R-starter-pack-follows (account-private / replicable) in
@@ -83,5 +83,5 @@ REVOKE ALL ON greenfield_starter_pack_follows FROM PUBLIC, modula_api, modula_wo
 GRANT SELECT ON greenfield_starter_pack_follows TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, DELETE ON greenfield_starter_pack_follows TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '149')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '155')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
