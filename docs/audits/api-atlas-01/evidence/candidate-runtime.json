@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T14:17:11.104Z",
+  "capturedAt": "2026-12-07T14:46:10.412Z",
   "source": {
-    "branch": "server/p15-community-notes",
-    "headAtCapture": "600e3020194bb819c785e7494304f79251e871df",
+    "branch": "server/p4-broadcast-channels",
+    "headAtCapture": "8489f640c8bf1dd1194e069feae35be0dc8fdfbd",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "47fb435b128b60f89c2becf0c4147c73282cc16c36a2395a2ede02bd1859d5a5"
+    "apiSourceSha256": "ec4ecf5e65418e2978689ad579e260b90a54d8451c28c5c4af0f90f0a25dd234"
   },
   "runtimeRoutes": [
     {
@@ -7764,6 +7764,195 @@
       "method": "PATCH",
       "url": "/v1/posts/:postId/poll",
       "path": "/v1/posts/:postId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels",
+      "path": "/v1/channels",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels",
+      "path": "/v1/channels",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels",
+      "path": "/v1/channels",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels/:channelId",
+      "path": "/v1/channels/:channelId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId",
+      "path": "/v1/channels/:channelId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/channels/:channelId",
+      "path": "/v1/channels/:channelId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId",
+      "path": "/v1/channels/:channelId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/follow",
+      "path": "/v1/channels/:channelId/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/follow",
+      "path": "/v1/channels/:channelId/follow",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels/:channelId/messages",
+      "path": "/v1/channels/:channelId/messages",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/messages",
+      "path": "/v1/channels/:channelId/messages",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages",
+      "path": "/v1/channels/:channelId/messages",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/channels/:channelId/messages/:messageId",
+      "path": "/v1/channels/:channelId/messages/:messageId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/react",
+      "path": "/v1/channels/:channelId/messages/:messageId/react",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels/:channelId/messages/:messageId/reactions",
+      "path": "/v1/channels/:channelId/messages/:messageId/reactions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/messages/:messageId/reactions",
+      "path": "/v1/channels/:channelId/messages/:messageId/reactions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/poll",
+      "path": "/v1/channels/:channelId/messages/:messageId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/channels/:channelId/messages/:messageId/poll",
+      "path": "/v1/channels/:channelId/messages/:messageId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/channels/:channelId/messages/:messageId/poll",
+      "path": "/v1/channels/:channelId/messages/:messageId/poll",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/channels/:channelId/messages/:messageId/poll/vote",
+      "path": "/v1/channels/:channelId/messages/:messageId/poll/vote",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/channels/:channelId/messages/:messageId/poll",
+      "path": "/v1/channels/:channelId/messages/:messageId/poll",
       "prefix": "",
       "schema": null,
       "config": null,
