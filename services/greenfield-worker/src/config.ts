@@ -169,7 +169,8 @@ export type WorkerConfig = {
   trendingIntervalMs: number
   liveSweepIntervalMs: number
   liveMaxDurationMinutes: number
-  scheduledPostsIntervalMs: number  mediaRoot: string
+  scheduledPostsIntervalMs: number
+  mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
   mediaCleanupRetentionMs: number
@@ -366,7 +367,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
     liveSweepIntervalMs: raw.MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS,
     liveMaxDurationMinutes: raw.MODULA_WORKER_LIVE_MAX_DURATION_MINUTES,
-    scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,    mediaRoot: resolve(mediaRoot),
+    scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,
+    mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,
     mediaCleanupRetentionMs: raw.MODULA_WORKER_MEDIA_CLEANUP_RETENTION_MS,

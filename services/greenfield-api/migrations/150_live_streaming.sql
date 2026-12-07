@@ -189,5 +189,45 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
 
+-- Runtime role grants (migration 148 pattern: every new table gets a
+-- REVOKE + GRANT block, or the P10 SELECT-coverage test fails — the 142
+-- defect class. The API owns the live domain; the worker sweeper UPDATEs
+-- live_streams and DELETEs ended streams' live_stream_viewers rows, so
+-- it gets those write grants too. All statements are idempotent.
+REVOKE ALL ON live_streams FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_streams TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_streams TO modula_api;
+GRANT SELECT, UPDATE ON live_streams TO modula_worker;
+REVOKE ALL ON live_chat_messages FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_chat_messages TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_chat_messages TO modula_api;
+REVOKE ALL ON live_stream_moderators FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_moderators TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_moderators TO modula_api;
+REVOKE ALL ON live_stream_bans FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_bans TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_bans TO modula_api;
+REVOKE ALL ON live_stream_mutes FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_mutes TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_mutes TO modula_api;
+REVOKE ALL ON live_stream_viewers FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_viewers TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_viewers TO modula_api;
+GRANT SELECT, DELETE ON live_stream_viewers TO modula_worker;
+REVOKE ALL ON live_stream_reactions FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_reactions TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_reactions TO modula_api;
+REVOKE ALL ON live_stream_cohosts FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_cohosts TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_cohosts TO modula_api;
+REVOKE ALL ON live_stream_reminders FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_reminders TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_reminders TO modula_api;
+REVOKE ALL ON live_stream_keyword_filters FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_stream_keyword_filters TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_stream_keyword_filters TO modula_api;
+REVOKE ALL ON live_age_declarations FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON live_age_declarations TO modula_worker, modula_backup;
+GRANT SELECT, INSERT, UPDATE, DELETE ON live_age_declarations TO modula_api;
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '150')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

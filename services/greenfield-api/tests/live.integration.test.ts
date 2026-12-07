@@ -139,8 +139,10 @@ describeIfDb('P1 LIVE: lifecycle, eligibility, tokens, presence, chat, reactions
     const u = await user('cap')
     const caps = (await authed(u.accessToken, 'GET', '/v1/live/capabilities')).json().data.live
     expect(caps).toMatchObject({enabled: true, maxDurationMinutes: 240, maxCoHosts: 3, minFollowers: 2, minAge: 18, maxViewers: 3, ingestModes: ['livekit'], livekitUrl: 'wss://livekit.example.test'})
-    // The P2 gift endpoint is NOT built here.
-    expect((await authed(u.accessToken, 'POST', `/v1/live/streams/${id}/gifts`, {})).statusCode).toBe(404)
+    // P2 built the gift endpoint on main (monetisation/routes.ts), so it no
+    // longer 404s: with monetisation disabled in this suite it answers 403
+    // (CAPABILITY_DISABLED) before it ever looks the stream up.
+    expect((await authed(u.accessToken, 'POST', `/v1/live/streams/${id}/gifts`, {})).statusCode).toBe(403)
   })
 
   it('reports live as disabled and 503s every live route when the flag is off', async () => {

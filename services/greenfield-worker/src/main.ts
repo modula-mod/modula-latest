@@ -13,10 +13,8 @@ import {startHeartbeat} from './heartbeat/heartbeat.js'
 import {runNewsIngestPass} from './news/rss-ingest.js'
 import {NO_VIEW_SOURCE, runTrendingPass} from './trending/compute.js'
 import {runLiveSweepPass} from './live/sweep.js'
-    {runImmediately: true},
-  )
-
-import {publishDueScheduledPosts} from './scheduled-posts/publish.js'import {startPeriodic} from './timers/periodic.js'
+import {publishDueScheduledPosts} from './scheduled-posts/publish.js'
+import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
 import {metrics} from './observability/metrics.js'
@@ -349,7 +347,8 @@ async function main() {
   await newsIngest.stop()
   await trending.stop()
   await liveSweep.stop()
-  await scheduledPosts.stop()  await heartbeat.stop()
+  await scheduledPosts.stop()
+  await heartbeat.stop()
   apns?.close()
   webpush?.close()
   await db.destroy()

@@ -30,7 +30,8 @@ export interface MetricsSnapshot {
   liveSweepRuns: number
   liveSweepErrors: number
   scheduledPostPublishRuns: number
-  scheduledPostPublishErrors: number}
+  scheduledPostPublishErrors: number
+}
 
 class WorkerMetrics {
   private snapshot: MetricsSnapshot = {
@@ -60,7 +61,8 @@ class WorkerMetrics {
     liveSweepRuns: 0,
     liveSweepErrors: 0,
     scheduledPostPublishRuns: 0,
-    scheduledPostPublishErrors: 0,  }
+    scheduledPostPublishErrors: 0,
+  }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {
     this.snapshot[key] += by
