@@ -104,6 +104,14 @@ export type SocialPostDto = {
   kind: PostKind
   audience?: PostAudience
   version?: number
+  /**
+   * P13: true once the post has been edited (edited_at/edit_count on the
+   * post row, history in greenfield_post_edits). The native composer
+   * renders an 'Edited' label from these fields.
+   */
+  edited?: boolean
+  editedAt?: string | null
+  editCount?: number
   media?: PostMediaDto[]
   content?: PostContentDto[]
   glowColour?: string

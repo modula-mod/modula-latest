@@ -1,0 +1,895 @@
+import {randomUUID} from 'node:crypto'
+import {sql, type Transaction} from 'kysely'
+import type {MonetisationConfig} from '../../config/index.js'
+import type {ModulaDb} from '../../database/client.js'
+import type {Database} from '../../database/types.js'
+import {GreenfieldEventBus} from '../../events/index.js'
+import {AuditRepository} from '../audit/repository.js'
+import {
+  creatorShareOf,
+  MAX_SINGLE_PAYMENT_MINOR,
+  MIN_SINGLE_PAYMENT_MINOR,
+  type SubscriptionTierConfig,
+} from './config.js'
+import {createPaymentProvider} from './providers/index.js'
+import {ProviderError, type PaymentProvider} from './providers/types.js'
+
+type DbTransaction = Transaction<Database>
+
+export type MonetisationRequestContext = {
+  requestId?: string | null
+  correlationId?: string | null
+}
+
+type CreatorProfileRow = Database['greenfield_creator_profiles']
+type SubscriptionRow = Database['greenfield_creator_subscriptions']
+type TipRow = Database['greenfield_creator_tips']
+type GiftRow = Database['greenfield_creator_gifts']
+type PayoutRow = Database['greenfield_creator_payouts']
+
+const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', 'past_due'] as const
+
+/**
+ * Creator monetisation (P2): subscriptions, tips, gifts, ledger
+ * settlement, payouts.
+ *
+ * Money rules, enforced here (not in the routes):
+ * - The provider is the source of truth for payment. This service
+ *   creates a pending row + a provider payment, and settles ONLY on
+ *   the provider's success webhook. No webhook, no settlement.
+ * - Settlement is idempotent: the ledger's UNIQUE (source,
+ *   source_reference) plus a status check on the source row mean a
+ *   replayed webhook settles once.
+ * - A payout reserves funds in the ledger in the same transaction
+ *   that creates the payout row, under a per-account advisory lock.
+ *   The balance can never be double-spent, and a failed provider
+ *   payout returns the funds with a compensating `adjustment` entry
+ *   (the ledger is append-only — entries are never deleted).
+ * - A creator can only receive money while their monetisation
+ *   profile is enabled; a fan can never pay themselves.
+ * - Gift/tip/subscription amounts are validated against the
+ *   configured currency and the single-payment bounds. The creator's
+ *   share is creatorShare (default 70%); tips settle 100% to the
+ *   creator (tipPlatformFee default 0).
+ *
+ * Premium interaction: creator subscriptions are a separate product
+ * from Modula Premium membership. These routes are NOT inside the
+ * `config.premium.enabled` gate (premium/routes.ts:41) — P2 does not
+ * depend on the Premium flag being on. P19 owns any future paid-tier
+ * billing link between the two.
+ */
+export class MonetisationService {
+  private readonly provider: PaymentProvider
+
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly config: MonetisationConfig,
+    provider?: PaymentProvider,
+  ) {
+    this.provider = provider ?? createPaymentProvider(config)
+  }
+
+  // MARK: Status + creator profile
+
+  async status(accountId: string) {
+    const [profile, balances] = await Promise.all([
+      this.db.selectFrom('greenfield_creator_profiles').selectAll().where('account_id', '=', accountId).executeTakeFirst(),
+      this.ledgerBalances(accountId),
+    ])
+    return {
+      monetisationEnabled: this.config.enabled,
+      provider: this.config.provider,
+      providerConfigured: this.provider.configured,
+      payoutsEnabled: this.payoutsEnabled(),
+      payoutsReason: this.payoutsReason(),
+      creatorEnabled: profile?.enabled ?? false,
+      payoutAccountConnected: Boolean(profile?.stripe_account_id),
+      currency: this.config.currency,
+      creatorShare: this.config.creatorShare,
+      tipPlatformFee: this.config.tipPlatformFee,
+      payoutThresholdMinor: this.config.payoutThresholdMinor,
+      tiers: this.config.subscriptionTiers,
+      balances,
+    }
+  }
+
+  payoutsEnabled(): boolean {
+    return this.config.enabled && this.provider.configured
+  }
+
+  payoutsReason(): string | null {
+    if (!this.config.enabled) return 'Creator monetisation is not enabled yet.'
+    if (!this.provider.configured) return 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.'
+    return null
+  }
+
+  async enableCreator(accountId: string): Promise<{enabled: boolean; payoutAccountConnected: boolean}> {
+    this.requireMonetisationEnabled()
+    const now = new Date()
+    const profile = await this.db
+      .insertInto('greenfield_creator_profiles')
+      .values({account_id: accountId, enabled: true, stripe_account_id: null, created_at: now, updated_at: now})
+      .onConflict(oc => oc.column('account_id').doUpdateSet({enabled: true, updated_at: now}))
+      .returningAll()
+      .executeTakeFirstOrThrow()
+    return {enabled: profile.enabled, payoutAccountConnected: Boolean(profile.stripe_account_id)}
+  }
+
+  async setPayoutAccount(accountId: string, input: {providerAccountId?: unknown}): Promise<{enabled: boolean; payoutAccountConnected: boolean}> {
+    this.requireMonetisationEnabled()
+    const providerAccountId = typeof input.providerAccountId === 'string' ? input.providerAccountId.trim() : ''
+    if (!providerAccountId || providerAccountId.length > 200) {
+      throw domainError('VALIDATION_FAILED', 'providerAccountId must be a 1-200 character provider account id')
+    }
+    const profile = await this.db.selectFrom('greenfield_creator_profiles').selectAll().where('account_id', '=', accountId).executeTakeFirst()
+    if (!profile?.enabled) throw domainError('CONFLICT', 'Enable creator monetisation before connecting a payout account')
+    await this.db.updateTable('greenfield_creator_profiles')
+      .set({stripe_account_id: providerAccountId, updated_at: new Date()})
+      .where('account_id', '=', accountId).execute()
+    return {enabled: true, payoutAccountConnected: true}
+  }
+
+  async giftCatalogue() {
+    const rows = await this.db.selectFrom('greenfield_creator_gift_catalogue').selectAll()
+      .where('active', '=', true).orderBy('sort_order', 'asc').execute()
+    return {
+      currency: this.config.currency,
+      gifts: rows.map(row => ({
+        giftId: row.gift_id,
+        code: row.code,
+        name: row.name,
+        priceMinor: Number(row.price_minor),
+        currency: row.currency,
+      })),
+    }
+  }
+
+  // MARK: Gifts
+
+  async sendPostGift(
+    accountId: string,
+    postId: string,
+    input: {giftId?: unknown; quantity?: unknown},
+    context: MonetisationRequestContext = {},
+  ) {
+    const actorId = await this.requireActorId(accountId)
+    const {catalogueGift, quantity, amountMinor} = await this.validateGiftInput(input)
+    const post = await this.db.selectFrom('posts').select(['id', 'author_actor_id']).where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!post) throw domainError('NOT_FOUND', 'Post not found')
+    if (post.author_actor_id === actorId) throw domainError('CONFLICT', 'You cannot send a gift on your own post')
+    const creatorAccountId = await this.accountIdForActor(post.author_actor_id)
+    await this.requireCreatorEnabled(creatorAccountId)
+    return this.createGift(accountId, actorId, creatorAccountId, catalogueGift, 'post', postId, quantity, amountMinor, context)
+  }
+
+  async sendStreamGift(
+    accountId: string,
+    streamId: string,
+    input: {giftId?: unknown; quantity?: unknown},
+    context: MonetisationRequestContext = {},
+  ) {
+    const actorId = await this.requireActorId(accountId)
+    const {catalogueGift, quantity, amountMinor} = await this.validateGiftInput(input)
+    // P1 dependency: the live_streams table arrives with P1's
+    // live-streaming migration. Until it exists, paid stream gifts are
+    // unavailable — the route must not 500 on a missing table.
+    const table = await sql<{found: string | null}>`SELECT to_regclass('public.live_streams') AS found`.execute(this.db)
+    if (!table.rows[0]?.found) throw domainError('CAPABILITY_DISABLED', 'Live streaming is not available yet')
+    const stream = await sql<{id: string; host_actor_id: string; status: string}>`
+      SELECT id, host_actor_id, status FROM live_streams WHERE id = ${streamId}
+    `.execute(this.db)
+    const row = stream.rows[0]
+    if (!row) throw domainError('NOT_FOUND', 'Live stream not found')
+    if (row.status !== 'live') throw domainError('CONFLICT', 'Gifts can only be sent while a stream is live')
+    if (row.host_actor_id === actorId) throw domainError('CONFLICT', 'You cannot send a gift on your own stream')
+    const creatorAccountId = await this.accountIdForActor(row.host_actor_id)
+    await this.requireCreatorEnabled(creatorAccountId)
+    return this.createGift(accountId, actorId, creatorAccountId, catalogueGift, 'live_stream', streamId, quantity, amountMinor, context)
+  }
+
+  async listPostGifts(postId: string) {
+    const post = await this.db.selectFrom('posts').select(['id']).where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!post) throw domainError('NOT_FOUND', 'Post not found')
+    const rows = await this.db.selectFrom('greenfield_creator_gifts').selectAll()
+      .where('target_kind', '=', 'post').where('target_id', '=', postId).where('status', '=', 'settled')
+      .orderBy('created_at', 'desc').limit(200).execute()
+    const handles = await this.handlesForAccounts(rows.map(row => row.sender_account_id))
+    return {
+      items: rows.map(row => ({
+        giftId: row.gift_id,
+        senderHandle: handles.get(row.sender_account_id) ?? null,
+        catalogueGiftId: row.catalogue_gift_id,
+        quantity: row.quantity,
+        amountMinor: Number(row.amount_minor),
+        currency: row.currency,
+        createdAt: row.created_at.toISOString(),
+      })),
+    }
+  }
+
+  // MARK: Tips
+
+  async sendTip(
+    accountId: string,
+    input: {creatorHandle?: unknown; amountMinor?: unknown; currency?: unknown; message?: unknown},
+    context: MonetisationRequestContext = {},
+  ) {
+    const actorId = await this.requireActorId(accountId)
+    this.requireMonetisationEnabled()
+    this.requireProviderConfigured()
+    const creatorAccountId = await this.resolveCreator(input.creatorHandle)
+    if (creatorAccountId === accountId) throw domainError('CONFLICT', 'You cannot tip yourself')
+    await this.requireCreatorEnabled(creatorAccountId)
+    const amountMinor = validateAmountMinor(input.amountMinor, 'amountMinor')
+    if (input.currency !== undefined && input.currency !== this.config.currency) {
+      throw domainError('VALIDATION_FAILED', `currency must be ${this.config.currency}`)
+    }
+    const message = typeof input.message === 'string' && input.message.trim().length > 0 ? input.message.trim() : null
+    if (message !== null && message.length > 280) throw domainError('VALIDATION_FAILED', 'message must be at most 280 characters')
+    const tipId = `tip-${randomUUID()}`
+    const now = new Date()
+    const intent = await this.provider.createPaymentIntent({
+      amountMinor,
+      currency: this.config.currency,
+      description: `Modula tip to creator ${creatorAccountId}`,
+      metadata: {modula_kind: 'tip', modula_id: tipId},
+      idempotencyKey: `tip-${tipId}`,
+    })
+    await this.db.transaction().execute(async trx => {
+      await trx.insertInto('greenfield_creator_tips').values({
+        tip_id: tipId, sender_account_id: accountId, creator_account_id: creatorAccountId,
+        amount_minor: amountMinor, currency: this.config.currency, message,
+        status: 'pending_payment', provider: this.provider.id, provider_reference: intent.providerReference,
+        created_at: now, updated_at: now,
+      }).execute()
+      await new AuditRepository(trx).append('creator.tip-created', {amountMinor}, {type: 'creatorTip', id: tipId, actorId}, auditContext(context, accountId))
+    })
+    return {tip: this.tipDto(await this.loadTip(tipId)), clientSecret: intent.clientSecret, provider: this.provider.id}
+  }
+
+  async listTips(accountId: string, roleInput: unknown) {
+    const role = roleInput === 'sent' ? 'sent' : 'received'
+    const rows = role === 'received'
+      ? await this.db.selectFrom('greenfield_creator_tips').selectAll().where('creator_account_id', '=', accountId).orderBy('created_at', 'desc').limit(200).execute()
+      : await this.db.selectFrom('greenfield_creator_tips').selectAll().where('sender_account_id', '=', accountId).orderBy('created_at', 'desc').limit(200).execute()
+    return {role, items: rows.map(row => this.tipDto(row))}
+  }
+
+  // MARK: Subscriptions
+
+  async createSubscription(
+    accountId: string,
+    input: {creatorHandle?: unknown; tierId?: unknown},
+    context: MonetisationRequestContext = {},
+  ) {
+    const actorId = await this.requireActorId(accountId)
+    this.requireMonetisationEnabled()
+    this.requireProviderConfigured()
+    const creatorAccountId = await this.resolveCreator(input.creatorHandle)
+    if (creatorAccountId === accountId) throw domainError('CONFLICT', 'You cannot subscribe to yourself')
+    await this.requireCreatorEnabled(creatorAccountId)
+    const tier = this.tierForId(input.tierId)
+    const existing = await this.db.selectFrom('greenfield_creator_subscriptions').select(['subscription_id', 'status'])
+      .where('fan_account_id', '=', accountId).where('creator_account_id', '=', creatorAccountId)
+      .where('status', 'in', [...LIVE_SUBSCRIPTION_STATUSES]).executeTakeFirst()
+    if (existing) throw domainError('CONFLICT', 'You already have an active subscription to this creator')
+    const email = await this.emailForAccount(accountId)
+    const subscriptionId = `sub-${randomUUID()}`
+    const now = new Date()
+    const created = await this.provider.createRecurringSubscription({
+      customerEmail: email,
+      tierId: tier.id,
+      tierName: tier.name,
+      amountMinor: tier.priceMinor,
+      currency: tier.currency,
+      description: `Modula creator subscription — ${tier.name}`,
+      metadata: {modula_kind: 'subscription', modula_id: subscriptionId},
+      idempotencyKey: `subscription-${subscriptionId}`,
+    })
+    await this.db.transaction().execute(async trx => {
+      await trx.insertInto('greenfield_creator_subscriptions').values({
+        subscription_id: subscriptionId, fan_account_id: accountId, creator_account_id: creatorAccountId,
+        tier_id: tier.id, status: 'pending_payment', provider: this.provider.id,
+        provider_reference: created.providerReference, provider_customer_reference: created.providerCustomerReference,
+        provider_price_reference: created.providerPriceReference,
+        current_period_start: created.currentPeriodStart, current_period_end: created.currentPeriodEnd,
+        cancel_at_period_end: false, created_at: now, updated_at: now,
+      }).execute()
+      await new AuditRepository(trx).append('creator.subscription-created', {tierId: tier.id}, {type: 'creatorSubscription', id: subscriptionId, actorId}, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'creator.subscription-created', aggregateType: 'creatorSubscription', aggregateId: subscriptionId,
+        actorId, accountId, visibility: 'private',
+        payload: {subscriptionId, creatorAccountId, tierId: tier.id}, context,
+      })
+    })
+    return {
+      subscription: this.subscriptionDto(await this.loadSubscription(subscriptionId)),
+      clientSecret: created.clientSecret,
+      provider: this.provider.id,
+    }
+  }
+
+  async listSubscriptions(accountId: string) {
+    const rows = await this.db.selectFrom('greenfield_creator_subscriptions').selectAll()
+      .where('fan_account_id', '=', accountId).orderBy('created_at', 'desc').limit(200).execute()
+    const handles = await this.handlesForAccounts(rows.map(row => row.creator_account_id))
+    return {items: rows.map(row => ({...this.subscriptionDto(row), creatorHandle: handles.get(row.creator_account_id) ?? null}))}
+  }
+
+  async listSubscribers(accountId: string) {
+    const rows = await this.db.selectFrom('greenfield_creator_subscriptions').selectAll()
+      .where('creator_account_id', '=', accountId).orderBy('created_at', 'desc').limit(200).execute()
+    const handles = await this.handlesForAccounts(rows.map(row => row.fan_account_id))
+    return {items: rows.map(row => ({...this.subscriptionDto(row), fanHandle: handles.get(row.fan_account_id) ?? null}))}
+  }
+
+  async cancelSubscription(accountId: string, subscriptionId: string, input: {immediate?: unknown}, context: MonetisationRequestContext = {}) {
+    const actorId = await this.requireActorId(accountId)
+    const row = await this.loadSubscription(subscriptionId)
+    if (row.fan_account_id !== accountId) throw domainError('NOT_FOUND', 'Subscription not found')
+    if (row.status === 'cancelled') throw domainError('CONFLICT', 'This subscription is already cancelled')
+    const immediate = input.immediate === true
+    if (row.provider_reference) {
+      try {
+        await this.provider.cancelSubscription({providerReference: row.provider_reference, immediate})
+      } catch (error) {
+        if (!(error instanceof ProviderError)) throw error
+        // The provider call failed; the local state still moves so the
+        // fan is never stuck paying for a subscription they cancelled.
+        // The provider-side cancellation is reconciled by the webhook
+        // (customer.subscription.deleted) when it arrives.
+      }
+    }
+    const now = new Date()
+    await this.db.transaction().execute(async trx => {
+      await trx.updateTable('greenfield_creator_subscriptions').set({
+        status: immediate ? 'cancelled' : 'cancelling', cancel_at_period_end: !immediate, updated_at: now,
+      }).where('subscription_id', '=', subscriptionId).execute()
+      await new AuditRepository(trx).append('creator.subscription-cancelled', {immediate}, {type: 'creatorSubscription', id: subscriptionId, actorId}, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'creator.subscription-cancelled', aggregateType: 'creatorSubscription', aggregateId: subscriptionId,
+        actorId, accountId, visibility: 'private',
+        payload: {subscriptionId, immediate}, context,
+      })
+    })
+    return this.subscriptionDto(await this.loadSubscription(subscriptionId))
+  }
+
+  // MARK: Payouts
+
+  async requestPayout(accountId: string, input: {amountMinor?: unknown; currency?: unknown}, context: MonetisationRequestContext = {}) {
+    const actorId = await this.requireActorId(accountId)
+    this.requireMonetisationEnabled()
+    if (input.currency !== undefined && input.currency !== this.config.currency) {
+      throw domainError('VALIDATION_FAILED', `currency must be ${this.config.currency}`)
+    }
+    const profile = await this.db.selectFrom('greenfield_creator_profiles').selectAll().where('account_id', '=', accountId).executeTakeFirst()
+    if (!profile?.enabled) throw domainError('CONFLICT', 'Enable creator monetisation before requesting a payout')
+    const payoutId = `payout-${randomUUID()}`
+    const now = new Date()
+    const created = await this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'creator-payout:' + accountId}, 0))`.execute(trx)
+      const balance = await this.ledgerBalance(trx, accountId)
+      // Payout amounts are NOT bounded by the single-payment cap
+      // (a creator's balance can exceed it); only positivity,
+      // the balance itself, and the payout threshold apply.
+      let amountMinor: number
+      if (input.amountMinor === undefined) {
+        amountMinor = balance
+      } else if (!Number.isInteger(input.amountMinor) || (input.amountMinor as number) <= 0) {
+        throw domainError('VALIDATION_FAILED', 'amountMinor must be a positive integer number of minor units')
+      } else {
+        amountMinor = input.amountMinor as number
+      }
+      if (amountMinor <= 0) throw domainError('CONFLICT', 'There is nothing to pay out yet')
+      if (amountMinor > balance) throw domainError('CONFLICT', 'Payout amount is more than the available balance')
+      if (amountMinor < this.config.payoutThresholdMinor) {
+        throw domainError('CONFLICT', `Payouts need at least ${this.config.payoutThresholdMinor} ${this.config.currency} minor units in the balance`)
+      }
+      // Reserve the funds in the ledger first: the negative entry
+      // makes the balance drop in the same transaction that creates
+      // the payout row, so a concurrent request sees the new balance.
+      await trx.insertInto('greenfield_creator_ledger_entries').values({
+        entry_id: `entry-${randomUUID()}`, account_id: accountId, entry_kind: 'payout',
+        amount_minor: -amountMinor, currency: this.config.currency,
+        description: `Payout request ${payoutId}`,
+        source: 'payout', source_reference: payoutId, occurred_at: now, created_at: now,
+      }).execute()
+      const row = await trx.insertInto('greenfield_creator_payouts').values({
+        payout_id: payoutId, account_id: accountId, amount_minor: amountMinor,
+        currency: this.config.currency, state: 'requested', provider: this.provider.id,
+        provider_reference: null, requested_at: now, completed_at: null, created_at: now, updated_at: now,
+      }).returningAll().executeTakeFirstOrThrow()
+      await new AuditRepository(trx).append('creator.payout-requested', {amountMinor}, {type: 'creatorPayout', id: payoutId, actorId}, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'creator.payout-requested', aggregateType: 'creatorPayout', aggregateId: payoutId,
+        actorId, accountId, visibility: 'private',
+        payload: {payoutId, amountMinor}, context,
+      })
+      return row
+    })
+    // Best-effort immediate execution: only when the provider is
+    // configured AND the creator connected a payout account. Otherwise
+    // the request stays `requested` — funds reserved, execution for
+    // the payout run once Connect onboarding lands.
+    if (this.provider.configured && profile.stripe_account_id) {
+      await this.executePayout(created, profile.stripe_account_id, actorId, context)
+      return this.payoutDto(await this.loadPayout(payoutId))
+    }
+    return this.payoutDto(created)
+  }
+
+  async listPayouts(accountId: string) {
+    const rows = await this.db.selectFrom('greenfield_creator_payouts').selectAll()
+      .where('account_id', '=', accountId).orderBy('requested_at', 'desc').limit(200).execute()
+    return {items: rows.map(row => this.payoutDto(row))}
+  }
+
+  // MARK: Webhook settlement (provider is the source of truth)
+
+  /** Verify a webhook signature over the raw body. False when the provider cannot verify (no webhook secret configured). */
+  verifyWebhookSignature(rawBody: Buffer, signatureHeader: string | undefined): boolean {
+    return this.provider.verifyWebhookSignature(rawBody, signatureHeader)
+  }
+
+  /**
+   * Handle a verified provider webhook event. The caller verifies the
+   * signature first; this method only routes on the event type. Every
+   * branch is idempotent: a replayed event finds the row already
+   * settled and settles nothing twice.
+   */
+  async handleWebhookEvent(event: {type: string; data?: {object?: Record<string, unknown>}}, context: MonetisationRequestContext = {}) {
+    switch (event.type) {
+      case 'payment_intent.succeeded':
+        return this.settlePaymentIntent(event.data?.object ?? {}, context)
+      case 'invoice.payment_succeeded':
+        return this.settleInvoice(event.data?.object ?? {}, context)
+      case 'customer.subscription.deleted':
+        return this.cancelSubscriptionFromProvider(event.data?.object ?? {}, context)
+      case 'charge.refunded':
+        return this.refundCharge(event.data?.object ?? {}, context)
+      default:
+        return {received: true, ignored: true}
+    }
+  }
+
+  // MARK: Internals
+
+  private requireMonetisationEnabled(): void {
+    if (!this.config.enabled) throw domainError('CAPABILITY_DISABLED', 'Creator monetisation is not enabled yet')
+  }
+
+  private requireProviderConfigured(): void {
+    if (!this.provider.configured) throw domainError('CAPABILITY_DISABLED', 'No payment provider is connected to Modula yet, so nothing can be earned or paid out.')
+  }
+
+  private tierForId(tierId: unknown): SubscriptionTierConfig {
+    if (typeof tierId !== 'string' || !tierId) throw domainError('VALIDATION_FAILED', 'tierId is required')
+    const tier = this.config.subscriptionTiers.find(candidate => candidate.id === tierId)
+    if (!tier) throw domainError('VALIDATION_FAILED', `Unknown subscription tier ${tierId.slice(0, 40)}`)
+    return tier
+  }
+
+  private async validateGiftInput(input: {giftId?: unknown; quantity?: unknown}) {
+    this.requireMonetisationEnabled()
+    this.requireProviderConfigured()
+    if (typeof input.giftId !== 'string' || !input.giftId) throw domainError('VALIDATION_FAILED', 'giftId is required')
+    const catalogueGift = await this.db.selectFrom('greenfield_creator_gift_catalogue').selectAll()
+      .where('gift_id', '=', input.giftId).where('active', '=', true).executeTakeFirst()
+    if (!catalogueGift) throw domainError('NOT_FOUND', 'Gift not found')
+    const quantity = input.quantity === undefined ? 1 : input.quantity
+    if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > 10) {
+      throw domainError('VALIDATION_FAILED', 'quantity must be an integer 1-10')
+    }
+    const amountMinor = Number(catalogueGift.price_minor) * (quantity as number)
+    if (amountMinor > MAX_SINGLE_PAYMENT_MINOR) throw domainError('VALIDATION_FAILED', 'Gift total is above the single-payment limit')
+    return {catalogueGift, quantity: quantity as number, amountMinor}
+  }
+
+  private async createGift(
+    accountId: string,
+    senderActorId: string,
+    creatorAccountId: string,
+    catalogueGift: Database['greenfield_creator_gift_catalogue'],
+    targetKind: 'post' | 'live_stream',
+    targetId: string,
+    quantity: number,
+    amountMinor: number,
+    context: MonetisationRequestContext,
+  ) {
+    const giftId = `gift-${randomUUID()}`
+    const now = new Date()
+    const intent = await this.provider.createPaymentIntent({
+      amountMinor,
+      currency: this.config.currency,
+      description: `Modula gift ${catalogueGift.code} x${quantity}`,
+      metadata: {modula_kind: 'gift', modula_id: giftId},
+      idempotencyKey: `gift-${giftId}`,
+    })
+    await this.db.transaction().execute(async trx => {
+      await trx.insertInto('greenfield_creator_gifts').values({
+        gift_id: giftId, sender_account_id: accountId, creator_account_id: creatorAccountId,
+        catalogue_gift_id: catalogueGift.gift_id, target_kind: targetKind, target_id: targetId,
+        quantity, amount_minor: amountMinor, currency: this.config.currency,
+        status: 'pending_payment', provider: this.provider.id, provider_reference: intent.providerReference,
+        created_at: now, updated_at: now,
+      }).execute()
+      await new AuditRepository(trx).append('creator.gift-sent', {catalogueGiftId: catalogueGift.gift_id, quantity}, {type: 'creatorGift', id: giftId, actorId: senderActorId}, auditContext(context, accountId))
+      await this.publish(trx, {
+        eventType: 'creator.gift-sent', aggregateType: 'creatorGift', aggregateId: giftId,
+        actorId: senderActorId, accountId, visibility: 'internal',
+        payload: {giftId, targetKind, targetId, catalogueGiftId: catalogueGift.gift_id, quantity}, context,
+      })
+    })
+    return {gift: this.giftDto(await this.loadGift(giftId)), clientSecret: intent.clientSecret, provider: this.provider.id}
+  }
+
+  private async resolveCreator(creatorHandle: unknown): Promise<string> {
+    if (typeof creatorHandle !== 'string' || !creatorHandle.trim()) throw domainError('VALIDATION_FAILED', 'creatorHandle is required')
+    const handle = creatorHandle.trim().replace(/^@/, '').toLowerCase()
+    const row = await this.db.selectFrom('profiles').innerJoin('actors', 'actors.id', 'profiles.actor_id')
+      .select(['actors.account_id']).where('profiles.handle', '=', handle).where('profiles.deleted_at', 'is', null)
+      .where('actors.deleted_at', 'is', null).executeTakeFirst()
+    if (!row?.account_id) throw domainError('NOT_FOUND', 'Creator not found')
+    return row.account_id
+  }
+
+  private async requireCreatorEnabled(creatorAccountId: string): Promise<void> {
+    const profile = await this.db.selectFrom('greenfield_creator_profiles').select(['enabled'])
+      .where('account_id', '=', creatorAccountId).executeTakeFirst()
+    if (!profile?.enabled) throw domainError('CONFLICT', 'This creator has not enabled monetisation yet')
+  }
+
+  /** The account's actor id. Money actions need an actor (audit + own-content checks); an account without one cannot pay. */
+  private async requireActorId(accountId: string): Promise<string> {
+    const actorId = await this.actorIdForAccount(this.db, accountId)
+    if (!actorId) throw domainError('UNAUTHENTICATED', 'Active actor account is required')
+    return actorId
+  }
+
+  private async accountIdForActor(actorId: string): Promise<string> {
+    const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!actor?.account_id) throw domainError('UNAUTHENTICATED', 'Active actor account is required')
+    return actor.account_id
+  }
+
+  /** First (oldest) live actor for an account, or null. Actor ids are what audit + domain events carry; account ids are not actors. */
+  private async actorIdForAccount(db: ModulaDb | DbTransaction, accountId: string): Promise<string | null> {
+    const actor = await db.selectFrom('actors').select('id').where('account_id', '=', accountId).where('deleted_at', 'is', null).orderBy('created_at', 'asc').executeTakeFirst()
+    return actor?.id ?? null
+  }
+
+  private async emailForAccount(accountId: string): Promise<string | null> {
+    const row = await this.db.selectFrom('greenfield_auth_identities').select('identifier')
+      .where('account_id', '=', accountId).where('kind', '=', 'email').orderBy('created_at', 'asc').executeTakeFirst()
+    return row?.identifier ?? null
+  }
+
+  private async handlesForAccounts(accountIds: string[]): Promise<Map<string, string>> {
+    const map = new Map<string, string>()
+    const unique = [...new Set(accountIds)]
+    if (unique.length === 0) return map
+    const rows = await this.db.selectFrom('profiles').innerJoin('actors', 'actors.id', 'profiles.actor_id')
+      .select(['actors.account_id', 'profiles.handle']).where('actors.account_id', 'in', unique)
+      .where('profiles.deleted_at', 'is', null).execute()
+    for (const row of rows) if (row.account_id) map.set(row.account_id, row.handle)
+    return map
+  }
+
+  private async ledgerBalances(accountId: string) {
+    const entries = await this.db.selectFrom('greenfield_creator_ledger_entries')
+      .select(['currency', 'amount_minor']).where('account_id', '=', accountId).execute()
+    const balances = new Map<string, number>()
+    for (const entry of entries) balances.set(entry.currency, (balances.get(entry.currency) ?? 0) + Number(entry.amount_minor))
+    return [...balances.entries()].map(([currency, amountMinor]) => ({currency, amountMinor}))
+  }
+
+  private async ledgerBalance(trx: DbTransaction, accountId: string): Promise<number> {
+    const row = await trx.selectFrom('greenfield_creator_ledger_entries')
+      .select(sql<number>`COALESCE(SUM(amount_minor), 0)::int`.as('balance'))
+      .where('account_id', '=', accountId).where('currency', '=', this.config.currency).executeTakeFirst()
+    return Number(row?.balance ?? 0)
+  }
+
+  private async executePayout(row: PayoutRow, destinationAccountId: string, actorId: string, context: MonetisationRequestContext) {
+    const now = new Date()
+    await this.db.updateTable('greenfield_creator_payouts').set({state: 'processing', updated_at: now}).where('payout_id', '=', row.payout_id).execute()
+    try {
+      const result = await this.provider.createPayout({
+        amountMinor: Number(row.amount_minor),
+        currency: row.currency,
+        destinationAccountId,
+        description: `Modula creator payout ${row.payout_id}`,
+        idempotencyKey: `payout-${row.payout_id}`,
+      })
+      await this.db.transaction().execute(async trx => {
+        await trx.updateTable('greenfield_creator_payouts').set({
+          state: 'paid', provider_reference: result.providerReference, completed_at: new Date(), updated_at: new Date(),
+        }).where('payout_id', '=', row.payout_id).execute()
+        await new AuditRepository(trx).append('creator.payout-completed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
+        await this.publish(trx, {
+          eventType: 'creator.payout-completed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
+          actorId, accountId: row.account_id, visibility: 'private',
+          payload: {payoutId: row.payout_id, amountMinor: Number(row.amount_minor), providerReference: result.providerReference}, context,
+        })
+      })
+    } catch (error) {
+      // Provider payout failed: return the reserved funds with a
+      // compensating adjustment entry and mark the request failed.
+      // The creator can request again; nothing is lost silently.
+      await this.db.transaction().execute(async trx => {
+        await trx.updateTable('greenfield_creator_payouts').set({state: 'failed', completed_at: new Date(), updated_at: new Date()}).where('payout_id', '=', row.payout_id).execute()
+        await trx.insertInto('greenfield_creator_ledger_entries').values({
+          entry_id: `entry-${randomUUID()}`, account_id: row.account_id, entry_kind: 'adjustment',
+          amount_minor: Number(row.amount_minor), currency: row.currency,
+          description: `Payout ${row.payout_id} failed at the provider; funds returned`,
+          source: 'payout', source_reference: `${row.payout_id}:failed`, occurred_at: new Date(), created_at: new Date(),
+        }).execute()
+        await new AuditRepository(trx).append('creator.payout-failed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
+      })
+    }
+  }
+
+  private async settlePaymentIntent(object: Record<string, unknown>, context: MonetisationRequestContext) {
+    const reference = typeof object.id === 'string' ? object.id : null
+    const metadata = (object.metadata && typeof object.metadata === 'object' ? object.metadata : {}) as Record<string, unknown>
+    const kind = metadata.modula_kind
+    const modulaId = typeof metadata.modula_id === 'string' ? metadata.modula_id : null
+    if (!reference || !modulaId) return {received: true, ignored: true}
+    if (kind === 'tip') return this.settleTip(modulaId, reference, context)
+    if (kind === 'gift') return this.settleGift(modulaId, reference, context)
+    return {received: true, ignored: true}
+  }
+
+  private async settleTip(tipId: string, providerReference: string, context: MonetisationRequestContext) {
+    const settled = await this.db.transaction().execute(async trx => {
+      const tip = await trx.selectFrom('greenfield_creator_tips').selectAll().where('tip_id', '=', tipId).forUpdate().executeTakeFirst()
+      if (!tip || tip.status !== 'pending_payment') return false
+      if (tip.provider_reference !== providerReference) return false
+      const gross = Number(tip.amount_minor)
+      const earning = creatorShareOf(gross, 1 - this.config.tipPlatformFee)
+      const senderActorId = await this.actorIdForAccount(trx, tip.sender_account_id)
+      const now = new Date()
+      await trx.updateTable('greenfield_creator_tips').set({status: 'settled', updated_at: now}).where('tip_id', '=', tipId).execute()
+      await this.insertLedgerEarning(trx, tip.creator_account_id, earning, tip.currency, 'tip', providerReference, `Tip settled (${tipId})`, now)
+      await new AuditRepository(trx).append('creator.tip-settled', {amountMinor: gross, earning}, {type: 'creatorTip', id: tipId, actorId: senderActorId}, auditContext(context, tip.creator_account_id))
+      await this.publish(trx, {
+        eventType: 'creator.tip-settled', aggregateType: 'creatorTip', aggregateId: tipId,
+        actorId: senderActorId ?? undefined, accountId: tip.creator_account_id, visibility: 'private',
+        payload: {tipId}, context,
+      })
+      return true
+    })
+    return {received: true, settled}
+  }
+
+  private async settleGift(giftId: string, providerReference: string, context: MonetisationRequestContext) {
+    const settled = await this.db.transaction().execute(async trx => {
+      const gift = await trx.selectFrom('greenfield_creator_gifts').selectAll().where('gift_id', '=', giftId).forUpdate().executeTakeFirst()
+      if (!gift || gift.status !== 'pending_payment') return false
+      if (gift.provider_reference !== providerReference) return false
+      const gross = Number(gift.amount_minor)
+      const earning = creatorShareOf(gross, this.config.creatorShare)
+      const senderActorId = await this.actorIdForAccount(trx, gift.sender_account_id)
+      const now = new Date()
+      await trx.updateTable('greenfield_creator_gifts').set({status: 'settled', updated_at: now}).where('gift_id', '=', giftId).execute()
+      await this.insertLedgerEarning(trx, gift.creator_account_id, earning, gift.currency, 'gift', providerReference, `Gift settled (${giftId})`, now)
+      await this.publish(trx, {
+        eventType: 'creator.gift-settled', aggregateType: 'creatorGift', aggregateId: giftId,
+        actorId: senderActorId ?? undefined, accountId: gift.creator_account_id, visibility: 'internal',
+        payload: {giftId}, context,
+      })
+      return true
+    })
+    return {received: true, settled}
+  }
+
+  private async settleInvoice(object: Record<string, unknown>, context: MonetisationRequestContext) {
+    const subscriptionReference = typeof object.subscription === 'string' ? object.subscription : null
+    const amountPaid = typeof object.amount_paid === 'number' ? object.amount_paid : null
+    const paymentIntent = typeof object.payment_intent === 'string' ? object.payment_intent : null
+    if (!subscriptionReference || amountPaid === null || !paymentIntent) return {received: true, ignored: true}
+    const settled = await this.db.transaction().execute(async trx => {
+      const row = await trx.selectFrom('greenfield_creator_subscriptions').selectAll().where('provider_reference', '=', subscriptionReference).forUpdate().executeTakeFirst()
+      if (!row) return false
+      const periodStart = periodDate(object.period_start)
+      const periodEnd = periodDate(object.period_end)
+      const earning = creatorShareOf(amountPaid, this.config.creatorShare)
+      const fanActorId = await this.actorIdForAccount(trx, row.fan_account_id)
+      const now = new Date()
+      await trx.updateTable('greenfield_creator_subscriptions').set({
+        status: 'active',
+        current_period_start: periodStart ?? row.current_period_start,
+        current_period_end: periodEnd ?? row.current_period_end,
+        updated_at: now,
+      }).where('subscription_id', '=', row.subscription_id).execute()
+      await this.insertLedgerEarning(trx, row.creator_account_id, earning, this.config.currency, 'subscription', paymentIntent, `Subscription period settled (${row.subscription_id})`, now)
+      await new AuditRepository(trx).append('creator.subscription-settled', {amountMinor: amountPaid, earning}, {type: 'creatorSubscription', id: row.subscription_id, actorId: fanActorId}, auditContext(context, row.creator_account_id))
+      return true
+    })
+    return {received: true, settled}
+  }
+
+  private async cancelSubscriptionFromProvider(object: Record<string, unknown>, context: MonetisationRequestContext) {
+    const subscriptionReference = typeof object.id === 'string' ? object.id : null
+    if (!subscriptionReference) return {received: true, ignored: true}
+    const row = await this.db.selectFrom('greenfield_creator_subscriptions').selectAll().where('provider_reference', '=', subscriptionReference).executeTakeFirst()
+    if (!row || row.status === 'cancelled') return {received: true, settled: false}
+    await this.db.updateTable('greenfield_creator_subscriptions').set({status: 'cancelled', updated_at: new Date()}).where('subscription_id', '=', row.subscription_id).execute()
+    return {received: true, settled: true}
+  }
+
+  private async refundCharge(object: Record<string, unknown>, context: MonetisationRequestContext) {
+    const paymentIntent = typeof object.payment_intent === 'string' ? object.payment_intent : null
+    const amountRefunded = typeof object.amount_refunded === 'number' ? object.amount_refunded : null
+    if (!paymentIntent || amountRefunded === null) return {received: true, ignored: true}
+    const refunded = await this.db.transaction().execute(async trx => {
+      const tip = await trx.selectFrom('greenfield_creator_tips').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
+      if (tip && tip.status === 'settled') {
+        const now = new Date()
+        await trx.updateTable('greenfield_creator_tips').set({status: 'refunded', updated_at: now}).where('tip_id', '=', tip.tip_id).execute()
+        await this.insertLedgerEarning(trx, tip.creator_account_id, -creatorShareOf(Number(tip.amount_minor), 1 - this.config.tipPlatformFee), tip.currency, 'tip', `${paymentIntent}:refund`, `Tip refunded (${tip.tip_id})`, now)
+        return true
+      }
+      const gift = await trx.selectFrom('greenfield_creator_gifts').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
+      if (gift && gift.status === 'settled') {
+        const now = new Date()
+        await trx.updateTable('greenfield_creator_gifts').set({status: 'refunded', updated_at: now}).where('gift_id', '=', gift.gift_id).execute()
+        await this.insertLedgerEarning(trx, gift.creator_account_id, -creatorShareOf(Number(gift.amount_minor), this.config.creatorShare), gift.currency, 'gift', `${paymentIntent}:refund`, `Gift refunded (${gift.gift_id})`, now)
+        return true
+      }
+      return false
+    })
+    return {received: true, settled: refunded}
+  }
+
+  /** Insert a creator earning (positive) or refund (negative) ledger entry. Idempotent on (source, source_reference). */
+  private async insertLedgerEarning(
+    trx: DbTransaction,
+    accountId: string,
+    amountMinor: number,
+    currency: string,
+    source: string,
+    sourceReference: string,
+    description: string,
+    now: Date,
+  ) {
+    await trx.insertInto('greenfield_creator_ledger_entries').values({
+      entry_id: `entry-${randomUUID()}`, account_id: accountId, entry_kind: amountMinor >= 0 ? 'earning' : 'refund',
+      amount_minor: amountMinor, currency, description: description.slice(0, 280),
+      source, source_reference: sourceReference, occurred_at: now, created_at: now,
+    }).onConflict(oc => oc.columns(['source', 'source_reference']).doNothing()).execute()
+  }
+
+  private async publish(trx: DbTransaction, input: {
+    eventType: string
+    aggregateType: string
+    aggregateId: string
+    actorId?: string | null
+    accountId: string
+    visibility: 'public' | 'private' | 'internal'
+    payload: Record<string, unknown>
+    context: MonetisationRequestContext
+  }): Promise<void> {
+    await new GreenfieldEventBus(trx).publish({
+      eventType: input.eventType,
+      aggregateType: input.aggregateType,
+      aggregateId: input.aggregateId,
+      aggregateVersion: null,
+      accountId: input.accountId,
+      actorId: input.actorId,
+      requestId: input.context.requestId ?? null,
+      correlationId: input.context.correlationId ?? input.context.requestId ?? null,
+      visibility: input.visibility === 'private' ? 'actor' : input.visibility,
+      classification: input.visibility === 'private' ? 'private' : 'internal',
+      payload: input.payload,
+      metadata: {source: 'greenfield.monetisation'},
+    })
+  }
+
+  private async loadTip(tipId: string): Promise<TipRow> {
+    return this.db.selectFrom('greenfield_creator_tips').selectAll().where('tip_id', '=', tipId).executeTakeFirstOrThrow()
+  }
+
+  private async loadGift(giftId: string): Promise<GiftRow> {
+    return this.db.selectFrom('greenfield_creator_gifts').selectAll().where('gift_id', '=', giftId).executeTakeFirstOrThrow()
+  }
+
+  private async loadSubscription(subscriptionId: string): Promise<SubscriptionRow> {
+    const row = await this.db.selectFrom('greenfield_creator_subscriptions').selectAll().where('subscription_id', '=', subscriptionId).executeTakeFirst()
+    if (!row) throw domainError('NOT_FOUND', 'Subscription not found')
+    return row
+  }
+
+  private async loadPayout(payoutId: string): Promise<PayoutRow> {
+    return this.db.selectFrom('greenfield_creator_payouts').selectAll().where('payout_id', '=', payoutId).executeTakeFirstOrThrow()
+  }
+
+  private tipDto(row: TipRow) {
+    return {
+      tipId: row.tip_id,
+      creatorAccountId: row.creator_account_id,
+      senderAccountId: row.sender_account_id,
+      amountMinor: Number(row.amount_minor),
+      currency: row.currency,
+      message: row.message,
+      status: row.status,
+      provider: row.provider,
+      providerReference: row.provider_reference,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    }
+  }
+
+  private giftDto(row: GiftRow) {
+    return {
+      giftId: row.gift_id,
+      creatorAccountId: row.creator_account_id,
+      senderAccountId: row.sender_account_id,
+      catalogueGiftId: row.catalogue_gift_id,
+      targetKind: row.target_kind,
+      targetId: row.target_id,
+      quantity: row.quantity,
+      amountMinor: Number(row.amount_minor),
+      currency: row.currency,
+      status: row.status,
+      provider: row.provider,
+      providerReference: row.provider_reference,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    }
+  }
+
+  private subscriptionDto(row: SubscriptionRow) {
+    return {
+      subscriptionId: row.subscription_id,
+      fanAccountId: row.fan_account_id,
+      creatorAccountId: row.creator_account_id,
+      tierId: row.tier_id,
+      status: row.status,
+      provider: row.provider,
+      providerReference: row.provider_reference,
+      currentPeriodStart: row.current_period_start?.toISOString() ?? null,
+      currentPeriodEnd: row.current_period_end?.toISOString() ?? null,
+      cancelAtPeriodEnd: row.cancel_at_period_end,
+      createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
+    }
+  }
+
+  private payoutDto(row: PayoutRow) {
+    return {
+      payoutId: row.payout_id,
+      accountId: row.account_id,
+      amountMinor: Number(row.amount_minor),
+      currency: row.currency,
+      state: row.state,
+      provider: row.provider,
+      providerReference: row.provider_reference,
+      requestedAt: row.requested_at.toISOString(),
+      completedAt: row.completed_at?.toISOString() ?? null,
+    }
+  }
+}
+
+function validateAmountMinor(value: unknown, field: string): number {
+  if (!Number.isInteger(value)) throw domainError('VALIDATION_FAILED', `${field} must be an integer number of minor units`)
+  const amount = value as number
+  if (amount < MIN_SINGLE_PAYMENT_MINOR || amount > MAX_SINGLE_PAYMENT_MINOR) {
+    throw domainError('VALIDATION_FAILED', `${field} must be ${MIN_SINGLE_PAYMENT_MINOR}-${MAX_SINGLE_PAYMENT_MINOR} minor units`)
+  }
+  return amount
+}
+
+function periodDate(value: unknown): Date | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return new Date(value * 1000)
+}
+
+function auditContext(context: MonetisationRequestContext, accountId: string) {
+  return {accountId, requestId: context.requestId ?? null, correlationId: context.correlationId ?? context.requestId ?? null}
+}
+
+function domainError(code: string, message: string): Error & {code: string} {
+  return Object.assign(new Error(message), {code})
+}

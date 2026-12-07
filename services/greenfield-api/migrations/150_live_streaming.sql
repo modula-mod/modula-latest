@@ -1,4 +1,4 @@
--- 141_live_streaming
+-- 150_live_streaming
 --
 -- P1 LIVE streaming (video): the live domain tables, plus the notification
 -- and push plumbing for the `live.started` follower notification.
@@ -189,5 +189,5 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '150')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

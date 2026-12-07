@@ -100,6 +100,44 @@ export interface Database {
     started_at: Date
     last_seen_at: Date
   }
+  // P13 (migration 149): scheduled posts + edit history. The full row
+  // shapes live in the API's services/greenfield-api/src/database/types.ts.
+  greenfield_scheduled_posts: {
+    scheduled_post_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    text: string
+    feed: 'following' | 'forYou' | 'modules'
+    audience: 'public' | 'followers' | 'private'
+    reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    publish_to_atproto: boolean
+    state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
+    publish_at: Date
+    published_post_id: string | null
+    failure_reason: string | null
+    attempts: number
+    background_job_id: string | null
+    created_at: Date
+    updated_at: Date
+    version: number
+  }
+  greenfield_scheduled_post_content: {
+    scheduled_post_id: string
+    attachment_id: string
+    content_type: 'image' | 'video' | 'audio' | 'pdf' | 'document'
+    caption: string | null
+    position: number
+    created_at: Date
+  }
+  greenfield_post_edits: {
+    edit_id: string
+    post_id: string
+    editor_actor_id: string
+    previous_text: string
+    new_text: string
+    edit_number: number
+    created_at: Date
+  }
   background_jobs: {
     id: string
     job_type: string
@@ -820,10 +858,24 @@ export interface Database {
     reply_count: number
     repost_count: number
     search_vector: unknown
+    community_id: string | null
+    community_moderation_state: 'visible' | 'hidden' | 'removed' | null
+    community_featured_at: Date | null
+    edited_at: Date | null
+    edit_count: number
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  post_content: {
+    content_id: string
+    post_id: string
+    content_type: 'image' | 'video' | 'audio' | 'pdf' | 'document'
+    attachment_id: string
+    sort_order: number
+    caption: string | null
+    created_at: Date
   }
   post_saves: {
     id: string

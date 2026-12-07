@@ -137,6 +137,35 @@ describe('Greenfield Module Manifest v1 validation', () => {
     expect(validateGreenfieldModuleManifest(validManifest()).valid).toBe(true)
   })
 
+  it('accepts governed functions by local id and by fully-qualified module id (D1)', () => {
+    const governed = (functionId: string) => ({
+      id: `digital.modula.vault-notes.functions.${functionId.split('.').pop()}`,
+      title: 'Governed',
+      functionId,
+      version: '1.0.0',
+      inputSchema: {type: 'object', properties: {title: {type: 'string'}}, required: ['title'], additionalProperties: false},
+      outputSchema: {type: 'object', properties: {id: {type: 'string'}}, required: ['id']},
+      requiredCapabilities: ['records:module.digital.modula.vault-notes.note:write'],
+      executionMode: 'server',
+      mutating: true,
+      timeoutMs: 10_000,
+      executionRequired: true,
+    })
+    const local = validateGreenfieldModuleManifest(validManifest({
+      contributions: {functions: [governed('echo')]},
+    }))
+    expect(local.valid).toBe(true)
+    const qualified = validateGreenfieldModuleManifest(validManifest({
+      contributions: {functions: [governed('digital.modula.vault-notes.function.note.create')]},
+    }))
+    expect(qualified.valid).toBe(true)
+    const foreign = validateGreenfieldModuleManifest(validManifest({
+      contributions: {functions: [governed('digital.modula.other.function.note.create')]},
+    }))
+    expect(foreign.valid).toBe(false)
+    expect(foreign.issues.map(issue => issue.code)).toContain('INVALID_FUNCTION_ID')
+  })
+
   it('rejects unsupported versions, malformed ids, mutable commits and unknown root fields', () => {
     const result = validateGreenfieldModuleManifest(
       validManifest({manifestVersion: 3, moduleId: 'Digital.Modula.Bad@1', source: {...validManifest().source, commit: 'main'}, unexpected: true}),

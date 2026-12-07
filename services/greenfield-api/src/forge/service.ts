@@ -23,7 +23,7 @@
  * signature over the modula.publisher-release.v1 statement, verified
  * against a registered ACTIVE key.
  */
-import {randomUUID} from 'node:crypto'
+import {createHash, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {
   buildPublisherReleaseStatement,
@@ -35,19 +35,29 @@ import {GreenfieldModulePublisherService} from '../modules/publisher-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../product-standard/ingest-service.js'
 import {moduleError} from '../modules/module-errors.js'
-import {usesReservedNamespace} from '@modula/greenfield-module-manifest'
+import {
+  collectOpeningAssets,
+  OPENING_IMAGE_EXTENSIONS,
+  OPENING_MAX_IMAGE_BYTES,
+  OPENING_MAX_TOTAL_MEDIA_BYTES,
+  OPENING_MAX_VIDEO_BYTES,
+  usesReservedNamespace,
+} from '@modula/greenfield-module-manifest'
 import type {ModulaDb} from '../database/client.js'
 import type {AppConfig} from '../config/index.js'
 import {
   FORGE_TEMPLATE_PIN,
   ForgeCodegenError,
   generateForgeModule,
+  monetisationAgreementFailures,
   packageBytesForStoredManifest,
   parseForgeDraftInput,
+  resolveForgeOpeningAssets,
   sha256Hex,
   validateGeneratedModule,
   type ForgeDraftInput,
   type ForgeGeneratedModule,
+  type ForgeStoredOpeningAsset,
 } from './codegen.js'
 
 export const FORGE_DRAFT_TRANSITIONS: Record<string, string[]> = {
@@ -90,6 +100,57 @@ type ReviewRow = {
   reason: string | null
   decided_at: Date
   created_at: Date
+}
+
+type ForgeDraftAssetRow = {
+  asset_id: string
+  draft_id: string
+  slot: string
+  sha256: string
+  size_bytes: number
+  mime: string
+  created_at: Date
+  updated_at: Date
+}
+
+/** Draft statuses that may accept opening-media uploads - the same set patchDraft allows edits in. */
+const FORGE_DRAFT_EDITABLE_STATUSES = ['draft', 'rejected', 'generated', 'validated', 'approved']
+
+/** Mime the upload must carry for an opening asset path extension (opening.ts allowlist). */
+const FORGE_OPENING_MIME_FOR_EXTENSION: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+}
+
+/**
+ * Blob media_type for an upload mime. greenfield_release_asset_blobs
+ * (migration 059) admits no video/quicktime, so a .mov upload rides as
+ * application/octet-stream; the link row keeps the real mime.
+ */
+const FORGE_BLOB_MEDIA_TYPE_FOR_MIME: Record<string, string> = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/webp': 'image/webp',
+  'video/mp4': 'video/mp4',
+  'video/quicktime': 'application/octet-stream',
+}
+
+export function forgeDraftAssetDto(row: ForgeDraftAssetRow, path: string, replaced: boolean) {
+  return {
+    draftId: row.draft_id,
+    slot: row.slot,
+    path,
+    sha256: row.sha256,
+    sizeBytes: row.size_bytes,
+    mime: row.mime,
+    replaced,
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+  }
 }
 
 export function forgeDraftDto(row: DraftRow, reviews: ReviewRow[] = []) {
@@ -184,13 +245,23 @@ export class ForgeService {
   }
 
   /** Re-derive the generated bundle from the stored draft. The reviewed bytes are exactly the published bytes. */
-  private rederive(row: DraftRow): {input: ForgeDraftInput; generated: ForgeGeneratedModule} {
-    const input = parseForgeDraftInput(row.draft_json)
+  private async rederive(row: DraftRow): Promise<{input: ForgeDraftInput; generated: ForgeGeneratedModule}> {
+    const input = resolveForgeOpeningAssets(parseForgeDraftInput(row.draft_json), await this.loadDraftAssets(row.draft_id))
     const generated = generateForgeModule(input, {
       templatePin: row.template_pin ?? FORGE_TEMPLATE_PIN,
       templateSourceCommit: row.template_source_commit ?? undefined,
     })
     return {input, generated}
+  }
+
+  /** Stored opening-media uploads for a draft, keyed by opening slot. */
+  private async loadDraftAssets(draftId: string): Promise<Map<string, ForgeStoredOpeningAsset>> {
+    const rows = (await this.db
+      .selectFrom('forge_draft_assets')
+      .selectAll()
+      .where('draft_id', '=', draftId)
+      .execute()) as unknown as ForgeDraftAssetRow[]
+    return new Map(rows.map(row => [row.slot, {slot: row.slot, sha256: row.sha256, sizeBytes: row.size_bytes, mime: row.mime}]))
   }
 
   async createDraft(ownerAccountId: string, body: unknown, idempotencyKey?: string | null) {
@@ -273,7 +344,7 @@ export class ForgeService {
 
   async patchDraft(ownerAccountId: string, draftId: string, body: unknown) {
     const row = await this.loadDraftForOwner(draftId, ownerAccountId)
-    if (!['draft', 'rejected', 'generated', 'validated', 'approved'].includes(row.status)) {
+    if (!FORGE_DRAFT_EDITABLE_STATUSES.includes(row.status)) {
       throw moduleError('CONFLICT', `Draft in status ${row.status} cannot be edited`)
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -305,12 +376,110 @@ export class ForgeService {
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 
+  /**
+   * Store one opening-media upload for a draft: the bytes go to the
+   * content-addressed blob table, the link row records which opening slot
+   * they fill. The upload must match the draft's declaration for that slot
+   * - same sha256, same sizeBytes when the declaration states one - and
+   * the mime, per-kind cap and 12 MiB total cap come from opening.ts.
+   * A re-upload for the same slot replaces the link row; it is only
+   * accepted when its bytes match the declaration, so it never changes
+   * what generate would emit. Uploads never reset draft status.
+   */
+  async uploadDraftAsset(ownerAccountId: string, draftId: string, slot: string, bytes: Buffer, mime: string) {
+    const row = await this.loadDraftForOwner(draftId, ownerAccountId)
+    if (!FORGE_DRAFT_EDITABLE_STATUSES.includes(row.status)) {
+      throw moduleError('CONFLICT', `Draft in status ${row.status} cannot accept uploads`)
+    }
+    const input = parseForgeDraftInput(row.draft_json)
+    if (!input.opening) {
+      throw moduleError('VALIDATION_FAILED', 'Draft declares no opening media assets')
+    }
+    const declared = collectOpeningAssets(input.opening)
+    const slotOf = (path: string) => (path.startsWith('$.opening.') ? path.slice('$.opening.'.length) : path)
+    const match = declared.find(({path}) => slotOf(path) === slot)
+    if (!match) {
+      throw moduleError('VALIDATION_FAILED', `Opening slot ${slot} is not a declared media asset for this draft`)
+    }
+    const asset = match.asset
+    const extension = asset.path.split('.').at(-1)?.toLowerCase() ?? ''
+    const expectedMime = FORGE_OPENING_MIME_FOR_EXTENSION[extension]
+    if (!expectedMime) {
+      throw moduleError('VALIDATION_FAILED', `Opening asset path ${asset.path} has an unsupported media extension`)
+    }
+    const cleanMime = mime.split(';')[0]?.trim().toLowerCase() ?? ''
+    if (cleanMime !== expectedMime) {
+      throw moduleError('VALIDATION_FAILED', `Upload for slot ${slot} must be ${expectedMime}, got ${cleanMime || mime}`)
+    }
+    if (bytes.length === 0) {
+      throw moduleError('VALIDATION_FAILED', `Upload for slot ${slot} is empty`)
+    }
+    const kind = (OPENING_IMAGE_EXTENSIONS as readonly string[]).includes(extension) ? 'image' : 'video'
+    const perKindCap = kind === 'image' ? OPENING_MAX_IMAGE_BYTES : OPENING_MAX_VIDEO_BYTES
+    if (bytes.length > perKindCap) {
+      throw moduleError(
+        'VALIDATION_FAILED',
+        `Opening ${kind} asset for slot ${slot} is ${bytes.length} bytes, over the ${perKindCap} byte cap`,
+      )
+    }
+    const stored = await this.loadDraftAssets(draftId)
+    const otherTotal = [...stored.values()].filter(upload => upload.slot !== slot).reduce((total, upload) => total + upload.sizeBytes, 0)
+    if (otherTotal + bytes.length > OPENING_MAX_TOTAL_MEDIA_BYTES) {
+      throw moduleError(
+        'VALIDATION_FAILED',
+        `Opening media for this draft would total ${otherTotal + bytes.length} bytes, over the ${OPENING_MAX_TOTAL_MEDIA_BYTES} byte cap`,
+      )
+    }
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    if (sha256 !== asset.sha256) {
+      throw moduleError('VALIDATION_FAILED', `Upload bytes for slot ${slot} do not match the declared sha256`)
+    }
+    if (typeof asset.sizeBytes === 'number' && asset.sizeBytes !== bytes.length) {
+      throw moduleError(
+        'VALIDATION_FAILED',
+        `Upload for slot ${slot} is ${bytes.length} bytes, but the declaration states ${asset.sizeBytes}`,
+      )
+    }
+    const now = new Date()
+    const blobMediaType = FORGE_BLOB_MEDIA_TYPE_FOR_MIME[cleanMime] ?? 'application/octet-stream'
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .insertInto('greenfield_release_asset_blobs')
+        .values({sha256, media_type: blobMediaType, byte_size: bytes.length, bytes, created_at: now} as never)
+        .onConflict(oc => oc.column('sha256').doNothing())
+        .execute()
+      await trx
+        .insertInto('forge_draft_assets')
+        .values({
+          asset_id: randomUUID(),
+          draft_id: draftId,
+          slot,
+          sha256,
+          size_bytes: bytes.length,
+          mime: cleanMime,
+          created_at: now,
+          updated_at: now,
+        } as never)
+        .onConflict(oc =>
+          oc.columns(['draft_id', 'slot']).doUpdateSet({sha256, size_bytes: bytes.length, mime: cleanMime, updated_at: now}),
+        )
+        .execute()
+    })
+    const saved = (await this.db
+      .selectFrom('forge_draft_assets')
+      .selectAll()
+      .where('draft_id', '=', draftId)
+      .where('slot', '=', slot)
+      .executeTakeFirstOrThrow()) as unknown as ForgeDraftAssetRow
+    return {asset: forgeDraftAssetDto(saved, asset.path, stored.has(slot)), replaced: stored.has(slot)}
+  }
+
   async generate(ownerAccountId: string, draftId: string) {
     const row = await this.loadDraftForOwner(draftId, ownerAccountId)
     if (!['draft', 'generated', 'validated'].includes(row.status)) {
       throw moduleError('CONFLICT', `Draft in status ${row.status} cannot be generated`)
     }
-    const input = parseForgeDraftInput(row.draft_json)
+    const input = resolveForgeOpeningAssets(parseForgeDraftInput(row.draft_json), await this.loadDraftAssets(draftId))
     const existing = await this.releases.getRelease(input.moduleId, input.version).catch(() => undefined)
     if (existing) {
       throw new ForgeCodegenError(
@@ -344,7 +513,7 @@ export class ForgeService {
         'The pinned template changed since this draft was generated; regenerate before validating',
       )
     }
-    const {input, generated} = this.rederive(row)
+    const {input, generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256) {
       throw moduleError('CONFLICT', 'Stored package hash does not match the re-derived package; regenerate')
     }
@@ -382,7 +551,7 @@ export class ForgeService {
     if (!validation?.passed) {
       throw moduleError('CONFLICT', 'Draft validation did not pass; submit is not allowed')
     }
-    const {generated} = this.rederive(row)
+    const {generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since validation; regenerate and re-validate')
     }
@@ -411,7 +580,7 @@ export class ForgeService {
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }
-    const {generated} = this.rederive(row)
+    const {generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256 || !row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since submission; the draft must be re-validated and re-submitted')
     }
@@ -442,7 +611,7 @@ export class ForgeService {
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }
-    const {generated} = this.rederive(row)
+    const {generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256 || !row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since submission; the draft must be re-validated and re-submitted')
     }
@@ -482,10 +651,38 @@ export class ForgeService {
     if (!approval || approval.package_sha256 !== row.package_sha256) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'No approval covers the current package bytes; re-submit for review')
     }
-    const {input, generated} = this.rederive(row)
-    void input
+    const {input, generated} = await this.rederive(row)
     if (generated.packageSha256 !== row.package_sha256) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Package bytes changed after approval; re-submit for review')
+    }
+    // Monetisation agreement (§2.2, M1): the re-derived package's runtime
+    // behaviour must match its declaration (draft = adapter manifest =
+    // product manifest). A mismatch is a publish blocker: the refusal is
+    // recorded in the review record and the approval is voided, so the
+    // draft must be re-validated and re-submitted with a matching
+    // declaration. Checked before any signature work, so a mismatched
+    // package never reaches the publisher's signing step.
+    const monetisationFailures = monetisationAgreementFailures(input, generated)
+    if (monetisationFailures.length > 0) {
+      const reason = `Monetisation mismatch: ${monetisationFailures.join('; ')}`
+      const now = new Date()
+      await this.db
+        .insertInto('forge_reviews')
+        .values({
+          review_id: randomUUID(),
+          draft_id: draftId,
+          package_sha256: row.package_sha256,
+          reviewer_account_id: ownerAccountId,
+          decision: 'rejected',
+          reason: reason.slice(0, 500),
+          decided_at: now,
+          created_at: now,
+        } as never)
+        .execute()
+      await this.setStatus(draftId, 'generated', {
+        validation_json: sql`${JSON.stringify({passed: false, monetisationMismatch: monetisationFailures})}::jsonb`,
+      })
+      throw new ForgeCodegenError('FORGE_MONETISATION_MISMATCH', reason)
     }
     // Signature is required. The server never signs: the caller supplies an
     // externally-made Ed25519 signature and the server only verifies it.
@@ -621,7 +818,7 @@ export class ForgeService {
   /** Test/ops helper: reproduce the package bytes for a stored draft. */
   async packageBytesForDraft(draftId: string): Promise<Buffer> {
     const row = await this.loadDraft(draftId)
-    const {generated} = this.rederive(row)
+    const {generated} = await this.rederive(row)
     const manifest = generated.manifest
     return packageBytesForStoredManifest(manifest, generated.productManifest, generated.packageJson)
   }
@@ -629,7 +826,7 @@ export class ForgeService {
   /** Re-derive helper for tests: the stored manifest's package digest, recomputed from stored rows. */
   async storedPackageDigest(draftId: string): Promise<string> {
     const row = await this.loadDraft(draftId)
-    const {generated} = this.rederive(row)
+    const {generated} = await this.rederive(row)
     return sha256Hex(packageBytesForStoredManifest(generated.manifest, generated.productManifest, generated.packageJson))
   }
 }

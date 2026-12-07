@@ -44,6 +44,9 @@ const envSchema = z.object({
   // P1 LIVE: max live duration in minutes (default 240, IG parity; must
   // match the API's MODULA_LIVE_MAX_DURATION_MINUTES).
   MODULA_WORKER_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
+  // P13: how often the safety-net pass re-claims due scheduled posts (the
+  // `scheduled-post.publish` job is the precise trigger).
+  MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS: z.coerce.number().int().positive().default(60 * 1000),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -166,7 +169,7 @@ export type WorkerConfig = {
   trendingIntervalMs: number
   liveSweepIntervalMs: number
   liveMaxDurationMinutes: number
-  mediaRoot: string
+  scheduledPostsIntervalMs: number  mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
   mediaCleanupRetentionMs: number
@@ -363,7 +366,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
     liveSweepIntervalMs: raw.MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS,
     liveMaxDurationMinutes: raw.MODULA_WORKER_LIVE_MAX_DURATION_MINUTES,
-    mediaRoot: resolve(mediaRoot),
+    scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,    mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,
     mediaCleanupRetentionMs: raw.MODULA_WORKER_MEDIA_CLEANUP_RETENTION_MS,

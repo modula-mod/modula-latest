@@ -7,6 +7,13 @@ export {
 } from './adapters.js'
 export {ingestProductManifest, parseModulaProductJson, validateModulaProduct} from './ingest.js'
 export type {IngestResult, NormalizedMpsProduct} from './ingest.js'
+export type {
+  GreenfieldModuleMonetisation,
+  GreenfieldMonetisationAdFormat,
+  GreenfieldMonetisationAdSlot,
+  GreenfieldMonetisationMode,
+  GreenfieldMonetisationPremium,
+} from '@modula/greenfield-module-manifest'
 export {projectGreenfieldProduct} from './mapping.js'
 export type {GreenfieldProductProjection} from './mapping.js'
 export {

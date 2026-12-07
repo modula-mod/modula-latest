@@ -2,6 +2,26 @@ import {randomBytes} from 'node:crypto'
 import {resolve} from 'node:path'
 import {z} from 'zod'
 import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
+import {
+  DEFAULT_CREATOR_SHARE,
+  DEFAULT_PAYOUT_THRESHOLD_MINOR,
+  DEFAULT_TIP_PLATFORM_FEE,
+  parseCurrency,
+  parseShare,
+  parseSubscriptionTiers,
+  parseThresholdMinor,
+  type SubscriptionTierConfig,
+} from '../domains/monetisation/config.js'
+import {
+  DEFAULT_ADS_CREATOR_SHARE,
+  DEFAULT_ADS_CURRENCY,
+  DEFAULT_ADS_PROVIDER,
+  DEFAULT_ADS_RATE_CARD,
+  parseAdsCurrency,
+  parseAdsRateCard,
+  parseAdsShare,
+  type AdsConfig,
+} from '../domains/ads/config.js'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -291,11 +311,45 @@ const envSchema = z.object({
   MODULA_LIVE_MAX_VIEWERS: z.coerce.number().int().min(1).max(100_000).default(500),
   /** Minimum age to go live (default 18). */
   MODULA_LIVE_MIN_AGE: z.coerce.number().int().min(13).max(21).default(18),
+  /** Ads inside contributions (Monetisation Programme, Phase M3). On by default; house ads only in v1. */
+  MODULA_ADS_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v !== 'false'),
+  /** Ads creator share 0-1 (D-A1: 0.7). */
+  MODULA_ADS_CREATOR_SHARE: z.string().optional(),
+  /** Ads currency (3-letter code, default USD). */
+  MODULA_ADS_CURRENCY: z.string().optional(),
+  /** House rate-card JSON override (partial: impressionMinor and/or clickMinor). */
+  MODULA_ADS_RATE_CARD: z.string().optional(),
   /** Modula Premium entitlement routes and public badge fields. Off by default. */
   MODULA_PREMIUM_ENTITLEMENTS_ENABLED: z
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. */
+  MODULA_MONETISATION_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
+  MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
+  /** Single settlement currency (3-letter code, default USD). */
+  MODULA_MONETISATION_CURRENCY: z.string().optional(),
+  /** Creator share of a gross payment, 0-1 (default 0.70). Business decision, not code. */
+  MODULA_MONETISATION_CREATOR_SHARE: z.string().optional(),
+  /** Platform fee on tips, 0-1 (default 0 — X takes 0%). Business decision, not code. */
+  MODULA_MONETISATION_TIP_PLATFORM_FEE: z.string().optional(),
+  /** Minimum payout in minor units (default 5000 = $50.00). Business decision, not code. */
+  MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR: z.string().optional(),
+  /** JSON override for the subscription tiers (see src/domains/monetisation/config.ts for the defaults). */
+  MODULA_MONETISATION_SUBSCRIPTION_TIERS: z.string().optional(),
+  /** Stripe secret key (live or test). Env only — never committed. Without it the provider reports unconfigured. */
+  MODULA_STRIPE_SECRET_KEY: z.string().optional(),
+  /** Stripe publishable key for native clients. Env only. */
+  MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
+  /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
+  MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -332,6 +386,23 @@ export type EncryptionKeyMaterial = {
 }
 
 export type RegistrationMode = 'open' | 'invite-only' | 'closed'
+
+/** Creator monetisation (P2). Every money number is a configurable default — see src/domains/monetisation/config.ts. Keys come from the environment only. */
+export type MonetisationConfig = {
+  enabled: boolean
+  provider: 'stripe'
+  currency: string
+  creatorShare: number
+  tipPlatformFee: number
+  payoutThresholdMinor: number
+  subscriptionTiers: SubscriptionTierConfig[]
+  stripe: {
+    secretKey: string | null
+    publishableKey: string | null
+    webhookSecret: string | null
+    configured: boolean
+  }
+}
 
 export type AppConfig = {
   nodeEnv: 'development' | 'test' | 'production'
@@ -448,6 +519,8 @@ export type AppConfig = {
   messagingFeatures: MessagingFeaturesConfig
   /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. */
   newsroomSweepIntervalMs: number
+  /** Ads inside contributions (Monetisation Programme, Phase M3). */
+  ads: AdsConfig
   premium: {
     enabled: boolean
     qaAssignmentsEnabled: boolean
@@ -460,6 +533,7 @@ export type AppConfig = {
       onlineChecks: boolean
     }
   }
+  monetisation: MonetisationConfig
 }
 
 /**
@@ -806,7 +880,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. Default 60s so scheduled editions fire within a minute. */
     newsroomSweepIntervalMs: raw.MODULA_NEWSROOM_SWEEP_INTERVAL_MS ?? 60_000,
+    ads: adsConfig(raw),
     premium: premiumConfig(raw),
+    monetisation: monetisationConfig(raw),
   }
 }
 
@@ -940,6 +1016,16 @@ function callsConfig(raw: z.infer<typeof envSchema>): CallsConfig {
   }
 }
 
+function adsConfig(raw: z.infer<typeof envSchema>): AdsConfig {
+  return {
+    enabled: raw.MODULA_ADS_ENABLED,
+    provider: DEFAULT_ADS_PROVIDER,
+    creatorShare: parseAdsShare(raw.MODULA_ADS_CREATOR_SHARE, 'MODULA_ADS_CREATOR_SHARE', DEFAULT_ADS_CREATOR_SHARE),
+    currency: parseAdsCurrency(raw.MODULA_ADS_CURRENCY),
+    rateCard: parseAdsRateCard(raw.MODULA_ADS_RATE_CARD),
+  }
+}
+
 function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
   const production = raw.MODULA_ENVIRONMENT === 'production'
   if (production && raw.MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED) refuse('MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED is refused in production')
@@ -972,6 +1058,26 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
       bundleId: raw.MODULA_PREMIUM_APPLE_BUNDLE_ID ?? null,
       rootCaFiles,
       onlineChecks: raw.MODULA_PREMIUM_APPLE_ONLINE_CHECKS_ENABLED,
+    },
+  }
+}
+
+function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
+  const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
+  const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
+  return {
+    enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    provider,
+    currency,
+    creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
+    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
+    subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
+    stripe: {
+      secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
+      publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
+      webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
+      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
     },
   }
 }

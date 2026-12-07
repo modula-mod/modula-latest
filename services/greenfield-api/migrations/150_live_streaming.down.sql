@@ -1,4 +1,4 @@
--- 141_live_streaming (down)
+-- 150_live_streaming (down)
 --
 -- Drops every P1 LIVE table, removes the 'live' notification type and
 -- toggles, and restores the migration 080 push trigger function and the
@@ -54,5 +54,5 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '140')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '149')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

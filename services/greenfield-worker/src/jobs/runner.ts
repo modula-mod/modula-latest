@@ -27,6 +27,7 @@ import {handleNotificationCreate} from '../notifications/create.js'
 import {handleLiveStarted} from '../notifications/live.js'
 import {handleSocialNotification} from '../notifications/social.js'
 import {handleSearchIndex, handleSearchReindex} from '../search/index.js'
+import {publishDueScheduledPosts, SCHEDULED_POST_PUBLISH_JOB_TYPE} from '../scheduled-posts/publish.js'
 import {claimNextJob, completeJob, deadLetterJob, markJobRunning, renewJobLease, scheduleRetry, type ClaimJobFilter} from './claim.js'
 import {errorCodeFor, isPermanentFailure, messageFor} from './errors.js'
 import {computeNextAvailableAt} from './retry.js'
@@ -225,6 +226,11 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         break
       case 'extension.event.dispatch':
         await handleExtensionEventDispatch(db, job.payload)
+        break
+      case SCHEDULED_POST_PUBLISH_JOB_TYPE:
+        await publishDueScheduledPosts(db, {
+          onlyId: (job.payload as {scheduledPostId?: string} | null)?.scheduledPostId ?? undefined,
+        })
         break
       case 'search.index':
       case 'search.index.post':

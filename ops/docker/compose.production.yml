@@ -170,6 +170,100 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Restricted publisher processes. Until now they were provisioned by hand
+  # (docker run, labels claiming com.docker.compose.service=greenfield-api)
+  # and no deploy ever recreated them, so they kept running the old image
+  # until someone ran the manual script. They run the API image and poll
+  # the database; they never serve HTTP, so the image HEALTHCHECK (which
+  # probes :4020/v1/health/live) is disabled here — without the override
+  # they report (unhealthy) forever. Everything else mirrors the manual
+  # provisioning line by line: same env file, same internal network, same
+  # role labels, same entrypoints. The only deliberate deviations are the
+  # 45s stop grace period (matching api/worker, so the SIGTERM handler can
+  # finish the current poll iteration instead of being SIGKILLed mid-step)
+  # and the modula.managed-by label, which now says compose.
+  greenfield-release-preparer:
+    image: modula-greenfield-api:${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    env_file:
+      - /etc/modula/greenfield-api.env
+    command: ['node', 'dist/publisher/release-job-preparer-main.js']
+    depends_on:
+      greenfield-postgres:
+        condition: service_healthy
+    networks:
+      - greenfield_internal
+    healthcheck:
+      disable: true
+    labels:
+      modula.role: publisher-release-preparer
+      modula.managed-by: compose
+
+  greenfield-trust-verifier:
+    image: modula-greenfield-api:${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    env_file:
+      - /etc/modula/greenfield-api.env
+    command: ['node', 'dist/publisher/trust-verifier-main.js']
+    depends_on:
+      greenfield-postgres:
+        condition: service_healthy
+    networks:
+      - greenfield_internal
+    healthcheck:
+      disable: true
+    labels:
+      modula.role: publisher-trust-verifier
+      modula.managed-by: compose
+
+  greenfield-publication-authority:
+    image: modula-greenfield-api:${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    env_file:
+      - /etc/modula/greenfield-api.env
+    command: ['node', 'dist/publisher/publication-authority-main.js']
+    depends_on:
+      greenfield-postgres:
+        condition: service_healthy
+    networks:
+      - greenfield_internal
+    healthcheck:
+      disable: true
+    labels:
+      modula.role: publisher-publication-authority
+      modula.managed-by: compose
+
+  greenfield-signing-runner:
+    image: modula-greenfield-api:${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    env_file:
+      - /etc/modula/greenfield-api.env
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
+    command: ['node', 'dist/publisher/release-job-runner-main.js']
+    volumes:
+      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
+      - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
+    depends_on:
+      greenfield-postgres:
+        condition: service_healthy
+    networks:
+      - greenfield_internal
+      - modula-production-signing-vault_signing_private
+    healthcheck:
+      disable: true
+    labels:
+      modula.role: publisher-signing-runner
+      modula.managed-by: compose
+
 networks:
   greenfield_internal:
     driver: bridge

@@ -1,0 +1,314 @@
+import {randomUUID} from 'node:crypto'
+import {mkdtemp, rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
+import {loadConfig} from '../src/config/env.js'
+import {createServer} from '../src/app/create-server.js'
+import {migrateUp} from '../src/database/migrate.js'
+
+const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const describeIfDb = databaseUrl ? describe : describe.skip
+
+// Posts P13 (post scheduling, drafts, edit post — migration 149).
+//
+// Drafts already exist end to end (migration 087, /v1/me/drafts), so this
+// suite does not re-prove them; it proves the two things P13 adds and the
+// one thing it tightens:
+//   * scheduled posts: create/list/get/update/cancel/send-now, validation
+//     (lead window, pending cap, idempotency), and the worker job row the
+//     API enqueues (the worker suite proves the publish itself);
+//   * edit post: 1-hour window, 5-edit cap, edit history, Edited label;
+//   * attachments reserved by a pending scheduled post cannot be published
+//     directly (same rule as drafts).
+describeIfDb('Posts P13 scheduling and edit', () => {
+  let app: Awaited<ReturnType<typeof createServer>>['app']
+  let db: Awaited<ReturnType<typeof createServer>>['db']
+  let root: string
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 8)
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'modula-post-scheduling-p13-'))
+    process.env.NODE_ENV = 'test'
+    process.env.MODULA_ENVIRONMENT = 'development'
+    process.env.MODULA_TEST_INBAND_AUTH_TOKENS = '1'
+    process.env.MODULA_API_HOST = '127.0.0.1'
+    process.env.MODULA_API_PORT = '4051'
+    process.env.MODULA_PUBLIC_API_URL = 'http://127.0.0.1:4051'
+    process.env.MODULA_PUBLIC_WEB_URL = 'https://modula.digital'
+    process.env.MODULA_DATABASE_URL = databaseUrl!
+    process.env.MODULA_DATABASE_MIGRATOR_URL = databaseUrl!
+    process.env.MODULA_ALLOWED_ORIGINS = 'https://modula.digital,http://localhost:8081'
+    process.env.MODULA_PREVIEW_WRITES_ENABLED = 'true'
+    process.env.MODULA_INVITE_ONLY = 'true'
+    process.env.MODULA_REGISTRATION_INVITE_CODES = 'test-invite'
+    process.env.MODULA_ATPROTO_ENABLED = 'false'
+    process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
+    process.env.MODULA_MEDIA_ROOT = root
+    await migrateUp(databaseUrl!)
+    const config = loadConfig()
+    const created = await createServer(config)
+    app = created.app
+    db = created.db
+    await app.ready()
+  }, 180_000)
+
+  beforeEach(async () => {
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+  })
+
+  afterAll(async () => {
+    await app?.close()
+    await db?.destroy()
+    if (root) await rm(root, {recursive: true, force: true})
+  })
+
+  type User = {accountId: string; actorId: string; accessToken: string}
+
+  async function createVerifiedUser(handle: string): Promise<User> {
+    const password = 'secure-pass-word-1'
+    const email = `${handle}@example.com`
+    const register = await app.inject({
+      method: 'POST',
+      url: '/v1/accounts/register',
+      payload: {email, password, handle, displayName: handle, acceptedTerms: true, inviteCode: 'test-invite'},
+    })
+    expect(register.statusCode).toBe(201)
+    const token = register.json().data.verificationToken
+    const verified = await app.inject({method: 'POST', url: '/v1/accounts/verify-email', payload: {token}})
+    expect(verified.statusCode).toBe(200)
+    const session = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email, password}})
+    expect([200, 201]).toContain(session.statusCode)
+    const accessToken = session.json().data.accessToken as string
+    const me = await app.inject({method: 'GET', url: '/v1/accounts/me', headers: {authorization: `Bearer ${accessToken}`}})
+    expect(me.statusCode).toBe(200)
+    const accountId = me.json().data.accountId as string
+    const actor = await db.selectFrom('actors').select('id').where('account_id', '=', accountId).executeTakeFirstOrThrow()
+    return {accountId, actorId: actor.id, accessToken}
+  }
+
+  async function authed(accessToken: string, method: string, url: string, payload?: unknown) {
+    return app.inject({method: method as any, url, headers: {authorization: `Bearer ${accessToken}`},
+      ...(payload === undefined ? {} : {payload})})
+  }
+
+  async function createReadyImage(accessToken: string, filename: string): Promise<string> {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64')
+    const created = await authed(accessToken, 'POST', '/v1/attachments/uploads', {
+      filename, mimeType: 'image/png', size: png.length,
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const session = created.json().data
+    const uploaded = await app.inject({method: 'PUT', url: `/v1/attachments/uploads/${session.uploadId}/content`,
+      headers: {authorization: `Bearer ${accessToken}`, 'content-type': 'application/octet-stream'}, payload: png})
+    expect(uploaded.statusCode, uploaded.body).toBe(200)
+    return session.attachmentId
+  }
+
+  const future = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
+
+  async function schedule(user: User, overrides: Record<string, unknown> = {}) {
+    return authed(user.accessToken, 'POST', '/v1/me/scheduled-posts', {
+      text: 'Scheduled hello', publishAt: future(10), ...overrides,
+    })
+  }
+
+  it('advertises the composer limits', async () => {
+    const user = await createVerifiedUser(`p13-cap-${suffix}`)
+    const res = await authed(user.accessToken, 'GET', '/v1/composer/capabilities')
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.scheduledPosts).toEqual({enabled: true, minLeadSeconds: 60, maxLeadDays: 30, maxPending: 50})
+    expect(res.json().data.drafts).toEqual({enabled: true})
+    expect(res.json().data.postEdits).toEqual({enabled: true, windowSeconds: 3600, maxEdits: 5})
+  })
+
+  it('schedules a post and enqueues the worker publish job', async () => {
+    const user = await createVerifiedUser(`p13-sched-${suffix}`)
+    const publishAt = future(10)
+    const res = await schedule(user, {publishAt, text: 'To the future'})
+    expect(res.statusCode, res.body).toBe(201)
+    const scheduled = res.json().data.scheduledPost
+    expect(scheduled.state).toBe('pending')
+    expect(scheduled.publishAt).toBe(publishAt)
+    expect(scheduled.publishedPostId).toBeNull()
+    const job = await db.selectFrom('background_jobs').selectAll()
+      .where('job_type', '=', 'scheduled-post.publish')
+      .where('id', '=', (await db.selectFrom('greenfield_scheduled_posts').select('background_job_id')
+        .where('scheduled_post_id', '=', scheduled.id).executeTakeFirstOrThrow()).background_job_id)
+      .executeTakeFirst()
+    expect(job).toBeDefined()
+    expect(job?.status).toBe('QUEUED')
+    expect(new Date(job!.available_at).toISOString()).toBe(publishAt)
+    expect((job!.payload as {scheduledPostId: string}).scheduledPostId).toBe(scheduled.id)
+  })
+
+  it('rejects schedules outside the lead window and empty schedules', async () => {
+    const user = await createVerifiedUser(`p13-window-${suffix}`)
+    expect((await schedule(user, {publishAt: future(-5)})).statusCode).toBe(400)
+    expect((await schedule(user, {publishAt: future(30 * 24 * 60 + 1)})).statusCode).toBe(400)
+    expect((await schedule(user, {publishAt: 'not-a-date'})).statusCode).toBe(400)
+    expect((await schedule(user, {text: '  '})).statusCode).toBe(400)
+    expect((await schedule(user, {text: 'x'.repeat(5001)})).statusCode).toBe(400)
+  })
+
+  it('replays an idempotent schedule instead of duplicating it', async () => {
+    const user = await createVerifiedUser(`p13-idem-${suffix}`)
+    // One fixed publishAt for all three calls: the schedule() helper
+    // generates a fresh timestamp per call, and publishAt is part of
+    // the idempotency payload identity, so a replay must send the
+    // same time or it correctly looks like a clash.
+    const publishAt = future(10)
+    const first = await schedule(user, {idempotencyKey: `p13-${suffix}`, text: 'Once only', publishAt})
+    expect(first.statusCode).toBe(201)
+    const second = await schedule(user, {idempotencyKey: `p13-${suffix}`, text: 'Once only', publishAt})
+    expect(second.statusCode).toBe(200)
+    expect(second.json().data.scheduledPost.id).toBe(first.json().data.scheduledPost.id)
+    const clash = await schedule(user, {idempotencyKey: `p13-${suffix}`, text: 'Different text', publishAt})
+    expect(clash.statusCode).toBe(409)
+  })
+
+  it('lists, reads, reschedules and cancels a scheduled post', async () => {
+    const user = await createVerifiedUser(`p13-crud-${suffix}`)
+    const created = await schedule(user, {text: 'Draft for later'})
+    expect(created.statusCode).toBe(201)
+    const id = created.json().data.scheduledPost.id as string
+    const list = await authed(user.accessToken, 'GET', '/v1/me/scheduled-posts?state=pending')
+    expect(list.statusCode).toBe(200)
+    expect(list.json().data.items.map((item: {id: string}) => item.id)).toContain(id)
+    const movedAt = future(60)
+    const updated = await authed(user.accessToken, 'PATCH', `/v1/me/scheduled-posts/${id}`, {
+      text: 'Rescheduled text', publishAt: movedAt, expectedVersion: 1,
+    })
+    expect(updated.statusCode, updated.body).toBe(200)
+    expect(updated.json().data.scheduledPost.text).toBe('Rescheduled text')
+    expect(updated.json().data.scheduledPost.publishAt).toBe(movedAt)
+    expect(updated.json().data.scheduledPost.version).toBe(2)
+    const stale = await authed(user.accessToken, 'PATCH', `/v1/me/scheduled-posts/${id}`, {
+      text: 'Stale write', expectedVersion: 1,
+    })
+    expect(stale.statusCode).toBe(409)
+    const cancelled = await authed(user.accessToken, 'DELETE', `/v1/me/scheduled-posts/${id}?expectedVersion=2`)
+    expect(cancelled.statusCode).toBe(200)
+    expect(cancelled.json().data.scheduledPost.state).toBe('cancelled')
+    const afterCancel = await authed(user.accessToken, 'PATCH', `/v1/me/scheduled-posts/${id}`, {
+      text: 'Too late', expectedVersion: 3,
+    })
+    expect(afterCancel.statusCode).toBe(409)
+  })
+
+  it('send-now moves the publish time and its job to due', async () => {
+    const user = await createVerifiedUser(`p13-now-${suffix}`)
+    const created = await schedule(user, {publishAt: future(120)})
+    const id = created.json().data.scheduledPost.id as string
+    const before = Date.now()
+    const sent = await authed(user.accessToken, 'POST', `/v1/me/scheduled-posts/${id}/send-now`, {})
+    expect(sent.statusCode, sent.body).toBe(200)
+    expect(new Date(sent.json().data.scheduledPost.publishAt).getTime()).toBeGreaterThanOrEqual(before - 1000)
+    expect(new Date(sent.json().data.scheduledPost.publishAt).getTime()).toBeLessThanOrEqual(Date.now() + 1000)
+    const jobId = (await db.selectFrom('greenfield_scheduled_posts').select('background_job_id')
+      .where('scheduled_post_id', '=', id).executeTakeFirstOrThrow()).background_job_id
+    const job = await db.selectFrom('background_jobs').select('available_at').where('id', '=', jobId).executeTakeFirstOrThrow()
+    expect(new Date(job.available_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000)
+  })
+
+  it('keeps scheduled posts private to their owner', async () => {
+    const owner = await createVerifiedUser(`p13-own-${suffix}`)
+    const other = await createVerifiedUser(`p13-other-${suffix}`)
+    const created = await schedule(owner)
+    const id = created.json().data.scheduledPost.id as string
+    expect((await authed(other.accessToken, 'GET', `/v1/me/scheduled-posts/${id}`)).statusCode).toBe(404)
+    expect((await authed(other.accessToken, 'DELETE', `/v1/me/scheduled-posts/${id}?expectedVersion=1`)).statusCode).toBe(404)
+    const list = await authed(other.accessToken, 'GET', '/v1/me/scheduled-posts')
+    expect(list.json().data.items.map((item: {id: string}) => item.id)).not.toContain(id)
+  })
+
+  it('reserves scheduled attachments against direct posts and drafts', async () => {
+    const user = await createVerifiedUser(`p13-media-${suffix}`)
+    const attachmentId = await createReadyImage(user.accessToken, `p13-${suffix}.png`)
+    const scheduled = await schedule(user, {
+      text: 'With media', content: [{type: 'image', attachmentId}],
+    })
+    expect(scheduled.statusCode, scheduled.body).toBe(201)
+    const direct = await authed(user.accessToken, 'POST', '/v1/posts', {
+      text: 'Stealing the media', content: [{type: 'image', attachmentId}],
+    })
+    expect(direct.statusCode).toBe(409)
+    const draft = await authed(user.accessToken, 'POST', '/v1/me/drafts', {
+      text: 'Stealing the media', content: [{type: 'image', attachmentId}],
+    })
+    expect(draft.statusCode).toBe(409)
+  })
+
+  it('edits a post within the window with history and an Edited label', async () => {
+    const user = await createVerifiedUser(`p13-edit-${suffix}`)
+    const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'First version'})
+    expect(created.statusCode, created.body).toBe(201)
+    const post = created.json().data
+    expect(post.edited).toBe(false)
+    expect(post.editCount).toBe(0)
+    const edited = await authed(user.accessToken, 'PATCH', `/v1/posts/${post.id}`, {
+      text: 'Second version', expectedVersion: 1,
+    })
+    expect(edited.statusCode, edited.body).toBe(200)
+    expect(edited.json().data.text).toBe('Second version')
+    expect(edited.json().data.edited).toBe(true)
+    expect(edited.json().data.editCount).toBe(1)
+    expect(edited.json().data.editedAt).toBeTruthy()
+    const history = await authed(user.accessToken, 'GET', `/v1/posts/${post.id}/edits`)
+    expect(history.statusCode).toBe(200)
+    expect(history.json().data.edits).toHaveLength(1)
+    expect(history.json().data.edits[0]).toMatchObject({
+      previousText: 'First version', newText: 'Second version', editNumber: 1,
+    })
+  })
+
+  it('allows 5 edits and refuses the 6th', async () => {
+    const user = await createVerifiedUser(`p13-cap5-${suffix}`)
+    const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'v0'})
+    const postId = created.json().data.id as string
+    for (let n = 1; n <= 5; n += 1) {
+      const res = await authed(user.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+        text: `v${n}`, expectedVersion: n,
+      })
+      expect(res.statusCode, res.body).toBe(200)
+      expect(res.json().data.editCount).toBe(n)
+    }
+    const sixth = await authed(user.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'v6', expectedVersion: 6,
+    })
+    expect(sixth.statusCode).toBe(409)
+    const history = await authed(user.accessToken, 'GET', `/v1/posts/${postId}/edits`)
+    expect(history.json().data.edits).toHaveLength(5)
+  })
+
+  it('refuses edits after the 1-hour window', async () => {
+    const user = await createVerifiedUser(`p13-hour-${suffix}`)
+    const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'Too old to edit'})
+    const postId = created.json().data.id as string
+    await db.updateTable('posts').set({created_at: new Date(Date.now() - 61 * 60 * 1000)})
+      .where('id', '=', postId).execute()
+    const res = await authed(user.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'An hour too late', expectedVersion: 1,
+    })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().error.message).toMatch(/1 hour/)
+  })
+
+  it('refuses edits by non-authors and with a stale version', async () => {
+    const author = await createVerifiedUser(`p13-author-${suffix}`)
+    const other = await createVerifiedUser(`p13-stranger-${suffix}`)
+    const created = await authed(author.accessToken, 'POST', '/v1/posts', {text: 'Mine'})
+    const postId = created.json().data.id as string
+    const foreign = await authed(other.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'Not mine', expectedVersion: 1,
+    })
+    expect(foreign.statusCode).toBe(403)
+    const stale = await authed(author.accessToken, 'PATCH', `/v1/posts/${postId}`, {
+      text: 'Stale', expectedVersion: 99,
+    })
+    expect(stale.statusCode).toBe(409)
+    const history = await authed(other.accessToken, 'GET', `/v1/posts/${postId}/edits`)
+    expect(history.statusCode).toBe(200)
+    expect(history.json().data.edits).toHaveLength(0)
+  })
+})

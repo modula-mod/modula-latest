@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {RELEASE_JOB_DISPATCH_MODE} from '../src/publisher/release-job-core.js'
 import {GreenfieldSupportService} from '../src/support/service.js'
 import {collectPublicStatus, resetPublicStatusCache} from '../src/domains/system/status.js'
 
@@ -72,5 +73,62 @@ describeIfDb('support cases and public status (database)', () => {
     expect(byId.worker!.ageSeconds).toBeLessThan(5)
     expect(['operational', 'degraded', 'outage']).toContain(byId.jobs!.state)
     expect(status.release.commit).toBe('abc')
+  })
+
+  it('reports publisher pipeline liveness from unclaimed release work', async () => {
+    // Start from a clean publisher queue so the counts below hold even when
+    // this file is re-run against a reused disposable database. Cancel the
+    // stale rows instead of deleting them: publication failure history
+    // (greenfield_publication_failure_events, migration 095) references
+    // queue rows with no ON DELETE CASCADE, and that history is immutable
+    // (its guard trigger rejects DELETE), so deleting a referenced row
+    // raises a foreign-key violation in a database shared with earlier
+    // suites. CANCELLED rows are not counted by the publisher component,
+    // so this leaves the queue empty for the counts below without
+    // touching the failure history. This is the same drain the publisher
+    // console suite uses for stale runner work in its own beforeAll.
+    await db.updateTable('background_jobs').set({status: 'CANCELLED'} as never).where('dispatch_mode', '=', RELEASE_JOB_DISPATCH_MODE).where('status', 'in', ['QUEUED', 'RETRYING']).execute()
+    const now = new Date()
+    const jobId = `pubjob-${suffix}`
+    await db.insertInto('background_jobs').values({
+      id: jobId,
+      job_type: 'publisher.release-job.validate',
+      payload: {releaseJobId: `release-${suffix}`},
+      status: 'QUEUED',
+      priority: 50,
+      available_at: now,
+      lease_owner: null,
+      lease_expires_at: null,
+      attempt_count: 0,
+      maximum_attempts: 3,
+      last_error: null,
+      created_at: now,
+      updated_at: now,
+      completed_at: null,
+      owner_type: 'account',
+      owner_id: accountId,
+      owner_account_id: accountId,
+      product_id: null,
+      action: 'publisher.release-job.validate',
+      service_id: 'service.publisher-release-runner',
+      dispatch_mode: 'PUBLISHER_RELEASE_RUNNER',
+      timeout_ms: 600_000,
+      trace_id: `release-${suffix}`,
+    } as never).execute()
+
+    resetPublicStatusCache()
+    const fresh = await collectPublicStatus(db, {commit: 'abc', builtAt: null})
+    const freshPublisher = fresh.components.find(component => component.id === 'publisher')
+    expect(freshPublisher?.state).toBe('operational')
+    expect(freshPublisher?.pending).toBe(1)
+
+    // Work left unclaimed past the queue thresholds surfaces as a stuck
+    // publisher pipeline instead of a silent blind spot.
+    await db.updateTable('background_jobs').set({available_at: new Date(now.getTime() - 3_600_000)}).where('id', '=', jobId).execute()
+    resetPublicStatusCache()
+    const stale = await collectPublicStatus(db, {commit: 'abc', builtAt: null})
+    const stalePublisher = stale.components.find(component => component.id === 'publisher')
+    expect(stalePublisher?.state).toBe('outage')
+    expect(stalePublisher?.pending).toBe(1)
   })
 })

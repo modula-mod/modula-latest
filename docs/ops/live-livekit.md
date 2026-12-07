@@ -14,7 +14,7 @@ reports `enabled: false` with the missing pieces listed in `details`.
 
 | Piece | Where |
 |---|---|
-| Migration `141_live_streaming` (+ `.down.sql`) | `services/greenfield-api/migrations/` |
+| Migration `150_live_streaming` (+ `.down.sql`) | `services/greenfield-api/migrations/` |
 | Live domain: policy, service, LiveKit JWT minting | `services/greenfield-api/src/domains/live/` |
 | REST routes `/v1/live/*` (26 routes) | `services/greenfield-api/src/app/register-live-routes.ts` |
 | Live fan-out + lifecycle sweep | `services/greenfield-worker/src/notifications/live.ts`, `src/live/sweep.ts` |
