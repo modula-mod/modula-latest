@@ -882,9 +882,10 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     // migrateDown rolls it back to 135; 135 is forward-only (Foundry provenance
     // + the R7 backfill must never be auto-discarded), so the next migrateDown
     // refuses and the ledger stays at
-    // 135. 136, 137, 138, 139, 140, 141, 142, 145, 146, 147, 148 and 149 are
+    // 135. 136, 137, 138, 139, 140, 141, 142, 145, 146, 147, 148, 149 and 150 are
     // re-applied afterwards so the shared primary database is left at the tip
     // the later workflow steps expect.
+    expect(await migrateDown(adminUrl!)).toBe('150_live_streaming')
     expect(await migrateDown(adminUrl!)).toBe('149_post_scheduling_drafts_edits')
     expect(await migrateDown(adminUrl!)).toBe('148_p10_discovery_grants')
     expect(await migrateDown(adminUrl!)).toBe('147_creator_monetisation')
@@ -902,11 +903,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('149_post_scheduling_drafts_edits')
+    expect(restoredTip.rows[0]?.id).toBe('150_live_streaming')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('149')
+    expect(restoredVersion.rows[0]?.value).toBe('150')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

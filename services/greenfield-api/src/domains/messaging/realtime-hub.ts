@@ -38,6 +38,12 @@ export type MessagingRealtimeEvent =
     type: 'call.updated'; callId: string; conversationId: string; state: string; revision: number
     mediaKind: 'audio' | 'video'; initiatorActorId: string; event: string; terminalReason: string | null
   }
+  | {type: 'live.started'; streamId: string; hostActorId: string; at: string}
+  | {type: 'live.ended'; streamId: string; at: string}
+  | {type: 'live.chat.created'; streamId: string; messageId: string; actorId: string; at: string}
+  | {type: 'live.chat.deleted'; streamId: string; messageId: string; at: string}
+  | {type: 'live.viewers.updated'; streamId: string; viewerCount: number; peakViewers: number; at: string}
+  | {type: 'live.reaction.burst'; streamId: string; emoji: string; count: number; total: number; at: string}
 
 export type MessagingSubscriber = {actorId: string; send: (event: MessagingRealtimeEvent) => void}
 

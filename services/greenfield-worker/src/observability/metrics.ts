@@ -27,6 +27,8 @@ export interface MetricsSnapshot {
   newsIngestErrors: number
   trendingRuns: number
   trendingErrors: number
+  liveSweepRuns: number
+  liveSweepErrors: number
   scheduledPostPublishRuns: number
   scheduledPostPublishErrors: number
 }
@@ -56,6 +58,8 @@ class WorkerMetrics {
     newsIngestErrors: 0,
     trendingRuns: 0,
     trendingErrors: 0,
+    liveSweepRuns: 0,
+    liveSweepErrors: 0,
     scheduledPostPublishRuns: 0,
     scheduledPostPublishErrors: 0,
   }

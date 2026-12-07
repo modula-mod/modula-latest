@@ -18,7 +18,7 @@ function mapLink(row: LinkRow): ProfileLink {
 export function mapProfile(
   row: ProfileRow,
   links: LinkRow[],
-  counts: {followers: number; following: number; posts: number},
+  counts: {followers: number; following: number; posts: number; liveStreamId?: string | null},
 ): ModulaProfileDto {
   const website =
     row.website_url && row.website_label && row.website_domain && row.website_visibility
@@ -66,5 +66,6 @@ export function mapProfile(
     isFollowing: false,
     followsViewer: false,
     version: row.version,
+    liveStreamId: counts.liveStreamId ?? null,
   }
 }

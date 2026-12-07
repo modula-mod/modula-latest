@@ -497,7 +497,7 @@ export interface Database {
     id: string
     recipient_actor_id: string
     actor_id: string | null
-    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
+    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
     category: NotificationCategory
     channels: unknown
     dedupe_key: string | null
@@ -553,6 +553,7 @@ export interface Database {
     stories_enabled: boolean
     moliboo_care_enabled: boolean
     gubic_invites_enabled: boolean
+    live_enabled: boolean
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
@@ -684,6 +685,7 @@ export interface Database {
     module_event_enabled: boolean
     extension_enabled: boolean
     admin_announcement_enabled: boolean
+    live_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean
@@ -710,6 +712,38 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  follows: {
+    id: string
+    follower_actor_id: string
+    followed_actor_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  live_streams: {
+    id: string
+    host_actor_id: string
+    title: string
+    status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+    audience: 'public'
+    scheduled_for: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    viewer_count: number
+    peak_viewers: number
+    chat_mode: 'open' | 'slow' | 'followers' | 'off'
+    recording_url: string | null
+    replay_reel_id: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  live_stream_viewers: {
+    stream_id: string
+    actor_id: string
+    joined_at: Date
+    last_heartbeat_at: Date
   }
   atproto_connections: {
     id: string

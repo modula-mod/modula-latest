@@ -1,4 +1,4 @@
-export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
+export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
 
 export type NotificationBundleStyle = 'individual' | 'focus' | 'digest'
 export type NotificationCategory = 'social' | 'module' | 'AI' | 'connector' | 'automation' | 'security' | 'system' | 'DIMON' | 'marketplace'
@@ -50,6 +50,8 @@ export type NotificationPreferencesDto = {
   moduleEventEnabled: boolean
   extensionEnabled: boolean
   adminAnnouncementEnabled?: boolean
+  /** A followed account going live (P1). */
+  liveEnabled?: boolean
   inAppEnabled?: boolean
   emailEnabled?: boolean
   webPushEnabled?: boolean
