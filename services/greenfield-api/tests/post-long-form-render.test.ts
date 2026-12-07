@@ -8,7 +8,7 @@ import {
   renderArticleHtml,
 } from '../src/domains/posts/article-content.js'
 
-// P12 long-form posts / Articles (migration 150): pure content rules —
+// P12 long-form posts / Articles (migration 156): pure content rules —
 // validation, plain-text derivation, excerpt, reading time, rendering.
 // No database: this suite runs in the blanket vitest pass.
 describe('P12 article content', () => {

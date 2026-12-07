@@ -211,7 +211,7 @@ export type PostPollDto = {
 }
 
 /**
- * Long-form posts / Articles (P12, migration 150). X Articles model:
+ * Long-form posts / Articles (P12, migration 156). X Articles model:
  * a title, a header image, and a structured body of blocks. Blocks are
  * plain data — no raw HTML is accepted anywhere; the server renders
  * `renderedHtml` from the blocks with escaping, so what the reader sees

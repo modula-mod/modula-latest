@@ -10,7 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Posts P12 (long-form posts / Articles, migration 150): the 10,000-char
+// Posts P12 (long-form posts / Articles, migration 156): the 10,000-char
 // 'long' post type and the full article type (title, header image,
 // headings, formatting, inline media) with server rendering. The
 // /v1/posts/:postId/article read/update routes, feed + profile
@@ -142,9 +142,9 @@ describeIfDb('Posts P12 long-form posts', () => {
     ...overrides,
   })
 
-  it('applies migration 150 (tip 150) and creates greenfield_post_articles', async () => {
+  it('applies migration 156 (tip 150) and creates greenfield_post_articles', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('150')
+    expect(version.value).toBe('156')
     const table = await db.selectFrom('greenfield_post_articles').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })

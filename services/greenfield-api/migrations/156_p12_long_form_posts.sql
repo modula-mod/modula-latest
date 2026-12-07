@@ -1,4 +1,4 @@
--- 150_p12_long_form_posts: long-form posts (P12, "Articles" module).
+-- 156_p12_long_form_posts: long-form posts (P12, "Articles" module).
 --
 -- Two new post kinds, X Articles / Threads Snippets model:
 --   'long'    — a 10,000-character long post (Threads Snippets, Sep 2025).
@@ -49,5 +49,5 @@ REVOKE ALL ON greenfield_post_articles FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT ON greenfield_post_articles TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_post_articles TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '150')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '156')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

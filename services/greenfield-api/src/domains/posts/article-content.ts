@@ -1,7 +1,7 @@
 import type {ArticleBlock, ArticleSpan, CreateArticleInput} from '@modula/api-contracts'
 
 /**
- * Long-form article content (P12, migration 150) — pure functions with no
+ * Long-form article content (P12, migration 156) — pure functions with no
  * database or config imports, so the repository, the write service and the
  * unit tests all share one definition of "valid article" and "rendered
  * article". Blocks are plain data: no raw HTML is accepted anywhere.

@@ -25,7 +25,7 @@ function domainError(code: string, message: string): Error & {code: string} {
 }
 
 /**
- * Post articles (P12, migration 150). The article itself is created
+ * Post articles (P12, migration 156). The article itself is created
  * inline with its post (POST /v1/posts with `article`); this service
  * owns the read and the author-only update. Creation inserts from the
  * post write service, inside the same transaction, via persistArticle.
