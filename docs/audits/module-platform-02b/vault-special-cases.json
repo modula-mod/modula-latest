@@ -129,6 +129,13 @@
       "category": "first-party governed handler",
       "reason": "D1 built-in server implementations for the first-party Vault Notes governed functions (note.create, note.create-daily); the module id constant binds the handlers to the declared function ids. No production registration path for greenfield_function_implementations rows exists yet, so without this allow-list no declared server function could execute.",
       "removalCondition": "Remove when a production registration path for greenfield_function_implementations rows exists and the Vault Notes functions are registered through it instead of the built-in allow-list."
+    },
+    {
+      "path": "services/greenfield-api/src/domains/ads/service.ts",
+      "maximumOccurrences": 1,
+      "category": "validation example",
+      "reason": "Ads module-id validation documents the dotted module id form with the first-party Vault Notes example (digital.modula.vault-notes); validation itself is generic and accepts any dotted module id.",
+      "removalCondition": "Remove when the validation error message no longer needs a concrete first-party example, or when module ids are documented without a product-specific id."
     }
   ]
 }
