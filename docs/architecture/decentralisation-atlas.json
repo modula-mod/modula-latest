@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "92ef89170a6073b717d817a739b827c103c0757e",
-    "migrationTip": "158_p19_verification_tiers_trusted_verifiers",
-    "migrationCount": 158,
+    "migrationsTreeSha": "f0fcae3a687b3be53f7deb378be531a334496bd5",
+    "migrationTip": "159_p20_year_in_review_recaps",
+    "migrationCount": 159,
     "counts": {
-      "tables": 532,
+      "tables": 533,
       "byPrivacy": {
         "public": 104,
-        "account-private": 240,
+        "account-private": 241,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
         "replicable": 144,
         "metadata-only": 92,
-        "non-replicable": 296
+        "non-replicable": 297
       },
       "byWriter": {
-        "greenfield-api": 415,
+        "greenfield-api": 416,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 96,
+        "social": 97,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -5927,6 +5927,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-worker-heartbeats",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_year_recaps",
+      "introducedIn": "159_p20_year_in_review_recaps.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-year-recaps",
+      "classificationSource": "rule",
+      "notes": "A recap is the owner's private year summary; a shared recap moves only via its unguessable share token, never as a replicated row."
     },
     {
       "table": "idempotency_keys",
