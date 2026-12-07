@@ -1,4 +1,4 @@
--- 141_reels_completion: P7 Short video completion (Reels).
+-- 151_reels_completion: P7 Short video completion (Reels).
 --
 -- Finishes what exists. GET /v1/reels/:id is ungated in the same change
 -- (the MODULA_REELS_BY_ID_ENABLED env gate is removed from
@@ -31,7 +31,7 @@
 -- No sequences (avoids the ledger-security sequence-coverage check).
 -- Reversible: dropping the tables loses remixes, series, templates,
 -- trials and view events; the down migration drops them and the chain
--- falls back to 140.
+-- falls back to 150.
 --
 -- Atlas: R-reel-settings (account-private / non-replicable),
 -- R-reel-remixes (public / replicable, only remixes of public reels),
@@ -216,5 +216,5 @@ REVOKE ALL ON greenfield_reel_views FROM PUBLIC, modula_api, modula_worker;
 GRANT SELECT ON greenfield_reel_views TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_reel_views TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '151')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

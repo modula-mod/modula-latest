@@ -1,6 +1,10 @@
 import {adaptLegacyToMpsShape, detectManifestFormat, type DetectedManifestFormat} from './adapters.js'
 import {FORBIDDEN_SECRET_KEYS, ingestError, type IngestDiagnostic} from './diagnostics.js'
 import {greenfieldBackendModeFromMps, isMpsProductKind, registryKindFromDeclared, type MpsProductKind} from './kinds.js'
+import {
+  validateGreenfieldModuleMonetisation,
+  type GreenfieldModuleMonetisation,
+} from '@modula/greenfield-module-manifest'
 import type {MpsFrontendArtifactMetadata} from './frontend.js'
 
 const PRODUCT_ID_PATTERN = /^(?=.{3,128}$)[a-z][a-z0-9]*(\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/
@@ -52,6 +56,14 @@ export type NormalizedMpsProduct = {
     host?: string
     moduleProfile?: string
   }
+  /**
+   * Monetisation declaration (Monetisation Programme §2.1, Phase M1):
+   * the same shape the module manifest carries, adapted to the product
+   * manifest — one declaration for every package class (games, plugins,
+   * extensions, panels, Mini Apps). Absent means free. Validated by the
+   * shared manifest-package rules; an invalid declaration fails ingest.
+   */
+  monetisation: GreenfieldModuleMonetisation | null
   source: {repository: string; commit: string; manifestPath?: string}
   provenance: Record<string, unknown> | null
   testFixture: boolean
@@ -173,6 +185,18 @@ export function ingestProductManifest(input: {
     )
   }
 
+  // Monetisation declaration (§2.1): the product manifest carries the same
+  // block the module manifest carries, under the same rules. The shared
+  // manifest-package validator is the single rule set; each issue becomes
+  // an MPS-MONETISATION diagnostic so ingest fails closed on it.
+  const monetisationIssues: Array<{path: string; code: string; message: string}> = []
+  validateGreenfieldModuleMonetisation(manifest.monetisation, 'monetisation', (path, code, message) =>
+    monetisationIssues.push({path, code, message}),
+  )
+  for (const issue of monetisationIssues) {
+    diagnostics.push(ingestError('MPS-MONETISATION-001', issue.path, `${issue.code}: ${issue.message}`))
+  }
+
   const secrets = Array.isArray(manifest.secrets) ? manifest.secrets : []
   for (const [index, secret] of secrets.entries()) {
     if (!isRecord(secret)) continue
@@ -262,6 +286,7 @@ export function ingestProductManifest(input: {
       host: compatibility.host ? String(compatibility.host) : undefined,
       moduleProfile: compatibility.moduleProfile ? String(compatibility.moduleProfile) : undefined,
     },
+    monetisation: (isRecord(manifest.monetisation) ? (manifest.monetisation as GreenfieldModuleMonetisation) : null),
     source: {
       repository: String(source.repository ?? ''),
       commit: String(source.commit ?? ''),

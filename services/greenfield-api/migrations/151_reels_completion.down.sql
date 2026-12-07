@@ -1,7 +1,7 @@
--- 141_reels_completion (down)
+-- 151_reels_completion (down)
 --
 -- Drops the P7 Reels tables and their event-schema registry rows and
--- restores schema version 140. Remixes, series, templates, trials and
+-- restores schema version 150. Remixes, series, templates, trials and
 -- view events are user-created content: dropping them loses that state.
 
 DELETE FROM greenfield_event_schema_registry
@@ -25,5 +25,5 @@ DROP TABLE IF EXISTS greenfield_reel_series;
 DROP TABLE IF EXISTS greenfield_reel_remixes;
 DROP TABLE IF EXISTS greenfield_reel_settings;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '140')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '150')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

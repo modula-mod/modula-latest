@@ -43,3 +43,59 @@ export type DiscoverResultDto = {
   media: PostMediaDto[]
   reels: ReelItemDto[]
 }
+
+/** "Your Algorithm" topic preference (P10): more / less / muted. */
+export type TopicPreference = 'more' | 'less' | 'muted'
+
+export type AlgorithmTopicControlDto = {
+  tag: string
+  preference: TopicPreference
+  updatedAt: string
+}
+
+export type RelatedTagDto = {
+  tag: string
+  uses: number
+}
+
+/** Hashtag metadata for GET /v1/hashtags/:tag (P10). */
+export type HashtagTimelineDto = {
+  tag: string
+  /** All-time count of public, non-deleted posts carrying the tag. */
+  postCount: number
+  followerCount: number
+  followed: boolean
+  relatedTags: RelatedTagDto[]
+}
+
+export type ExploreGridMediaDto = {
+  id: string
+  kind: 'image' | 'video'
+  url?: string
+  colour?: string
+  aspectRatio?: number
+  altText?: string
+}
+
+/** One Explore grid cell (P10): the post plus its first ready media block. */
+export type ExploreGridCellDto = {
+  kind: 'post'
+  id: string
+  media: ExploreGridMediaDto | null
+  post: SocialPostDto
+}
+
+export type TopicFeedKind = 'hashtag' | 'local'
+
+/** One curated topic feed (P10): STEM / Local and later additions. */
+export type TopicFeedDto = {
+  slug: string
+  title: string
+  description: string
+  icon: string | null
+  kind: TopicFeedKind
+  tags: string[]
+  /** Local feeds need a location on the viewer's profile to resolve. */
+  requiresLocation: boolean
+  sortOrder: number
+}

@@ -14,7 +14,7 @@ await endpoint('/v1/health/ready', data => data?.status === 'ready')
 const version = await endpoint('/v1/version', data => typeof data?.commit === 'string' && typeof data?.builtAt === 'string')
 if (expectedSha) record('release SHA', version.data.commit === expectedSha || version.data.commit === expectedSha.slice(0, 12), version.data.commit)
 const status = await endpoint('/v1/status', data => data?.status === 'operational' && Array.isArray(data?.components))
-for (const id of ['api', 'database', 'worker', 'jobs', 'mail']) {
+for (const id of ['api', 'database', 'worker', 'jobs', 'mail', 'publisher']) {
   const component = status.data.components.find(value => value.id === id)
   record(`status ${id}`, component?.state === 'operational', component?.state ?? 'missing')
 }

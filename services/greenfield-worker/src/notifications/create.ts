@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb, NotificationCategory, NotificationChannel} from '../database.js'
 import {PermanentJobError} from '../jobs/errors.js'
 
-const NOTIFICATION_TYPES = ['follow', 'like', 'repost', 'reply', 'mention', 'module_event', 'admin_announcement'] as const
+const NOTIFICATION_TYPES = ['follow', 'like', 'repost', 'reply', 'mention', 'module_event', 'admin_announcement', 'live'] as const
 type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
 const PREFERENCE_COLUMN: Record<NotificationType, string> = {
@@ -14,6 +14,7 @@ const PREFERENCE_COLUMN: Record<NotificationType, string> = {
   mention: 'mention_enabled',
   module_event: 'module_event_enabled',
   admin_announcement: 'admin_announcement_enabled',
+  live: 'live_enabled',
 }
 
 const DEFAULT_BODIES: Record<NotificationType, string> = {
@@ -24,6 +25,7 @@ const DEFAULT_BODIES: Record<NotificationType, string> = {
   mention: 'mentioned you',
   module_event: 'sent you an update',
   admin_announcement: 'sent you an announcement',
+  live: 'is live now',
 }
 
 const CATEGORIES = new Set<NotificationCategory>([

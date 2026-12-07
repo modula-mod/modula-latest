@@ -13,10 +13,11 @@ export const PUSH_CATEGORIES = [
   'stories',
   'molibooCare',
   'gubicInvites',
+  'live',
 ] as const
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
 export type PushDeliveryCategory =
-  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system'
+  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system' | 'live'
 
 const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences']> = {
   likes: 'likes_enabled',
@@ -28,6 +29,7 @@ const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences
   stories: 'stories_enabled',
   molibooCare: 'moliboo_care_enabled',
   gubicInvites: 'gubic_invites_enabled',
+  live: 'live_enabled',
 }
 
 export interface PushPreferencesDto {

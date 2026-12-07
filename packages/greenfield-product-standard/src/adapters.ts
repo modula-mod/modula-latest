@@ -110,6 +110,9 @@ export function adaptLegacyToMpsShape(
     backend: inferBackend(raw),
     capabilities: isRecord(raw.capabilities) ? raw.capabilities : undefined,
     permissions: Array.isArray(raw.permissions) ? raw.permissions : undefined,
+    // A legacy manifest that already declares monetisation keeps its
+    // declaration through the adapter (same shape, same rules at ingest).
+    monetisation: isRecord(raw.monetisation) ? raw.monetisation : undefined,
     events: Array.isArray(raw.events) ? adaptEvents(raw.events, productId) : undefined,
   }
 

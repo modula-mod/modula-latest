@@ -1,4 +1,4 @@
-import type {CursorPage, FeaturedModuleDto, ModulaProfileDto, PostMediaDto, ReelItemDto, SocialPostDto, TrendingTopicDto} from '@modula/api-contracts'
+import type {CursorPage, FeaturedModuleDto, LiveStreamDto, ModulaProfileDto, PostMediaDto, ReelItemDto, SocialPostDto, TrendingTopicDto} from '@modula/api-contracts'
 import type {FeedFilter, GreenfieldModuleFeedContribution} from '@modula/greenfield-module-manifest'
 import type {Selectable} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
@@ -6,6 +6,7 @@ import type {Database} from '../../database/types.js'
 import {moduleError} from '../../modules/module-errors.js'
 import {toCursorPage} from '../../transport/pagination.js'
 import {DiscoveryRepository} from '../discovery/repository.js'
+import {LiveService} from '../live/service.js'
 import {ModerationRepository} from '../moderation/repository.js'
 import {PostRepository} from '../posts/repository.js'
 import {decodeRankedCursor, encodeRankedCursor, rankingV1Score} from '../posts/ranked-cursor.js'
@@ -21,7 +22,7 @@ import {
   type CustomFeedDto,
 } from './custom-feeds.js'
 
-export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media' | 'news'
+export type FeedItemKind = 'post' | 'reel' | 'trending-topic' | 'featured-module' | 'suggested-profile' | 'media' | 'news' | 'live'
 
 /**
  * One Week Summary entry (fixed contract): the ingested headline, the
@@ -46,6 +47,7 @@ export type FeedItemPayload =
   | ModulaProfileDto
   | PostMediaDto
   | NewsFeedItemDto
+  | LiveStreamDto
 
 /**
  * One timeline entry (design §1.3). `rankScore` is the ranking-v1 score for
@@ -193,11 +195,13 @@ export class FeedService {
   private readonly posts: PostRepository
   private readonly discovery: DiscoveryRepository
   private readonly moderation: ModerationRepository
+  private readonly live: LiveService | null
 
-  constructor(private readonly db: ModulaDb, private readonly publicApiUrl = '') {
+  constructor(private readonly db: ModulaDb, private readonly publicApiUrl = '', options: {live?: LiveService} = {}) {
     this.posts = new PostRepository(db, publicApiUrl)
     this.discovery = new DiscoveryRepository(db, publicApiUrl)
     this.moderation = new ModerationRepository(db)
+    this.live = options.live ?? null
   }
 
   listBuiltInFeeds(): GreenfieldModuleFeedContribution[] {
@@ -416,12 +420,17 @@ export class FeedService {
     // same sets (blocked either direction + muted) as excludedActorIds.
     const discovered = await this.discovery.getDiscover(options.viewerActorId)
     const resolvedAt = new Date().toISOString()
+    // P1 LIVE: live-now streams sit above ordinary posts (the "live now"
+    // shelf). Blocked/muted hosts are excluded inside listLiveForFeed.
+    // The shelf is capped at 5 so one viral hour cannot push everything else off the first page.
+    const liveNow = this.live ? await this.live.listLiveForFeed(options.viewerActorId, 5) : []
     // Chrono within sections (design §2.2): sections in fixed order, each
     // in the order getDiscover returns it. Sections have no single
     // timestamp (topics carry counts, modules sort order), so paging is
     // positional over the flattened list — a createdAt|id cursor cannot
     // order heterogeneous section items.
     const all: FeedItem[] = [
+      ...liveNow.map(stream => ({kind: 'live' as const, id: stream.id, rankScore: null, rankedAt: stream.startedAt ?? resolvedAt, payload: stream})),
       ...discovered.trendingTopics.map(topic => ({kind: 'trending-topic' as const, id: topic.id, rankScore: null, rankedAt: resolvedAt, payload: topic})),
       ...discovered.featuredModules.map((module, index) => ({kind: 'featured-module' as const, id: `featured-module:${index}`, rankScore: null, rankedAt: resolvedAt, payload: module})),
       ...discovered.suggestedProfiles.map(profile => ({kind: 'suggested-profile' as const, id: profile.id, rankScore: null, rankedAt: resolvedAt, payload: profile})),

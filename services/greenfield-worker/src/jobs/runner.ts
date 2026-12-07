@@ -24,8 +24,10 @@ import {handleModuleUpdate} from '../modules/update-handler.js'
 import {handleExtensionJob} from '../modules/extension-job-handler.js'
 import {handleExtensionEventDispatch} from '../modules/extension-event-handler.js'
 import {handleNotificationCreate} from '../notifications/create.js'
+import {handleLiveStarted} from '../notifications/live.js'
 import {handleSocialNotification} from '../notifications/social.js'
 import {handleSearchIndex, handleSearchReindex} from '../search/index.js'
+import {publishDueScheduledPosts, SCHEDULED_POST_PUBLISH_JOB_TYPE} from '../scheduled-posts/publish.js'
 import {claimNextJob, completeJob, deadLetterJob, markJobRunning, renewJobLease, scheduleRetry, type ClaimJobFilter} from './claim.js'
 import {errorCodeFor, isPermanentFailure, messageFor} from './errors.js'
 import {computeNextAvailableAt} from './retry.js'
@@ -100,6 +102,17 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         break
       case 'notification.follow':
         await handleSocialNotification(db, 'follow', job.payload)
+        break
+      case 'live.started':
+        await handleLiveStarted(db, job.payload)
+        break
+      case 'live.scheduled':
+      case 'live.ended':
+        // No worker handler yet: the API enqueues these outbox events on
+        // stream create/end, and the outbox drain creates jobs of the same
+        // type. Accept them here (like module.discovered / audit.checkpoint)
+        // so routine creates and ends do not dead-letter as
+        // UNSUPPORTED_RECORD_TYPE.
         break
       case 'extension.notification':
         await handleSocialNotification(db, 'extension', job.payload)
@@ -213,6 +226,11 @@ export async function processOneJob(db: ModulaWorkerDb, config: WorkerConfig, op
         break
       case 'extension.event.dispatch':
         await handleExtensionEventDispatch(db, job.payload)
+        break
+      case SCHEDULED_POST_PUBLISH_JOB_TYPE:
+        await publishDueScheduledPosts(db, {
+          onlyId: (job.payload as {scheduledPostId?: string} | null)?.scheduledPostId ?? undefined,
+        })
         break
       case 'search.index':
       case 'search.index.post':
