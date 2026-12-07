@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T15:21:06.492Z",
+  "capturedAt": "2026-12-07T16:09:53.637Z",
   "source": {
-    "branch": "server/p5-audio-rooms",
-    "headAtCapture": "afa56d332f3176534ec6db3555c276228c42b8af",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3103e7e39058a9d414315737557945d2bb2925806771a91a8e48575c4688b167"
+    "branch": "server/p8-stories-plus",
+    "headAtCapture": "18d56b2929b70a5646e2de7b2b43ed793d39aaa5",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "ed54ef45469ad1250babb236ce1ef3f051ac133fa0cd88e80de6300507188f3e"
   },
   "runtimeRoutes": [
     {
@@ -9876,6 +9876,123 @@
       "method": "POST",
       "url": "/v1/stories",
       "path": "/v1/stories",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/stories/items/:itemId",
+      "path": "/v1/stories/items/:itemId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/stories/items/:itemId/stickers",
+      "path": "/v1/stories/items/:itemId/stickers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/respond",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/respond",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/responses",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/chain",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
+      "path": "/v1/stories/items/:itemId/stickers/:stickerId/responses/:responseId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/close-friends",
+      "path": "/v1/me/close-friends",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/close-friends",
+      "path": "/v1/me/close-friends",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/close-friends",
+      "path": "/v1/me/close-friends",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/close-friends/:actorId",
+      "path": "/v1/me/close-friends/:actorId",
       "prefix": "",
       "schema": null,
       "config": null,

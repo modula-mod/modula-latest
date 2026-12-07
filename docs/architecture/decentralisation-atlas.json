@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "72b6b292f347bdf6615133350807d2cac7e4a1d6",
-    "migrationTip": "152_community_notes",
-    "migrationCount": 152,
+    "migrationsTreeSha": "8eebaeff36a766bac1f67b8b8aa5597e47f3b2b7",
+    "migrationTip": "153_stories_interactivity",
+    "migrationCount": 153,
     "counts": {
-      "tables": 511,
+      "tables": 514,
       "byPrivacy": {
-        "public": 99,
-        "account-private": 225,
+        "public": 100,
+        "account-private": 227,
         "secret": 29,
         "internal": 158
       },
       "byReplication": {
-        "replicable": 137,
+        "replicable": 138,
         "metadata-only": 88,
-        "non-replicable": 286
+        "non-replicable": 288
       },
       "byWriter": {
-        "greenfield-api": 394,
+        "greenfield-api": 397,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -51,11 +51,11 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 84,
+        "social": 87,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 46,
+      "withRowLevel": 47,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -1454,6 +1454,19 @@
       "classificationRule": "R-checkpoints",
       "classificationSource": "rule",
       "notes": "Head hashes + signatures; verifiable metadata only."
+    },
+    {
+      "table": "greenfield_close_friends",
+      "introducedIn": "153_stories_interactivity.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-close-friends",
+      "classificationSource": "rule",
+      "notes": "Close-friends membership is private to the owner."
     },
     {
       "table": "greenfield_collections",
@@ -5503,6 +5516,32 @@
       "classificationRule": "R-story-reactions",
       "classificationSource": "rule",
       "notes": "Reaction existence may move as metadata; the reaction is visible only to the story owner."
+    },
+    {
+      "table": "greenfield_story_sticker_responses",
+      "introducedIn": "153_stories_interactivity.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-story-sticker-responses",
+      "classificationSource": "rule",
+      "notes": "Sticker votes and question replies are private; only aggregated counts leave the API."
+    },
+    {
+      "table": "greenfield_story_stickers",
+      "introducedIn": "153_stories_interactivity.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-story-stickers",
+      "classificationSource": "rule",
+      "rowLevel": "only stickers of public story groups replicate"
     },
     {
       "table": "greenfield_story_views",
