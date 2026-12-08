@@ -42,6 +42,13 @@ export type ProfileLocation = {
 
 export type ModulaProfileDto = {
   id: string
+  /**
+   * The actor id for this profile (actor-<accountId>). A DIFFERENT id
+   * space from `id`, which is the profile id (profile-<accountId>).
+   * Anything keyed on authorship -- posts, follows, custom-feed
+   * `profiles` rules -- must use the actor id, never the profile id.
+   */
+  actorId: string
   handle: string
   displayName: string
   kind: ProfileKind
