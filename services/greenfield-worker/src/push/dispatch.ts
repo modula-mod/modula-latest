@@ -2,7 +2,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 import {classifyApnsResponse, type ApnsEnvironment, type PushSender} from './apns.js'
 import {classifyWebPushResponse, type WebPushSender} from './webpush.js'
-import {quietHoursEnd} from './quiet-hours.js'
+import {effectiveQuietHoursEnd} from './quiet-hours.js'
 
 export const PUSH_MAX_ATTEMPTS = 6
 const LEASE_MS = 60_000
@@ -231,8 +231,10 @@ export async function runPushPass(
         result.suppressed++
         continue
       }
+      // One predicate for both forms of the canonical window: a manual
+      // activation (Focus DND, S2a) defers exactly like a scheduled window.
       const resumeAt = prefs
-        ? quietHoursEnd(now(), {enabled: prefs.quiet_hours_enabled, start: prefs.quiet_hours_start, end: prefs.quiet_hours_end, timezone: prefs.timezone})
+        ? effectiveQuietHoursEnd(now(), {enabled: prefs.quiet_hours_enabled, start: prefs.quiet_hours_start, end: prefs.quiet_hours_end, timezone: prefs.timezone, manualActive: prefs.quiet_hours_manual_active, manualUntil: prefs.quiet_hours_manual_until})
         : null
       if (resumeAt) {
         // Deferral does not consume a retry attempt.

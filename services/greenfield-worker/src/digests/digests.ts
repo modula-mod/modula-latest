@@ -54,7 +54,17 @@ type Candidate = {account_id: string; preferences: Record<string, unknown>; emai
  */
 export function inQuietHours(quietHours: unknown, now: Date): boolean {
   if (!quietHours || typeof quietHours !== 'object') return false
-  const value = quietHours as {enabled?: unknown; start?: unknown; end?: unknown; timezone?: unknown}
+  const value = quietHours as {enabled?: unknown; start?: unknown; end?: unknown; timezone?: unknown; manualActive?: unknown; manualUntil?: unknown}
+  // Manual activation (Focus DND, S2a) holds digests identically to the
+  // scheduled window: flag on and end (if any) not yet passed.
+  if (value.manualActive === true) {
+    if (value.manualUntil === null || value.manualUntil === undefined) return true
+    const until = new Date(value.manualUntil as string)
+    // An unparseable end cannot prove expiry, so it still holds; a parsed
+    // future end holds; a parsed past end is expired and falls through to
+    // the scheduled-window check below.
+    if (Number.isNaN(until.getTime()) || until.getTime() > now.getTime()) return true
+  }
   if (value.enabled !== true || typeof value.start !== 'string' || typeof value.end !== 'string') return false
   const toMinutes = (clock: string) => {
     const match = /^(\d{1,2}):(\d{2})$/.exec(clock)
@@ -109,7 +119,7 @@ export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; 
     SELECT p.account_id, p.preferences, a.primary_handle AS handle,
       (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = p.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
       (SELECT pr.display_name FROM profiles pr JOIN actors ac ON ac.id = pr.actor_id WHERE ac.account_id = p.account_id AND pr.deleted_at IS NULL LIMIT 1) AS display_name,
-      (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
+      (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone, 'manualActive', pp.quiet_hours_manual_active, 'manualUntil', pp.quiet_hours_manual_until) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
     FROM greenfield_account_app_preferences p
     JOIN greenfield_accounts a ON a.account_id = p.account_id AND a.status = 'active'
     WHERE (p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true'

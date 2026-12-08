@@ -11,7 +11,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 import {AuditRepository} from '../audit/repository.js'
-import {PushPreferencesService} from '../push/service.js'
+import {PushPreferencesService, toQuietHoursDto} from '../push/service.js'
 
 const BUNDLE_STYLES = new Set<NotificationBundleStyle>([
   'individual',
@@ -173,21 +173,18 @@ export class NotificationPreferencesService {
   private async canonicalQuietHours(actorId: string): Promise<QuietHoursPreferences> {
     const row = await this.db
       .selectFrom('push_notification_preferences')
-      .select(['quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end', 'timezone'])
+      .selectAll()
       .where('actor_id', '=', actorId)
       .executeTakeFirst()
     if (!row) {
       // No canonical row yet: read back the same default window the push
       // endpoint returns once its ensure() has created the row from the
       // column defaults, so both endpoints agree for a brand-new user.
-      return {enabled: false, start: '22:00', end: '07:00', timezone: 'UTC'}
+      return {enabled: false, start: '22:00', end: '07:00', timezone: 'UTC', manualActive: false, manualUntil: null, activeNow: false, effectiveEndsAt: null}
     }
-    return {
-      enabled: row.quiet_hours_enabled,
-      start: row.quiet_hours_start,
-      end: row.quiet_hours_end,
-      timezone: row.timezone,
-    }
+    // Same composition as the push endpoint, including the manual
+    // (Focus DND) form and the effective state — one store, one truth.
+    return toQuietHoursDto(row)
   }
 
   async patch(

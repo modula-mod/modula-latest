@@ -10,6 +10,21 @@ export type QuietHoursPreferences = {
   start?: string
   end?: string
   timezone?: string
+  /**
+   * Manual activation (Focus Do Not Disturb, tab-bar S2a): an active-now
+   * form of the same canonical window, stored on the push-preferences row.
+   * On writes, `manualActive` sets/clears it and `manualUntil` is the
+   * optional end instant (ISO 8601; null = until turned off). On reads,
+   * `manualActive` is the *effective* manual state (stored flag and not
+   * expired), `activeNow` is true while either the manual form or the
+   * scheduled window is in effect, and `effectiveEndsAt` is when the
+   * currently active form ends (null when inactive, or when the manual
+   * form runs until turned off).
+   */
+  manualActive?: boolean
+  manualUntil?: string | null
+  activeNow?: boolean
+  effectiveEndsAt?: string | null
 }
 
 export type NotificationActorDto = {

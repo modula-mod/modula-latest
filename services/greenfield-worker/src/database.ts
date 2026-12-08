@@ -557,6 +557,8 @@ export interface Database {
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
+    quiet_hours_manual_active: boolean
+    quiet_hours_manual_until: Date | null
     timezone: string
     version: number
     created_at: Date
