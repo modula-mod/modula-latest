@@ -54,6 +54,17 @@ describe('checkReadiness migration direction', () => {
     mockedMigrateStatus.mockResolvedValue(status)
   }
 
+  it('reports not ready when an applied migration file was tampered with (H4)', async () => {
+    setStatus({
+      applied: ['001_initial'],
+      pending: [],
+      unknown: [],
+      tampered: ['001_initial'],
+    })
+    const result = await checkReadiness(stubDb('test-seed'), stubConfig(mediaRoot, '001_initial'))
+    expect(result).toEqual({ok: false, reason: 'migration checksum mismatch'})
+  })
+
   it('reports ready when the schema is ahead of the code (rollback case)', async () => {
     setStatus({
       applied: [
@@ -63,6 +74,7 @@ describe('checkReadiness migration direction', () => {
       ],
       pending: [],
       unknown: ['095_publisher_signing_integration_completion'],
+      tampered: [],
     })
     const result = await checkReadiness(
       stubDb('test-seed'),
@@ -80,6 +92,7 @@ describe('checkReadiness migration direction', () => {
       ],
       pending: [],
       unknown: ['092_unknown_to_code'],
+      tampered: [],
     })
     const result = await checkReadiness(
       stubDb('test-seed'),
@@ -93,6 +106,7 @@ describe('checkReadiness migration direction', () => {
       applied: ['001_initial', '091_greenfield_online_signing_authority'],
       pending: [],
       unknown: [],
+      tampered: [],
     })
     const result = await checkReadiness(
       stubDb('test-seed'),
@@ -106,6 +120,7 @@ describe('checkReadiness migration direction', () => {
       applied: ['001_initial'],
       pending: ['091_greenfield_online_signing_authority'],
       unknown: [],
+      tampered: [],
     })
     const result = await checkReadiness(stubDb('test-seed'), stubConfig(mediaRoot))
     expect(result).toEqual({ok: false, reason: 'pending migrations'})
@@ -116,6 +131,7 @@ describe('checkReadiness migration direction', () => {
       applied: ['001_initial', '091_greenfield_online_signing_authority'],
       pending: [],
       unknown: [],
+      tampered: [],
     })
     const result = await checkReadiness(
       stubDb('test-seed'),
@@ -129,6 +145,7 @@ describe('checkReadiness migration direction', () => {
       applied: ['001_initial', '091_greenfield_online_signing_authority'],
       pending: [],
       unknown: [],
+      tampered: [],
     })
     const result = await checkReadiness(
       stubDb(null),

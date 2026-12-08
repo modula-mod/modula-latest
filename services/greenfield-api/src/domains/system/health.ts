@@ -16,7 +16,7 @@ export async function checkReadiness(db: ModulaDb, config: AppConfig) {
   if (status.pending.length > 0) {
     return {ok: false as const, reason: 'pending migrations'}
   }
-  if (status.tampered.length > 0) {
+  if ((status.tampered ?? []).length > 0) {
     return {ok: false as const, reason: 'migration checksum mismatch'}
   }
   const currentMigration = status.applied.at(-1) ?? null
