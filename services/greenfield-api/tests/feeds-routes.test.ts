@@ -146,9 +146,9 @@ describeIfDb('Feeds Phase 1 routes', () => {
     return seen
   }
 
-  it('applies migration 124 (tip 159) and creates greenfield_feed_likes', async () => {
+  it('applies migration 124 (tip 160) and creates greenfield_feed_likes', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('159')
+    expect(version.value).toBe('160')
     const table = await db.selectFrom('greenfield_feed_likes').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })
