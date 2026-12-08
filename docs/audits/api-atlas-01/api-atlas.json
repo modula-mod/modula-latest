@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/quiet-hours-canonical",
+      "branch": "atlas-refresh-160",
       "sourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e",
-      "capturedAt": "2026-12-08T12:34:21.104Z",
+      "capturedAt": "2026-12-08T12:40:48.602Z",
       "routeCount": 1526
     },
     "status": "PASS"

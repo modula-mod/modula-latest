@@ -119,6 +119,7 @@ export const RULES = [
   {id: "R-moliboo-quests", prefix: "greenfield_moliboo_quests", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-moliboo-outfits", prefix: "greenfield_moliboo_outfit_sets", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-moliboo-packs", prefix: "greenfield_moliboo_pack_releases", owner: "moliboo", privacy: "public", replication: "replicable"},
+  {id: "R-mascot-progress", prefix: "greenfield_mascot_progress", owner: "moliboo", privacy: "account-private", replication: "replicable", notes: "Per-account Moliboo mascot progress (coins, streak, achievements, wardrobe; migration 161 M13): a versioned row per account, shaped exactly like the Board layout store. Account state that moves with the account, like Moliboo friendship/inventory/equipped."},
   {id: "R-moliboo-general", prefix: "greenfield_moliboo_", owner: "moliboo", privacy: "account-private", replication: "non-replicable"},
   {id: "R-pub-signing-keys", prefix: "greenfield_publisher_signing_keys", owner: "registry", privacy: "internal", replication: "metadata-only", notes: "Public keys + fingerprints only; private keys are never in this table. May move as verification metadata."},
   {id: "R-pub-online-identities", prefix: "greenfield_publisher_online_signing_identities", owner: "registry", privacy: "internal", replication: "metadata-only", notes: "Provider key references + state; no key material."},

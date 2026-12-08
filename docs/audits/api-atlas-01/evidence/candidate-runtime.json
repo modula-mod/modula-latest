@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T12:34:21.104Z",
+  "capturedAt": "2026-12-08T12:40:48.602Z",
   "source": {
-    "branch": "fix/quiet-hours-canonical",
-    "headAtCapture": "526eeb2a77bfe359cfddda5899ba53b1337bb70a",
-    "worktreeDirtyAtCapture": false,
+    "branch": "atlas-refresh-160",
+    "headAtCapture": "8ecaa569719e621c82056c340301b0d557f187e1",
+    "worktreeDirtyAtCapture": true,
     "apiSourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e"
   },
   "runtimeRoutes": [

@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "4ce32d1c5e24038aa723862074b6cb2a291b883a",
-    "migrationTip": "161_quiet_hours_canonical",
-    "migrationCount": 161,
+    "migrationsTreeSha": "3962a363d2abbe0cf9b405f2d581d855aba2a9df",
+    "migrationTip": "162_quiet_hours_canonical",
+    "migrationCount": 162,
     "counts": {
-      "tables": 533,
+      "tables": 534,
       "byPrivacy": {
         "public": 104,
-        "account-private": 241,
+        "account-private": 242,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
-        "replicable": 144,
+        "replicable": 145,
         "metadata-only": 92,
         "non-replicable": 297
       },
       "byWriter": {
-        "greenfield-api": 416,
+        "greenfield-api": 417,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 14,
         "modules": 96,
-        "moliboo": 30,
+        "moliboo": 31,
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
@@ -3164,6 +3164,19 @@
       "classificationRule": "R-mailbox-creds",
       "classificationSource": "rule",
       "notes": "Mailbox provider credentials. V2: never auto-transfer."
+    },
+    {
+      "table": "greenfield_mascot_progress",
+      "introducedIn": "161_m12_m13_sync_keys.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-mascot-progress",
+      "classificationSource": "rule",
+      "notes": "Per-account Moliboo mascot progress (coins, streak, achievements, wardrobe; migration 161 M13): a versioned row per account, shaped exactly like the Board layout store. Account state that moves with the account, like Moliboo friendship/inventory/equipped."
     },
     {
       "table": "greenfield_mentions",
