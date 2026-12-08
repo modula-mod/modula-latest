@@ -46,7 +46,12 @@ export function isQuiet(summary: DigestSummary): boolean {
 
 type Candidate = {account_id: string; preferences: Record<string, unknown>; email: string | null; display_name: string | null; handle: string; quiet_hours: unknown}
 
-/** True while the member's quiet hours (Settings → Notifications → Quiet Hours) are on. */
+/**
+ * True while the member's quiet hours are on. The window is the canonical
+ * push-preferences store (flaw-hunt H10 / no-fakes D-D1, migration 161) —
+ * the same window push delivery honours — shaped here as the object this
+ * check consumes.
+ */
 export function inQuietHours(quietHours: unknown, now: Date): boolean {
   if (!quietHours || typeof quietHours !== 'object') return false
   const value = quietHours as {enabled?: unknown; start?: unknown; end?: unknown; timezone?: unknown}
@@ -104,7 +109,7 @@ export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; 
     SELECT p.account_id, p.preferences, a.primary_handle AS handle,
       (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = p.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
       (SELECT pr.display_name FROM profiles pr JOIN actors ac ON ac.id = pr.actor_id WHERE ac.account_id = p.account_id AND pr.deleted_at IS NULL LIMIT 1) AS display_name,
-      (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
+      (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
     FROM greenfield_account_app_preferences p
     JOIN greenfield_accounts a ON a.account_id = p.account_id AND a.status = 'active'
     WHERE (p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true'
