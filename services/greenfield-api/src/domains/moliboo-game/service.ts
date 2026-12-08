@@ -60,23 +60,37 @@ function cleanCharacterId(raw: unknown): string {
  * evidence-backed grants (quest/achievement/collection claims, premium
  * entitlements, admin grants). Free items are usable without ownership rows.
  */
+export const MOLIBOO_CATALOGUE_CACHE_TTL_MS = 60_000
+
 export class MolibooGameService {
   private cache: {items: Map<string, ItemRow>; sets: SetRow[]; buffs: Map<string, BuffDefinition & {name: string; description: string}>; quests: QuestRow[]} | null = null
+  private cacheLoadedAt = 0
 
-  constructor(private readonly db: ModulaDb, private readonly options: {premiumEnabled: boolean}) {}
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly options: {premiumEnabled: boolean; catalogueCacheTtlMs?: number; now?: () => number},
+  ) {}
 
   private get exec(): Exec {
     return this.db as unknown as Kysely<any>
   }
 
   private async catalogue() {
-    if (this.cache) return this.cache
+    // L2: the catalogue cache used to live for the whole process, so a
+    // deactivated quest/item stayed live until a restart. It now expires
+    // after a short TTL (default 60s); the next read after expiry reloads
+    // from the database, so catalogue changes take effect without a
+    // restart while hot paths still avoid a query per call.
+    const ttlMs = this.options.catalogueCacheTtlMs ?? MOLIBOO_CATALOGUE_CACHE_TTL_MS
+    const nowMs = this.options.now ? this.options.now() : Date.now()
+    if (this.cache && nowMs - this.cacheLoadedAt < ttlMs) return this.cache
     const [items, sets, buffs, quests] = await Promise.all([
       sql<ItemRow>`SELECT * FROM greenfield_moliboo_items ORDER BY sort_order, item_id`.execute(this.exec),
       sql<SetRow>`SELECT * FROM greenfield_moliboo_outfit_sets WHERE active ORDER BY sort_order, set_id`.execute(this.exec),
       sql<any>`SELECT * FROM greenfield_moliboo_buff_definitions`.execute(this.exec),
       sql<QuestRow>`SELECT * FROM greenfield_moliboo_quests WHERE active ORDER BY sort_order, quest_id`.execute(this.exec),
     ])
+    this.cacheLoadedAt = this.options.now ? this.options.now() : Date.now()
     this.cache = {
       items: new Map(items.rows.map(row => [row.item_id, row])),
       sets: sets.rows,

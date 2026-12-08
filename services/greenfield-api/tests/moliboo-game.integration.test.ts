@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {MolibooGameService} from '../src/domains/moliboo-game/service.js'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -67,6 +68,31 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     expect(sets.json().data.sets.length).toBe(10)
     const inventory = await call(token, 'GET', '/v1/moliboo/inventory')
     expect(inventory.json().data.counts.owned).toBe(0)
+  })
+
+  it('catalogue cache expires after its TTL: a deactivated item disappears without a restart (L2)', async () => {
+    let nowMs = 1_000_000
+    const service = new MolibooGameService(db as never, {
+      premiumEnabled: false,
+      catalogueCacheTtlMs: 1_000,
+      now: () => nowMs,
+    })
+    const before = await service.listItems({})
+    const target = before.items.find((i: any) => i.access === 'free')
+    expect(target).toBeTruthy()
+    const itemId = (target as any).itemId as string
+    await db.updateTable('greenfield_moliboo_items').set({active: false}).where('item_id', '=', itemId).execute()
+    try {
+      // Within the TTL the cached catalogue is still served (no reload).
+      const cached = await service.listItems({})
+      expect(cached.items.some((i: any) => i.itemId === itemId)).toBe(true)
+      // After the TTL the catalogue reloads and the deactivated item is gone.
+      nowMs += 1_001
+      const reloaded = await service.listItems({})
+      expect(reloaded.items.some((i: any) => i.itemId === itemId)).toBe(false)
+    } finally {
+      await db.updateTable('greenfield_moliboo_items').set({active: true}).where('item_id', '=', itemId).execute()
+    }
   })
 
   it('equips free sets, refuses locked items, saves outfits and unlocks the First Outfit achievement', async () => {
