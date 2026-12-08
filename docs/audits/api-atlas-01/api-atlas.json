@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/quiet-hours-canonical",
-      "sourceSha256": "fe61f47847a0800da03092c35b411340119cfafbce469ea6940c39a90203d8fa",
-      "capturedAt": "2026-12-08T12:02:48.460Z",
+      "sourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e",
+      "capturedAt": "2026-12-08T12:34:21.104Z",
       "routeCount": 1526
     },
     "status": "PASS"

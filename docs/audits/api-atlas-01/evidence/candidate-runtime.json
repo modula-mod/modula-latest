@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T12:02:48.460Z",
+  "capturedAt": "2026-12-08T12:34:21.104Z",
   "source": {
     "branch": "fix/quiet-hours-canonical",
-    "headAtCapture": "d772a8431927a1a729bfca5220711d674ceaa222",
+    "headAtCapture": "526eeb2a77bfe359cfddda5899ba53b1337bb70a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "fe61f47847a0800da03092c35b411340119cfafbce469ea6940c39a90203d8fa"
+    "apiSourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e"
   },
   "runtimeRoutes": [
     {
