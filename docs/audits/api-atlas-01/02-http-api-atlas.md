@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-08T16:29:58.397Z for branch `server/p18-miniapps`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-08T16:44:48.087Z for branch `chore/settle-tip-167`; this does not claim deployment.
 
 - Runtime method routes: 1603
 - Application routes: 1138

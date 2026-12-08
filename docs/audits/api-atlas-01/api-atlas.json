@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/p18-miniapps",
+      "branch": "chore/settle-tip-167",
       "sourceSha256": "0d6ef418970e4080157f669d73e93f7d77b1c31217ec2d799771b986c7479c18",
-      "capturedAt": "2026-12-08T16:29:58.397Z",
+      "capturedAt": "2026-12-08T16:44:48.087Z",
       "routeCount": 1603
     },
     "status": "PASS"
