@@ -163,7 +163,7 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     // Test 3's publisher-trust-authority transition moved this publisher to verifiedPublisher.
     expect(publisher!.trustLevel).toBe('verifiedPublisher')
     expect(publisher!.namespaces).toEqual([{namespace, verified: true}])
-    expect(publisher!.owners).toEqual([{ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null}])
+    expect(publisher!.owners).toEqual([{ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null, actorId: null}])
     await expect(service.listAdminPublishers(attacker.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
     await expect(service.listAdminPublishers(owner.accountId, {})).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
@@ -195,7 +195,7 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     const modula = await service.linkPublisherOwner(admin.accountId, 'modula', {accountId: owner.accountId})
     expect(modula).toMatchObject({publisherId: 'modula', ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
     const publishers = await service.listAdminPublishers(admin.accountId, {})
-    expect(publishers.items.find(item => item.publisherId === 'modula')!.owners).toContainEqual({ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
+    expect(publishers.items.find(item => item.publisherId === 'modula')!.owners).toContainEqual({ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null, actorId: null})
     // Refusals: non-admin, unknown publisher, unknown owner, and ambiguous input.
     await expect(service.linkPublisherOwner(attacker.accountId, orphanPublisherId, {accountId: attacker.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
     await expect(service.linkPublisherOwner(owner.accountId, orphanPublisherId, {accountId: owner.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
