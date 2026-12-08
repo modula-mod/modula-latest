@@ -195,6 +195,16 @@ export async function resolveActingActor(db: ModulaDb, accountId: string, header
   }
   const actingActorId = String(headerValue).trim()
   if (actingActorId === primaryActorId) return primaryActorId
+  // The role-holder is the caller: a role is inert when the holder's
+  // account is deactivated or their primary actor is deleted (design
+  // section 2.1), so both are re-checked live here, not just the role row.
+  const [holderActor, holderAccount] = await Promise.all([
+    db.selectFrom('actors').select('id').where('id', '=', primaryActorId).where('deleted_at', 'is', null).executeTakeFirst(),
+    db.selectFrom('greenfield_accounts').select('status').where('account_id', '=', accountId).executeTakeFirst(),
+  ])
+  if (!holderActor || holderAccount?.status !== 'active') {
+    throw domainError('FORBIDDEN', 'The acting identity is not available')
+  }
   const actor = await db
     .selectFrom('actors')
     .select(['id', 'account_id'])
@@ -457,22 +467,26 @@ export class CompanyPagesService {
       .where('page_actor_id', '=', pageActorId)
       .where('person_actor_id', '=', person.personActorId)
       .executeTakeFirst()
-    if (existing) {
-      if (existing.role === role) throw domainError('CONFLICT', 'This person already holds this role on the page')
+    if (existing && existing.role === role) throw domainError('CONFLICT', 'This person already holds this role on the page')
+    if (existing && existing.role === 'admin' && ctx.callerAccess !== 'owner') {
       // Changing a role away from Admin revokes an Admin — owner only, like a revoke.
-      if (existing.role === 'admin' && ctx.callerAccess !== 'owner') {
-        throw domainError('FORBIDDEN', 'Only the page owner can change an Admin\u2019s role')
-      }
-      await this.db
-        .deleteFrom('greenfield_page_roles')
-        .where('page_actor_id', '=', pageActorId)
-        .where('person_actor_id', '=', person.personActorId)
-        .execute()
+      throw domainError('FORBIDDEN', 'Only the page owner can change an Admin\u2019s role')
     }
-    await this.db
-      .insertInto('greenfield_page_roles')
-      .values({page_actor_id: pageActorId, person_actor_id: person.personActorId, role, granted_by_account_id: accountId, created_at: new Date()})
-      .execute()
+    // Replace + insert atomically: a role change never leaves a window
+    // where the person holds no role (or both).
+    await this.db.transaction().execute(async trx => {
+      if (existing) {
+        await trx
+          .deleteFrom('greenfield_page_roles')
+          .where('page_actor_id', '=', pageActorId)
+          .where('person_actor_id', '=', person.personActorId)
+          .execute()
+      }
+      await trx
+        .insertInto('greenfield_page_roles')
+        .values({page_actor_id: pageActorId, person_actor_id: person.personActorId, role, granted_by_account_id: accountId, created_at: new Date()})
+        .execute()
+    })
     return {pageActorId, personActorId: person.personActorId, personHandle: person.handle, role}
   }
 
@@ -710,7 +724,12 @@ export class CompanyPagesService {
   /** Hide is per-side: a person may only set person_hidden; page managers only page_hidden. */
   async patchAffiliation(accountId: string, affiliationId: string, input: {personHidden?: unknown; pageHidden?: unknown}) {
     const row = await this.loadAffiliation(affiliationId)
-    if (row.state !== 'invited' && row.state !== 'active') throw domainError('CONFLICT', 'This affiliation is already closed')
+    if (row.state === 'declined' || row.state === 'revoked') throw domainError('CONFLICT', 'This affiliation is already closed')
+    // Hide flags govern display, and an invited affiliation displays
+    // nowhere yet: hiding applies once the affiliation is active. An
+    // invitee who does not want the display can decline instead, and
+    // either side can hide immediately after acceptance.
+    if (row.state !== 'active') throw domainError('CONFLICT', 'Visibility can be changed once the affiliation is active')
     const isPerson = row.person_actor_id === this.primaryActorId(accountId)
     const set: {updated_at: Date; person_hidden?: boolean; page_hidden?: boolean} = {updated_at: new Date()}
     if (isPerson) {

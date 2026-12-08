@@ -522,6 +522,54 @@ describeIfDb('Company Pages (migration 169)', () => {
     expect(stale.statusCode).toBe(403)
   })
 
+  it('affiliations in message headers (section 2.4 bylines): gated while the page owner is unverified, present once verified', async () => {
+    const owner = await createVerifiedUser(`cp-m-owner-${suffix}`, 'Message Owner')
+    const person = await createVerifiedUser(`cp-m-person-${suffix}`, 'Messaging Person')
+    const viewer = await createVerifiedUser(`cp-m-viewer-${suffix}`, 'Message Viewer')
+    const org = await createIdentity(owner, `cp-msg-${suffix}`)
+    await createPage(owner, org.actorId)
+    const invite = await authed(owner, 'POST', `/v1/pages/${org.actorId}/affiliations`, {personHandle: person.handle, title: 'CEO'})
+    const affiliationId = invite.json().data.affiliationId
+
+    // Hide flags govern display only once the affiliation is active:
+    // patching an invited row conflicts (the invitee can decline instead).
+    const hideInvited = await authed(person, 'PATCH', `/v1/me/affiliations/${affiliationId}`, {personHidden: true})
+    expect(hideInvited.statusCode).toBe(409)
+
+    await authed(person, 'POST', `/v1/me/affiliations/${affiliationId}/accept`, {})
+
+    // The affiliated person messages the viewer; the request + thread are
+    // the message-header byline surfaces.
+    const started = await authed(person, 'POST', '/v1/conversations', {handle: viewer.handle, text: 'Hello from the affiliated person'})
+    expect(started.statusCode, started.body).toBe(201)
+    const conversationId = started.json().data.conversation.id
+    const requests = await authed(viewer, 'GET', '/v1/message-requests')
+    const request = requests.json().data.items.find((r: any) => r.conversationId === conversationId)
+    expect(request).toBeTruthy()
+    // GATED: owner not organisation-verified -> no affiliations anywhere in messaging.
+    expect(request.sender.affiliations).toBeUndefined()
+    await authed(viewer, 'POST', `/v1/message-requests/${conversationId}/accept`, {})
+    let thread = await authed(viewer, 'GET', `/v1/conversations/${conversationId}/messages?limit=10`)
+    const gatedMessage = thread.json().data.items.find((m: any) => m.sender.id === person.actorId)
+    expect(gatedMessage.sender.affiliations).toBeUndefined()
+    let inbox = await authed(viewer, 'GET', '/v1/conversations')
+    const gatedParticipant = inbox.json().data.items[0].participants.find((p: any) => p.id === person.actorId)
+    expect(gatedParticipant.affiliations).toBeUndefined()
+
+    // UNGATED: verify the page owner -> the same surfaces now carry the rows.
+    await grantOrgVerification(owner.accountId)
+    thread = await authed(viewer, 'GET', `/v1/conversations/${conversationId}/messages?limit=10`)
+    const message = thread.json().data.items.find((m: any) => m.sender.id === person.actorId)
+    expect(message.sender.affiliations).toEqual([
+      {pageActorId: org.actorId, pageHandle: `cp-msg-${suffix}`, pageDisplayName: `Identity cp-msg-${suffix}`, title: 'CEO'},
+    ])
+    inbox = await authed(viewer, 'GET', '/v1/conversations')
+    const participant = inbox.json().data.items[0].participants.find((p: any) => p.id === person.actorId)
+    expect(participant.affiliations).toEqual([
+      expect.objectContaining({pageActorId: org.actorId, title: 'CEO'}),
+    ])
+  })
+
   it('page-owned communities and broadcast channels section data is real', async () => {
     const owner = await createVerifiedUser(`cp-c-owner-${suffix}`, 'Community Owner')
     const org = await createIdentity(owner, `cp-comms-${suffix}`)

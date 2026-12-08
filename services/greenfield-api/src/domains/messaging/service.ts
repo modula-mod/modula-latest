@@ -6,6 +6,7 @@ import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
+import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
@@ -14,7 +15,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, ch => `\\${ch}`)
 }
 
-export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
+export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null; /** Company Pages section 2.4: displayable affiliation rows only (full section 2.3 rule), present when non-empty - the message-header byline surface. */ affiliations?: AffiliationByline[]} & Partial<PublicBadgeFields>
 /** External mail sender (DESIGN.md §4.1): an address with no Modula profile. There is no actor id to point at, so `sender.id` is null for these messages. */
 export type ExternalSenderDto = {address: string; displayName: string | null}
 export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string | null; kind?: MessageKind}
@@ -609,8 +610,14 @@ export class MessagingService {
       .where('actor_id', 'in', [...new Set(actorIds)])
       .execute()
     const badges = await badgesForActors(this.db, rows.map(row => row.actor_id))
+    // Company Pages section 2.4: message headers are a byline surface, so
+    // participants carry the same displayable-only affiliation rows as
+    // post/comment bylines (active, not person-hidden, page owner
+    // organisation-verified - section 2.3).
+    const affiliations = await displayableAffiliationsForPeople(this.db, rows.map(row => row.actor_id))
     for (const row of rows) {
-      map.set(row.actor_id, {id: row.actor_id, handle: row.handle, displayName: row.display_name, avatarUrl: row.avatar_url, ...(badges.get(row.actor_id) ?? NO_BADGES)})
+      const actorAffiliations = affiliations.get(row.actor_id)
+      map.set(row.actor_id, {id: row.actor_id, handle: row.handle, displayName: row.display_name, avatarUrl: row.avatar_url, ...(badges.get(row.actor_id) ?? NO_BADGES), ...(actorAffiliations?.length ? {affiliations: actorAffiliations} : {})})
     }
     for (const id of actorIds) {
       if (!map.has(id)) map.set(id, {id, handle: '', displayName: 'Member', avatarUrl: null})
