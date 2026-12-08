@@ -4,6 +4,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {mapProfile} from './mapper.js'
 import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js'
+import {ProfileTabsService} from '../profile-tabs/service.js'
 
 type ProfileRow = Selectable<Database['profiles']>
 
@@ -324,6 +325,9 @@ export class ProfileRepository {
     }
 
     const dto = mapProfile(row, links, {followers: followers?.count ?? 0, following: following?.count ?? 0, posts: posts?.count ?? 0, liveStreamId: liveStream?.id ?? null})
-    return {...dto, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
+    // §10: the profile DTO carries the owner's tab set; listForProfile
+    // excludes hidden tabs for non-owners and includes them for the owner.
+    const tabs = await new ProfileTabsService(this.db).listForProfile(row, viewerActorId)
+    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
   }
 }

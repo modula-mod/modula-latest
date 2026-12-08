@@ -5,30 +5,30 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "c6dee395519cd38481e721b536f27500acfdefc7",
-    "migrationTip": "164_p9_stage2_ar_effects",
-    "migrationCount": 163,
+    "migrationsTreeSha": "7edb57bd1f6fe13d5c6038925d9384f2ef34f770",
+    "migrationTip": "164_profile_tabs",
+    "migrationCount": 164,
     "counts": {
-      "tables": 534,
+      "tables": 537,
       "byPrivacy": {
         "public": 104,
-        "account-private": 242,
+        "account-private": 245,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
-        "replicable": 145,
+        "replicable": 148,
         "metadata-only": 92,
         "non-replicable": 297
       },
       "byWriter": {
-        "greenfield-api": 417,
+        "greenfield-api": 420,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
       },
       "byOwner": {
-        "accounts": 25,
+        "accounts": 27,
         "ai": 20,
         "atproto": 8,
         "auth": 17,
@@ -51,12 +51,12 @@
         "platform": 26,
         "registry": 39,
         "search": 7,
-        "social": 97,
+        "social": 98,
         "safety": 3,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 50,
+      "withRowLevel": 52,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -792,6 +792,19 @@
       "classificationSource": "rule",
       "needsDecision": "principal-format",
       "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable (V2: principal_id is the stable global identity; exact format is D02)."
+    },
+    {
+      "table": "greenfield_active_assembly_profile",
+      "introducedIn": "163_m163_profile_assemblies.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-active-assembly-profile",
+      "classificationSource": "rule",
+      "notes": "Active assembly-profile binding (migration 163): one pointer row per account naming which assembly profile is applied. Account state; it moves with the account like its preferences."
     },
     {
       "table": "greenfield_actor_presence",
@@ -2328,7 +2341,7 @@
       "classificationRule": "R-effects",
       "classificationSource": "rule",
       "rowLevel": "only approved effects replicate; withdrawn/removed rows never do",
-      "notes": "Effect registry (P9 Stage 1 + Stage 2): declarative filter/effect specs published through Forge review or seeded by Modula. Stage 2 adds spec_version and capabilities columns (derived from the spec tracking section); face tracking data is never stored in this table (on-device per frame, discarded)."
+      "notes": "Effect registry (P9 Stage 1): declarative filter/effect specs published through Forge review or seeded by Modula."
     },
     {
       "table": "greenfield_email_verifications",
@@ -4757,6 +4770,34 @@
       "replication": "replicable",
       "classificationRule": "R-product-relationships",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_profile_assemblies",
+      "introducedIn": "163_m163_profile_assemblies.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-profile-assemblies",
+      "classificationSource": "rule",
+      "rowLevel": "only rows with visibility public are discoverable for forking; the full set moves with the account",
+      "notes": "Assembly profiles (migration 163, Profile Packages): named arrangements of the shell owned by an account - tabs, Board layout, installed references, shareable settings, identity suggestions. Arrangement only, never content: no credentials, messages, drafts or Nodus/Moliboo state can be stored here (package validator allowlist + denylist). Like the Board layout store, it moves with the account."
+    },
+    {
+      "table": "greenfield_profile_tabs",
+      "introducedIn": "164_profile_tabs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-profile-tabs",
+      "classificationSource": "rule",
+      "rowLevel": "only non-hidden tabs of public profiles are visible to visitors; the full set incl. hidden tabs moves with the owner",
+      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
     },
     {
       "table": "greenfield_publication_failure_events",

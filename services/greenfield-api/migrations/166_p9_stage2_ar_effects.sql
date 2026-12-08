@@ -1,4 +1,4 @@
--- 164_p9_stage2_ar_effects
+-- 166_p9_stage2_ar_effects
 --
 -- P9 AR effects, Stage 2 (true AR: face / world tracking). Stage 1
 -- (migration 154) built the registry around spec version 1: colour
@@ -36,8 +36,8 @@
 -- the two new columns.
 --
 -- Reversible: the down migration drops the two columns and sets
--- schema_version back to '163', the tip before this migration
--- (163_p14_e2e_dms, which merges before this migration).
+-- schema_version back to '165', the tip before this migration
+-- (165_p14_e2e_dms, which merges before this migration).
 
 ALTER TABLE greenfield_effects
   ADD COLUMN spec_version INTEGER NOT NULL DEFAULT 1,
@@ -54,5 +54,5 @@ SET spec_version = COALESCE((spec ->> 'version')::integer, 1),
 CREATE INDEX greenfield_effects_capabilities_idx ON greenfield_effects USING GIN (capabilities);
 CREATE INDEX greenfield_effects_spec_version_idx ON greenfield_effects(spec_version, status);
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '164')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '166')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
