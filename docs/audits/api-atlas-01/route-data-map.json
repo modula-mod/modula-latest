@@ -11398,6 +11398,220 @@
       "services/greenfield-api/src/domains/nodus-backup/service.ts#upsertSnapshot"
     ]
   },
+  "GET /v1/me/profile-tabs": {
+    "reads": [
+      "greenfield_profile_tabs"
+    ],
+    "writes": [
+      "greenfield_profile_tabs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ensureBuiltins",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#listForOwner",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#rowsForOwner"
+    ]
+  },
+  "POST /v1/me/profile-tabs": {
+    "reads": [
+      "actors",
+      "greenfield_custom_feeds",
+      "greenfield_extension_installations",
+      "greenfield_module_contributions",
+      "greenfield_module_releases",
+      "greenfield_profile_tabs",
+      "greenfield_saved_collections"
+    ],
+    "writes": [
+      "greenfield_profile_tabs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#create",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ensureBuiltins",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#moduleTabAvailable",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#validateTarget"
+    ]
+  },
+  "DELETE /v1/me/profile-tabs/:tabId": {
+    "reads": [
+      "greenfield_profile_tabs"
+    ],
+    "writes": [
+      "greenfield_profile_tabs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ensureBuiltins",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ownedTab",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#remove"
+    ]
+  },
+  "PATCH /v1/me/profile-tabs/:tabId": {
+    "reads": [
+      "actors",
+      "greenfield_custom_feeds",
+      "greenfield_extension_installations",
+      "greenfield_module_contributions",
+      "greenfield_module_releases",
+      "greenfield_profile_tabs",
+      "greenfield_saved_collections"
+    ],
+    "writes": [
+      "greenfield_profile_tabs",
+      "profile"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#accountIdForActor",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ensureBuiltins",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#moduleTabAvailable",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ownedTab",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#patch",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#validateTarget"
+    ]
+  },
+  "POST /v1/me/profile-tabs/order": {
+    "reads": [
+      "greenfield_profile_tabs"
+    ],
+    "writes": [
+      "greenfield_profile_tabs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#ensureBuiltins",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#listForOwner",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#reorder",
+      "services/greenfield-api/src/domains/profile-tabs/service.ts#rowsForOwner"
+    ]
+  },
+  "GET /v1/me/profiles": {
+    "reads": [
+      "actors",
+      "greenfield_active_assembly_profile",
+      "greenfield_profile_assemblies",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_active_assembly_profile",
+      "greenfield_profile_assemblies"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#createDefaultProfile",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#getActiveId",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#insertProfile",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#list",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRows",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#socialProfileForAccount"
+    ]
+  },
+  "POST /v1/me/profiles": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [
+      "greenfield_profile_assemblies"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#assertUnderCap",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#create",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#insertProfile",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
+    ]
+  },
+  "DELETE /v1/me/profiles/:profileId": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [
+      "greenfield_active_assembly_profile",
+      "greenfield_profile_assemblies"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#remove"
+    ]
+  },
+  "GET /v1/me/profiles/:profileId": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#get",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
+    ]
+  },
+  "PATCH /v1/me/profiles/:profileId": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [
+      "greenfield_profile_assemblies",
+      "profile"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#get",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#patch"
+    ]
+  },
+  "POST /v1/me/profiles/:profileId/activate": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [
+      "greenfield_active_assembly_profile"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#activate",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
+    ]
+  },
+  "GET /v1/me/profiles/:profileId/export": {
+    "reads": [
+      "greenfield_profile_assemblies"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#exportDocument",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
+    ]
+  },
   "GET /v1/me/recap": {
     "reads": [
       "greenfield_accounts",
@@ -15533,6 +15747,21 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
     ]
   },
+  "GET /v1/profiles/:handle/assemblies": {
+    "reads": [
+      "actors",
+      "greenfield_profile_assemblies",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#listPublicByHandle",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownerByHandle"
+    ]
+  },
   "GET /v1/profiles/:handle/followers": {
     "reads": [
       "blocks",
@@ -15583,6 +15812,26 @@
       "services/greenfield-api/src/domains/profiles/repository.ts#isFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#listFollowing",
       "services/greenfield-api/src/domains/profiles/repository.ts#shelfCapabilities"
+    ]
+  },
+  "POST /v1/profiles/:handle/fork": {
+    "reads": [
+      "actors",
+      "greenfield_profile_assemblies",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_profile_assemblies"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/profile-packages/service.ts#assertUnderCap",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#fork",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#insertProfile",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
+      "services/greenfield-api/src/domains/profile-packages/service.ts#ownerByHandle"
     ]
   },
   "GET /v1/profiles/:handle/highlights": {
