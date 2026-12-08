@@ -4,6 +4,7 @@ import {
   GREENFIELD_APPEARANCE_TEXT_SCALE_MIN,
 } from '@modula/greenfield-contracts'
 import {validateAppPreferencePatch} from '../../settings-v2/preferences.js'
+import {validateProfileTabsSection, type ProfileTabSectionEntry} from '../profile-tabs/package-section.js'
 
 /**
  * The `modula.profile` v1 package format (Profile Packages design §2/§3).
@@ -53,6 +54,7 @@ export type ProfileAssembly = {
   boardWidgetIds: string[]
   installed: ProfileInstalledRef[]
   featuredModuleIds: string[]
+  profileTabs?: ProfileTabSectionEntry[]
 }
 export type ProfileAppearance = {
   mode: string
@@ -273,8 +275,8 @@ function validateInstalled(input: unknown): ProfileInstalledRef[] {
 export function validateAssemblySection(input: unknown): ProfileAssembly {
   assertNoExcludedKeys(input)
   if (!isRecord(input)) invalid('assembly must be an object')
-  rejectUnknownKeys(input, ['tabs', 'boardWidgetIds', 'installed', 'featuredModuleIds'], 'assembly')
-  return {
+  rejectUnknownKeys(input, ['tabs', 'boardWidgetIds', 'installed', 'featuredModuleIds', 'profileTabs'], 'assembly')
+  const assembly: ProfileAssembly = {
     tabs: input.tabs === undefined ? [] : validateTabs(input.tabs),
     boardWidgetIds: input.boardWidgetIds === undefined
       ? []
@@ -284,6 +286,10 @@ export function validateAssemblySection(input: unknown): ProfileAssembly {
       ? []
       : validateStringIdList(input.featuredModuleIds, 'assembly.featuredModuleIds', MAX_FEATURED_MODULE_IDS, ARTEFACT_ID_PATTERN, 'artefact id'),
   }
+  if (input.profileTabs !== undefined) {
+    assembly.profileTabs = validateProfileTabsSection(input.profileTabs)
+  }
+  return assembly
 }
 
 export function emptyAssembly(): ProfileAssembly {

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "chore/settle-tip-167",
-      "sourceSha256": "0d6ef418970e4080157f669d73e93f7d77b1c31217ec2d799771b986c7479c18",
-      "capturedAt": "2026-12-08T16:44:48.087Z",
+      "branch": "server/profile-tabs-package-roundtrip",
+      "sourceSha256": "59f05dbcf609165013c8ed829f380f06bdc24b7f84ea379dcd993757c0247df5",
+      "capturedAt": "2026-12-08T18:00:25.280Z",
       "routeCount": 1603
     },
     "status": "PASS"
@@ -3522,6 +3522,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -4011,6 +4012,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -4197,6 +4199,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -6764,6 +6767,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -7211,6 +7215,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -60837,6 +60842,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -60956,6 +60962,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61075,6 +61082,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61203,6 +61211,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61338,6 +61347,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61459,6 +61469,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61580,6 +61591,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61703,6 +61715,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61825,6 +61838,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -61947,6 +61961,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -62066,6 +62081,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -62186,6 +62202,7 @@
           "services/greenfield-api/tests/feeds-week-summary.test.ts",
           "services/greenfield-api/tests/live.integration.test.ts",
           "services/greenfield-api/tests/post-long-form.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
           "services/greenfield-api/tests/starter-packs.test.ts"
         ]
@@ -77730,6 +77747,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -77841,6 +77859,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -77950,6 +77969,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -78057,6 +78077,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -78172,6 +78193,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -78280,6 +78302,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -78394,6 +78417,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -78504,6 +78528,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -83088,6 +83113,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -83206,6 +83232,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -83316,6 +83343,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -83438,6 +83466,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts"
         ]
       },
@@ -83663,6 +83692,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -83774,6 +83804,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -83884,6 +83915,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -83989,6 +84021,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -84102,6 +84135,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -84192,13 +84226,16 @@
       ],
       "data": {
         "reads": [
-          "greenfield_profile_assemblies"
+          "actors",
+          "greenfield_profile_assemblies",
+          "the"
         ],
         "writes": [
           "greenfield_active_assembly_profile"
         ],
         "evidence": [
           "services/greenfield-api/src/domains/profile-packages/service.ts#activate",
+          "services/greenfield-api/src/domains/profile-packages/service.ts#actorIdForAccount",
           "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
         ],
         "confidence": "method-level-static"
@@ -84211,6 +84248,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -84299,12 +84337,15 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_profile_assemblies"
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/domains/profile-packages/service.ts#actorIdForAccount",
           "services/greenfield-api/src/domains/profile-packages/service.ts#exportDocument",
-          "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow"
+          "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
+          "services/greenfield-api/src/domains/profile-packages/service.ts#tabsToSection"
         ],
         "confidence": "method-level-static"
       },
@@ -84316,6 +84357,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts"
         ]
       },
@@ -114464,6 +114506,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -114628,6 +114671,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -114787,6 +114831,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -114946,6 +114991,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115059,7 +115105,8 @@
           "services/greenfield-api/src/domains/profile-packages/service.ts#fork",
           "services/greenfield-api/src/domains/profile-packages/service.ts#insertProfile",
           "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
-          "services/greenfield-api/src/domains/profile-packages/service.ts#ownerByHandle"
+          "services/greenfield-api/src/domains/profile-packages/service.ts#ownerByHandle",
+          "services/greenfield-api/src/domains/profile-packages/service.ts#tabsToSection"
         ],
         "confidence": "method-level-static"
       },
@@ -115105,6 +115152,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115256,6 +115304,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115417,6 +115466,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115572,6 +115622,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115725,6 +115776,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -115878,6 +115930,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -116035,6 +116088,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -116201,6 +116255,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -116367,6 +116422,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -116520,6 +116576,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -116674,6 +116731,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -128680,6 +128738,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -128892,6 +128951,7 @@
           "services/greenfield-api/tests/premium.integration.test.ts",
           "services/greenfield-api/tests/premium.verification-p19.test.ts",
           "services/greenfield-api/tests/profile-not-visible.test.ts",
+          "services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts",
           "services/greenfield-api/tests/profile-packages.integration.test.ts",
           "services/greenfield-api/tests/profile-replies-likes.test.ts",
           "services/greenfield-api/tests/profile-tabs.integration.test.ts",
@@ -135876,6 +135936,8 @@
         "POST /v1/me/profile-tabs",
         "PATCH /v1/me/profile-tabs/:tabId",
         "GET /v1/me/profiles",
+        "POST /v1/me/profiles/:profileId/activate",
+        "GET /v1/me/profiles/:profileId/export",
         "GET /v1/me/recap/:year",
         "POST /v1/me/recap/:year/regenerate",
         "POST /v1/me/recap/:year/share",

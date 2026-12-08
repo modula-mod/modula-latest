@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T16:44:48.087Z",
+  "capturedAt": "2026-12-08T18:00:25.280Z",
   "source": {
-    "branch": "chore/settle-tip-167",
-    "headAtCapture": "69852960b1df611543355b7010099d0d06cd342e",
+    "branch": "server/profile-tabs-package-roundtrip",
+    "headAtCapture": "19e8d9242f574ef63ac83b8c5d5f6b4b5acf5bbf",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "0d6ef418970e4080157f669d73e93f7d77b1c31217ec2d799771b986c7479c18"
+    "apiSourceSha256": "59f05dbcf609165013c8ed829f380f06bdc24b7f84ea379dcd993757c0247df5"
   },
   "runtimeRoutes": [
     {
