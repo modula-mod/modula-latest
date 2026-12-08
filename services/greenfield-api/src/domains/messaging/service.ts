@@ -1693,12 +1693,16 @@ export class MessagingService {
     return {reactions: extras.reactions.get(messageId) ?? []}
   }
 
-  /** Returns false when nothing was published (inactive member or typing indicators off). */
+  /** Returns false when nothing was published (inactive member, typing indicators off, or Focus-masked). */
   async setTyping(viewer: string, conversationId: string): Promise<boolean> {
     const member = await this.membership(conversationId, viewer, 'chat')
     if (member.state !== 'active') return false
     // Typing off is enforced server-side: nothing is stored or broadcast.
     if (!(await this.privacyFor([viewer])).get(viewer)!.typingIndicators) return false
+    // Focus Invisible (S2b): a masked actor's typing signal is presence
+    // inference, so it is never stored or broadcast. The actor's own
+    // sending is unaffected — only the typing signal is withheld.
+    if ((await this.focusFor([viewer])).get(viewer)!.invisible) return false
     await this.db
       .updateTable('greenfield_conversation_members')
       .set({typing_at: new Date()})
@@ -1718,8 +1722,8 @@ export class MessagingService {
       .where('state', '=', 'active')
       .where('typing_at', '>', new Date(Date.now() - TYPING_TTL_MS))
       .execute()
-    const [privacy, blocked] = await Promise.all([this.privacyFor(rows.map(r => r.actor_id)), this.blockedSet(viewer)])
-    const visible = rows.filter(r => privacy.get(r.actor_id)!.typingIndicators && !blocked.has(r.actor_id))
+    const [privacy, blocked, focus] = await Promise.all([this.privacyFor(rows.map(r => r.actor_id)), this.blockedSet(viewer), this.focusFor(rows.map(r => r.actor_id))])
+    const visible = rows.filter(r => privacy.get(r.actor_id)!.typingIndicators && !blocked.has(r.actor_id) && !focus.get(r.actor_id)!.invisible)
     const people = await this.participants(visible.map(r => r.actor_id))
     return {typing: visible.map(r => people.get(r.actor_id)!)}
   }
@@ -2161,10 +2165,61 @@ export class MessagingService {
 
   // ---- presence ----------------------------------------------------------
 
+  /** Focus state per actor, with defaults for actors who never set it. */
+  async focusFor(actorIds: string[]): Promise<Map<string, {invisible: boolean; idlePinned: boolean}>> {
+    const map = new Map<string, {invisible: boolean; idlePinned: boolean}>()
+    const ids = [...new Set(actorIds)]
+    if (ids.length === 0) return map
+    const rows = await this.db.selectFrom('greenfield_actor_presence').select(['actor_id', 'focus_masked', 'focus_idle_pinned']).where('actor_id', 'in', ids).execute()
+    for (const row of rows) map.set(row.actor_id, {invisible: row.focus_masked, idlePinned: row.focus_idle_pinned})
+    for (const id of ids) if (!map.has(id)) map.set(id, {invisible: false, idlePinned: false})
+    return map
+  }
+
+  /** The actor's own Focus state, including the status others would derive (theirs reads offline when masked). */
+  async getFocus(viewer: string, onlineNow: (actorId: string) => boolean = () => false): Promise<FocusDto> {
+    const focus = (await this.focusFor([viewer])).get(viewer)!
+    if (focus.invisible) return {...focus, effectiveStatus: 'invisible'}
+    const row = await this.db.selectFrom('greenfield_actor_presence').select('last_active_at').where('actor_id', '=', viewer).executeTakeFirst()
+    const online = onlineNow(viewer) || Boolean(row && Date.now() - row.last_active_at.getTime() < PRESENCE_ONLINE_MS)
+    return {...focus, effectiveStatus: online ? (focus.idlePinned ? 'idle' : 'online') : 'offline'}
+  }
+
+  /**
+   * Set/clear the actor's own Focus state (own account only — the route
+   * passes the authenticated actor). Turning Invisible on withdraws any
+   * live typing signal immediately, so no surface keeps leaking presence
+   * from before the mask.
+   */
+  async setFocus(viewer: string, input: Record<string, unknown>): Promise<FocusDto> {
+    const allowed = new Set(['invisible', 'idlePinned'])
+    for (const key of Object.keys(input)) if (!allowed.has(key)) fail('VALIDATION_FAILED', `Unknown field ${key}`)
+    const current = (await this.focusFor([viewer])).get(viewer)!
+    const bool = (key: string, fallback: boolean) => {
+      const value = input[key]
+      if (value === undefined) return fallback
+      if (typeof value !== 'boolean') fail('VALIDATION_FAILED', `${key} must be a boolean`)
+      return value as boolean
+    }
+    const next = {invisible: bool('invisible', current.invisible), idlePinned: bool('idlePinned', current.idlePinned)}
+    await this.db
+      .insertInto('greenfield_actor_presence')
+      .values({actor_id: viewer, last_active_at: new Date(), focus_masked: next.invisible, focus_idle_pinned: next.idlePinned})
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({focus_masked: next.invisible, focus_idle_pinned: next.idlePinned}))
+      .execute()
+    if (next.invisible) {
+      await this.db.updateTable('greenfield_conversation_members').set({typing_at: null}).where('actor_id', '=', viewer).execute()
+    }
+    return this.getFocus(viewer)
+  }
+
   async touchPresence(viewer: string, at: Date = new Date()): Promise<void> {
     await this.db
       .insertInto('greenfield_actor_presence')
-      .values({actor_id: viewer, last_active_at: at})
+      // The focus fields are only read on insert (a brand-new row starts
+      // unmasked/unpinned); the conflict update below touches last_active_at
+      // alone, so a heartbeat never resets an actor's Focus state.
+      .values({actor_id: viewer, last_active_at: at, focus_masked: false, focus_idle_pinned: false})
       .onConflict(oc => oc.column('actor_id').doUpdateSet({last_active_at: at}))
       .execute()
     // P17: heartbeat-derived active minutes for the parent summary —
@@ -2210,14 +2265,24 @@ export class MessagingService {
     ])
     const viewerHidden = privacy.get(viewer)!.presenceVisibility === 'nobody'
     const seen = new Map(rows.map(r => [r.actor_id, r.last_active_at]))
+    const focus = new Map(rows.map(r => [r.actor_id, {invisible: r.focus_masked, idlePinned: r.focus_idle_pinned}]))
     return {
       items: unique.map(id => {
+        // Focus Invisible (S2b) is checked first and reads as plain
+        // offline — never `hidden`, which would reveal the mask — with
+        // no last-seen leak, on every surface this endpoint feeds
+        // (contact/friend lists, conversation headers and lists).
+        if (focus.get(id)?.invisible) {
+          return {actorId: id, status: 'offline' as const, lastActiveAt: null}
+        }
         if (viewerHidden || !contacts.has(id) || privacy.get(id)!.presenceVisibility === 'nobody') {
           return {actorId: id, status: 'hidden' as const, lastActiveAt: null}
         }
         const last = seen.get(id) ?? null
         const online = onlineNow(id) || Boolean(last && Date.now() - last.getTime() < PRESENCE_ONLINE_MS)
-        return {actorId: id, status: online ? 'online' as const : 'offline' as const, lastActiveAt: last ? last.toISOString() : null}
+        if (!online) return {actorId: id, status: 'offline' as const, lastActiveAt: last ? last.toISOString() : null}
+        // Pinned Idle (S2b): only ever downgrades an online readout.
+        return {actorId: id, status: focus.get(id)?.idlePinned ? 'idle' as const : 'online' as const, lastActiveAt: last ? last.toISOString() : null}
       }),
     }
   }
@@ -2249,6 +2314,8 @@ export class MessagingService {
 
   /** Recipients of a presence change: contacts who may see it (both sides `contacts`). */
   async presenceRecipients(actorId: string): Promise<string[]> {
+    // A Focus-masked actor publishes no presence changes at all (S2b).
+    if ((await this.focusFor([actorId])).get(actorId)!.invisible) return []
     if ((await this.getPrivacy(actorId)).presenceVisibility === 'nobody') return []
     const contacts = [...await this.contactsOf(actorId)]
     const privacy = await this.privacyFor(contacts)
@@ -3024,7 +3091,19 @@ export type SearchHitDto = {
   kind: MessageKind
   sentAt: string
 }
-export type PresenceDto = {actorId: string; status: 'online' | 'offline' | 'hidden'; lastActiveAt: string | null}
+export type PresenceDto = {actorId: string; status: 'online' | 'idle' | 'offline' | 'hidden'; lastActiveAt: string | null}
+
+/**
+ * Focus state (tab-bar S2b): the account's own presence-masking and
+ * idle-pinning state, stored on the greenfield_actor_presence row.
+ * `invisible` is the masked form — other accounts read the actor as
+ * offline on every presence surface. `idlePinned` pins the idle readout
+ * while the actor would otherwise read online. Derived idle does NOT
+ * exist in this layer: last_active_at is refreshed by the automatic
+ * socket heartbeat (25s), so it carries no user-inactivity signal —
+ * see the S2b report. Only the pinned form is real today.
+ */
+export type FocusDto = {invisible: boolean; idlePinned: boolean; effectiveStatus: 'online' | 'idle' | 'offline' | 'invisible'}
 export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'}
 
 /** A heartbeat (or an open socket) within this window counts as online. */

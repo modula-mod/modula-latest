@@ -849,6 +849,8 @@ export interface Database {
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
+    quiet_hours_manual_active: boolean
+    quiet_hours_manual_until: Date | null
     timezone: string
     version: number
     created_at: Date
@@ -1739,6 +1741,8 @@ export interface Database {
   greenfield_actor_presence: {
     actor_id: string
     last_active_at: Date
+    focus_masked: boolean
+    focus_idle_pinned: boolean
   }
   greenfield_calls: {
     call_id: string

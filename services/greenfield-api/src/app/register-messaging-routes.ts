@@ -400,6 +400,7 @@ export async function registerMessagingRoutes(
       groupReadReceipts: true,
       historySearch: true,
       presence: true,
+      presenceFocus: true,
       presenceOnlineWindowMs: PRESENCE_ONLINE_MS,
       realtime: {socketPath: '/v1/messaging/socket', heartbeatMs: MESSAGING_SOCKET_HEARTBEAT_MS, singleInstance: true},
       privacyControls: ['readReceipts', 'typingIndicators', 'presenceVisibility', 'notificationPreview'],
@@ -577,6 +578,29 @@ export async function registerMessagingRoutes(
       return reply.send(successEnvelope(await messaging.presence(auth.actorId, q.actorIds, id => hub.isOnline(id)), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load presence')
+    }
+  })
+
+  // Focus (tab-bar S2b): the authenticated actor's own presence masking
+  // (Invisible) and idle pinning. Own account only — the actor id always
+  // comes from the session, never from the request.
+  app.get('/v1/presence/focus', read(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await messaging.getFocus(auth.actorId, id => hub.isOnline(id)), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load focus')
+    }
+  })
+
+  app.patch('/v1/presence/focus', write(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await messaging.setFocus(auth.actorId, (request.body ?? {}) as Record<string, unknown>), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to update focus')
     }
   })
 

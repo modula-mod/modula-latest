@@ -57,10 +57,10 @@ describeIf('quiet hours canonical store (live Postgres)', () => {
       quietHours: {enabled: true, start: '21:30', end: '06:30', timezone: 'Europe/London'},
     })
     expect(patched.statusCode).toBe(200)
-    expect(patched.json().data.quietHours).toEqual({enabled: true, start: '21:30', end: '06:30', timezone: 'Europe/London'})
+    expect(patched.json().data.quietHours).toEqual(expect.objectContaining({enabled: true, start: '21:30', end: '06:30', timezone: 'Europe/London', manualActive: false, manualUntil: null}))
 
     const pushPrefs = (await authed(alice.accessToken, 'GET', '/v1/push/preferences')).json().data
-    expect(pushPrefs.quietHours).toEqual({enabled: true, start: '21:30', end: '06:30', timezone: 'Europe/London'})
+    expect(pushPrefs.quietHours).toEqual(expect.objectContaining({enabled: true, start: '21:30', end: '06:30', timezone: 'Europe/London', manualActive: false, manualUntil: null}))
 
     // The old column is never written again.
     const row = await db.selectFrom('notification_preferences').select('quiet_hours')
@@ -77,14 +77,14 @@ describeIf('quiet hours canonical store (live Postgres)', () => {
     expect(patched.statusCode).toBe(200)
 
     const notifPrefs = (await authed(alice.accessToken, 'GET', '/v1/accounts/me/notification-preferences')).json().data
-    expect(notifPrefs.quietHours).toEqual({enabled: true, start: '23:15', end: '07:45', timezone: 'Europe/London'})
+    expect(notifPrefs.quietHours).toEqual(expect.objectContaining({enabled: true, start: '23:15', end: '07:45', timezone: 'Europe/London', manualActive: false, manualUntil: null}))
   })
 
   it('reads back the same default window on both endpoints before any push row exists', async () => {
     const fresh = await createVerifiedUser(`qh${randomUUID().replaceAll('-', '').slice(0, 14)}`, 'Quiet Hours Fresh')
     const notifPrefs = (await authed(fresh.accessToken, 'GET', '/v1/accounts/me/notification-preferences')).json().data
     const pushPrefs = (await authed(fresh.accessToken, 'GET', '/v1/push/preferences')).json().data
-    expect(notifPrefs.quietHours).toEqual({enabled: false, start: '22:00', end: '07:00', timezone: 'UTC'})
+    expect(notifPrefs.quietHours).toEqual(expect.objectContaining({enabled: false, start: '22:00', end: '07:00', timezone: 'UTC', manualActive: false, manualUntil: null}))
     expect(notifPrefs.quietHours).toEqual(pushPrefs.quietHours)
   })
 
