@@ -11,6 +11,7 @@ import {describe, expect, it} from 'vitest'
 import {
   browserExtensionsCapabilities,
   isBrowserExtensionManifest,
+  selectBrowserExtensionRows,
   toBrowserExtensionCatalogueItem,
   type BrowserExtensionCatalogueItem,
 } from '../src/extensions/browser-extensions.js'
@@ -145,7 +146,7 @@ describe('browser-extension manifest detection (lifecycle carve-out)', () => {
 })
 
 describe('browser-extension capabilities probe (pure)', () => {
-  it('is enabled exactly when at least one item is trusted', () => {
+  it('is enabled exactly when at least one item is host-loadable: trusted AND approved-signed (B-D2)', () => {
     const trusted: BrowserExtensionCatalogueItem = {
       id: 'x',
       name: 'X',
@@ -159,6 +160,37 @@ describe('browser-extension capabilities probe (pure)', () => {
     }
     expect(browserExtensionsCapabilities([])).toEqual({enabled: false, schemaVersion: 1})
     expect(browserExtensionsCapabilities([{...trusted, trusted: false}])).toEqual({enabled: false, schemaVersion: 1})
-    expect(browserExtensionsCapabilities([trusted])).toEqual({enabled: true, schemaVersion: 1})
+    // Trusted but unsigned: the native host drops it, so the probe must not
+    // claim enabled — that was the B-D2 phantom-extension bug.
+    expect(browserExtensionsCapabilities([trusted])).toEqual({enabled: false, schemaVersion: 1})
+    expect(browserExtensionsCapabilities([{...trusted, reviewStatus: 'approved', signature: 'sig'}])).toEqual({
+      enabled: true,
+      schemaVersion: 1,
+    })
+    expect(
+      browserExtensionsCapabilities([{...trusted, trusted: false, reviewStatus: 'approved', signature: 'sig'}]),
+    ).toEqual({enabled: false, schemaVersion: 1})
+  })
+})
+
+describe('browser-extension catalogue selection (B-D2)', () => {
+  it('drops manifests that declare no browser-extension behaviour', () => {
+    const rows = selectBrowserExtensionRows([
+      row({name: 'Vault Notes', version: '2.1.0'}, 'digital.modula.vault-notes', '2.1.0'),
+      row({name: 'Blocker', browser: {matches: ['*.example.com']}}, 'modula.blocker', '1.0.0'),
+      row({name: 'Legacy', hostPermissions: ['https://*/*']}, 'modula.legacy', '1.0.0'),
+    ])
+    expect(rows.map(r => r.slug)).toEqual(['modula.blocker', 'modula.legacy'])
+  })
+
+  it('keeps only the latest published version per slug', () => {
+    const manifest = {browser: {matches: ['*.example.com']}}
+    const rows = selectBrowserExtensionRows([
+      row(manifest, 'modula.blocker', '1.0.0'),
+      row(manifest, 'modula.blocker', '1.10.0'),
+      row(manifest, 'modula.blocker', '1.2.0'),
+      row(manifest, 'modula.other', '0.9.0'),
+    ])
+    expect(rows.map(r => r.slug + '@' + r.version)).toEqual(['modula.blocker@1.10.0', 'modula.other@0.9.0'])
   })
 })
