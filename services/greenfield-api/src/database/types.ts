@@ -2395,6 +2395,8 @@ export interface Database {
     category: 'colour' | 'light' | 'vintage' | 'mono' | 'mood' | 'portrait' | 'seasonal' | 'fun'
     kind: 'filter' | 'lut' | 'overlay' | 'frame'
     spec: unknown
+    spec_version: number
+    capabilities: string[]
     preview_asset_url: string | null
     surfaces: string[]
     author_account_id: string | null

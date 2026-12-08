@@ -1,11 +1,19 @@
 /**
- * Effect declarations (P9 Stage 1, Standard 2.1).
+ * Effect declarations (P9 Stage 1, Standard 2.1; Stage 2 spec v2).
  *
  * An effect is declarative DATA, never executable code: a JSON pipeline of
  * colour adjustments plus optional LUT / overlay / frame asset references
  * (https URLs only). The native camera renders the pipeline; the server
  * stores, validates, reviews and serves it. That data-only shape is why
  * Stage 1 needs no signing ceremony: nothing here executes on a device.
+ *
+ * Spec version 2 (P9 Stage 2, true AR) is additive: a v2 spec may carry a
+ * `tracking` section declaring face anchors, world anchors, person
+ * segmentation and blendshape triggers, plus the capabilities the effect
+ * needs. Version 1 specs are unchanged and keep validating exactly as
+ * before. The engine on iOS is ARKit (face anchors, world anchors, light
+ * estimation) plus Vision person segmentation; tracking data is computed
+ * on-device per frame and discarded (see EFFECT_REVIEW_POLICY).
  *
  * This module is the single source of truth for the effect spec format.
  * The live registry validator (services/greenfield-api/src/domains/
@@ -17,8 +25,13 @@
  * Safety invariants: no script, no expression language, no remote code.
  * Steps are a closed set of named ops with bounded numeric values (or a
  * reference to a declared parameter); asset steps carry an https URL the
- * human reviewer checks at approval time. Anything outside the closed set
- * fails closed here, before it can reach a registry row.
+ * human reviewer checks at approval time. 3D assets are glTF binary
+ * (.glb) only, self-contained (no uri references inside the model, no
+ * scripts), with size caps enforced here on the declared byte counts and
+ * again on the real bytes by `validateGlbAsset` wherever the bytes are
+ * available (Forge review tooling, the native asset loader). Anything
+ * outside the closed set fails closed here, before it can reach a
+ * registry row.
  */
 
 export const EFFECT_CATEGORIES = [
@@ -101,10 +114,97 @@ export type EffectSpecParameter = {
 }
 
 export type EffectSpec = {
-  version: 1
+  version: 1 | 2
   steps: EffectSpecStep[]
   parameters?: EffectSpecParameter[]
+  tracking?: EffectTracking
 }
+
+/** Capabilities a Stage 2 effect can require of the device (P9 Stage 2). */
+export const EFFECT_CAPABILITIES = ['face', 'world', 'segmentation'] as const
+
+export type EffectCapability = (typeof EFFECT_CAPABILITIES)[number]
+
+/**
+ * The closed blendshape set a tracking effect may read or trigger on.
+ * Names follow the effect-format vocabulary; the iOS client maps them
+ * onto ARKit blend shapes (mouthOpen reads jawOpen, smile averages the
+ * two mouth-smile shapes). Values are computed on-device per frame and
+ * discarded — they are never stored, sent or logged.
+ */
+export const EFFECT_BLENDSHAPES = [
+  'mouthOpen',
+  'eyeBlinkLeft',
+  'eyeBlinkRight',
+  'smile',
+  'browInnerUp',
+  'cheekPuff',
+  'tongueOut',
+] as const
+
+export type EffectBlendshape = (typeof EFFECT_BLENDSHAPES)[number]
+
+export type EffectTrackingAnchor = {
+  id: string
+  attach: 'face' | 'world'
+  /** https URL of a self-contained glTF binary (.glb) model. */
+  model: string
+  /** Declared byte size of the model; capped by EFFECT_MODEL_MAX_BYTES. */
+  sizeBytes: number
+  scale?: number
+}
+
+export type EffectTrackingTrigger = {
+  id: string
+  blendshape: EffectBlendshape
+  threshold: number
+  anchorId: string
+  mode: 'show' | 'hide' | 'toggle'
+}
+
+export type EffectTracking = {
+  face?: {
+    landmarks?: boolean
+    blendshapes?: EffectBlendshape[]
+  }
+  anchors?: EffectTrackingAnchor[]
+  world?: {
+    planes?: Array<'horizontal' | 'vertical'>
+    occlusion?: 'none' | 'depth-if-available'
+  }
+  segmentation?: {
+    background: 'blur' | 'replace'
+    assetUrl?: string
+    assetSizeBytes?: number
+  }
+  triggers?: EffectTrackingTrigger[]
+}
+
+/** Stage 2 asset caps (P9 Stage 2 design D3): 5 MiB per asset, 15 MiB per effect. */
+export const EFFECT_MODEL_MAX_BYTES = 5 * 1024 * 1024
+export const EFFECT_TRACKING_MAX_TOTAL_BYTES = 15 * 1024 * 1024
+export const EFFECT_SPEC_MAX_ANCHORS = 4
+export const EFFECT_SPEC_MAX_TRIGGERS = 4
+export const EFFECT_SPEC_MAX_BLENDSHAPES = EFFECT_BLENDSHAPES.length
+export const EFFECT_ANCHOR_ID_PATTERN = /^[a-z][a-z0-9-]*$/
+
+/**
+ * Review policy for effects (P9 Stage 1 + Stage 2). This is data, not
+ * prose in a wiki: the Forge review surface and the admin tooling read
+ * these rules, and the validators in this module enforce the machine-
+ * checkable ones. The face-data rule is a platform promise — a reviewer
+ * must refuse any effect (or client change) that would break it.
+ */
+export const EFFECT_REVIEW_POLICY = {
+  faceData:
+    'Face landmarks, face anchors and blendshape values are computed on-device per frame and discarded. They are never stored, never sent to a server and never logged. No face templates are created and no identification is performed.',
+  modelAssets:
+    '3D assets are glTF binary (.glb) only, fetched over https, at most 5 MiB per asset and 15 MiB per effect in total. A model must be self-contained: no scripts, and no uri references inside the model (neither external files nor data URIs); geometry and textures travel as buffer views inside the .glb.',
+  reviewPreview:
+    'A reviewer must preview every 3D model and texture before approval: a model can hide geometry and a texture can hide imagery that the spec text does not show.',
+  dataOnly:
+    'An effect is declarative data only: no scripts, no downloaded code, no custom kernels, no expression language. Anything outside the closed spec format fails validation and must not be approved around.',
+} as const
 
 /** Server-side limits (P9 Stage 1). */
 export const EFFECT_SPEC_MAX_STEPS = 12
@@ -155,6 +255,296 @@ function isHttpsUrl(value: unknown, maxLength: number): value is string {
   return parsed.protocol === 'https:' && parsed.hostname.length > 0
 }
 
+function isGlbHttpsUrl(value: unknown): value is string {
+  if (!isHttpsUrl(value, EFFECT_MAX_ASSET_URL_LENGTH)) return false
+  try {
+    return new URL(value as string).pathname.toLowerCase().endsWith('.glb')
+  } catch {
+    return false
+  }
+}
+
+function isDeclaredSizeBytes(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= EFFECT_MODEL_MAX_BYTES
+}
+
+/**
+ * Validate the Stage 2 `tracking` section. Closed sets throughout, like
+ * the step list: unknown fields, unknown blendshapes, non-https or
+ * non-.glb models, oversized assets and dangling trigger references all
+ * fail closed. Face data itself never appears here — the section only
+ * declares which on-device signals the effect reads.
+ */
+export function validateEffectTracking(tracking: unknown, path: string): string[] {
+  const issues: string[] = []
+  if (!isPlainObject(tracking)) {
+    issues.push(`${path}: tracking must be an object`)
+    return issues
+  }
+  for (const key of Object.keys(tracking)) {
+    if (!['face', 'anchors', 'world', 'segmentation', 'triggers'].includes(key)) {
+      issues.push(`${path}.${key}: unknown tracking field ${key}`)
+    }
+  }
+  if (
+    tracking.face === undefined &&
+    tracking.anchors === undefined &&
+    tracking.world === undefined &&
+    tracking.segmentation === undefined
+  ) {
+    issues.push(`${path}: tracking must declare at least one of face, anchors, world, segmentation`)
+  }
+  let totalBytes = 0
+  const anchorIds = new Set<string>()
+  if (tracking.face !== undefined) {
+    const facePath = `${path}.face`
+    if (!isPlainObject(tracking.face)) {
+      issues.push(`${facePath}: face must be an object`)
+    } else {
+      for (const key of Object.keys(tracking.face)) {
+        if (!['landmarks', 'blendshapes'].includes(key)) {
+          issues.push(`${facePath}.${key}: unknown face field ${key}`)
+        }
+      }
+      if (tracking.face.landmarks !== undefined && typeof tracking.face.landmarks !== 'boolean') {
+        issues.push(`${facePath}.landmarks: landmarks must be a boolean`)
+      }
+      if (tracking.face.blendshapes !== undefined) {
+        if (!Array.isArray(tracking.face.blendshapes) || tracking.face.blendshapes.length > EFFECT_SPEC_MAX_BLENDSHAPES) {
+          issues.push(`${facePath}.blendshapes: blendshapes must be an array of at most ${EFFECT_SPEC_MAX_BLENDSHAPES} entries`)
+        } else {
+          const seen = new Set<string>()
+          for (const shape of tracking.face.blendshapes) {
+            if (typeof shape !== 'string' || !(EFFECT_BLENDSHAPES as readonly string[]).includes(shape)) {
+              issues.push(`${facePath}.blendshapes: unknown blendshape ${String(shape)}`)
+            } else if (seen.has(shape)) {
+              issues.push(`${facePath}.blendshapes: duplicate blendshape ${shape}`)
+            }
+            seen.add(String(shape))
+          }
+        }
+      }
+    }
+  }
+  if (tracking.anchors !== undefined) {
+    if (!Array.isArray(tracking.anchors) || tracking.anchors.length < 1 || tracking.anchors.length > EFFECT_SPEC_MAX_ANCHORS) {
+      issues.push(`${path}.anchors: anchors must contain 1..${EFFECT_SPEC_MAX_ANCHORS} entries`)
+    } else {
+      tracking.anchors.forEach((entry, index) => {
+        const anchorPath = `${path}.anchors[${index}]`
+        if (!isPlainObject(entry)) {
+          issues.push(`${anchorPath}: anchor must be an object`)
+          return
+        }
+        for (const key of Object.keys(entry)) {
+          if (!['id', 'attach', 'model', 'sizeBytes', 'scale'].includes(key)) {
+            issues.push(`${anchorPath}.${key}: unknown anchor field ${key}`)
+          }
+        }
+        if (typeof entry.id !== 'string' || !EFFECT_ANCHOR_ID_PATTERN.test(entry.id) || entry.id.length > 40) {
+          issues.push(`${anchorPath}.id: anchor id must be a lowercase slug (a-z, 0-9, hyphens), at most 40 characters`)
+        } else if (anchorIds.has(entry.id)) {
+          issues.push(`${anchorPath}.id: duplicate anchor id ${entry.id}`)
+        } else {
+          anchorIds.add(entry.id)
+        }
+        if (entry.attach !== 'face' && entry.attach !== 'world') {
+          issues.push(`${anchorPath}.attach: attach must be face or world`)
+        }
+        if (!isGlbHttpsUrl(entry.model)) {
+          issues.push(`${anchorPath}.model: model must be an https URL of a .glb file, at most ${EFFECT_MAX_ASSET_URL_LENGTH} characters`)
+        }
+        if (!isDeclaredSizeBytes(entry.sizeBytes)) {
+          issues.push(`${anchorPath}.sizeBytes: sizeBytes must be an integer in 1..${EFFECT_MODEL_MAX_BYTES} (the 5 MiB per-asset cap)`)
+        } else {
+          totalBytes += entry.sizeBytes
+        }
+        if (entry.scale !== undefined && (typeof entry.scale !== 'number' || !Number.isFinite(entry.scale) || entry.scale < 0.01 || entry.scale > 10)) {
+          issues.push(`${anchorPath}.scale: scale must be a finite number in 0.01..10`)
+        }
+      })
+    }
+  }
+  if (tracking.world !== undefined) {
+    const worldPath = `${path}.world`
+    if (!isPlainObject(tracking.world)) {
+      issues.push(`${worldPath}: world must be an object`)
+    } else {
+      for (const key of Object.keys(tracking.world)) {
+        if (!['planes', 'occlusion'].includes(key)) {
+          issues.push(`${worldPath}.${key}: unknown world field ${key}`)
+        }
+      }
+      if (tracking.world.planes !== undefined) {
+        if (!Array.isArray(tracking.world.planes) || tracking.world.planes.length < 1 || tracking.world.planes.length > 2) {
+          issues.push(`${worldPath}.planes: planes must contain 1..2 entries`)
+        } else {
+          const seen = new Set<string>()
+          for (const plane of tracking.world.planes) {
+            if (plane !== 'horizontal' && plane !== 'vertical') {
+              issues.push(`${worldPath}.planes: unknown plane ${String(plane)}`)
+            } else if (seen.has(plane)) {
+              issues.push(`${worldPath}.planes: duplicate plane ${plane}`)
+            }
+            seen.add(String(plane))
+          }
+        }
+      }
+      if (tracking.world.occlusion !== undefined && tracking.world.occlusion !== 'none' && tracking.world.occlusion !== 'depth-if-available') {
+        issues.push(`${worldPath}.occlusion: occlusion must be none or depth-if-available`)
+      }
+    }
+  }
+  if (tracking.segmentation !== undefined) {
+    const segPath = `${path}.segmentation`
+    if (!isPlainObject(tracking.segmentation)) {
+      issues.push(`${segPath}: segmentation must be an object`)
+    } else {
+      for (const key of Object.keys(tracking.segmentation)) {
+        if (!['background', 'assetUrl', 'assetSizeBytes'].includes(key)) {
+          issues.push(`${segPath}.${key}: unknown segmentation field ${key}`)
+        }
+      }
+      if (tracking.segmentation.background !== 'blur' && tracking.segmentation.background !== 'replace') {
+        issues.push(`${segPath}.background: background must be blur or replace`)
+      } else if (tracking.segmentation.background === 'replace') {
+        if (!isHttpsUrl(tracking.segmentation.assetUrl, EFFECT_MAX_ASSET_URL_LENGTH)) {
+          issues.push(`${segPath}.assetUrl: a replace background requires an https asset URL, at most ${EFFECT_MAX_ASSET_URL_LENGTH} characters`)
+        }
+        if (!isDeclaredSizeBytes(tracking.segmentation.assetSizeBytes)) {
+          issues.push(`${segPath}.assetSizeBytes: assetSizeBytes must be an integer in 1..${EFFECT_MODEL_MAX_BYTES} (the 5 MiB per-asset cap)`)
+        } else {
+          totalBytes += tracking.segmentation.assetSizeBytes
+        }
+      } else {
+        if (tracking.segmentation.assetUrl !== undefined || tracking.segmentation.assetSizeBytes !== undefined) {
+          issues.push(`${segPath}: a blur background takes no assetUrl or assetSizeBytes`)
+        }
+      }
+    }
+  }
+  if (tracking.triggers !== undefined) {
+    if (!Array.isArray(tracking.triggers) || tracking.triggers.length > EFFECT_SPEC_MAX_TRIGGERS) {
+      issues.push(`${path}.triggers: triggers must be an array of at most ${EFFECT_SPEC_MAX_TRIGGERS} entries`)
+    } else {
+      const triggerIds = new Set<string>()
+      tracking.triggers.forEach((entry, index) => {
+        const triggerPath = `${path}.triggers[${index}]`
+        if (!isPlainObject(entry)) {
+          issues.push(`${triggerPath}: trigger must be an object`)
+          return
+        }
+        for (const key of Object.keys(entry)) {
+          if (!['id', 'blendshape', 'threshold', 'anchorId', 'mode'].includes(key)) {
+            issues.push(`${triggerPath}.${key}: unknown trigger field ${key}`)
+          }
+        }
+        if (typeof entry.id !== 'string' || !EFFECT_ANCHOR_ID_PATTERN.test(entry.id) || entry.id.length > 40) {
+          issues.push(`${triggerPath}.id: trigger id must be a lowercase slug (a-z, 0-9, hyphens), at most 40 characters`)
+        } else if (triggerIds.has(entry.id)) {
+          issues.push(`${triggerPath}.id: duplicate trigger id ${entry.id}`)
+        } else {
+          triggerIds.add(entry.id)
+        }
+        if (typeof entry.blendshape !== 'string' || !(EFFECT_BLENDSHAPES as readonly string[]).includes(entry.blendshape)) {
+          issues.push(`${triggerPath}.blendshape: unknown blendshape ${String(entry.blendshape)}`)
+        }
+        if (typeof entry.threshold !== 'number' || !Number.isFinite(entry.threshold) || entry.threshold <= 0 || entry.threshold > 1) {
+          issues.push(`${triggerPath}.threshold: threshold must be a finite number in (0, 1]`)
+        }
+        if (typeof entry.anchorId !== 'string' || !anchorIds.has(entry.anchorId)) {
+          issues.push(`${triggerPath}.anchorId: anchorId must reference a declared anchor`)
+        }
+        if (entry.mode !== 'show' && entry.mode !== 'hide' && entry.mode !== 'toggle') {
+          issues.push(`${triggerPath}.mode: mode must be show, hide or toggle`)
+        }
+      })
+    }
+  }
+  if (totalBytes > EFFECT_TRACKING_MAX_TOTAL_BYTES) {
+    issues.push(`${path}: tracking assets total ${totalBytes} bytes, over the ${EFFECT_TRACKING_MAX_TOTAL_BYTES} byte (15 MiB) per-effect cap`)
+  }
+  return issues
+}
+
+/**
+ * Validate the real bytes of a .glb model (Stage 2). The spec validator
+ * can only check the declared size and URL; wherever the bytes are in
+ * hand (Forge review tooling, the native loader) this checks the rest
+ * of the model rules: glTF binary v2 container, within the per-asset
+ * cap, self-contained (no uri references anywhere in the JSON chunk —
+ * neither external files nor data URIs), and no script content.
+ */
+export function validateGlbAsset(bytes: Uint8Array): string[] {
+  const issues: string[] = []
+  if (bytes.length > EFFECT_MODEL_MAX_BYTES) {
+    issues.push(`model is ${bytes.length} bytes, over the ${EFFECT_MODEL_MAX_BYTES} byte (5 MiB) per-asset cap`)
+  }
+  if (bytes.length < 20) {
+    issues.push('model is too small to be a glTF binary (.glb) file')
+    return issues
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const magic = String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0)
+  if (magic !== 'glTF') {
+    issues.push('model is not a glTF binary (.glb) file (bad magic)')
+    return issues
+  }
+  if (view.getUint32(4, true) !== 2) {
+    issues.push('glTF binary version must be 2')
+  }
+  if (view.getUint32(8, true) !== bytes.length) {
+    issues.push('glTF binary length header does not match the file size')
+  }
+  const jsonLength = view.getUint32(12, true)
+  const jsonType = String.fromCharCode(bytes[16] ?? 0, bytes[17] ?? 0, bytes[18] ?? 0, bytes[19] ?? 0)
+  if (jsonType !== 'JSON' || 20 + jsonLength > bytes.length) {
+    issues.push('glTF binary has no valid JSON chunk')
+    return issues
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)))
+  } catch {
+    issues.push('glTF JSON chunk does not parse')
+    return issues
+  }
+  const walk = (value: unknown, at: string) => {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => walk(item, `${at}[${index}]`))
+      return
+    }
+    if (isPlainObject(value)) {
+      for (const [key, child] of Object.entries(value)) {
+        if (key === 'uri') {
+          issues.push(`${at}.uri: models must be self-contained; uri references (external or data) are not allowed`)
+        }
+        if (typeof child === 'string' && (child.includes('javascript:') || child.includes('<script'))) {
+          issues.push(`${at}.${key}: script content is not allowed in a model`)
+        }
+        walk(child, `${at}.${key}`)
+      }
+    }
+  }
+  walk(parsed, 'gltf')
+  return issues
+}
+
+/** The capabilities an effect requires, derived from its spec (single source of truth). */
+export function deriveEffectCapabilities(spec: EffectSpec): EffectCapability[] {
+  const capabilities = new Set<EffectCapability>()
+  if (spec.version === 2 && spec.tracking) {
+    const tracking = spec.tracking
+    if (tracking.face) capabilities.add('face')
+    if (tracking.world) capabilities.add('world')
+    if (tracking.segmentation) capabilities.add('segmentation')
+    for (const anchor of tracking.anchors ?? []) {
+      capabilities.add(anchor.attach === 'face' ? 'face' : 'world')
+    }
+  }
+  return EFFECT_CAPABILITIES.filter(capability => capabilities.has(capability))
+}
+
 /**
  * Validate an effect spec. Returns the list of issues; empty means valid.
  * `path` prefixes every issue (e.g. `$.contributions.effects[0].spec`).
@@ -166,12 +556,19 @@ export function validateEffectSpec(spec: unknown, path = '$.spec'): string[] {
     return issues
   }
   for (const key of Object.keys(spec)) {
-    if (!['version', 'steps', 'parameters'].includes(key)) {
+    if (!['version', 'steps', 'parameters', 'tracking'].includes(key)) {
       issues.push(`${path}.${key}: unknown effect spec field ${key}`)
     }
   }
-  if (spec.version !== 1) {
-    issues.push(`${path}.version: effect spec version must be 1`)
+  if (spec.version !== 1 && spec.version !== 2) {
+    issues.push(`${path}.version: effect spec version must be 1 or 2`)
+  }
+  if (spec.tracking !== undefined) {
+    if (spec.version !== 2) {
+      issues.push(`${path}.tracking: tracking requires effect spec version 2`)
+    } else {
+      issues.push(...validateEffectTracking(spec.tracking, `${path}.tracking`))
+    }
   }
   const parameters = spec.parameters
   const declaredParams = new Map<string, EffectSpecParameter>()
@@ -223,8 +620,11 @@ export function validateEffectSpec(spec: unknown, path = '$.spec'): string[] {
     issues.push(`${path}.steps: steps must be an array`)
     return issues
   }
-  if (spec.steps.length < 1 || spec.steps.length > EFFECT_SPEC_MAX_STEPS) {
-    issues.push(`${path}.steps: steps must contain 1..${EFFECT_SPEC_MAX_STEPS} entries`)
+  // A v2 spec whose tracking section does the work (anchors, segmentation)
+  // may declare zero colour steps; every other spec needs at least one.
+  const minSteps = spec.version === 2 && isPlainObject(spec.tracking) ? 0 : 1
+  if (spec.steps.length < minSteps || spec.steps.length > EFFECT_SPEC_MAX_STEPS) {
+    issues.push(`${path}.steps: steps must contain ${minSteps}..${EFFECT_SPEC_MAX_STEPS} entries`)
   }
   const referencedParams = new Set<string>()
   let assetSteps = 0

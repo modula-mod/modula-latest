@@ -52,6 +52,7 @@ const querySchema = {
   properties: {
     category: {type: 'string', minLength: 1, maxLength: 40},
     kind: {type: 'string', minLength: 1, maxLength: 40},
+    capability: {type: 'string', minLength: 1, maxLength: 40},
     q: {type: 'string', minLength: 1, maxLength: 120},
     sort: {type: 'string', enum: ['featured', 'popular', 'newest']},
     limit: {type: 'string', minLength: 1, maxLength: 3},
@@ -81,6 +82,7 @@ export async function registerEffectsRoutes(
           await effects.listEffects({
             category: query.category,
             kind: query.kind,
+            capability: query.capability,
             q: query.q,
             sort: query.sort,
             limit: query.limit,
