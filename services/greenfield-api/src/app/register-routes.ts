@@ -108,6 +108,8 @@ import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
+import {registerCompanyPagesRoutes} from './register-company-pages-routes.js'
+import {resolveActingActor} from '../domains/company-pages/service.js'
 import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
@@ -2068,10 +2070,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       const body = request.body as CreatePostInput
-      if ((body as any)?.authorActorId && (body as any).authorActorId !== auth.actorId) {
+      // Acting-as (Company Pages design section 3): an X-Acting-Actor header
+      // names the author actor; absent = the caller's primary actor. The
+      // helper authorises owner-or-role per request and fails closed.
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      if ((body as any)?.authorActorId && (body as any).authorActorId !== actingActorId) {
         return sendError(reply, 'FORBIDDEN', 'Cross-actor create denied', request.id)
       }
-      const created = await postWrites.create(auth.actorId, body, {
+      const created = await postWrites.create(actingActorId, body, {
         requestId: request.id,
         correlationId: request.id,
       })
@@ -3980,6 +3986,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerCompanyPagesRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })

@@ -6,6 +6,7 @@ import {ageGroupForDateOfBirth} from '../teen-safety/policy.js'
 import {TEEN_SAFETY_DEFAULTS} from '../../config/env.js'
 import {invalidatePublicIdentity} from '../../premium/badges.js'
 import {evaluateBadgesAfterOwnershipChange, evaluateBadgesForActor} from './badges.js'
+import {applyPageTransferEffects, pageTransferSummary} from '../company-pages/service.js'
 
 /**
  * Identity ownership transfer + secondary identities (design sections
@@ -203,8 +204,8 @@ export class IdentityTransferService {
 
   // ------------------------------------------------------------- transfers
 
-  private async summaryForActor(db: ModulaDb, actorId: string) {
-    const [profile, followers, following, posts, communities, channels, publishers] = await Promise.all([
+  private async summaryForActor(db: ModulaDb, actorId: string, pageEffects?: {revokedRoles: Array<{personActorId: string; handle: string | null; role: string}>; cancelledAffiliationInvites: number}) {
+    const [profile, followers, following, posts, communities, channels, publishers, page] = await Promise.all([
       db.selectFrom('profiles').select('handle').where('actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('followed_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('follower_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
@@ -212,6 +213,11 @@ export class IdentityTransferService {
       db.selectFrom('greenfield_communities').select(sql<number>`count(*)::int`.as('count')).where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('greenfield_broadcast_channels').select(sql<number>`count(*)::int`.as('count')).where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('greenfield_publisher_owners').select(sql<number>`count(*)::int`.as('count')).where('actor_id', '=', actorId).where('owner_type', '=', 'IDENTITY').executeTakeFirst(),
+      // Company Pages section 4: the deed gains the page line — has page,
+      // category, team counts, and the note that team access ends on
+      // transfer. On the moved summary (accept), the roles whose access
+      // ended and the cancelled invites are recorded from the effects.
+      pageTransferSummary(db, actorId),
     ])
     return {
       handle: profile?.handle ?? null,
@@ -221,6 +227,9 @@ export class IdentityTransferService {
       communities: communities?.count ?? 0,
       broadcastChannels: channels?.count ?? 0,
       publishers: publishers?.count ?? 0,
+      page: pageEffects
+        ? {...page, admins: 0, editors: 0, roleHolders: [], pendingAffiliationInvites: 0, revokedRoles: pageEffects.revokedRoles, cancelledAffiliationInvites: pageEffects.cancelledAffiliationInvites}
+        : page,
       notMoved: [...NOT_MOVED_ITEMS],
     }
   }
@@ -439,12 +448,18 @@ export class IdentityTransferService {
         .where('owner_actor_id', '=', actor.id)
         .execute()
 
+      // Company Pages section 4.2: inside the same transaction, the
+      // page's roles are deleted (recorded in the deed below), pending
+      // affiliation invites are cancelled, and active affiliations
+      // survive untouched.
+      const pageEffects = await applyPageTransferEffects(trx as unknown as ModulaDb, actor.id)
+
       // Badge re-evaluation (section 5 step 5): the seller's CEO basis may
       // be gone, the buyer is evaluated, and the identity's own earned
       // badges are re-checked against its (moved) facts.
       await evaluateBadgesAfterOwnershipChange(trx as unknown as ModulaDb, actor.id, [transfer.from_account_id, transfer.to_account_id])
 
-      const movedSummary = await this.summaryForActor(trx as unknown as ModulaDb, actor.id)
+      const movedSummary = await this.summaryForActor(trx as unknown as ModulaDb, actor.id, pageEffects)
       await trx
         .updateTable('greenfield_identity_transfers')
         .set({state: 'accepted', moved_summary: movedSummary as never, updated_at: now, completed_at: now})

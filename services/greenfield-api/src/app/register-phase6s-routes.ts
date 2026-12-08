@@ -5,6 +5,7 @@ import {RecoveryService} from '../accounts/recovery.js'
 import {MailService} from '../mail/service.js'
 import {AppearanceService} from '../domains/appearance/service.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
+import {resolveActingActor} from '../domains/company-pages/service.js'
 import {CommentService} from '../domains/comments/service.js'
 import {MentionService} from '../domains/mentions/service.js'
 import {QuoteService} from '../domains/quotes/service.js'
@@ -144,9 +145,10 @@ export async function registerPhase6sRoutes(
     try {
       const {postId} = request.params as {postId: string}
       const text = String((request.body as any)?.text ?? '')
-      const created = await comments.createComment(auth.actorId, postId, text, {accountId: auth.accountId, raw: (request.body as any)?.media}, (request.body as any)?.quotedCommentId)
-      await mentions.storeMentions(auth.actorId, 'comment', created.comment_id, text)
-      fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: null, at: now()}, auth.actorId))
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      const created = await comments.createComment(actingActorId, postId, text, {accountId: auth.accountId, raw: (request.body as any)?.media}, (request.body as any)?.quotedCommentId)
+      await mentions.storeMentions(actingActorId, 'comment', created.comment_id, text)
+      fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: null, at: now()}, actingActorId))
       return reply.code(201).send(successEnvelope(created, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Failed to create comment')
@@ -168,9 +170,10 @@ export async function registerPhase6sRoutes(
     try {
       const {commentId} = request.params as {commentId: string}
       const text = String((request.body as any)?.text ?? '')
-      const created = await comments.createReply(auth.actorId, commentId, text, {accountId: auth.accountId, raw: (request.body as any)?.media})
-      await mentions.storeMentions(auth.actorId, 'comment', created.comment_id, text)
-      fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: created.parent_comment_id ?? null, at: now()}, auth.actorId))
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      const created = await comments.createReply(actingActorId, commentId, text, {accountId: auth.accountId, raw: (request.body as any)?.media})
+      await mentions.storeMentions(actingActorId, 'comment', created.comment_id, text)
+      fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: created.parent_comment_id ?? null, at: now()}, actingActorId))
       return reply.code(201).send(successEnvelope(created, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Failed to create reply')

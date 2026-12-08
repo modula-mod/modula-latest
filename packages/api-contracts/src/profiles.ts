@@ -68,6 +68,18 @@ export type ProfileTabDto = {
 /** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. */
 export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
 
+/** Company Pages (design section 1.3): present only when the identity has a page record. `verifiedOrganisation` is derived at read time from the current owner's P19 organisation verification — never stored. `teamCount` counts only publicly displayed affiliations (section 2.3 display rule). */
+export type ProfilePageDto = {
+  category: string
+  about?: string
+  links: {label: string; url: string}[]
+  verifiedOrganisation: boolean
+  teamCount: number
+}
+
+/** One publicly displayable affiliation (design sections 1.3/2.4): the DTO carries only rows that pass the full display rule (active, not hidden on the person's side, page owner organisation-verified). The same rows feed post/comment bylines and search. */
+export type ProfileAffiliationDto = {pageActorId: string; pageHandle: string; pageDisplayName: string; title: string}
+
 export type ModulaProfileDto = {
   id: string
   /**
@@ -143,6 +155,10 @@ export type ModulaProfileDto = {
    * P19 publicIdentity block.
    */
   badges?: ProfileBadgeDto[]
+  /** Company Pages page block (section 1.3). Present only for identities with a page record. Search results render the category + "Page" kind from this block. Additive. */
+  page?: ProfilePageDto
+  /** Publicly displayable affiliations of this identity (section 2.4), present only when at least one row passes the display rule. Additive. */
+  affiliations?: ProfileAffiliationDto[]
 }
 
 /**
