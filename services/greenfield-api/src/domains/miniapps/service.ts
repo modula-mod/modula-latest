@@ -1,12 +1,14 @@
-import {createHash, createHmac, randomBytes, randomUUID} from 'node:crypto'
+import {createHash, createHmac, createPublicKey, randomBytes, randomUUID, verify} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {
   bridgeMethodAllowed,
+  canonicalMiniAppManifestJson,
   declaredCapabilities,
   MINI_APP_CATEGORIES,
   parseMiniAppManifest,
   permissionsSummary,
+  serializeMiniAppManifest,
   validateSendData,
   type MiniAppManifest,
 } from './manifest.js'
@@ -20,10 +22,13 @@ import {
  * once, at creation or rotation, and never logged.
  *
  * Mini Apps are a registry package class riding the Forge pipeline: a
- * submission must reference the builder's own Forge draft, and the
- * package hash comes from that draft. Publishing requires the linked
- * draft to be approved and an externally-made signature to be recorded --
- * the server never signs (design section 9 signing gate).
+ * submission must reference the builder's own Forge draft, and both the
+ * package hash and the manifest are bound to that draft (the submitted
+ * manifest must equal the manifest the draft declares). Publishing
+ * requires the linked draft to be approved and an externally-made
+ * Ed25519 signature over the package hash that VERIFIES against a
+ * registered ACTIVE publisher signing key -- the server never signs
+ * (design section 9 signing gate).
  */
 
 export const BOT_MESSAGE_RATE_LIMIT_PER_MINUTE = 30
@@ -88,6 +93,9 @@ type MiniAppRow = {
 function botProfile(row: BotRow) {
   return {
     botId: row.bot_id,
+    // The bot's owner, so clients can display the publisher (design
+    // section 4.3: no bot is ever shown without its publisher).
+    publisherAccountId: row.owner_account_id,
     handle: row.handle,
     displayName: row.display_name,
     description: row.description,
@@ -117,7 +125,9 @@ function miniAppDto(row: MiniAppRow, manifest: MiniAppManifest) {
     ownerBotId: row.owner_bot_id,
     permissionsSummary: permissionsSummary(manifest),
     capabilities: [...declaredCapabilities(manifest)],
-    manifest: row.manifest,
+    // Serve the normalised validated manifest only -- never the raw
+    // submission stored nowhere and never row.manifest verbatim.
+    manifest: serializeMiniAppManifest(manifest),
   }
 }
 
@@ -126,6 +136,75 @@ function storedManifest(row: MiniAppRow): MiniAppManifest {
   // re-parse cannot fail on data this service wrote; it also re-checks
   // anything written by another path against the current contract.
   return parseMiniAppManifest(row.manifest)
+}
+
+type ForgeDraftRow = {
+  draft_id: string
+  owner_account_id: string
+  module_id: string
+  version: string
+  status: string
+  draft_json: unknown
+  generated_manifest_json: unknown | null
+  package_sha256: string | null
+}
+
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The Mini App manifest a Forge draft declares -- the declaration the
+ * Forge reviewers approved. A draft declares it as `miniAppManifest`
+ * (or `mini_app_manifest` / `manifest`) inside draft_json or the
+ * generated manifest, or draft_json itself is the manifest. A draft
+ * that declares no Mini App manifest binds nothing: it cannot be used
+ * to publish a Mini App, however benign its other content looks.
+ */
+function declaredManifestFromDraft(draft: ForgeDraftRow): MiniAppManifest {
+  const containers: unknown[] = [draft.draft_json, draft.generated_manifest_json]
+  for (const container of containers) {
+    if (!isRecordValue(container)) continue
+    for (const key of ['miniAppManifest', 'mini_app_manifest', 'manifest'] as const) {
+      if (container[key] !== undefined) return parseMiniAppManifest(container[key])
+    }
+    if (container.capabilities !== undefined && container.surfaces !== undefined) {
+      return parseMiniAppManifest(container)
+    }
+  }
+  throw domainError(
+    'VALIDATION_FAILED',
+    'The Forge draft does not declare a Mini App manifest; a Mini App can only be submitted with the exact manifest its approved Forge draft declares',
+  )
+}
+
+/** A submitted manifest must be exactly the draft's declared manifest. */
+function assertManifestMatchesDraft(manifest: MiniAppManifest, draft: ForgeDraftRow): void {
+  const declared = declaredManifestFromDraft(draft)
+  if (canonicalMiniAppManifestJson(declared) !== canonicalMiniAppManifestJson(manifest)) {
+    throw domainError(
+      'VALIDATION_FAILED',
+      'The submitted manifest differs from the manifest declared in the Forge draft; capabilities, network allowlist, schemas and all other fields must match the approved draft',
+    )
+  }
+}
+
+const ED25519_SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{86}$/
+
+/**
+ * Verify an externally-made Ed25519 signature over the package hash
+ * (the UTF-8 bytes of the hex package_sha256, the same signed-digest
+ * convention as the signed-pack machinery) against a registered
+ * publisher signing key. Verification only: the server never signs
+ * and holds no private key material (design section 9).
+ */
+export function verifyMiniAppPackageSignature(packageHash: string, signature: string, publicKeyPem: string): boolean {
+  try {
+    if (!ED25519_SIGNATURE_PATTERN.test(signature)) return false
+    return verify(null, Buffer.from(packageHash, 'utf8'), createPublicKey(publicKeyPem), Buffer.from(signature, 'base64url'))
+  } catch {
+    return false
+  }
 }
 
 export class MiniAppsBotsService {
@@ -506,6 +585,11 @@ export class MiniAppsBotsService {
       if (draft.module_id !== manifest.id || draft.version !== manifest.version) {
         throw domainError('VALIDATION_FAILED', 'The Forge draft id and version must match the Mini App manifest')
       }
+      // Forge binding (design sections 3.2 and 5.1): the manifest is
+      // bound to the draft the same way the package hash is -- it must
+      // be proven equal to the manifest the draft declares, so a benign
+      // approved draft cannot be reused to publish a wider manifest.
+      assertManifestMatchesDraft(manifest, draft as unknown as ForgeDraftRow)
       packageHash = draft.package_sha256
       if (['validated', 'in_review', 'approved', 'published'].includes(draft.status)) status = 'in_review'
     }
@@ -519,7 +603,10 @@ export class MiniAppsBotsService {
       .where('mini_app_id', '=', manifest.id).where('version', '=', manifest.version).executeTakeFirst()
     if (existing) throw domainError('CONFLICT', 'That Mini App version already exists; versions are immutable, bump the version')
 
-    const stored = {...(input.manifest as Record<string, unknown>)}
+    // Persist the normalised validated manifest only. The raw
+    // submission is never stored, so nothing the validator rejected,
+    // normalised or defaulted can be served back to clients.
+    const stored = serializeMiniAppManifest(manifest)
     await this.db.insertInto('greenfield_mini_apps').values({
       mini_app_id: manifest.id, version: manifest.version, publisher_account_id: publisherAccountId,
       owner_bot_id: manifest.ownerBotId, forge_draft_id: input.forgeDraftId ?? null,
@@ -559,16 +646,49 @@ export class MiniAppsBotsService {
     if (row.publisher_account_id !== publisherAccountId) throw domainError('FORBIDDEN', 'Only the publisher can publish this Mini App')
     if (row.status !== 'in_review') throw domainError('CONFLICT', 'Only an in-review Mini App can be published')
     if (!row.forge_draft_id) throw domainError('CONFLICT', 'Publishing requires the Forge pipeline: link a Forge draft first')
-    const draft = await this.db.selectFrom('forge_drafts').select('status')
+    const draft = await this.db.selectFrom('forge_drafts').selectAll()
       .where('draft_id', '=', row.forge_draft_id).executeTakeFirst()
     if (!draft || !['approved', 'published'].includes(draft.status)) {
       throw domainError('CONFLICT', 'The linked Forge draft must be approved before publishing')
     }
+    // Re-bind at publish time: the stored manifest must still equal the
+    // manifest the (now approved) draft declares, and the package hash
+    // must still be the draft's pinned hash.
+    assertManifestMatchesDraft(storedManifest(row), draft as unknown as ForgeDraftRow)
+    if (!row.package_hash || row.package_hash !== draft.package_sha256) {
+      throw domainError('CONFLICT', 'The Mini App package hash does not match the approved Forge draft')
+    }
     // Signing gate (design section 9): the signature must be made
-    // externally and is recorded here; the server never signs.
+    // externally and is VERIFIED here against a registered ACTIVE
+    // publisher signing key -- recording a string is not a gate. The
+    // server never signs and holds no private key material.
     if (typeof input.signature !== 'string' || input.signature.trim() === ''
       || typeof input.signatureKeyId !== 'string' || input.signatureKeyId.trim() === '') {
       throw domainError('VALIDATION_FAILED', 'Publishing requires an externally-made signature and its key id')
+    }
+    if (!ED25519_SIGNATURE_PATTERN.test(input.signature)) {
+      throw domainError('VALIDATION_FAILED', 'Signature must be a base64url Ed25519 signature')
+    }
+    const key = await this.db.selectFrom('greenfield_publisher_signing_keys').selectAll()
+      .where('key_id', '=', input.signatureKeyId).executeTakeFirst()
+    if (!key) throw domainError('NOT_FOUND', 'Signing key not found')
+    if (key.state !== 'ACTIVE' || key.revoked_at) {
+      throw domainError('VALIDATION_FAILED', 'Signing key is not active')
+    }
+    const now = new Date()
+    if (key.valid_from > now || (key.valid_until !== null && key.valid_until <= now)) {
+      throw domainError('VALIDATION_FAILED', 'Signing key is outside its validity window')
+    }
+    // The key must belong to this publisher: either a publisher owned
+    // by the publishing account, or a key the account itself registered.
+    if (key.registered_by_account_id !== publisherAccountId) {
+      const ownership = await this.db.selectFrom('greenfield_publisher_owners').select('publisher_owner_id')
+        .where('publisher_id', '=', key.publisher_id).where('owner_type', '=', 'ACCOUNT')
+        .where('account_id', '=', publisherAccountId).executeTakeFirst()
+      if (!ownership) throw domainError('FORBIDDEN', 'That signing key does not belong to this publisher')
+    }
+    if (!verifyMiniAppPackageSignature(row.package_hash, input.signature, key.public_key_pem)) {
+      throw domainError('VALIDATION_FAILED', 'Signature does not verify against the registered signing key for this package hash')
     }
     await this.db.updateTable('greenfield_mini_apps')
       .set({status: 'published', signature: input.signature, signature_key_id: input.signatureKeyId, updated_at: new Date()} as never)
@@ -660,8 +780,12 @@ export class MiniAppsBotsService {
     const manifest = storedManifest(row)
     return {
       allowed: true, miniAppId: id, version: row.version, kind: row.kind,
-      packageHash: row.package_hash, signatureKeyId: row.signature_key_id,
-      manifest: row.manifest, context: context ?? {},
+      packageHash: row.package_hash,
+      // The signature itself, with its key id, so the native host can
+      // re-verify it on-device against the package hash (design
+      // sections 2.3 and 6.1) -- presence alone is not verification.
+      signature: row.signature, signatureKeyId: row.signature_key_id,
+      manifest: serializeMiniAppManifest(manifest), context: context ?? {},
     }
   }
 

@@ -36,7 +36,7 @@ function mutationsDisabledError(): Error & {code: string} {
  *   POST   /v1/miniapps                              submit a Mini App (Forge-linked, manifest-validated)
  *   GET    /v1/miniapps                              the Apps catalogue (published only)
  *   GET    /v1/miniapps/:id                          one Mini App (registry metadata)
- *   POST   /v1/miniapps/:id/publish                  record external signature + publish (Forge draft must be approved)
+ *   POST   /v1/miniapps/:id/publish                  verify external signature against a registered ACTIVE key + publish (Forge draft must be approved)
  *   POST   /v1/miniapps/:id/revoke                   publisher revokes a version
  *   POST   /v1/miniapps/:id/suspend                  publisher suspends a version
  *   POST   /v1/miniapps/:id/install                  install (own install record, not Premium entitlements)

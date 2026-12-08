@@ -1,7 +1,8 @@
-import {createHash, randomUUID} from 'node:crypto'
+import {createHash, generateKeyPairSync, randomUUID, sign} from 'node:crypto'
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {sql} from 'kysely'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
@@ -9,6 +10,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {
   bridgeMethodAllowed,
   parseMiniAppManifest,
+  serializeMiniAppManifest,
   validateSendData,
 } from '../src/domains/miniapps/manifest.js'
 
@@ -50,6 +52,53 @@ describe('P18 Mini App manifest contract', () => {
   it('rejects manifests declaring web content keys', () => {
     expect(() => parseMiniAppManifest({...base, web_url: 'https://evil.example'})).toThrow(/forbidden content key/)
     expect(() => parseMiniAppManifest({...base, html: '<script></script>'})).toThrow(/forbidden content key/)
+  })
+
+  it('rejects every smuggled executable-content key shape (strict allowlist, not a denylist)', () => {
+    // Each of these was ACCEPTED by the old denylist validator in review.
+    const smuggled: Array<Record<string, unknown>> = [
+      {entryPoint: 'https://evil.example/app.js'},
+      {entry_point: 'https://evil.example/app.js'},
+      {webview: 'https://evil.example'},
+      {script: 'https://evil.example/x.js'},
+      {bundle: 'https://evil.example/bundle.js'},
+      {remoteBundleUrl: 'https://evil.example/bundle.js'},
+      {'web-url': 'https://evil.example'},
+      {homepage: 'https://evil.example'},
+      {anythingElse: true},
+    ]
+    for (const extra of smuggled) {
+      expect(() => parseMiniAppManifest({...base, ...extra}), JSON.stringify(extra)).toThrow(/unknown manifest key|forbidden content key/)
+    }
+  })
+
+  it('rejects unknown nested keys in capabilities, schemas, intents and declarative screens/fields', () => {
+    expect(() => parseMiniAppManifest({...base, capabilities: {...base.capabilities, storage: {quota_kb: 256, remote_url: 'https://evil.example'}}})).toThrow(/unknown capabilities\.storage key/)
+    expect(() => parseMiniAppManifest({...base, capabilities: {...base.capabilities, network: {allowlist: ['https://api.acme.example'], fetch_url: 'https://evil.example'}}})).toThrow(/unknown capabilities\.network key/)
+    expect(() => parseMiniAppManifest({...base, data_schema: {outbound: {booking: {party_size: 'number', time: 'string'}}, inbound: {x: 'string'}}})).toThrow(/unknown data_schema key/)
+    expect(() => parseMiniAppManifest({...base, intents: [{action: 'book_table', params: {}, script: 'x'}]})).toThrow(/unknown intent key/)
+    const declarative = {
+      id: 'acme.menu', version: '0.1.0', min_host_version: '1.0.0', kind: 'declarative',
+      surfaces: ['chat'], capabilities: {},
+      declarative: {version: 1, screens: [{id: 'menu', type: 'list', title: 'Menu', itemsSource: 'list_menu', webview: 'https://evil.example'}]},
+    }
+    expect(() => parseMiniAppManifest(declarative)).toThrow(/forbidden content key|unknown declarative/)
+    const badField = {
+      ...declarative,
+      declarative: {version: 1, screens: [{id: 'order', type: 'form', title: 'Order', fields: [{name: 'item', type: 'text', label: 'Item', script: 'x'}]}]},
+    }
+    expect(() => parseMiniAppManifest(badField)).toThrow(/unknown declarative field key/)
+  })
+
+  it('serialises back to the normalised manifest only (no raw submission survives)', () => {
+    const manifest = parseMiniAppManifest({...base, surfaces: ['chat', 'chat', 'feed']})
+    const stored = serializeMiniAppManifest(manifest)
+    expect(stored.surfaces).toEqual(['chat', 'feed'])
+    expect(Object.keys(stored).sort()).toEqual([
+      'capabilities', 'data_schema', 'entry', 'id', 'intents', 'kind', 'min_host_version', 'surfaces', 'version',
+    ])
+    // Round-trip: the stored shape re-parses to the same normalised manifest.
+    expect(parseMiniAppManifest(stored)).toEqual(manifest)
   })
 
   it('rejects wildcard network origins and non-https origins', () => {
@@ -195,6 +244,80 @@ describeIfDb('P18 Mini Apps + Bots', () => {
     data_schema: {outbound: {booking: {party_size: 'number', time: 'string'}}},
   })
 
+  // Fixture signing keys: a throwaway Ed25519 keypair generated inside
+  // the test, registered as a publisher signing key for the publisher
+  // account. No real key material is ever committed or used.
+  async function registerSigningKey(publisher: User, tag: string, state: 'ACTIVE' | 'REVOKED' = 'ACTIVE') {
+    const publisherId = `pub-${suffix}-${tag}`
+    await db.insertInto('greenfield_publishers').values({
+      publisher_id: publisherId, display_name: 'Acme Publishing', status: 'verified', trust_level: 'verifiedPublisher',
+    } as never).execute()
+    await db.insertInto('greenfield_publisher_owners').values({
+      publisher_owner_id: randomUUID(), publisher_id: publisherId, owner_type: 'ACCOUNT',
+      account_id: publisher.accountId, organisation_id: null,
+    } as never).execute()
+    const {publicKey, privateKey} = generateKeyPairSync('ed25519')
+    const publicKeyPem = publicKey.export({format: 'pem', type: 'spki'}).toString()
+    const fingerprint = `sha256:${createHash('sha256').update(publicKey.export({format: 'der', type: 'spki'})).digest('hex')}`
+    const keyId = `key-${suffix}-${tag}`
+    // The 094 hardening trigger refuses a direct key insert unless a
+    // matching lifecycle transition exists in the same transaction --
+    // write transition + key + event in one transaction, exactly as the
+    // signing-identity authority does (same pattern as
+    // forge-codegen-publish.test.ts). Test-only keys on a disposable DB.
+    const identityId = `psi_${randomUUID()}`
+    const now = new Date()
+    await db.transaction().execute(async (trx) => {
+      const eventId = randomUUID()
+      await sql`INSERT INTO greenfield_publisher_signing_key_lifecycle_transitions
+        (transition_id, operation_id, event_id, event_type, key_id, publisher_id, related_key_id, identity_id, related_identity_id, reason, actor_account_id, actor_database_role, database_transaction_id, public_key_fingerprint, details, occurred_at)
+        VALUES (${`psklt_${randomUUID()}`}, ${`psklo_${randomUUID()}`}, ${eventId}, 'registered', ${keyId}, ${publisherId}, NULL, ${identityId}, NULL, NULL, ${publisher.accountId}, SESSION_USER::NAME, pg_catalog.pg_current_xact_id(), ${fingerprint}, '{}'::jsonb, ${now})`.execute(trx)
+      await trx.insertInto('greenfield_publisher_signing_keys').values({
+        key_id: keyId, publisher_id: publisherId, algorithm: 'Ed25519', public_key_pem: publicKeyPem,
+        fingerprint, state: 'ACTIVE', valid_from: new Date(now.getTime() - 60_000), valid_until: null,
+        rotated_at: null, rotated_to_key_id: null, revoked_at: null, revocation_reason: null,
+        registered_by_account_id: publisher.accountId, created_at: now, updated_at: now,
+      } as never).execute()
+      await trx.insertInto('greenfield_publisher_signing_key_events').values({
+        event_id: eventId, key_id: keyId, publisher_id: publisherId, event_type: 'registered',
+        related_key_id: null, reason: null, actor_account_id: publisher.accountId, created_at: now,
+      } as never).execute()
+    })
+    if (state === 'REVOKED') {
+      const reason = 'test fixture revoked key'
+      await db.transaction().execute(async (trx) => {
+        const {rows} = await sql<{now: Date}>`SELECT pg_catalog.clock_timestamp() AS now`.execute(trx)
+        const revokedAt = rows[0]!.now
+        const eventId = randomUUID()
+        await sql`INSERT INTO greenfield_publisher_signing_key_lifecycle_transitions
+          (transition_id, operation_id, event_id, event_type, key_id, publisher_id, related_key_id, identity_id, related_identity_id, reason, actor_account_id, actor_database_role, database_transaction_id, public_key_fingerprint, details, occurred_at)
+          VALUES (${`psklt_${randomUUID()}`}, ${`psklo_${randomUUID()}`}, ${eventId}, 'revoked', ${keyId}, ${publisherId}, NULL, ${identityId}, NULL, ${reason}, ${publisher.accountId}, SESSION_USER::NAME, pg_catalog.pg_current_xact_id(), NULL, '{}'::jsonb, ${revokedAt})`.execute(trx)
+        await trx.updateTable('greenfield_publisher_signing_keys')
+          .set({state: 'REVOKED', revoked_at: revokedAt, revocation_reason: reason, updated_at: revokedAt} as never)
+          .where('key_id', '=', keyId).execute()
+        await trx.insertInto('greenfield_publisher_signing_key_events').values({
+          event_id: eventId, key_id: keyId, publisher_id: publisherId, event_type: 'revoked',
+          related_key_id: null, reason, actor_account_id: publisher.accountId, created_at: revokedAt,
+        } as never).execute()
+      })
+    }
+    return {
+      keyId,
+      signPackageHash: (packageHash: string) => sign(null, Buffer.from(packageHash, 'utf8'), privateKey).toString('base64url'),
+    }
+  }
+
+  async function insertForgeDraft(publisher: User, input: {moduleId: string; version: string; title: string; declaredManifest?: unknown; packageSha256: string}) {
+    const draftId = randomUUID()
+    await db.insertInto('forge_drafts').values({
+      draft_id: draftId, owner_account_id: publisher.accountId, module_id: input.moduleId,
+      version: input.version, title: input.title,
+      draft_json: JSON.stringify(input.declaredManifest === undefined ? {} : {miniAppManifest: input.declaredManifest}),
+      status: 'approved', package_sha256: input.packageSha256,
+    } as never).execute()
+    return draftId
+  }
+
   it('creates a bot, shows the token once, and stores only its hash', async () => {
     const owner = await createVerifiedUser(`p18own${suffix}`, 'Owner')
     const {botId, token} = await makeBot(owner, `bookbot${suffix}`)
@@ -208,6 +331,9 @@ describeIfDb('P18 Mini Apps + Bots', () => {
     const profile = await authed(owner, 'GET', `/v1/bots/${botId}`)
     expect(profile.statusCode).toBe(200)
     expect(profile.json().data.isBot).toBe(true)
+    // The bot profile DTO carries the owner as publisherAccountId so
+    // clients can display the publisher.
+    expect(profile.json().data.publisherAccountId).toBe(owner.accountId)
     expect(JSON.stringify(profile.json().data)).not.toContain('token')
   })
 
@@ -289,15 +415,16 @@ describeIfDb('P18 Mini Apps + Bots', () => {
     })
     expect(noDraftPublish.statusCode).toBe(409)
 
-    // Drive the same manifest through Forge: an approved draft with a
-    // pinned package hash unlocks publish (signature recorded, never made here).
-    const draftId = randomUUID()
-    await db.insertInto('forge_drafts').values({
-      draft_id: draftId, owner_account_id: publisher.accountId, module_id: 'acme.booktable',
-      version: '1.0.0', title: 'Book Table', draft_json: JSON.stringify({}), status: 'approved',
-      package_sha256: 'a'.repeat(64),
-    } as never).execute()
+    // Drive the same manifest through Forge: an approved draft that
+    // declares this exact manifest, with a pinned package hash, unlocks
+    // publish. The signature is made externally (here: a throwaway
+    // fixture keypair) and verified by the server at publish.
     const v2 = {...manifest, version: '1.0.1'}
+    const draftId = await insertForgeDraft(publisher, {
+      moduleId: 'acme.booktable', version: '1.0.0', title: 'Book Table',
+      declaredManifest: v2, packageSha256: 'a'.repeat(64),
+    })
+    const signingKey = await registerSigningKey(publisher, 'lifecycle')
     const submitted2 = await authed(publisher, 'POST', '/v1/miniapps', {
       title: 'Book Table', manifest: v2, category: 'booking', forgeDraftId: draftId,
     })
@@ -312,7 +439,7 @@ describeIfDb('P18 Mini Apps + Bots', () => {
     expect(submitted3.json().data.packageHash).toBe('a'.repeat(64))
 
     const published = await authed(publisher, 'POST', '/v1/miniapps/acme.booktable/publish', {
-      version: '1.0.1', signature: 'external-signature', signatureKeyId: 'key-1',
+      version: '1.0.1', signature: signingKey.signPackageHash('a'.repeat(64)), signatureKeyId: signingKey.keyId,
     })
     expect(published.statusCode, published.body).toBe(200)
     expect(published.json().data.status).toBe('published')
@@ -331,6 +458,12 @@ describeIfDb('P18 Mini Apps + Bots', () => {
     const launch = await authed(user, 'POST', '/v1/miniapps/acme.booktable/launch', {})
     expect(launch.statusCode, launch.body).toBe(200)
     expect(launch.json().data.packageHash).toBe('a'.repeat(64))
+    // launchCheck returns the signature and its key id so the native
+    // host can verify on-device, and the normalised manifest only.
+    expect(launch.json().data.signature).toBe(signingKey.signPackageHash('a'.repeat(64)))
+    expect(launch.json().data.signatureKeyId).toBe(signingKey.keyId)
+    expect(launch.json().data.manifest.id).toBe('acme.booktable')
+    expect(launch.json().data.manifest.capabilities.network.allowlist).toEqual(['https://api.acme.example'])
 
     // sendData: schema-valid data reaches the owner bot; undeclared data does not.
     const sent = await authed(user, 'POST', '/v1/miniapps/acme.booktable/send-data', {
@@ -369,16 +502,87 @@ describeIfDb('P18 Mini Apps + Bots', () => {
       surfaces: ['chat'], capabilities: {identity: ['display_name']},
       data_schema: {outbound: {ping: {value: 'number'}}},
     }
-    const draftId = randomUUID()
-    await db.insertInto('forge_drafts').values({
-      draft_id: draftId, owner_account_id: publisher.accountId, module_id: 'acme.quiet',
-      version: '1.0.0', title: 'Quiet', draft_json: JSON.stringify({}), status: 'approved',
-      package_sha256: 'b'.repeat(64),
-    } as never).execute()
+    const draftId = await insertForgeDraft(publisher, {
+      moduleId: 'acme.quiet', version: '1.0.0', title: 'Quiet',
+      declaredManifest: manifest, packageSha256: 'b'.repeat(64),
+    })
+    const signingKey = await registerSigningKey(publisher, 'quiet')
     await authed(publisher, 'POST', '/v1/miniapps', {title: 'Quiet', manifest, forgeDraftId: draftId})
-    await authed(publisher, 'POST', '/v1/miniapps/acme.quiet/publish', {version: '1.0.0', signature: 'sig', signatureKeyId: 'k'})
+    const quietPublish = await authed(publisher, 'POST', '/v1/miniapps/acme.quiet/publish', {
+      version: '1.0.0', signature: signingKey.signPackageHash('b'.repeat(64)), signatureKeyId: signingKey.keyId,
+    })
+    expect(quietPublish.statusCode, quietPublish.body).toBe(200)
     await authed(user, 'POST', '/v1/miniapps/acme.quiet/install', {})
     const sent = await authed(user, 'POST', '/v1/miniapps/acme.quiet/send-data', {payloadName: 'ping', data: {value: 1}})
     expect(sent.statusCode).toBe(403)
+  })
+
+  it('binds the manifest to the approved draft and verifies the signature at publish', async () => {
+    const publisher = await createVerifiedUser(`p18pp3${suffix}`, 'Publisher Three')
+    const benign = {
+      id: 'acme.bound', version: '1.0.0', min_host_version: '1.0.0', entry: 'index.js',
+      surfaces: ['chat'], capabilities: {identity: ['display_name']},
+    }
+    const wider = {
+      ...benign,
+      capabilities: {
+        identity: ['display_name'], network: {allowlist: ['https://api.acme.example']}, payments: true,
+      },
+    }
+    const packageHash = 'd'.repeat(64)
+    const draftId = await insertForgeDraft(publisher, {
+      moduleId: 'acme.bound', version: '1.0.0', title: 'Bound',
+      declaredManifest: benign, packageSha256: packageHash,
+    })
+
+    // B2: a wider manifest against the benign approved draft is rejected.
+    const widened = await authed(publisher, 'POST', '/v1/miniapps', {title: 'Bound', manifest: wider, forgeDraftId: draftId})
+    expect(widened.statusCode, widened.body).toBe(400)
+    expect(widened.json().error.message).toMatch(/differs from the manifest declared/)
+
+    // B2: a draft that declares no Mini App manifest binds nothing.
+    const otherPublisher = await createVerifiedUser(`p18pp4${suffix}`, 'Publisher Four')
+    const emptyDraftId = await insertForgeDraft(otherPublisher, {
+      moduleId: 'acme.bound', version: '1.0.0', title: 'Bound', packageSha256: packageHash,
+    })
+    const unbound = await authed(otherPublisher, 'POST', '/v1/miniapps', {title: 'Bound', manifest: benign, forgeDraftId: emptyDraftId})
+    expect(unbound.statusCode, unbound.body).toBe(400)
+    expect(unbound.json().error.message).toMatch(/does not declare a Mini App manifest/)
+
+    // The exact declared manifest submits fine.
+    const submitted = await authed(publisher, 'POST', '/v1/miniapps', {title: 'Bound', manifest: benign, forgeDraftId: draftId})
+    expect(submitted.statusCode, submitted.body).toBe(201)
+    expect(submitted.json().data.status).toBe('in_review')
+    // The served manifest is the normalised validated manifest.
+    expect(submitted.json().data.manifest.capabilities.payments).toBe(false)
+    expect(submitted.json().data.manifest.capabilities.network.allowlist).toEqual([])
+
+    const activeKey = await registerSigningKey(publisher, 'bound')
+    const revokedKey = await registerSigningKey(publisher, 'boundrevoked', 'REVOKED')
+
+    // B3: a signature over the wrong package hash does not verify.
+    const badSig = await authed(publisher, 'POST', '/v1/miniapps/acme.bound/publish', {
+      version: '1.0.0', signature: activeKey.signPackageHash('e'.repeat(64)), signatureKeyId: activeKey.keyId,
+    })
+    expect(badSig.statusCode, badSig.body).toBe(400)
+
+    // B3: a signature naming an unregistered key is rejected.
+    const unknownKey = await authed(publisher, 'POST', '/v1/miniapps/acme.bound/publish', {
+      version: '1.0.0', signature: activeKey.signPackageHash(packageHash), signatureKeyId: `key-${suffix}-missing`,
+    })
+    expect(unknownKey.statusCode, unknownKey.body).toBe(404)
+
+    // B3: a valid signature from a revoked (inactive) key is rejected.
+    const revoked = await authed(publisher, 'POST', '/v1/miniapps/acme.bound/publish', {
+      version: '1.0.0', signature: revokedKey.signPackageHash(packageHash), signatureKeyId: revokedKey.keyId,
+    })
+    expect(revoked.statusCode, revoked.body).toBe(400)
+
+    // B3: the valid externally-made signature from the ACTIVE key publishes.
+    const published = await authed(publisher, 'POST', '/v1/miniapps/acme.bound/publish', {
+      version: '1.0.0', signature: activeKey.signPackageHash(packageHash), signatureKeyId: activeKey.keyId,
+    })
+    expect(published.statusCode, published.body).toBe(200)
+    expect(published.json().data.status).toBe('published')
   })
 })

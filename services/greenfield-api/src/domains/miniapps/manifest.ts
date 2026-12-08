@@ -42,6 +42,35 @@ const FORBIDDEN_CONTENT_KEYS = new Set([
 
 const IDENTITY_FIELDS = new Set(['display_name', 'avatar'])
 
+/**
+ * Strict allowlist of top-level manifest keys (design section 5.1).
+ * The manifest is the ENTIRE contract: any key outside this set is
+ * rejected, never ignored. This is an allowlist, not a denylist -- a
+ * denylist (the previous FORBIDDEN_CONTENT_KEYS-only check) accepted
+ * entryPoint, webview, script, bundle, remoteBundleUrl, web-url and
+ * every other undeclared executable-content key by default.
+ */
+const ALLOWED_TOP_LEVEL_KEYS = new Set([
+  'id', 'version', 'kind', 'min_host_version', 'entry', 'surfaces',
+  'capabilities', 'intents', 'data_schema', 'declarative', 'owner_bot',
+])
+
+const ALLOWED_STORAGE_KEYS = new Set(['quota_kb'])
+const ALLOWED_NETWORK_KEYS = new Set(['allowlist'])
+const ALLOWED_DATA_SCHEMA_KEYS = new Set(['outbound'])
+const ALLOWED_INTENT_KEYS = new Set(['action', 'params'])
+const ALLOWED_DECLARATIVE_KEYS = new Set(['version', 'screens'])
+const ALLOWED_SCREEN_KEYS = new Set(['id', 'type', 'title', 'fields', 'itemsSource', 'options', 'submitAction'])
+const ALLOWED_FIELD_KEYS = new Set(['name', 'type', 'label', 'required', 'options'])
+
+function rejectUnknownKeys(record: Record<string, unknown>, allowed: Set<string>, where: string): void {
+  for (const key of Object.keys(record)) {
+    if (!allowed.has(key)) {
+      fail(`unknown ${where} key "${key}": anything not in the contract is denied (design section 5.1)`)
+    }
+  }
+}
+
 export type MiniAppCapabilities = {
   identity: string[]
   storageQuotaKb: number
@@ -107,7 +136,9 @@ function parseParamSchema(value: unknown, where: string): Record<string, string>
 }
 
 function parseDeclarativeScreens(value: unknown): DeclarativeScreen[] {
-  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.screens) || value.screens.length === 0) {
+  if (!isRecord(value)) fail('declarative schema must be an object')
+  rejectUnknownKeys(value, ALLOWED_DECLARATIVE_KEYS, 'declarative schema')
+  if (value.version !== 1 || !Array.isArray(value.screens) || value.screens.length === 0) {
     fail('declarative schema must be {version: 1, screens: [at least one screen]}')
   }
   const screens: DeclarativeScreen[] = []
@@ -119,6 +150,7 @@ function parseDeclarativeScreens(value: unknown): DeclarativeScreen[] {
         fail(`declarative screen declares forbidden content key: ${key}`)
       }
     }
+    rejectUnknownKeys(raw, ALLOWED_SCREEN_KEYS, 'declarative screen')
     const id = raw.id
     const type = raw.type
     const title = raw.title
@@ -126,12 +158,19 @@ function parseDeclarativeScreens(value: unknown): DeclarativeScreen[] {
     if (ids.has(id)) fail(`duplicate declarative screen id: ${id}`)
     ids.add(id)
     if (type !== 'form' && type !== 'list' && type !== 'choice') fail(`declarative screen ${id} has an unsupported type`)
+    const screenKeysByType: Record<string, Set<string>> = {
+      form: new Set(['id', 'type', 'title', 'fields', 'submitAction']),
+      list: new Set(['id', 'type', 'title', 'itemsSource']),
+      choice: new Set(['id', 'type', 'title', 'options']),
+    }
+    rejectUnknownKeys(raw, screenKeysByType[type]!, `declarative ${type} screen`)
     if (typeof title !== 'string' || title.trim() === '' || title.length > 120) fail(`declarative screen ${id} needs a title`)
     const screen: DeclarativeScreen = {id, type, title}
     if (type === 'form') {
       if (!Array.isArray(raw.fields) || raw.fields.length === 0) fail(`form screen ${id} needs fields`)
       screen.fields = (raw.fields as unknown[]).map((field) => {
         if (!isRecord(field)) fail(`form screen ${id} has a malformed field`)
+        rejectUnknownKeys(field, ALLOWED_FIELD_KEYS, 'declarative field')
         const name = field.name
         const fieldType = field.type
         const label = field.label
@@ -141,7 +180,13 @@ function parseDeclarativeScreens(value: unknown): DeclarativeScreen[] {
         }
         if (typeof label !== 'string' || label.trim() === '') fail(`form screen ${id} field ${name} needs a label`)
         const parsed: NonNullable<DeclarativeScreen['fields']>[number] = {name, type: fieldType, label}
+        if (field.required !== undefined && typeof field.required !== 'boolean') {
+          fail(`form screen ${id} field ${name} required must be a boolean`)
+        }
         if (field.required === true) parsed.required = true
+        if (fieldType !== 'select' && field.options !== undefined) {
+          fail(`form screen ${id} field ${name} may only carry options when it is a select`)
+        }
         if (fieldType === 'select') {
           if (!Array.isArray(field.options) || field.options.length === 0 || !field.options.every((o) => typeof o === 'string')) {
             fail(`form screen ${id} field ${name} is a select and needs string options`)
@@ -188,6 +233,11 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
       fail(`manifest declares forbidden content key "${key}": Mini Apps are signed packages, not URLs (design section 2.3)`)
     }
   }
+  // Strict allowlist (design section 5.1): anything not declared in the
+  // contract is denied. Unknown top-level keys -- entryPoint, webview,
+  // script, bundle, remoteBundleUrl, web-url, and anything else a future
+  // smuggler invents -- reject the manifest outright.
+  rejectUnknownKeys(raw, ALLOWED_TOP_LEVEL_KEYS, 'manifest')
 
   const kind = raw.kind === undefined ? 'rn' : raw.kind
   if (kind !== 'rn' && kind !== 'declarative') fail('manifest kind must be "rn" or "declarative"')
@@ -247,7 +297,9 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
 
   let storageQuotaKb = 0
   if (caps.storage !== undefined) {
-    if (!isRecord(caps.storage) || typeof caps.storage.quota_kb !== 'number' || !Number.isInteger(caps.storage.quota_kb)
+    if (!isRecord(caps.storage)) fail('capabilities.storage must be an object')
+    rejectUnknownKeys(caps.storage, ALLOWED_STORAGE_KEYS, 'capabilities.storage')
+    if (typeof caps.storage.quota_kb !== 'number' || !Number.isInteger(caps.storage.quota_kb)
       || caps.storage.quota_kb < 0 || caps.storage.quota_kb > 4096) {
       fail('capabilities.storage.quota_kb must be an integer between 0 and 4096')
     }
@@ -256,7 +308,9 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
 
   let networkAllowlist: string[] = []
   if (caps.network !== undefined) {
-    if (!isRecord(caps.network) || !Array.isArray(caps.network.allowlist)) {
+    if (!isRecord(caps.network)) fail('capabilities.network must be an object')
+    rejectUnknownKeys(caps.network, ALLOWED_NETWORK_KEYS, 'capabilities.network')
+    if (!Array.isArray(caps.network.allowlist)) {
       fail('capabilities.network.allowlist must be an array of https origins')
     }
     for (const origin of caps.network.allowlist as unknown[]) {
@@ -274,6 +328,9 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
     for (const key of Object.keys(caps.messaging)) {
       if (key !== 'send_to_current_chat') fail(`unknown messaging capability "${key}"`)
     }
+    if (caps.messaging.send_to_current_chat !== undefined && typeof caps.messaging.send_to_current_chat !== 'boolean') {
+      fail('capabilities.messaging.send_to_current_chat must be a boolean')
+    }
     messagingSendToCurrentChat = caps.messaging.send_to_current_chat === true
   }
 
@@ -288,7 +345,9 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
   if (raw.intents !== undefined) {
     if (!Array.isArray(raw.intents)) fail('manifest intents must be an array')
     for (const intent of raw.intents as unknown[]) {
-      if (!isRecord(intent) || typeof intent.action !== 'string' || !ACTION_PATTERN.test(intent.action)) {
+      if (!isRecord(intent)) fail('each intent must be an object')
+      rejectUnknownKeys(intent, ALLOWED_INTENT_KEYS, 'intent')
+      if (typeof intent.action !== 'string' || !ACTION_PATTERN.test(intent.action)) {
         fail('each intent needs a snake_case action')
       }
       intents.push({action: intent.action, params: parseParamSchema(intent.params ?? {}, `intents.${intent.action}.params`)})
@@ -298,6 +357,7 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
   let outboundSchema: MiniAppManifest['outboundSchema'] = {}
   if (raw.data_schema !== undefined) {
     if (!isRecord(raw.data_schema)) fail('manifest data_schema must be an object')
+    rejectUnknownKeys(raw.data_schema, ALLOWED_DATA_SCHEMA_KEYS, 'data_schema')
     const outbound = raw.data_schema.outbound ?? {}
     if (!isRecord(outbound)) fail('manifest data_schema.outbound must be an object')
     for (const [name, schema] of Object.entries(outbound)) {
@@ -324,6 +384,81 @@ export function parseMiniAppManifest(raw: unknown): MiniAppManifest {
     },
     intents, outboundSchema, declarativeScreens, ownerBotId,
   }
+}
+
+/**
+ * Serialise a normalised manifest back to the raw (snake_case) JSON
+ * shape. This is the ONLY manifest shape the registry stores or serves:
+ * the raw submission is never persisted, so keys or values the
+ * validator normalised away (duplicates, defaults) cannot leak into
+ * catalogue, single-app or launch responses. Round-trips exactly:
+ * parseMiniAppManifest(serializeMiniAppManifest(m)) deep-equals m.
+ */
+export function serializeMiniAppManifest(manifest: MiniAppManifest): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    id: manifest.id,
+    version: manifest.version,
+    kind: manifest.kind,
+    min_host_version: manifest.minHostVersion,
+  }
+  if (manifest.kind === 'rn') out.entry = manifest.entry
+  out.surfaces = [...manifest.surfaces]
+  out.capabilities = {
+    identity: [...manifest.capabilities.identity],
+    storage: {quota_kb: manifest.capabilities.storageQuotaKb},
+    network: {allowlist: [...manifest.capabilities.networkAllowlist]},
+    messaging: {send_to_current_chat: manifest.capabilities.messagingSendToCurrentChat},
+    payments: manifest.capabilities.payments,
+    location: manifest.capabilities.location,
+    camera: manifest.capabilities.camera,
+    contacts: manifest.capabilities.contacts,
+    notifications: manifest.capabilities.notifications,
+  }
+  // Param/schema maps serialise with sorted keys: these are maps, not
+  // ordered lists, and a JSONB round-trip does not preserve key order,
+  // so canonical equality must not depend on it.
+  const sortedRecord = (record: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+  out.intents = manifest.intents.map((intent) => ({action: intent.action, params: sortedRecord(intent.params)}))
+  out.data_schema = {
+    outbound: Object.fromEntries(
+      Object.entries(manifest.outboundSchema)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([name, schema]) => [name, sortedRecord(schema)]),
+    ),
+  }
+  if (manifest.kind === 'declarative') {
+    out.declarative = {
+      version: 1,
+      screens: (manifest.declarativeScreens ?? []).map((screen) => {
+        const raw: Record<string, unknown> = {id: screen.id, type: screen.type, title: screen.title}
+        if (screen.fields) {
+          raw.fields = screen.fields.map((field) => {
+            const rawField: Record<string, unknown> = {name: field.name, type: field.type, label: field.label}
+            if (field.required) rawField.required = true
+            if (field.options) rawField.options = [...field.options]
+            return rawField
+          })
+        }
+        if (screen.itemsSource) raw.itemsSource = screen.itemsSource
+        if (screen.options) raw.options = [...screen.options]
+        if (screen.submitAction) raw.submitAction = screen.submitAction
+        return raw
+      }),
+    }
+  }
+  if (manifest.ownerBotId) out.owner_bot = manifest.ownerBotId
+  return out
+}
+
+/**
+ * Canonical JSON for a normalised manifest: deterministic key order
+ * (serializeMiniAppManifest builds a fixed shape), so two manifests are
+ * equal iff their canonical strings are equal. Used to bind a submitted
+ * manifest to the manifest declared in the approved Forge draft.
+ */
+export function canonicalMiniAppManifestJson(manifest: MiniAppManifest): string {
+  return JSON.stringify(serializeMiniAppManifest(manifest))
 }
 
 /** Flat capability strings, the unit of server-side enforcement. */
