@@ -259,6 +259,66 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     expect(relayRows).toHaveLength(0)
   })
 
+  it('refuses delete-for-everyone by the recipient and allows it for the sender', async () => {
+    const alice = await createVerifiedUser(`ivan${suffix}`)
+    const bob = await createVerifiedUser(`judy${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+    const sent = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-1', contentType: 'message', ciphertext: fixtureCiphertext('delete-guard'),
+    })
+    expect(sent.statusCode, sent.body).toBe(201)
+    const envelopeId = sent.json().data.envelopeId
+    // B1: the recipient is an active participant but not the sender, so a
+    // delete-for-everyone attempt must be refused and leave the envelope intact.
+    const refused = await authed(bob, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-2', contentType: 'delete', ciphertext: fixtureCiphertext('delete'), targetEnvelopeId: envelopeId,
+    })
+    expect(refused.statusCode, refused.body).toBe(403)
+    const intact = await db.selectFrom('e2ee_envelopes').selectAll().where('envelope_id', '=', envelopeId).executeTakeFirstOrThrow()
+    expect(intact.ciphertext).toBe(fixtureCiphertext('delete-guard'))
+    const noTombstone = await db.selectFrom('e2ee_tombstones').selectAll().where('envelope_id', '=', envelopeId).executeTakeFirst()
+    expect(noTombstone).toBeUndefined()
+    // The sender can delete for everyone: ciphertext is dropped, tombstone kept.
+    const del = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/envelopes`, {
+      senderDeviceId: 'device-1', contentType: 'delete', ciphertext: fixtureCiphertext('delete'), targetEnvelopeId: envelopeId,
+    })
+    expect(del.statusCode, del.body).toBe(201)
+    const gone = await db.selectFrom('e2ee_envelopes').selectAll().where('envelope_id', '=', envelopeId).executeTakeFirst()
+    expect(gone).toBeUndefined()
+    const tombstone = await db.selectFrom('e2ee_tombstones').selectAll().where('envelope_id', '=', envelopeId).executeTakeFirstOrThrow()
+    expect(tombstone.deleted_by_actor_id).toBe(alice.actorId)
+  })
+
+  it('rejects a disclosure naming a non-participant and accepts the actual counterparty', async () => {
+    const alice = await createVerifiedUser(`karl${suffix}`)
+    const bob = await createVerifiedUser(`lena${suffix}`)
+    const outsider = await createVerifiedUser(`mallory${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+    // B2: the reported actor must be the conversation counterparty (section 10.2).
+    const refused = await authed(alice, 'POST', '/v1/e2ee/reports/disclosure', {
+      reportedActorId: outsider.actorId,
+      conversationId,
+      disclosedMessages: [{text: 'test fixture disclosed message', sentAt: new Date().toISOString()}],
+    })
+    expect(refused.statusCode, refused.body).toBe(400)
+    const storedRefused = await db.selectFrom('e2ee_disclosures').selectAll().where('reported_actor_id', '=', outsider.actorId).execute()
+    expect(storedRefused).toHaveLength(0)
+    // Naming the actual counterparty succeeds.
+    const accepted = await authed(alice, 'POST', '/v1/e2ee/reports/disclosure', {
+      reportedActorId: bob.actorId,
+      conversationId,
+      disclosedMessages: [{text: 'test fixture disclosed message', sentAt: new Date().toISOString()}],
+    })
+    expect(accepted.statusCode, accepted.body).toBe(201)
+    const stored = await db.selectFrom('e2ee_disclosures').selectAll().where('disclosure_id', '=', accepted.json().data.disclosureId).executeTakeFirstOrThrow()
+    expect(stored.reported_actor_id).toBe(bob.actorId)
+    expect(stored.reporter_actor_id).toBe(alice.actorId)
+  })
+
   it('keeps plaintext DM behaviour working alongside the relay', async () => {
     const alice = await createVerifiedUser(`gail${suffix}`)
     const bob = await createVerifiedUser(`hank${suffix}`)

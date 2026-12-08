@@ -312,6 +312,7 @@ export class E2eeService {
         if (Number(edits.count) >= E2EE_EDIT_MAX) fail('FORBIDDEN', 'The edit limit for this message has been reached')
       }
       if (input.contentType === 'delete') {
+        if (target.sender_actor_id !== actorId) fail('FORBIDDEN', 'Only the sender can delete a message for everyone')
         // Delete-for-everyone (section 8): drop the ciphertext now and keep
         // only a content-free tombstone so late devices stay consistent.
         await this.db.transaction().execute(async trx => {
@@ -411,8 +412,9 @@ export class E2eeService {
    * the only place disclosed content is stored, under report retention.
    */
   async createDisclosure(actorId: string, input: {reportedActorId: string; conversationId: string; disclosedMessages: Array<{envelopeId?: string; text: string; sentAt?: string}>}) {
-    await this.directConversation(input?.conversationId, actorId)
+    const {otherActorId} = await this.directConversation(input?.conversationId, actorId)
     if (typeof input?.reportedActorId !== 'string' || !input.reportedActorId) fail('VALIDATION_FAILED', 'Invalid reportedActorId')
+    if (input.reportedActorId !== otherActorId) fail('VALIDATION_FAILED', 'reportedActorId must be the other participant in this conversation')
     if (!Array.isArray(input.disclosedMessages) || input.disclosedMessages.length === 0 || input.disclosedMessages.length > 50) {
       fail('VALIDATION_FAILED', 'Select at least one message to disclose')
     }
