@@ -204,7 +204,8 @@ export class IdentityTransferService {
   // ------------------------------------------------------------- transfers
 
   private async summaryForActor(db: ModulaDb, actorId: string) {
-    const [followers, following, posts, communities, channels, publishers] = await Promise.all([
+    const [profile, followers, following, posts, communities, channels, publishers] = await Promise.all([
+      db.selectFrom('profiles').select('handle').where('actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('followed_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('follows').select(sql<number>`count(*)::int`.as('count')).where('follower_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
       db.selectFrom('posts').select(sql<number>`count(*)::int`.as('count')).where('author_actor_id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst(),
@@ -213,6 +214,7 @@ export class IdentityTransferService {
       db.selectFrom('greenfield_publisher_owners').select(sql<number>`count(*)::int`.as('count')).where('actor_id', '=', actorId).where('owner_type', '=', 'IDENTITY').executeTakeFirst(),
     ])
     return {
+      handle: profile?.handle ?? null,
       followers: followers?.count ?? 0,
       following: following?.count ?? 0,
       posts: posts?.count ?? 0,

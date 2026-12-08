@@ -139,7 +139,7 @@ CREATE INDEX greenfield_publisher_owners_actor_idx
 
 REVOKE ALL ON greenfield_identity_transfers, greenfield_badge_definitions, greenfield_identity_badges FROM PUBLIC, modula_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_identity_transfers, greenfield_identity_badges TO modula_api;
-GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_badge_definitions TO modula_api;
+GRANT SELECT ON greenfield_badge_definitions TO modula_api;
 GRANT SELECT ON greenfield_identity_transfers, greenfield_badge_definitions, greenfield_identity_badges TO modula_backup;
 
 INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '168')

@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
+import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {invalidatePublicIdentity} from './badges.js'
 import {billingUnavailable, type VerifiedBillingProvider} from './verified-billing.js'
 
@@ -292,6 +293,7 @@ export class PaidVerifiedTierService {
   private async invalidateAccount(accountId: string) {
     const actors = await this.db.selectFrom('actors').select('id').where('account_id', '=', accountId).execute()
     invalidatePublicIdentity(actors.map(row => row.id))
+    try { await evaluateBadgesForActor(this.db, `actor-${accountId}`) } catch { /* badge evaluation never blocks a verification change */ }
   }
 }
 

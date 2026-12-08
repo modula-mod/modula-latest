@@ -8,6 +8,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {evaluateBadgesForActor} from '../src/domains/identity-transfer/badges.js'
+import {VerificationService} from '../src/premium/verification-service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -268,7 +269,7 @@ describeIfDb('Identity transfer + badges (migration 168)', () => {
     expect(deed.identity).toEqual({actorId, handle: `widgets-${suffix}`, displayName: `Identity widgets-${suffix}`})
     expect(deed.state).toBe('pending')
     expect(deed.status).toBeUndefined()
-    expect(deed.summary).toMatchObject({followers: 1, posts: 2, communities: 1, broadcastChannels: 1, publishers: 1})
+    expect(deed.summary).toMatchObject({handle: `widgets-${suffix}`, followers: 1, posts: 2, communities: 1, broadcastChannels: 1, publishers: 1})
     expect(deed.summary.notMoved).toContain('verification')
     expect(deed.summary.notMoved).toContain('signing_authorizations')
     const transferId = deed.transferId as string
@@ -297,7 +298,7 @@ describeIfDb('Identity transfer + badges (migration 168)', () => {
     const accepted = await authed(buyer, 'POST', `/v1/me/identity-transfers/${transferId}/accept`, {})
     expect(accepted.statusCode, accepted.body).toBe(200)
     expect(accepted.json().data.state).toBe('accepted')
-    expect(accepted.json().data.movedSummary).toMatchObject({followers: 1, posts: 2, communities: 1, broadcastChannels: 1, publishers: 1})
+    expect(accepted.json().data.movedSummary).toMatchObject({handle: `widgets-${suffix}`, followers: 1, posts: 2, communities: 1, broadcastChannels: 1, publishers: 1})
     expect(accepted.json().data.movedSummary.notMoved).toContain('signing_authorizations')
     expect(accepted.json().data.completedAt).toBeTruthy()
 
@@ -460,5 +461,30 @@ describeIfDb('Identity transfer + badges (migration 168)', () => {
     expect(profile.publicIdentity.schemaVersion).toBe(1)
     expect(profile.publicIdentity.verification).toBeDefined()
     expect(Array.isArray(profile.tabs)).toBe(true)
+  })
+
+  it('badges: CEO follows verification state changes after the organisation identity exists (reordered)', async () => {
+    // Normal order in the wild: the company identity is created first, the
+    // account is verified afterwards. The CEO badge must follow the
+    // verification transitions, not only identity creation.
+    const owner = await createVerifiedUser(`it-ceo-late-${suffix}`, 'Late CEO')
+    await createIdentity(owner, `late-org-${suffix}`, 'organisation')
+    let profile = await profileOf(owner.handle)
+    expect(profile.badges?.map((b: any) => b.id) ?? []).not.toContain('ceo')
+
+    // Grant organisation verification through the real verification service
+    // (application -> start_review -> approve), after the identity exists.
+    const verification = new VerificationService(db as never)
+    const applied = await verification.createApplication(owner.accountId, owner.actorId, {type: 'organization'})
+    const applicationId = applied.applications[0].applicationId as string
+    await verification.transition(owner.actorId, applicationId, {action: 'start_review'})
+    await verification.transition(owner.actorId, applicationId, {action: 'approve'})
+    profile = await profileOf(owner.handle)
+    expect(profile.badges?.map((b: any) => b.id)).toContain('ceo')
+
+    // Revoking the verification revokes the CEO badge.
+    await verification.transition(owner.actorId, applicationId, {action: 'revoke', reason: 'test revocation'})
+    profile = await profileOf(owner.handle)
+    expect(profile.badges?.map((b: any) => b.id) ?? []).not.toContain('ceo')
   })
 })
