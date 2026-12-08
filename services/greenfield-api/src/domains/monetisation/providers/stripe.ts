@@ -12,7 +12,8 @@
  *   automatic_payment_methods enabled, metadata carrying the Modula
  *   row id + kind so the webhook settles without a lookup table.
  * - Billing subscriptions: a Price is created per tier on first use
- *   (cached in-memory per tier+amount+currency) and a Subscription
+ *   (cached in-memory for an hour per tier+amount+currency+tier name —
+ *   everything baked into the created price) and a Subscription
  *   with payment_behavior=default_incomplete, so the first invoice's
  *   PaymentIntent client_secret comes back for the native app to
  *   confirm. Renewals arrive as invoice.payment_succeeded webhooks.
@@ -42,6 +43,14 @@ import {
 
 const STRIPE_API = 'https://api.stripe.com/v1'
 const STRIPE_API_VERSION = '2024-06-20'
+/**
+ * How long a created Stripe Price is reused from the in-memory cache.
+ * Prices are immutable on the Stripe side, but they can be archived and
+ * tiers can be renamed, so the cache must not live for the whole process:
+ * one hour keeps subscription creation cheap while bounding how long a
+ * stale price (or a stale product name) can be served.
+ */
+const PRICE_CACHE_TTL_MS = 60 * 60 * 1000
 
 export type StripeFetch = (url: string, init: {method: string; headers: Record<string, string>; body: string}) => Promise<{
   ok: boolean
@@ -52,7 +61,7 @@ export type StripeFetch = (url: string, init: {method: string; headers: Record<s
 export class StripeProvider implements PaymentProvider {
   readonly id = 'stripe' as const
   readonly configured: boolean
-  private readonly priceCache = new Map<string, string>()
+  private readonly priceCache = new Map<string, {priceId: string; expiresAt: number}>()
 
   constructor(
     private readonly secretKey: string | null,
@@ -146,9 +155,16 @@ export class StripeProvider implements PaymentProvider {
   }
 
   private async ensurePrice(input: CreateRecurringSubscriptionInput, _customerReference: string): Promise<string> {
-    const cacheKey = `${input.tierId}:${input.amountMinor}:${input.currency}`
+    // The key must cover everything baked into the created price —
+    // including tierName, which becomes the Stripe product name — or a
+    // renamed tier would keep subscribing against the old product name
+    // for the rest of the process's lifetime.
+    const cacheKey = `${input.tierId}:${input.amountMinor}:${input.currency}:${input.tierName}`
     const cached = this.priceCache.get(cacheKey)
-    if (cached) return cached
+    if (cached) {
+      if (cached.expiresAt > Date.now()) return cached.priceId
+      this.priceCache.delete(cacheKey)
+    }
     const body = await this.call('/prices', {
       currency: input.currency.toLowerCase(),
       unit_amount: String(input.amountMinor),
@@ -156,7 +172,7 @@ export class StripeProvider implements PaymentProvider {
       'product_data[name]': `Modula creator subscription — ${input.tierName}`,
     }, `price-${cacheKey}`)
     const priceId = asString(body.id, 'price.id')
-    this.priceCache.set(cacheKey, priceId)
+    this.priceCache.set(cacheKey, {priceId, expiresAt: Date.now() + PRICE_CACHE_TTL_MS})
     return priceId
   }
 
