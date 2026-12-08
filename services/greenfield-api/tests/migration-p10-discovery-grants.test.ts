@@ -166,7 +166,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     // (teen safety) applies, 158 (P19 verification tiers + Trusted
     // Verifiers) applies, 159 (P20 Year in Review / Recap) applies, and 160
     // (outbox unpublished index) applies, 161 (M12/M13 sync keys) applies, and 162
-    // (quiet-hours canonical) applies, then 163-167 apply last, so the version ends at the ledger tip (167).
+    // (quiet-hours canonical) applies, then 163-168 apply last, so the version ends at the ledger tip (168).
     expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {

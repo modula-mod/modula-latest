@@ -5,27 +5,27 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "002df71ca3f44eba5e6875f5363432dc361a9c3c",
-    "migrationTip": "167_p18_miniapps_bots",
-    "migrationCount": 167,
+    "migrationsTreeSha": "0964cc7f14fe3804d68350589d98b5d18f0cdee2",
+    "migrationTip": "168_identity_transfer_badges",
+    "migrationCount": 168,
     "counts": {
-      "tables": 547,
+      "tables": 550,
       "byPrivacy": {
         "public": 105,
-        "account-private": 252,
+        "account-private": 255,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
         "replicable": 148,
         "metadata-only": 94,
-        "non-replicable": 305
+        "non-replicable": 308
       },
       "byWriter": {
-        "greenfield-api": 430,
+        "greenfield-api": 432,
         "greenfield-worker": 27,
         "api+worker": 61,
-        "system": 29
+        "system": 30
       },
       "byOwner": {
         "accounts": 27,
@@ -51,14 +51,14 @@
         "platform": 26,
         "registry": 41,
         "search": 7,
-        "social": 98,
+        "social": 101,
         "safety": 3,
         "support": 1,
         "system": 4
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 60
+      "writerFromFallback": 61
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -1217,6 +1217,20 @@
       "classificationRule": "R-backup-acl",
       "classificationSource": "rule",
       "notes": "Written by migrations (053/073 reconciliation). Node-local backup bookkeeping."
+    },
+    {
+      "table": "greenfield_badge_definitions",
+      "introducedIn": "168_identity_transfer_badges.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Seeded by migration 168 (4 INSERTs: influencer, ceo, founder, builder); API reads only (domains/identity-transfer/badges.ts).",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-badge-definitions",
+      "classificationSource": "rule",
+      "notes": "Badge definitions (migration 168): server-owned catalogue rows served only as part of profile DTO badge arrays."
     },
     {
       "table": "greenfield_billing_adapter_registrations",
@@ -3139,6 +3153,32 @@
       "classificationRule": "R-host-function-requests",
       "classificationSource": "rule",
       "notes": "Requests carry input/output payloads."
+    },
+    {
+      "table": "greenfield_identity_badges",
+      "introducedIn": "168_identity_transfer_badges.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-identity-badges",
+      "classificationSource": "rule",
+      "notes": "Per-identity badge rows (migration 168): grant/earn audit trail stays on the home node; only active badge summaries are projected onto profile DTOs."
+    },
+    {
+      "table": "greenfield_identity_transfers",
+      "introducedIn": "168_identity_transfer_badges.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-identity-transfers",
+      "classificationSource": "rule",
+      "notes": "Identity transfer deeds (migration 168): the deed is a private record between the two accounts; only the parties can read it, via the /v1/me/identity-transfers routes."
     },
     {
       "table": "greenfield_inmail_folders",

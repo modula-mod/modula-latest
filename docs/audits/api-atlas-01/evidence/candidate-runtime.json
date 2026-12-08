@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T18:00:25.280Z",
+  "capturedAt": "2026-12-08T21:15:42.907Z",
   "source": {
-    "branch": "server/profile-tabs-package-roundtrip",
-    "headAtCapture": "19e8d9242f574ef63ac83b8c5d5f6b4b5acf5bbf",
+    "branch": "settle/identity-transfer-atlas",
+    "headAtCapture": "e0c36a27ab48bb4113c89bc262d93ac6fd924851",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "59f05dbcf609165013c8ed829f380f06bdc24b7f84ea379dcd993757c0247df5"
+    "apiSourceSha256": "989e9f9539bcadb0049f4f63c84aca6609f6931325d64003a2ef4073295e951f"
   },
   "runtimeRoutes": [
     {
@@ -18804,6 +18804,141 @@
       "method": "HEAD",
       "url": "/v1/bot-api/user",
       "path": "/v1/bot-api/user",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identities",
+      "path": "/v1/me/identities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/identities",
+      "path": "/v1/me/identities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identities",
+      "path": "/v1/me/identities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identities/:actorId/transfers",
+      "path": "/v1/me/identities/:actorId/transfers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/identity-transfers/incoming",
+      "path": "/v1/me/identity-transfers/incoming",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identity-transfers/incoming",
+      "path": "/v1/me/identity-transfers/incoming",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/identity-transfers",
+      "path": "/v1/me/identity-transfers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identity-transfers",
+      "path": "/v1/me/identity-transfers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identity-transfers/:transferId/accept",
+      "path": "/v1/me/identity-transfers/:transferId/accept",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identity-transfers/:transferId/decline",
+      "path": "/v1/me/identity-transfers/:transferId/decline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identity-transfers/:transferId/cancel",
+      "path": "/v1/me/identity-transfers/:transferId/cancel",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identities/:actorId/publishers",
+      "path": "/v1/me/identities/:actorId/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/identities/:actorId/publishers",
+      "path": "/v1/me/identities/:actorId/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/badges/:badgeId/grant",
+      "path": "/v1/admin/badges/:badgeId/grant",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/badges/:badgeId/revoke",
+      "path": "/v1/admin/badges/:badgeId/revoke",
       "prefix": "",
       "schema": null,
       "config": null,
