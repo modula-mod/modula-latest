@@ -274,11 +274,28 @@ export class PostRepository {
     if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
 
     const conditions: Array<(eb: any) => any> = []
-    const profileIds = rules
+    const profileRuleIds = rules
       .filter((rule): rule is {type: 'profiles'; actorIds: string[]} => rule.type === 'profiles')
       .flatMap(rule => rule.actorIds)
-    if (profileIds.length > 0) {
-      conditions.push(eb => eb('author_actor_id', 'in', [...new Set(profileIds)]))
+    if (profileRuleIds.length > 0) {
+      // Id-space healing: `profiles` rules are meant to carry ACTOR ids
+      // (posts.author_actor_id), but clients built before the profile DTO
+      // carried actorId stored PROFILE ids (profile-<accountId> -- the
+      // only id the profile payload exposed), so those feeds matched
+      // nobody and rendered empty. Resolve every listed id through the
+      // profiles table -- matching either the profile id or the actor
+      // id -- and match on the union of the listed ids and the resolved
+      // actor ids: stored feeds heal with no data migration, and feeds
+      // that already carry actor ids behave exactly as before.
+      const requestedIds = [...new Set(profileRuleIds)]
+      const profileRows = await this.db
+        .selectFrom('profiles')
+        .select('actor_id')
+        .where(eb => eb.or([eb('id', 'in', requestedIds), eb('actor_id', 'in', requestedIds)]))
+        .execute()
+      const matchIds = new Set(requestedIds)
+      for (const row of profileRows) matchIds.add(row.actor_id)
+      conditions.push(eb => eb('author_actor_id', 'in', [...matchIds]))
     }
     if (rules.some(rule => rule.type === 'following') && viewerActorId) {
       conditions.push(eb =>

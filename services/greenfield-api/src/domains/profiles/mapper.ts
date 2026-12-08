@@ -33,6 +33,7 @@ export function mapProfile(
 
   return {
     id: row.id,
+    actorId: row.actor_id,
     handle: row.handle,
     displayName: row.display_name,
     kind: row.kind,

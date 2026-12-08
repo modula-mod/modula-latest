@@ -299,6 +299,62 @@ describeIfDb('Feeds P3 custom feeds', () => {
     void gamma
   })
 
+  it('profiles rules stored with PROFILE ids heal at resolution (legacy client form)', async () => {
+    const alpha = await createVerifiedUser(`cf-heal-a-${suffix}`, 'Heal Alpha')
+    const beta = await createVerifiedUser(`cf-heal-b-${suffix}`, 'Heal Beta')
+    const alphaPost = await createPost(alpha, `Heal alpha post ${suffix}`)
+    const betaPost = await createPost(beta, `Heal beta post ${suffix}`)
+    // Clients built before the profile DTO carried actorId stored the
+    // PROFILE id (profile-<accountId>) in profiles rules -- the only id
+    // the profile payload exposed. Resolution translates ids through the
+    // profiles table, so the stored feed resolves its author with no
+    // data migration, and the stored definition is served unchanged.
+    const legacyFeed = await createFeed(alpha, {
+      title: 'Legacy profile ids',
+      definition: {rules: [{type: 'profiles', actorIds: [alpha.profileId]}]},
+    })
+    expect(legacyFeed.status, legacyFeed.raw).toBe(201)
+    expect(legacyFeed.data.definition.rules[0].actorIds).toEqual([alpha.profileId])
+    const legacyIds = await collectItemIds(alpha, `/v1/feeds/${legacyFeed.data.id}/items`, 50)
+    expect(legacyIds).toContain(alphaPost)
+    expect(legacyIds).not.toContain(betaPost)
+    // The ranked branch resolves through the same listCustomFeed path.
+    const legacyRanked = await createFeed(alpha, {
+      title: 'Legacy profile ids ranked',
+      definition: {rules: [{type: 'profiles', actorIds: [alpha.profileId]}], ranking: 'ranking-v1'},
+    })
+    expect(legacyRanked.status, legacyRanked.raw).toBe(201)
+    const rankedIds = await collectItemIds(alpha, `/v1/feeds/${legacyRanked.data.id}/items`, 50)
+    expect(rankedIds).toContain(alphaPost)
+    expect(rankedIds).not.toContain(betaPost)
+  })
+
+  it('profiles rules may mix profile ids and actor ids', async () => {
+    const alpha = await createVerifiedUser(`cf-mix-a-${suffix}`, 'Mix Alpha')
+    const beta = await createVerifiedUser(`cf-mix-b-${suffix}`, 'Mix Beta')
+    const gamma = await createVerifiedUser(`cf-mix-c-${suffix}`, 'Mix Gamma')
+    const alphaPost = await createPost(alpha, `Mix alpha post ${suffix}`)
+    const betaPost = await createPost(beta, `Mix beta post ${suffix}`)
+    const gammaPost = await createPost(gamma, `Mix gamma post ${suffix}`)
+    const mixedFeed = await createFeed(alpha, {
+      title: 'Mixed ids',
+      definition: {rules: [{type: 'profiles', actorIds: [alpha.profileId, beta.actorId]}]},
+    })
+    expect(mixedFeed.status, mixedFeed.raw).toBe(201)
+    const mixedIds = await collectItemIds(alpha, `/v1/feeds/${mixedFeed.data.id}/items`, 50)
+    expect(mixedIds).toContain(alphaPost)
+    expect(mixedIds).toContain(betaPost)
+    expect(mixedIds).not.toContain(gammaPost)
+  })
+
+  it('profile DTO carries actorId alongside the profile id', async () => {
+    const alpha = await createVerifiedUser(`cf-dto-${suffix}`, 'Dto Alpha')
+    const res = await anon('GET', `/v1/profiles/${alpha.handle}`)
+    expect(res.statusCode, res.body).toBe(200)
+    expect(res.json().data.id).toBe(alpha.profileId)
+    expect(res.json().data.actorId).toBe(alpha.actorId)
+  })
+
   it('ranking-v1 scores items, chrono does not, and chrono pages without duplicates', async () => {
     const alpha = await createVerifiedUser(`cf-rank-${suffix}`, 'Rank Alpha')
     const beta = await createVerifiedUser(`cf-rank-b-${suffix}`, 'Rank Beta')
