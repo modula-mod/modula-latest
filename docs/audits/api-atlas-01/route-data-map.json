@@ -3005,7 +3005,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#capability"
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#capability",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
     ]
   },
   "POST /v1/ai/in-feed/captions": {
@@ -3019,7 +3020,9 @@
     "evidence": [
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#captionHelp",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
-      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion"
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
     ]
   },
   "POST /v1/ai/in-feed/posts/:postId/ask": {
@@ -3036,7 +3039,9 @@
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#askAboutPost",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#loadVisibleThread",
-      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion"
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
     ]
   },
   "POST /v1/ai/in-feed/posts/:postId/summarise": {
@@ -3053,6 +3058,8 @@
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#loadVisibleThread",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel",
       "services/greenfield-api/src/ai/in-feed-assistant-service.ts#summariseThread"
     ]
   },
