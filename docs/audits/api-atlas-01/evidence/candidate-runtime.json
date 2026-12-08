@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T14:42:17.701Z",
+  "capturedAt": "2026-12-08T14:44:59.679Z",
   "source": {
     "branch": "chore/profile-packages-atlas-settle",
-    "headAtCapture": "5ba619e6c0353d766caf45e1ef240cbae88475e4",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "f7ed299db6f0857212fe8c21f5fd2bfd1a0f2936",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "f7355c76e735766ca7bbc846937d5e86e450410d463585b385cd4956377711cd"
   },
   "runtimeRoutes": [

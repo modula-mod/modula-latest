@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "chore/profile-packages-atlas-settle",
       "sourceSha256": "f7355c76e735766ca7bbc846937d5e86e450410d463585b385cd4956377711cd",
-      "capturedAt": "2026-12-08T14:42:17.701Z",
+      "capturedAt": "2026-12-08T14:44:59.679Z",
       "routeCount": 1545
     },
     "status": "PASS"
