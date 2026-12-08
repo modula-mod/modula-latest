@@ -268,7 +268,7 @@ export class DeveloperService {
     const publisherIds = rows.map(row => row.publisher_id)
     const [namespaceRows, ownerRows] = publisherIds.length === 0 ? [[], []] : await Promise.all([
       this.db.selectFrom('greenfield_publisher_namespaces').select(['publisher_id', 'namespace', 'verified_at', 'revoked_at']).where('publisher_id', 'in', publisherIds).orderBy('namespace', 'asc').execute(),
-      this.db.selectFrom('greenfield_publisher_owners').select(['publisher_id', 'owner_type', 'account_id', 'organisation_id']).where('publisher_id', 'in', publisherIds).execute(),
+      this.db.selectFrom('greenfield_publisher_owners').select(['publisher_id', 'owner_type', 'account_id', 'organisation_id', 'actor_id']).where('publisher_id', 'in', publisherIds).execute(),
     ])
     const namespacesByPublisher = new Map<string, {namespace: string; verified: boolean}[]>()
     for (const row of namespaceRows) {
@@ -276,10 +276,10 @@ export class DeveloperService {
       list.push({namespace: row.namespace, verified: row.verified_at !== null && row.revoked_at === null})
       namespacesByPublisher.set(row.publisher_id, list)
     }
-    const ownersByPublisher = new Map<string, {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]>()
+    const ownersByPublisher = new Map<string, {ownerType: 'ACCOUNT' | 'ORGANISATION' | 'IDENTITY'; accountId: string | null; organisationId: string | null; actorId: string | null}[]>()
     for (const row of ownerRows) {
       const list = ownersByPublisher.get(row.publisher_id) ?? []
-      list.push({ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id})
+      list.push({ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id, actorId: row.actor_id})
       ownersByPublisher.set(row.publisher_id, list)
     }
     return toCursorPage(rows.map(row => mapAdminPublisher(row, namespacesByPublisher.get(row.publisher_id) ?? [], ownersByPublisher.get(row.publisher_id) ?? [])), limit, item => `${item.createdAt}|${item.publisherId}`)
@@ -664,9 +664,9 @@ function mapAdminOrganisation(row: any, counts?: {memberCount: number; invitedMe
   return {organisationId: row.organisation_id, slug: row.slug, displayName: row.display_name, status: row.status, createdByAccountId: row.created_by_account_id, memberCount: counts?.memberCount ?? 0, invitedMemberCount: counts?.invitedMemberCount ?? 0, roles: [...(counts?.roles ?? [])].sort(), createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
 }
 function mapPublisherOwner(row: any): DeveloperPublisherOwnerDto {
-  return {publisherOwnerId: row.publisher_owner_id, publisherId: row.publisher_id, ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id, createdAt: row.created_at.toISOString()}
+  return {publisherOwnerId: row.publisher_owner_id, publisherId: row.publisher_id, ownerType: row.owner_type, accountId: row.account_id, organisationId: row.organisation_id, actorId: row.actor_id, createdAt: row.created_at.toISOString()}
 }
-function mapAdminPublisher(row: any, namespaces: {namespace: string; verified: boolean}[], owners: {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]): AdminPublisherDto {
+function mapAdminPublisher(row: any, namespaces: {namespace: string; verified: boolean}[], owners: {ownerType: 'ACCOUNT' | 'ORGANISATION' | 'IDENTITY'; accountId: string | null; organisationId: string | null; actorId?: string | null}[]): AdminPublisherDto {
   return {publisherId: row.publisher_id, displayName: row.display_name, website: row.website, status: row.status, trustLevel: row.trust_level, verifiedAt: row.verified_at ? row.verified_at.toISOString() : null, suspendedAt: row.suspended_at ? row.suspended_at.toISOString() : null, revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null, namespaces, owners, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString()}
 }
 /** Cursor for the admin lists: `<createdAt ISO>|<id>`, matching the (created_at desc, id desc) order. */

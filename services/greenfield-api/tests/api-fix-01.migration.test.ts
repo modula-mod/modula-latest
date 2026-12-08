@@ -209,6 +209,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '165_p14_e2e_dms',
       '166_p9_stage2_ar_effects',
       '167_p18_miniapps_bots',
+      '168_identity_transfer_badges',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -216,7 +217,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('167')
+    expect(version.rows[0]?.value).toBe('168')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -225,7 +226,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('167_p18_miniapps_bots')
+    expect(applied.at(-1)).toBe('168_identity_transfer_badges')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -290,6 +291,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // the next migrateDown rolls it back to 164; 164 is reversible (profile tabs): the next migrateDown
     // rolls it back to 163; 163 is reversible (profile assemblies): the next migrateDown rolls it back to
     // 162; 162 is reversible (quiet hours canonical): the next migrateDown rolls it back to 161.
+    expect(await migrateDown(freshUrl)).toBe('168_identity_transfer_badges')
     expect(await migrateDown(freshUrl)).toBe('167_p18_miniapps_bots')
     expect(await migrateDown(freshUrl)).toBe('166_p9_stage2_ar_effects')
     expect(await migrateDown(freshUrl)).toBe('165_p14_e2e_dms')
@@ -699,6 +701,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '165_p14_e2e_dms',
       '166_p9_stage2_ar_effects',
       '167_p18_miniapps_bots',
+      '168_identity_transfer_badges',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -713,7 +716,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('167')
+    expect(version.rows[0]?.value).toBe('168')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()
