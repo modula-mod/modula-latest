@@ -3230,7 +3230,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
 
   app.get('/v1/reels', feedConfig, async (request, reply) => {
-    const data = await discovery.listReels(request.auth?.actorId ?? null)
+    const query = (request.query ?? {}) as {scope?: string}
+    const scope = query.scope
+    if (scope !== undefined && scope !== 'following' && scope !== 'forYou') {
+      return sendError(reply, 'VALIDATION_FAILED', 'scope must be following or forYou', request.id)
+    }
+    const data = scope === 'following'
+      ? await discovery.listReels(request.auth?.actorId ?? null, undefined, {followingOnly: true})
+      : await discovery.listReels(request.auth?.actorId ?? null)
     return reply.send(successEnvelope(data, request.id))
   })
 
