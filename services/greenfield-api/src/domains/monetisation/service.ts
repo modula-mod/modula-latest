@@ -42,9 +42,19 @@ const LIVE_SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'cancelling', '
  *   replayed webhook settles once.
  * - A payout reserves funds in the ledger in the same transaction
  *   that creates the payout row, under a per-account advisory lock.
- *   The balance can never be double-spent, and a failed provider
- *   payout returns the funds with a compensating `adjustment` entry
- *   (the ledger is append-only — entries are never deleted).
+ *   The balance can never be double-spent, and a provider payout
+ *   that FAILS returns the funds with a compensating `adjustment`
+ *   entry (the ledger is append-only — entries are never deleted).
+ *   A payout the provider ACCEPTED is never auto-refunded: if the
+ *   post-payment bookkeeping fails, the row stays in `processing`
+ *   with the provider reference recorded, for reconciliation —
+ *   refunding the reservation there would let the creator withdraw
+ *   the same money twice.
+ * - A charge refund reverses the creator's earning pro-rata to the
+ *   amount actually refunded (`amount_refunded` is cumulative at
+ *   the provider): each refund event reverses only the increment
+ *   not already reversed, and the source row is marked `refunded`
+ *   only when the refund covers the full gross amount.
  * - A creator can only receive money while their monetisation
  *   profile is enabled; a fan can never pay themselves.
  * - Gift/tip/subscription amounts are validated against the
@@ -594,24 +604,16 @@ export class MonetisationService {
   private async executePayout(row: PayoutRow, destinationAccountId: string, actorId: string, context: MonetisationRequestContext) {
     const now = new Date()
     await this.db.updateTable('greenfield_creator_payouts').set({state: 'processing', updated_at: now}).where('payout_id', '=', row.payout_id).execute()
+    // The try/catch covers ONLY the provider call. A provider failure
+    // means no money moved, so the reservation can safely be returned.
+    let result: Awaited<ReturnType<PaymentProvider['createPayout']>>
     try {
-      const result = await this.provider.createPayout({
+      result = await this.provider.createPayout({
         amountMinor: Number(row.amount_minor),
         currency: row.currency,
         destinationAccountId,
         description: `Modula creator payout ${row.payout_id}`,
         idempotencyKey: `payout-${row.payout_id}`,
-      })
-      await this.db.transaction().execute(async trx => {
-        await trx.updateTable('greenfield_creator_payouts').set({
-          state: 'paid', provider_reference: result.providerReference, completed_at: new Date(), updated_at: new Date(),
-        }).where('payout_id', '=', row.payout_id).execute()
-        await new AuditRepository(trx).append('creator.payout-completed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
-        await this.publish(trx, {
-          eventType: 'creator.payout-completed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
-          actorId, accountId: row.account_id, visibility: 'private',
-          payload: {payoutId: row.payout_id, amountMinor: Number(row.amount_minor), providerReference: result.providerReference}, context,
-        })
       })
     } catch (error) {
       // Provider payout failed: return the reserved funds with a
@@ -627,6 +629,42 @@ export class MonetisationService {
         }).execute()
         await new AuditRepository(trx).append('creator.payout-failed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
       })
+      return
+    }
+    // The provider has accepted the payout: the money has moved (or
+    // is moving). From here a failure is a BOOKKEEPING failure, never
+    // a reason to refund the reservation — refunding would credit
+    // the creator for money already sent and let them withdraw it a
+    // second time. Instead the payout is left in `processing` with
+    // the provider reference recorded, for reconciliation.
+    try {
+      await this.db.transaction().execute(async trx => {
+        await trx.updateTable('greenfield_creator_payouts').set({
+          state: 'paid', provider_reference: result.providerReference, completed_at: new Date(), updated_at: new Date(),
+        }).where('payout_id', '=', row.payout_id).execute()
+        await new AuditRepository(trx).append('creator.payout-completed', {amountMinor: Number(row.amount_minor)}, {type: 'creatorPayout', id: row.payout_id, actorId}, auditContext(context, row.account_id))
+        await this.publish(trx, {
+          eventType: 'creator.payout-completed', aggregateType: 'creatorPayout', aggregateId: row.payout_id,
+          actorId, accountId: row.account_id, visibility: 'private',
+          payload: {payoutId: row.payout_id, amountMinor: Number(row.amount_minor), providerReference: result.providerReference}, context,
+        })
+      })
+    } catch (error) {
+      // Bookkeeping failed after the provider paid out. Record the
+      // provider reference on the still-`processing` row (best
+      // effort, outside any transaction) so ops can reconcile this
+      // payout against the provider. The reservation is NOT returned
+      // and the row is NOT marked failed.
+      try {
+        await this.db.updateTable('greenfield_creator_payouts').set({
+          state: 'processing', provider_reference: result.providerReference, completed_at: null, updated_at: new Date(),
+        }).where('payout_id', '=', row.payout_id).execute()
+      } catch {
+        // Even the reconciliation write failed (e.g. the database is
+        // down). The row stays `processing` with no reference; the
+        // provider-side payout is still recoverable via the
+        // deterministic idempotency key `payout-${row.payout_id}`.
+      }
     }
   }
 
@@ -726,21 +764,109 @@ export class MonetisationService {
     const refunded = await this.db.transaction().execute(async trx => {
       const tip = await trx.selectFrom('greenfield_creator_tips').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
       if (tip && tip.status === 'settled') {
-        const now = new Date()
-        await trx.updateTable('greenfield_creator_tips').set({status: 'refunded', updated_at: now}).where('tip_id', '=', tip.tip_id).execute()
-        await this.insertLedgerEarning(trx, tip.creator_account_id, -creatorShareOf(Number(tip.amount_minor), 1 - this.config.tipPlatformFee), tip.currency, 'tip', `${paymentIntent}:refund`, `Tip refunded (${tip.tip_id})`, now)
-        return true
+        return this.applyProRataRefund(trx, {
+          accountId: tip.creator_account_id,
+          grossMinor: Number(tip.amount_minor),
+          currency: tip.currency,
+          creatorShare: 1 - this.config.tipPlatformFee,
+          source: 'tip',
+          paymentIntent,
+          amountRefunded,
+          label: `Tip (${tip.tip_id})`,
+          markFullyRefunded: async now => {
+            await trx.updateTable('greenfield_creator_tips').set({status: 'refunded', updated_at: now}).where('tip_id', '=', tip.tip_id).execute()
+          },
+        })
       }
       const gift = await trx.selectFrom('greenfield_creator_gifts').selectAll().where('provider_reference', '=', paymentIntent).forUpdate().executeTakeFirst()
       if (gift && gift.status === 'settled') {
-        const now = new Date()
-        await trx.updateTable('greenfield_creator_gifts').set({status: 'refunded', updated_at: now}).where('gift_id', '=', gift.gift_id).execute()
-        await this.insertLedgerEarning(trx, gift.creator_account_id, -creatorShareOf(Number(gift.amount_minor), this.config.creatorShare), gift.currency, 'gift', `${paymentIntent}:refund`, `Gift refunded (${gift.gift_id})`, now)
-        return true
+        return this.applyProRataRefund(trx, {
+          accountId: gift.creator_account_id,
+          grossMinor: Number(gift.amount_minor),
+          currency: gift.currency,
+          creatorShare: this.config.creatorShare,
+          source: 'gift',
+          paymentIntent,
+          amountRefunded,
+          label: `Gift (${gift.gift_id})`,
+          markFullyRefunded: async now => {
+            await trx.updateTable('greenfield_creator_gifts').set({status: 'refunded', updated_at: now}).where('gift_id', '=', gift.gift_id).execute()
+          },
+        })
       }
       return false
     })
     return {received: true, settled: refunded}
+  }
+
+  /**
+   * Reverse a settled earning pro-rata to a charge refund.
+   *
+   * `amountRefunded` on the provider's charge object is CUMULATIVE
+   * (the total refunded against the charge so far), so each event
+   * reverses only the increment beyond what earlier refund events
+   * already reversed — computed from the refund entries already in
+   * the ledger for this payment. The reversal entry's
+   * source_reference carries the cumulative refunded gross
+   * (`<paymentIntent>:refund:<amountRefunded>`), so a replayed event
+   * for the same cumulative total dedupes on the ledger's
+   * (source, source_reference) uniqueness and a later, larger refund
+   * writes its own entry. The source row is marked fully `refunded`
+   * (via `markFullyRefunded`) only when the refund covers the whole
+   * gross amount; a partial refund leaves the row `settled` so
+   * further refund increments can still be applied.
+   *
+   * Returns true when this event changed anything (a reversal entry
+   * was written or the row was marked fully refunded).
+   */
+  private async applyProRataRefund(
+    trx: DbTransaction,
+    input: {
+      accountId: string
+      grossMinor: number
+      currency: string
+      creatorShare: number
+      source: 'tip' | 'gift'
+      paymentIntent: string
+      amountRefunded: number
+      label: string
+      markFullyRefunded: (now: Date) => Promise<void>
+    },
+  ): Promise<boolean> {
+    const refundedGross = Math.min(Math.max(input.amountRefunded, 0), input.grossMinor)
+    const targetReversal = creatorShareOf(refundedGross, input.creatorShare)
+    const prior = await trx.selectFrom('greenfield_creator_ledger_entries')
+      .select(sql<number>`COALESCE(SUM(amount_minor), 0)::int`.as('total'))
+      .where('account_id', '=', input.accountId)
+      .where('source', '=', input.source)
+      .where(eb => eb.or([
+        // Current per-increment references, plus the legacy
+        // pre-pro-rata reference shape (`<paymentIntent>:refund`).
+        eb('source_reference', '=', `${input.paymentIntent}:refund`),
+        eb('source_reference', 'like', `${input.paymentIntent}:refund:%`),
+      ]))
+      .executeTakeFirst()
+    // Refund entries are negative; the settlement entry for this
+    // payment uses the bare paymentIntent reference and never
+    // matches the patterns above.
+    const alreadyReversed = -Number(prior?.total ?? 0)
+    const delta = targetReversal - alreadyReversed
+    const now = new Date()
+    let changed = false
+    if (delta > 0) {
+      await this.insertLedgerEarning(
+        trx, input.accountId, -delta, input.currency, input.source,
+        `${input.paymentIntent}:refund:${refundedGross}`,
+        `${input.label} refunded ${refundedGross}/${input.grossMinor}`,
+        now,
+      )
+      changed = true
+    }
+    if (input.amountRefunded >= input.grossMinor) {
+      await input.markFullyRefunded(now)
+      changed = true
+    }
+    return changed
   }
 
   /** Insert a creator earning (positive) or refund (negative) ledger entry. Idempotent on (source, source_reference). */
