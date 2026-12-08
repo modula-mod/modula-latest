@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T12:40:48.602Z",
+  "capturedAt": "2026-12-08T12:47:29.499Z",
   "source": {
     "branch": "atlas-refresh-160",
-    "headAtCapture": "8ecaa569719e621c82056c340301b0d557f187e1",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "333bec73abd90af2cf51b5182bd5bf2dd4515ea6",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e"
   },
   "runtimeRoutes": [

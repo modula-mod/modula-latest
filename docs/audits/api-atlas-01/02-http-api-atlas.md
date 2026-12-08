@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-08T12:40:48.602Z for branch `atlas-refresh-160`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-08T12:47:29.499Z for branch `atlas-refresh-160`; this does not claim deployment.
 
 - Runtime method routes: 1526
 - Application routes: 1081
