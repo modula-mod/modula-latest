@@ -92,6 +92,7 @@ import {registerDirectoryRoutes} from '../directory/routes.js'
 import {registerPushRoutes} from './register-push-routes.js'
 import {registerAdminPushRulesRoutes} from './register-admin-push-rules-routes.js'
 import {registerMessagingRoutes} from './register-messaging-routes.js'
+import {registerE2eeRoutes} from './register-e2ee-routes.js'
 import {MessagingRealtimeHub} from '../domains/messaging/realtime-hub.js'
 import {LiveCommentPublisher} from '../domains/comments/live.js'
 import {socialFeatures} from '../config/env.js'
@@ -3932,6 +3933,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     messagingFeatures: config.messagingFeatures,
     teenSafety: config.teenSafety,
   })
+  const e2eeRegistration = await registerE2eeRoutes(app, db, {feedConfig, writeConfig, enabled: config.e2ee?.enabled === true})
+  app.decorate('e2eeHooks', e2eeRegistration)
   // Run-once hooks for the scheduled-message dispatcher and the disappearing sweeper (tests, ops).
   app.decorate('messagingFeatureHooks', messagingRegistration.featureHooks)
   const {signalling: callSignalling} = await registerCallsRoutes(app, db, {
