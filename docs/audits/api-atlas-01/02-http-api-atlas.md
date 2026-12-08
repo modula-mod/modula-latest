@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-07T20:13:57.114Z for branch `server/p20-recap`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-08T09:35:26.079Z for branch `atlas-refresh-160`; this does not claim deployment.
 
 - Runtime method routes: 1521
 - Application routes: 1078
@@ -400,13 +400,13 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/conversations` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:166` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/archive` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:361` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/calls` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:154` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/disappearing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:280` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/disappearing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:284` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/messages` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:185` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/messages` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:197` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/conversations/:id/messages/:messageId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:284` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/conversations/:id/messages/:messageId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:271` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/messages/:messageId/edits` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:163` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/messages/:messageId/forward` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:376` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/messages/:messageId/forward` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:380` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/conversations/:id/messages/:messageId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:123` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/messages/:messageId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:122` | candidate-registered-not-production-probed |
 | Reactions | DELETE | `/v1/conversations/:id/messages/:messageId/reactions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:310` | candidate-registered-not-production-probed |
@@ -416,16 +416,16 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | DELETE | `/v1/conversations/:id/messages/:messageId/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:149` | candidate-registered-not-production-probed |
 | Platform | PUT | `/v1/conversations/:id/messages/:messageId/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:148` | candidate-registered-not-production-probed |
 | Social | POST | `/v1/conversations/:id/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:350` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:325` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:311` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:329` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:315` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/pins` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:124` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:217` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:242` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:240` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:265` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:260` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/scheduled/:scheduledId/send-now` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:270` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/conversations/:id/theme` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:294` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:246` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:244` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:269` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/conversations/:id/scheduled/:scheduledId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:264` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/scheduled/:scheduledId/send-now` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:274` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/conversations/:id/theme` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:298` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/conversations/:id/typing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:339` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/typing` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:324` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/conversations/:id/unread` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:238` | candidate-registered-not-production-probed |
@@ -754,19 +754,19 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/message-requests/:id/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:680` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/message-requests/:id/decline` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:692` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messages/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:150` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messages/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:251` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messages/scheduled` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:255` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messages/search` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:551` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messaging/capabilities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:386` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:351` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:352` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:354` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:353` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:355` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/messaging/folders` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:356` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:358` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/messaging/folders/:folderId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:357` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messaging/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:417` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/messaging/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:427` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:369` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:370` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:372` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:371` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:373` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/messaging/quick-replies` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:374` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:376` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/messaging/quick-replies/:replyId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-features-routes.ts:375` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/messaging/socket` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:591` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/meta` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:401` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/module-host/:targetProductId/composition` | AUTHENTICATED | none | `services/greenfield-api/src/modules/routes/index.ts:534` | candidate-registered-not-production-probed |
@@ -13144,8 +13144,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_totp_credentials`
-- Database writes: `greenfield_session_events`, `greenfield_sessions`, `greenfield_totp_credentials`
+- Database reads: `greenfield_auth_rate_limits`, `greenfield_totp_credentials`
+- Database writes: `greenfield_auth_rate_limits`, `greenfield_session_events`, `greenfield_sessions`, `greenfield_totp_credentials`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -19057,7 +19057,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/disappearing`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/disappearing`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:280`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:284`
 - Handler: inline
 - Controller/service calls: `messaging.setDisappearing`
 - Authentication: legacy or bridged bearer session
@@ -19351,7 +19351,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/messages/:messageId/forward`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/messages/:messageId/forward`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:376`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:380`
 - Handler: inline
 - Controller/service calls: `log.warn`, `messaging.assertForwardAllowed`, `messaging.forwardSource`, `messaging.parseTargets`, `messaging.sendDetailed`, `results.push`
 - Authentication: legacy or bridged bearer session
@@ -19841,7 +19841,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/notifications`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/notifications`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:325`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:329`
 - Handler: inline
 - Controller/service calls: `hub.publish`, `messaging.setNotificationLevel`
 - Authentication: legacy or bridged bearer session
@@ -19890,7 +19890,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/pin`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/pin`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:311`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:315`
 - Handler: inline
 - Controller/service calls: `hub.publish`, `messaging.pinChat`
 - Authentication: legacy or bridged bearer session
@@ -20037,7 +20037,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/scheduled`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/scheduled`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:242`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:246`
 - Handler: inline
 - Controller/service calls: `messaging.listScheduled`
 - Authentication: legacy or bridged bearer session
@@ -20086,7 +20086,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/scheduled`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/scheduled`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:240`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:244`
 - Handler: inline
 - Controller/service calls: `messaging.schedule`
 - Authentication: legacy or bridged bearer session
@@ -20135,7 +20135,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/scheduled/:scheduledId`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/scheduled/:scheduledId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:265`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:269`
 - Handler: inline
 - Controller/service calls: `messaging.cancelScheduled`
 - Authentication: legacy or bridged bearer session
@@ -20184,7 +20184,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/scheduled/:scheduledId`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/scheduled/:scheduledId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:260`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:264`
 - Handler: inline
 - Controller/service calls: `messaging.updateScheduled`
 - Authentication: legacy or bridged bearer session
@@ -20233,7 +20233,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/scheduled/:scheduledId/send-now`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/scheduled/:scheduledId/send-now`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:270`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:274`
 - Handler: inline
 - Controller/service calls: `messaging.getScheduled`, `messaging.makeDueNow`
 - Authentication: legacy or bridged bearer session
@@ -20282,7 +20282,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/conversations/:id/theme`
 - Public URL: `https://api.modula.digital/v1/conversations/:id/theme`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:294`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:298`
 - Handler: inline
 - Controller/service calls: `messaging.setTheme`
 - Authentication: legacy or bridged bearer session
@@ -20837,7 +20837,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_creator_ledger_entries`, `greenfield_creator_payouts`, `greenfield_creator_profiles`
+- Database reads: `actors`, `greenfield_creator_ledger_entries`, `greenfield_creator_payouts`, `greenfield_creator_profiles`, `here`
 - Database writes: `greenfield_creator_ledger_entries`, `greenfield_creator_payouts`
 - Storage: none observed
 - Events produced: none observed
@@ -36403,7 +36403,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messages/scheduled`
 - Public URL: `https://api.modula.digital/v1/messages/scheduled`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:251`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:255`
 - Handler: inline
 - Controller/service calls: `messaging.listScheduled`
 - Authentication: legacy or bridged bearer session
@@ -36550,7 +36550,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/folders`
 - Public URL: `https://api.modula.digital/v1/messaging/folders`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:351`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:355`
 - Handler: inline
 - Controller/service calls: `messaging.listFolders`
 - Authentication: legacy or bridged bearer session
@@ -36599,7 +36599,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/folders`
 - Public URL: `https://api.modula.digital/v1/messaging/folders`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:352`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:356`
 - Handler: inline
 - Controller/service calls: `messaging.createFolder`
 - Authentication: legacy or bridged bearer session
@@ -36648,7 +36648,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/folders/:folderId`
 - Public URL: `https://api.modula.digital/v1/messaging/folders/:folderId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:354`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:358`
 - Handler: inline
 - Controller/service calls: `messaging.deleteFolder`
 - Authentication: legacy or bridged bearer session
@@ -36697,7 +36697,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/folders/:folderId`
 - Public URL: `https://api.modula.digital/v1/messaging/folders/:folderId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:353`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:357`
 - Handler: inline
 - Controller/service calls: `messaging.updateFolder`
 - Authentication: legacy or bridged bearer session
@@ -36844,7 +36844,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/quick-replies`
 - Public URL: `https://api.modula.digital/v1/messaging/quick-replies`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:369`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:373`
 - Handler: inline
 - Controller/service calls: `messaging.listQuickReplies`
 - Authentication: legacy or bridged bearer session
@@ -36893,7 +36893,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/quick-replies`
 - Public URL: `https://api.modula.digital/v1/messaging/quick-replies`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:370`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:374`
 - Handler: inline
 - Controller/service calls: `messaging.createQuickReply`
 - Authentication: legacy or bridged bearer session
@@ -36942,7 +36942,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/quick-replies/:replyId`
 - Public URL: `https://api.modula.digital/v1/messaging/quick-replies/:replyId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:372`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:376`
 - Handler: inline
 - Controller/service calls: `messaging.deleteQuickReply`
 - Authentication: legacy or bridged bearer session
@@ -36991,7 +36991,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/messaging/quick-replies/:replyId`
 - Public URL: `https://api.modula.digital/v1/messaging/quick-replies/:replyId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:371`
+- Source file: `services/greenfield-api/src/app/register-messaging-features-routes.ts:375`
 - Handler: inline
 - Controller/service calls: `messaging.updateQuickReply`
 - Authentication: legacy or bridged bearer session
@@ -42740,7 +42740,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `400`, `500`
 - Expected errors: `400`, `404`, `409`, `500`
-- Database reads: `actors`, `greenfield_creator_gifts`, `greenfield_creator_subscriptions`, `greenfield_creator_tips`
+- Database reads: `actors`, `greenfield_creator_gifts`, `greenfield_creator_ledger_entries`, `greenfield_creator_subscriptions`, `greenfield_creator_tips`
 - Database writes: `greenfield_creator_gifts`, `greenfield_creator_ledger_entries`, `greenfield_creator_subscriptions`, `greenfield_creator_tips`
 - Storage: none observed
 - Events produced: none observed

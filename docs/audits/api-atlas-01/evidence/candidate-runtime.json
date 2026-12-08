@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-07T20:13:57.114Z",
+  "capturedAt": "2026-12-08T09:35:26.079Z",
   "source": {
-    "branch": "server/p20-recap",
-    "headAtCapture": "85635469cce821f572e93f10f1a32dd11b59c9b6",
+    "branch": "atlas-refresh-160",
+    "headAtCapture": "3a7361db00f6a5fd034403fd0453bea29305deba",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "e40df4649e0aa52119903af9be9fe3d0238dff7db713e838b5e6a0bef920a342"
+    "apiSourceSha256": "899461b85923757feef6c9a2abbd54b2f5d6f58bcefcd16c3df40e7820b79d62"
   },
   "runtimeRoutes": [
     {

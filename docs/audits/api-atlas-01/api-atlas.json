@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/p20-recap",
-      "sourceSha256": "e40df4649e0aa52119903af9be9fe3d0238dff7db713e838b5e6a0bef920a342",
-      "capturedAt": "2026-12-07T20:13:57.114Z",
+      "branch": "atlas-refresh-160",
+      "sourceSha256": "899461b85923757feef6c9a2abbd54b2f5d6f58bcefcd16c3df40e7820b79d62",
+      "capturedAt": "2026-12-08T09:35:26.079Z",
       "routeCount": 1521
     },
     "status": "PASS"
@@ -29972,9 +29972,11 @@
       ],
       "data": {
         "reads": [
+          "greenfield_auth_rate_limits",
           "greenfield_totp_credentials"
         ],
         "writes": [
+          "greenfield_auth_rate_limits",
           "greenfield_session_events",
           "greenfield_sessions",
           "greenfield_totp_credentials"
@@ -43681,7 +43683,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 280
+        "line": 284
       },
       "handler": "inline",
       "controllerServices": [
@@ -44363,7 +44365,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 376
+        "line": 380
       },
       "handler": "inline",
       "controllerServices": [
@@ -45482,7 +45484,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 325
+        "line": 329
       },
       "handler": "inline",
       "controllerServices": [
@@ -45598,7 +45600,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 311
+        "line": 315
       },
       "handler": "inline",
       "controllerServices": [
@@ -45938,7 +45940,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 242
+        "line": 246
       },
       "handler": "inline",
       "controllerServices": [
@@ -46049,7 +46051,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 240
+        "line": 244
       },
       "handler": "inline",
       "controllerServices": [
@@ -46162,7 +46164,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 265
+        "line": 269
       },
       "handler": "inline",
       "controllerServices": [
@@ -46275,7 +46277,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 260
+        "line": 264
       },
       "handler": "inline",
       "controllerServices": [
@@ -46390,7 +46392,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 270
+        "line": 274
       },
       "handler": "inline",
       "controllerServices": [
@@ -46504,7 +46506,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 294
+        "line": 298
       },
       "handler": "inline",
       "controllerServices": [
@@ -47781,7 +47783,8 @@
           "actors",
           "greenfield_creator_ledger_entries",
           "greenfield_creator_payouts",
-          "greenfield_creator_profiles"
+          "greenfield_creator_profiles",
+          "here"
         ],
         "writes": [
           "greenfield_creator_ledger_entries",
@@ -74922,6 +74925,7 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/daily-digest/service.ts#actorIdsForAccount",
+          "services/greenfield-api/src/domains/daily-digest/service.ts#cacheDigest",
           "services/greenfield-api/src/domains/daily-digest/service.ts#getDailyDigest",
           "services/greenfield-api/src/domains/daily-digest/service.ts#handlesForActors",
           "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
@@ -82250,7 +82254,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 251
+        "line": 255
       },
       "handler": "inline",
       "controllerServices": [
@@ -82550,7 +82554,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 351
+        "line": 355
       },
       "handler": "inline",
       "controllerServices": [
@@ -82648,7 +82652,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 352
+        "line": 356
       },
       "handler": "inline",
       "controllerServices": [
@@ -82748,7 +82752,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 354
+        "line": 358
       },
       "handler": "inline",
       "controllerServices": [
@@ -82848,7 +82852,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 353
+        "line": 357
       },
       "handler": "inline",
       "controllerServices": [
@@ -83152,7 +83156,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 369
+        "line": 373
       },
       "handler": "inline",
       "controllerServices": [
@@ -83250,7 +83254,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 370
+        "line": 374
       },
       "handler": "inline",
       "controllerServices": [
@@ -83350,7 +83354,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 372
+        "line": 376
       },
       "handler": "inline",
       "controllerServices": [
@@ -83450,7 +83454,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-messaging-features-routes.ts",
-        "line": 371
+        "line": 375
       },
       "handler": "inline",
       "controllerServices": [
@@ -98116,6 +98120,7 @@
           "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#grantBuff",
+          "services/greenfield-api/src/domains/moliboo-game/service.ts#lockCharacter",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#recordEvent"
         ],
         "confidence": "method-level-static"
@@ -98362,6 +98367,7 @@
           "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#grantBuff",
+          "services/greenfield-api/src/domains/moliboo-game/service.ts#lockCharacter",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#recordEvent",
           "services/greenfield-api/src/domains/moliboo-game/service.ts#useSkill"
         ],
@@ -100834,6 +100840,7 @@
         "reads": [
           "actors",
           "greenfield_creator_gifts",
+          "greenfield_creator_ledger_entries",
           "greenfield_creator_subscriptions",
           "greenfield_creator_tips"
         ],
@@ -100845,6 +100852,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+          "services/greenfield-api/src/domains/monetisation/service.ts#applyProRataRefund",
           "services/greenfield-api/src/domains/monetisation/service.ts#cancelSubscriptionFromProvider",
           "services/greenfield-api/src/domains/monetisation/service.ts#handleWebhookEvent",
           "services/greenfield-api/src/domains/monetisation/service.ts#insertLedgerEarning",
@@ -136982,18 +136990,22 @@
       "migrationIntroduced": "031_phase7i_f5_auth_domain.sql",
       "sourceReads": [
         "services/greenfield-api/src/auth/challenges/service.ts",
+        "services/greenfield-api/src/auth/mfa/totp.ts",
         "services/greenfield-api/src/auth/password-login-throttle.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/auth/challenges/service.ts",
+        "services/greenfield-api/src/auth/mfa/totp.ts",
         "services/greenfield-api/src/auth/password-login-throttle.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/auth/step-up/totp",
         "POST /v1/sessions"
       ],
       "routeWrites": [
+        "POST /v1/auth/step-up/totp",
         "POST /v1/sessions"
       ],
       "orphanCandidate": false,
@@ -141427,7 +141439,8 @@
         "GET /v1/creator/monetisation",
         "GET /v1/creator/payouts",
         "POST /v1/creator/payouts",
-        "GET /v1/me/export"
+        "GET /v1/me/export",
+        "POST /v1/monetisation/webhooks/stripe"
       ],
       "routeWrites": [
         "POST /v1/ads/report",

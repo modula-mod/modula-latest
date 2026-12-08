@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 159 ordered up migrations, latest `159_p20_year_in_review_recaps.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 160 ordered up migrations, latest `160_outbox_unpublished_index.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -1198,10 +1198,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `window_started_at`, `updated_at`
 - Migration introduced: `031_phase7i_f5_auth_domain.sql`
-- Routes reading: `POST /v1/sessions`
-- Routes writing: `POST /v1/sessions`
-- API/worker source reads: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
-- API/worker source writes: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
+- Routes reading: `POST /v1/auth/step-up/totp`, `POST /v1/sessions`
+- Routes writing: `POST /v1/auth/step-up/totp`, `POST /v1/sessions`
+- API/worker source reads: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
+- API/worker source writes: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_authentication_methods`
@@ -2201,7 +2201,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `occurred_at`, `created_at`
 - Migration introduced: `063_settings_backend_v2.sql`
-- Routes reading: `GET /v1/creator/monetisation`, `GET /v1/creator/payouts`, `POST /v1/creator/payouts`, `GET /v1/me/export`
+- Routes reading: `GET /v1/creator/monetisation`, `GET /v1/creator/payouts`, `POST /v1/creator/payouts`, `GET /v1/me/export`, `POST /v1/monetisation/webhooks/stripe`
 - Routes writing: `POST /v1/ads/report`, `POST /v1/creator/payouts`, `POST /v1/monetisation/webhooks/stripe`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/ads/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`

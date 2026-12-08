@@ -10851,7 +10851,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:280",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:284",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11066,7 +11066,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:376",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:380",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11426,7 +11426,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:325",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:329",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11458,7 +11458,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:311",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:315",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11554,7 +11554,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:242",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:246",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11584,7 +11584,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:240",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:244",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11622,7 +11622,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:265",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:269",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11658,7 +11658,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:260",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:264",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11696,7 +11696,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:270",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:274",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -11728,7 +11728,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:294",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:298",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21281,7 +21281,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:251",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:255",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21356,7 +21356,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:351",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:355",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21379,7 +21379,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:352",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:356",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21411,7 +21411,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:354",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:358",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21441,7 +21441,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:353",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:357",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21514,7 +21514,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:369",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:373",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21537,7 +21537,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:370",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:374",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21569,7 +21569,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:372",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:376",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21599,7 +21599,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:371",
+        "x-modula-source": "services/greenfield-api/src/app/register-messaging-features-routes.ts:375",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

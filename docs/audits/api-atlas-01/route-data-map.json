@@ -4181,9 +4181,11 @@
   },
   "POST /v1/auth/step-up/totp": {
     "reads": [
+      "greenfield_auth_rate_limits",
       "greenfield_totp_credentials"
     ],
     "writes": [
+      "greenfield_auth_rate_limits",
       "greenfield_session_events",
       "greenfield_sessions",
       "greenfield_totp_credentials"
@@ -6949,7 +6951,8 @@
       "actors",
       "greenfield_creator_ledger_entries",
       "greenfield_creator_payouts",
-      "greenfield_creator_profiles"
+      "greenfield_creator_profiles",
+      "here"
     ],
     "writes": [
       "greenfield_creator_ledger_entries",
@@ -10713,6 +10716,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/daily-digest/service.ts#actorIdsForAccount",
+      "services/greenfield-api/src/domains/daily-digest/service.ts#cacheDigest",
       "services/greenfield-api/src/domains/daily-digest/service.ts#getDailyDigest",
       "services/greenfield-api/src/domains/daily-digest/service.ts#handlesForActors",
       "services/greenfield-api/src/domains/daily-digest/service.ts#listMentions",
@@ -13918,6 +13922,7 @@
       "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#grantBuff",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#lockCharacter",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#recordEvent"
     ]
   },
@@ -13980,6 +13985,7 @@
       "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#grantBuff",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#lockCharacter",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#recordEvent",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#useSkill"
     ]
@@ -14373,6 +14379,7 @@
     "reads": [
       "actors",
       "greenfield_creator_gifts",
+      "greenfield_creator_ledger_entries",
       "greenfield_creator_subscriptions",
       "greenfield_creator_tips"
     ],
@@ -14387,6 +14394,7 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/domains/monetisation/service.ts#actorIdForAccount",
+      "services/greenfield-api/src/domains/monetisation/service.ts#applyProRataRefund",
       "services/greenfield-api/src/domains/monetisation/service.ts#cancelSubscriptionFromProvider",
       "services/greenfield-api/src/domains/monetisation/service.ts#handleWebhookEvent",
       "services/greenfield-api/src/domains/monetisation/service.ts#insertLedgerEarning",
