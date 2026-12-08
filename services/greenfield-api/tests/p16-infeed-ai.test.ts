@@ -181,6 +181,7 @@ describeIfDb('P16 in-feed assistant service', () => {
       availability: 'available',
       lifecycleStatus: 'active',
       enabled: true,
+      limits: {inputPricePerMillionMinorUnits: 500, outputPricePerMillionMinorUnits: 1500, currency: 'USD'},
     })
     await genesis.ensureGenesisForAccount(askerAccount)
     await genesis.ensureGenesisForAccount(limitedAccount)
@@ -349,6 +350,49 @@ describeIfDb('P16 in-feed assistant service', () => {
     const capability = await service.capability(limitedAccount)
     expect(capability.available).toBe(false)
     expect(capability.state).toBe('cloud-opt-in-required')
+  })
+
+  it('reports no-model-available for an enabled, available but unpriced model and refuses execution', async () => {
+    const repository = new GreenfieldAIRepository(db)
+    const unpricedAccount = 'p16-unpriced-' + suffix
+    const unpricedActor = 'actor-' + unpricedAccount
+    await seedAccount(db, unpricedAccount, unpricedActor, 'p16unp' + suffix)
+    await genesis.ensureGenesisForAccount(unpricedAccount)
+    await repository.upsertProvider({
+      providerId: 'provider:p16-unpriced-' + suffix,
+      kind: 'local',
+      displayName: 'P16 unpriced test provider',
+      status: 'available',
+      configurationMode: 'local',
+      capabilities: ['chat', 'streaming', 'structured-output'],
+    })
+    await repository.upsertModel({
+      modelId: 'greenfield.mock.unpriced-' + suffix,
+      providerId: 'provider:p16-unpriced-' + suffix,
+      providerKind: 'local',
+      providerModelId: 'mock-unpriced-v1',
+      displayName: 'Unpriced Mock Model',
+      capabilities: ['chat', 'streaming', 'structured-output'],
+      availability: 'available',
+      lifecycleStatus: 'active',
+      enabled: true,
+    })
+    await preferences.setPreferences({
+      accountId: unpricedAccount,
+      allowRemoteCloud: true,
+      preferredProviderId: 'provider:p16-unpriced-' + suffix,
+      requestId: 'p16-pref-unpriced-' + suffix,
+    })
+    const capability = await service.capability(unpricedAccount)
+    expect(capability.available).toBe(false)
+    expect(capability.state).toBe('no-model-available')
+    expect(capability.modelId).toBeNull()
+    await expect(service.summariseThread({
+      accountId: unpricedAccount,
+      postId: publicPostId,
+      requestId: 'p16-req-unpriced-' + suffix,
+      correlationId: 'p16-req-unpriced-' + suffix,
+    })).rejects.toMatchObject({code: 'CAPABILITY_DISABLED'})
   })
 })
 

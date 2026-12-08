@@ -21,7 +21,8 @@ import {molibooIdentityForCompanion} from './moliboo-companion-loader.js'
 import {GreenfieldAIProviderRuntimeService, type AIProviderRuntimeOptions} from './provider-runtime-service.js'
 import {isLocalProvider} from './providers/resolver.js'
 import {GreenfieldAIQuotaService} from './quota-service.js'
-import {GreenfieldAIRepository} from './repository.js'
+import {parseModelPricing} from './pricing.js'
+import {GreenfieldAIRepository, type AIModelResolution} from './repository.js'
 
 export type InFeedCapabilityState =
   | 'ready'
@@ -153,8 +154,8 @@ export class InFeedAssistantService {
    * The capability check the client runs before rendering any entry
    * point (design §5.3). Reports the honest state: the assistant is
    * available only when the gateway is enabled, the account has a born
-   * Moliboo, and a model actually resolves under the account's cloud
-   * opt-in. It never claims availability it cannot back.
+   * Moliboo, and a priced model actually resolves under the account's
+   * cloud opt-in. It never claims availability it cannot back.
    */
   async capability(accountId: string): Promise<InFeedCapability> {
     const base: InFeedCapability = {
@@ -170,9 +171,39 @@ export class InFeedAssistantService {
     const identity = await this.genesis.getCompanionIdentityForAccount(accountId).catch(() => null)
     if (!identity) return {...base, state: 'not-born'}
     const molibooName = molibooIdentityForCompanion(identity).name
-    const preferences = await this.preferences.getPreferences(accountId)
-    base.allowRemoteCloud = preferences.allowRemoteCloud
     base.molibooName = molibooName
+    const {preferences, resolved} = await this.resolvePricedModel(accountId)
+    base.allowRemoteCloud = preferences.allowRemoteCloud
+    if (!resolved) {
+      return {
+        ...base,
+        state: preferences.allowRemoteCloud ? 'no-model-available' : 'cloud-opt-in-required',
+      }
+    }
+    return {
+      available: true,
+      state: 'ready',
+      molibooName,
+      allowRemoteCloud: preferences.allowRemoteCloud,
+      providerId: resolved.provider.providerId,
+      modelId: resolved.model.modelId,
+      capabilities: ['summarise-thread', 'ask-about-post', 'caption-help'],
+    }
+  }
+
+  /**
+   * Resolve a model for this account AND require operator pricing on it
+   * (design §8.1). Without pricing in the registry row limits, cost is
+   * never accrued and the monthly estimated-spend budget cannot bind, so
+   * an enabled-but-unpriced model is no model at all on this path: it
+   * must never report ready and never execute unmetered. Returns the
+   * account preferences alongside so callers can pick the truthful
+   * no-model state (no-model-available vs cloud-opt-in-required).
+   */
+  private async resolvePricedModel(
+    accountId: string,
+  ): Promise<{preferences: Awaited<ReturnType<AIAccountPreferencesService['getPreferences']>>; resolved: AIModelResolution | null}> {
+    const preferences = await this.preferences.getPreferences(accountId)
     let permittedProviderIds: string[] | undefined
     if (!preferences.allowRemoteCloud) {
       permittedProviderIds = (await this.repository.listProviders())
@@ -184,22 +215,27 @@ export class InFeedAssistantService {
         ? permittedProviderIds.filter(id => id === preferences.preferredProviderId)
         : [preferences.preferredProviderId]
     }
+    let resolved: AIModelResolution
     try {
-      const resolved = await this.repository.resolveModel({requiredCapabilities: ['chat'], permittedProviderIds})
-      return {
-        available: true,
-        state: 'ready',
-        molibooName,
-        allowRemoteCloud: preferences.allowRemoteCloud,
-        providerId: resolved.provider.providerId,
-        modelId: resolved.model.modelId,
-        capabilities: ['summarise-thread', 'ask-about-post', 'caption-help'],
-      }
+      resolved = await this.repository.resolveModel({requiredCapabilities: ['chat'], permittedProviderIds})
     } catch {
-      return {
-        ...base,
-        state: preferences.allowRemoteCloud ? 'no-model-available' : 'cloud-opt-in-required',
-      }
+      return {preferences, resolved: null}
+    }
+    if (!parseModelPricing(resolved.model.limits)) return {preferences, resolved: null}
+    return {preferences, resolved}
+  }
+
+  /**
+   * Execution gate matching capability(): a request may only execute
+   * when a priced model resolves for the account. Refuses with the same
+   * CAPABILITY_DISABLED vocabulary resolveModel and requireCompanion
+   * already use, so an unpriced model can never run unmetered.
+   */
+  private async requirePricedModel(accountId: string): Promise<void> {
+    if (!this.config.aiGatewayEnabled) throw moduleError('CAPABILITY_DISABLED', 'Greenfield AI gateway is disabled')
+    const {resolved} = await this.resolvePricedModel(accountId)
+    if (!resolved) {
+      throw moduleError('CAPABILITY_DISABLED', 'No priced AI model is available for the in-feed assistant')
     }
   }
 
@@ -212,6 +248,7 @@ export class InFeedAssistantService {
       // Nothing to summarise yet: refuse gracefully, never invent (§4.6).
       return {status: 'empty', summary: null, replyCount: post.replyCount, includedReplyCount: 0, truncated: false, executionId: null, modelId: null}
     }
+    await this.requirePricedModel(input.accountId)
     const result = await this.runtime.executeModuleRequest({
       accountId: input.accountId,
       requestingModuleId: IN_FEED_AI_MODULE_ID,
@@ -267,6 +304,7 @@ export class InFeedAssistantService {
       .slice(-10)
       .map(turn => `${turn.role === 'assistant' ? 'Moliboo' : 'User'}: ${String(turn.content ?? '').slice(0, 1_000)}`)
       .join('\n')
+    await this.requirePricedModel(input.accountId)
     const result = await this.runtime.executeModuleRequest({
       accountId: input.accountId,
       requestingModuleId: IN_FEED_AI_MODULE_ID,
@@ -306,6 +344,7 @@ export class InFeedAssistantService {
       throw moduleError('VALIDATION_FAILED', 'mediaKind must be one of text, photo, video, reel, story')
     }
     const captionPrompt = IN_FEED_PROMPTS.find(prompt => prompt.promptId === CAPTION_HELP_PROMPT_ID)!
+    await this.requirePricedModel(input.accountId)
     const result = await this.runtime.executeModuleRequest({
       accountId: input.accountId,
       requestingModuleId: IN_FEED_AI_MODULE_ID,
