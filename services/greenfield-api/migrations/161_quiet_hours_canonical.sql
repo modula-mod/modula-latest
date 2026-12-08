@@ -13,6 +13,13 @@
 -- Where B was never explicitly written (version <= 1, or no B row at all)
 -- and A holds a non-empty window, copy A's window into B.
 --
+-- Sanitisation mirrors the write-path validation: a non-boolean enabled,
+-- a malformed start/end, or a timezone that is not a real IANA name (checked
+-- against pg_timezone_names, the same set PushPreferencesService's Intl
+-- validation accepts) falls back to the default (false / 22:00 / 07:00 /
+-- UTC) instead of aborting the migration or copying a zone consumers would
+-- silently evaluate as UTC.
+--
 -- After the copy, Store A's column is cleared so no stale second copy can
 -- be read again: the API composes the notification-preferences DTO's
 -- quietHours from B, a PATCH of quietHours on either endpoint writes B,
@@ -23,12 +30,13 @@ INSERT INTO push_notification_preferences
   (actor_id, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone)
 SELECT
   np.actor_id,
-  COALESCE((np.quiet_hours ->> 'enabled')::boolean, false),
+  CASE WHEN jsonb_typeof(np.quiet_hours -> 'enabled') = 'boolean'
+       THEN (np.quiet_hours ->> 'enabled')::boolean ELSE false END,
   CASE WHEN np.quiet_hours ->> 'start' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
        THEN np.quiet_hours ->> 'start' ELSE '22:00' END,
   CASE WHEN np.quiet_hours ->> 'end' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
        THEN np.quiet_hours ->> 'end' ELSE '07:00' END,
-  CASE WHEN char_length(np.quiet_hours ->> 'timezone') BETWEEN 1 AND 64
+  CASE WHEN EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = np.quiet_hours ->> 'timezone')
        THEN np.quiet_hours ->> 'timezone' ELSE 'UTC' END
 FROM notification_preferences np
 WHERE jsonb_typeof(np.quiet_hours) = 'object'

@@ -80,6 +80,14 @@ describeIf('quiet hours canonical store (live Postgres)', () => {
     expect(notifPrefs.quietHours).toEqual({enabled: true, start: '23:15', end: '07:45', timezone: 'Europe/London'})
   })
 
+  it('reads back the same default window on both endpoints before any push row exists', async () => {
+    const fresh = await createVerifiedUser(`qh${randomUUID().replaceAll('-', '').slice(0, 14)}`, 'Quiet Hours Fresh')
+    const notifPrefs = (await authed(fresh.accessToken, 'GET', '/v1/accounts/me/notification-preferences')).json().data
+    const pushPrefs = (await authed(fresh.accessToken, 'GET', '/v1/push/preferences')).json().data
+    expect(notifPrefs.quietHours).toEqual({enabled: false, start: '22:00', end: '07:00', timezone: 'UTC'})
+    expect(notifPrefs.quietHours).toEqual(pushPrefs.quietHours)
+  })
+
   it('rejects an invalid window on the notification-preferences endpoint too', async () => {
     const bad = await authed(alice.accessToken, 'PATCH', '/v1/accounts/me/notification-preferences', {
       quietHours: {enabled: true, start: '25:00', end: '07:00', timezone: 'Europe/London'},
@@ -123,6 +131,8 @@ describeMigration.sequential('migration 161 quiet-hours rule', () => {
     aOnly: `actor-qh-a-${suffix}`,
     bExplicit: `actor-qh-b-${suffix}`,
     bImplicit: `actor-qh-c-${suffix}`,
+    badEnabled: `actor-qh-d-${suffix}`,
+    badZone: `actor-qh-e-${suffix}`,
   }
 
   beforeAll(async () => {
@@ -162,6 +172,13 @@ describeMigration.sequential('migration 161 quiet-hours rule', () => {
     await pool.query('INSERT INTO notification_preferences (id, actor_id, quiet_hours) VALUES ($1, $2, $3::jsonb)',
       [`np-c-${suffix}`, actors.bImplicit, aWindow])
     await pool.query('INSERT INTO push_notification_preferences (actor_id, version) VALUES ($1, 1)', [actors.bImplicit])
+    // Malformed legacy rows (blocker 4): a non-boolean enabled with malformed
+    // times, and an unrecognised IANA timezone. Both are schema-legal in
+    // store A; 161 must sanitise them, not abort or copy them verbatim.
+    await pool.query('INSERT INTO notification_preferences (id, actor_id, quiet_hours) VALUES ($1, $2, $3::jsonb)',
+      [`np-d-${suffix}`, actors.badEnabled, JSON.stringify({enabled: 'banana', start: '25:99', end: 'tea', timezone: 'Nowhere/Land'})])
+    await pool.query('INSERT INTO notification_preferences (id, actor_id, quiet_hours) VALUES ($1, $2, $3::jsonb)',
+      [`np-e-${suffix}`, actors.badZone, JSON.stringify({enabled: true, start: '20:00', end: '05:00', timezone: 'Nowhere/Land'})])
 
     await migrateUp(url)
   }, 180_000)
@@ -186,6 +203,18 @@ describeMigration.sequential('migration 161 quiet-hours rule', () => {
   it('keeps B where B was explicitly written, even when A disagrees', async () => {
     const {rows} = await pool.query('SELECT quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone FROM push_notification_preferences WHERE actor_id = $1', [actors.bExplicit])
     expect(rows[0]).toEqual({quiet_hours_enabled: true, quiet_hours_start: '23:30', quiet_hours_end: '08:30', timezone: 'Europe/Berlin'})
+  })
+
+  it('sanitises a non-boolean enabled and malformed times instead of aborting', async () => {
+    const {rows} = await pool.query('SELECT quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone FROM push_notification_preferences WHERE actor_id = $1', [actors.badEnabled])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toEqual({quiet_hours_enabled: false, quiet_hours_start: '22:00', quiet_hours_end: '07:00', timezone: 'UTC'})
+  })
+
+  it('falls back to UTC for an unrecognised IANA timezone', async () => {
+    const {rows} = await pool.query('SELECT quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone FROM push_notification_preferences WHERE actor_id = $1', [actors.badZone])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toEqual({quiet_hours_enabled: true, quiet_hours_start: '20:00', quiet_hours_end: '05:00', timezone: 'UTC'})
   })
 
   it('clears the old column so no second copy remains', async () => {

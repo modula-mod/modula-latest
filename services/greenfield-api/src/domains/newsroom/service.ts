@@ -210,7 +210,9 @@ function asNonEmptyString(value: unknown, label: string): string {
 
 /**
  * True while the member's quiet hours (Settings → Notifications → Quiet
- * Hours) are on. Mirrors inQuietHours in the worker's digest pass exactly:
+ * Hours) are on. The window is read from the canonical push-preferences store
+ * (migration 161), shaped exactly as the worker's digest pass shapes it.
+ * Mirrors inQuietHours in the worker's digest pass exactly:
  * the fan-out holds these recipients (does not claim them) so a later pass
  * picks them up once quiet hours end. Held, not skipped.
  */
@@ -942,7 +944,7 @@ export class NewsroomService {
     const rows = await sql<PartialSend>`
       SELECT s.recipient_account_id AS account_id, ${recipientHandleSql('s.recipient_account_id')} AS handle,
         (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = s.recipient_account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
-        (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = s.recipient_account_id LIMIT 1) AS quiet_hours,
+        (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = s.recipient_account_id LIMIT 1) AS quiet_hours,
         s.mail_job_id, s.inmail_conversation_id
       FROM greenfield_newsroom_sends s
       JOIN greenfield_accounts a ON a.account_id = s.recipient_account_id
@@ -1002,7 +1004,7 @@ export class NewsroomService {
       WITH audience AS (
         SELECT a.account_id, ${recipientHandleSql('a.account_id')} AS handle,
           (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = a.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
-          (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
+          (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
         FROM greenfield_accounts a
         LEFT JOIN greenfield_account_app_preferences p ON p.account_id = a.account_id
         WHERE a.status = 'active' AND ${predicate}

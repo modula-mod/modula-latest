@@ -170,13 +170,18 @@ export class NotificationPreferencesService {
   }
 
   /** The one canonical Quiet Hours window for an actor: the push-preferences row. */
-  private async canonicalQuietHours(actorId: string): Promise<QuietHoursPreferences | undefined> {
+  private async canonicalQuietHours(actorId: string): Promise<QuietHoursPreferences> {
     const row = await this.db
       .selectFrom('push_notification_preferences')
       .select(['quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end', 'timezone'])
       .where('actor_id', '=', actorId)
       .executeTakeFirst()
-    if (!row) return undefined
+    if (!row) {
+      // No canonical row yet: read back the same default window the push
+      // endpoint returns once its ensure() has created the row from the
+      // column defaults, so both endpoints agree for a brand-new user.
+      return {enabled: false, start: '22:00', end: '07:00', timezone: 'UTC'}
+    }
     return {
       enabled: row.quiet_hours_enabled,
       start: row.quiet_hours_start,
