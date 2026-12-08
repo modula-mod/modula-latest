@@ -455,6 +455,26 @@ describeLive('send-as mail.deliver branch (live Postgres, fake SMTP)', () => {
     expect(message.send_error).toBeNull()
   })
 
+  it('reuses the same Message-ID when a delivered job is re-queued (post-SMTP crash + reaper retry)', async () => {
+    stub.reset()
+    const seed = await seedSend({})
+    await deliver(seed.mailJobId)
+    const first = await jobRow(seed.mailJobId)
+    expect(first.status).toBe('sent')
+    const firstHeader = messageIdHeader(stub.data!)
+    expect(firstHeader).toBe(first.provider_message_id)
+    // The lease reaper re-queues a job stuck in `sending` after a crash; if
+    // the crash happened after SMTP accepted the message, the retry delivers
+    // a second copy — it must carry the identical Message-ID so the
+    // recipient can dedupe it.
+    await db.updateTable('greenfield_mail_jobs').set({status: 'retrying', updated_at: new Date()}).where('mail_job_id', '=', seed.mailJobId).execute()
+    stub.reset()
+    await deliver(seed.mailJobId)
+    expect(messageIdHeader(stub.data!)).toBe(firstHeader)
+    const second = await jobRow(seed.mailJobId)
+    expect(second.provider_message_id).toBe(first.provider_message_id)
+  })
+
   /**
    * Nodemailer sends the HTML alternative quoted-printable, so long lines
    * (the wordmark URL) arrive soft-broken with '=' at the line end.
