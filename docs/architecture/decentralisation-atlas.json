@@ -5,9 +5,9 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "7edb57bd1f6fe13d5c6038925d9384f2ef34f770",
-    "migrationTip": "164_profile_tabs",
-    "migrationCount": 164,
+    "migrationsTreeSha": "2657010b965addb7ac6542815ee7e359cd6fb69c",
+    "migrationTip": "166_p9_stage2_ar_effects",
+    "migrationCount": 165,
     "counts": {
       "tables": 537,
       "byPrivacy": {
@@ -2341,7 +2341,7 @@
       "classificationRule": "R-effects",
       "classificationSource": "rule",
       "rowLevel": "only approved effects replicate; withdrawn/removed rows never do",
-      "notes": "Effect registry (P9 Stage 1): declarative filter/effect specs published through Forge review or seeded by Modula."
+      "notes": "Effect registry (P9 Stage 1 + Stage 2): declarative filter/effect specs published through Forge review or seeded by Modula. Stage 2 adds spec_version and capabilities columns (derived from the spec tracking section); face tracking data is never stored in this table (on-device per frame, discarded)."
     },
     {
       "table": "greenfield_email_verifications",

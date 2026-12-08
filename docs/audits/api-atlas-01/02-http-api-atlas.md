@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-08T14:44:59.679Z for branch `chore/profile-packages-atlas-settle`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-08T15:39:24.867Z for branch `server/p9-stage2-ar`; this does not claim deployment.
 
 - Runtime method routes: 1545
 - Application routes: 1095
@@ -93,9 +93,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | PATCH | `/v1/admin/developer/programme/:accountId` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:47` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/developer/publishers` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:50` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/developer/publishers/:publisherId/owners` | ADMIN | none | `services/greenfield-api/src/developers/routes.ts:51` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/effects` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:219` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/effects/:id/feature` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:262` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/effects/:id/remove` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:235` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/effects` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:221` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/effects/:id/feature` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:264` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/effects/:id/remove` | ADMIN | none | `services/greenfield-api/src/app/register-effects-routes.ts:237` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/forge/reviews` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:438` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/forge/reviews/:id/approve` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:448` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/forge/reviews/:id/reject` | ADMIN | none | `services/greenfield-api/src/forge/routes.ts:458` | candidate-registered-not-production-probed |
@@ -489,13 +489,13 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/directory/trust-roots/rollover` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:324` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3249` | candidate-registered-not-production-probed |
 | Discover | GET | `/v1/discover/explore` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3335` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/effects` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:76` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/effects/:id` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:114` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/effects/:id/apply` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:185` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/effects/:id/favourite` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:151` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/effects/:id/favourite` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:132` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/effects/categories` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:97` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/effects/featured` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:105` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/effects` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:77` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/effects/:id` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:116` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/effects/:id/apply` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:187` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/effects/:id/favourite` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:153` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/effects/:id/favourite` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:134` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/effects/categories` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:99` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/effects/featured` | PUBLIC | none | `services/greenfield-api/src/app/register-effects-routes.ts:107` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/extensions` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1413` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/extensions/:extensionId` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1421` | candidate-registered-not-production-probed |
 | Modules | PATCH | `/v1/extensions/:extensionId/configuration` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:355` | candidate-registered-not-production-probed |
@@ -696,7 +696,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:217` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/me/drafts/:draftId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:226` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/drafts/:draftId/publish` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-collections-drafts-routes.ts:256` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/effects/favourites` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:169` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/effects/favourites` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-effects-routes.ts:171` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/entitlements` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:79` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/entitlements/:capabilityId` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:85` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/export` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-account-export-routes.ts:49` | candidate-registered-not-production-probed |
@@ -4031,7 +4031,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/effects`
 - Public URL: `https://api.modula.digital/v1/admin/effects`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:219`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:221`
 - Handler: inline
 - Controller/service calls: `effects.listAdminEffects`
 - Authentication: legacy or bridged bearer session
@@ -4080,7 +4080,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/effects/:id/feature`
 - Public URL: `https://api.modula.digital/v1/admin/effects/:id/feature`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:262`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:264`
 - Handler: inline
 - Controller/service calls: `effects.setFeatured`
 - Authentication: legacy or bridged bearer session
@@ -4129,7 +4129,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/effects/:id/remove`
 - Public URL: `https://api.modula.digital/v1/admin/effects/:id/remove`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:235`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:237`
 - Handler: inline
 - Controller/service calls: `effects.removeEffect`
 - Authentication: legacy or bridged bearer session
@@ -23435,7 +23435,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects`
 - Public URL: `https://api.modula.digital/v1/effects`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:76`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:77`
 - Handler: inline
 - Controller/service calls: `effects.listEffects`
 - Authentication: none
@@ -23458,7 +23458,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/effects.test.ts`
+- Tests: `services/greenfield-api/tests/effects-stage2.test.ts`, `services/greenfield-api/tests/effects.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -23484,7 +23484,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/:id`
 - Public URL: `https://api.modula.digital/v1/effects/:id`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:114`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:116`
 - Handler: inline
 - Controller/service calls: `effects.getEffect`
 - Authentication: none
@@ -23507,7 +23507,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/effects.test.ts`
+- Tests: `services/greenfield-api/tests/effects-stage2.test.ts`, `services/greenfield-api/tests/effects.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -23533,7 +23533,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/:id/apply`
 - Public URL: `https://api.modula.digital/v1/effects/:id/apply`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:185`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:187`
 - Handler: inline
 - Controller/service calls: `effects.recordUse`
 - Authentication: legacy or bridged bearer session
@@ -23556,7 +23556,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/effects.test.ts`
+- Tests: `services/greenfield-api/tests/effects-stage2.test.ts`, `services/greenfield-api/tests/effects.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -23582,7 +23582,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/:id/favourite`
 - Public URL: `https://api.modula.digital/v1/effects/:id/favourite`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:151`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:153`
 - Handler: inline
 - Controller/service calls: `effects.unfavourite`
 - Authentication: legacy or bridged bearer session
@@ -23605,7 +23605,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/effects.test.ts`
+- Tests: `services/greenfield-api/tests/effects-stage2.test.ts`, `services/greenfield-api/tests/effects.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -23631,7 +23631,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/:id/favourite`
 - Public URL: `https://api.modula.digital/v1/effects/:id/favourite`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:132`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:134`
 - Handler: inline
 - Controller/service calls: `effects.favourite`
 - Authentication: legacy or bridged bearer session
@@ -23654,7 +23654,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/effects.test.ts`
+- Tests: `services/greenfield-api/tests/effects-stage2.test.ts`, `services/greenfield-api/tests/effects.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -23680,7 +23680,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/categories`
 - Public URL: `https://api.modula.digital/v1/effects/categories`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:97`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:99`
 - Handler: inline
 - Controller/service calls: `effects.listCategories`
 - Authentication: none
@@ -23729,7 +23729,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/effects/featured`
 - Public URL: `https://api.modula.digital/v1/effects/featured`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:105`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:107`
 - Handler: inline
 - Controller/service calls: `effects.listFeatured`
 - Authentication: none
@@ -33578,7 +33578,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/effects/favourites`
 - Public URL: `https://api.modula.digital/v1/me/effects/favourites`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:169`
+- Source file: `services/greenfield-api/src/app/register-effects-routes.ts:171`
 - Handler: inline
 - Controller/service calls: `effects.listFavourites`
 - Authentication: legacy or bridged bearer session
