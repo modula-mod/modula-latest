@@ -2267,6 +2267,21 @@ export interface Database {
     deleted_at: Date | null
     version: number
   }
+  greenfield_profile_tabs: {
+    tab_id: string
+    owner_actor_id: string
+    kind: string
+    builtin_key: string | null
+    title: string
+    icon: string | null
+    target: unknown
+    position: number
+    hidden: boolean
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
   greenfield_saved_collection_items: {
     item_id: string
     collection_id: string

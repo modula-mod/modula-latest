@@ -40,6 +40,31 @@ export type ProfileLocation = {
   visibility: ProfileVisibility
 }
 
+export type ProfileTabBuiltinKey = 'posts' | 'media' | 'video' | 'modules' | 'saved'
+
+export type ProfileTabKind = 'builtin' | 'collection' | 'module' | 'feed' | 'link'
+
+/**
+ * One entry of a profile's tab strip (DESIGN.md §10). Built-ins carry a
+ * `builtinKey`; custom tabs carry a per-kind `target` (collection tabs:
+ * `{collectionId, collectionName}`, feed tabs: `{feedId, feedTitle}`,
+ * module tabs: `{moduleId}`, link tabs: `{url}`; an unresolved fork target
+ * adds `unresolved: true`). Hidden tabs are present only for the owner.
+ */
+export type ProfileTabDto = {
+  id: string
+  kind: ProfileTabKind
+  builtinKey: ProfileTabBuiltinKey | null
+  title: string
+  icon: string | null
+  target: Record<string, unknown>
+  position: number
+  hidden: boolean
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
 export type ModulaProfileDto = {
   id: string
   /**
@@ -103,6 +128,12 @@ export type ModulaProfileDto = {
    * when not live. The native app renders the LIVE ring from this.
    */
   liveStreamId?: string | null
+  /**
+   * Custom profile tabs (§10): the owner's ordered tab set. Hidden tabs are
+   * excluded unless the viewer is the owner. Additive — older servers omit
+   * the field and clients fall back to the canonical five built-ins.
+   */
+  tabs?: ProfileTabDto[]
 }
 
 /**
