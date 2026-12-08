@@ -139,7 +139,7 @@ describe('P18 Mini App manifest contract', () => {
 })
 
 // P18 integration: registry/package class, installs, Bot API auth and
-// declared-permission enforcement (migration 165).
+// declared-permission enforcement (migration 167).
 describeIfDb('P18 Mini Apps + Bots', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']

@@ -1,4 +1,4 @@
--- 165_p18_miniapps_bots: Mini Apps + Bots (P18, FEATURES.md section 12;
+-- 167_p18_miniapps_bots: Mini Apps + Bots (P18, FEATURES.md section 12;
 -- design ~/workspace/social-features-build/designs/P18-MINIAPPS-DESIGN.md).
 --
 -- Option A of the design: Mini Apps fit inside Modula's standing rule
@@ -141,5 +141,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_bots, greenfield_mini_apps, g
 GRANT SELECT ON greenfield_mini_apps TO modula_worker, modula_backup;
 GRANT SELECT ON greenfield_mini_app_installs, greenfield_bot_events, greenfield_bot_message_keyboards TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '165')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '167')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
