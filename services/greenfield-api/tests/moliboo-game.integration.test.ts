@@ -163,4 +163,27 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     expect(skills.filter(r => r.statusCode === 200).length).toBe(1)
     expect(skills.filter(r => r.statusCode === 409).length).toBe(7)
   })
+
+  it('serialises concurrent activity completions so the daily cap holds', async () => {
+    const token = await user(`mgf${suffix}`.slice(0, 20))
+    const character = 'moliboo.dreamers.somna'
+    // Sixteen parallel completions with distinct idempotency keys against
+    // the per-account daily cap of 10. The cap check is check-then-act:
+    // without the per-account advisory lock every call would see a count
+    // below the cap and count. Exactly 10 may count; the rest are
+    // cap-throttled. Alternate character / no character so a per-character
+    // lock (which would not serialise across those) cannot pass this test.
+    const results = await Promise.all(
+      Array.from({length: 16}, (_, i) =>
+        call(token, 'POST', '/v1/moliboo/activities/complete', {
+          activityId: 'bubble_pop',
+          ...(i % 2 === 0 ? {characterId: character} : {}),
+          idempotencyKey: `burst-act-${suffix}-${i}`,
+        }),
+      ),
+    )
+    expect(results.every(r => r.statusCode === 200)).toBe(true)
+    expect(results.filter(r => r.json().data.counted).length).toBe(10)
+    expect(results.filter(r => !r.json().data.counted).length).toBe(6)
+  })
 })
