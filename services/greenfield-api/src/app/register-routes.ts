@@ -105,6 +105,7 @@ import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
+import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
@@ -3964,6 +3965,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerAccountExportRoutes(app, db, config, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })
