@@ -15,16 +15,19 @@ import {
   EFFECT_MAX_TITLE_LENGTH,
   EFFECT_SLUG_PATTERN,
   EFFECT_SURFACES,
+  deriveEffectCapabilities,
   deriveEffectKind,
   validateEffectSpec,
+  validateGlbAsset,
+  type EffectCapability,
   type EffectCategory,
   type EffectKind,
   type EffectSpec,
   type EffectSurface,
 } from '@modula/greenfield-module-manifest'
 
-export {deriveEffectKind, validateEffectSpec}
-export type {EffectCategory, EffectKind, EffectSpec, EffectSurface}
+export {deriveEffectCapabilities, deriveEffectKind, validateEffectSpec, validateGlbAsset}
+export type {EffectCapability, EffectCategory, EffectKind, EffectSpec, EffectSurface}
 
 export type EffectDefinitionInput = {
   effectId: string
@@ -43,6 +46,10 @@ export type ValidatedEffectDefinition = {
   category: EffectCategory
   kind: EffectKind
   spec: EffectSpec
+  /** Spec format version (1 or 2), stored on the registry row. */
+  specVersion: number
+  /** Device capabilities the spec requires, derived from the tracking section. */
+  capabilities: EffectCapability[]
   previewAssetUrl: string | null
   surfaces: EffectSurface[]
   specSha256: string
@@ -150,6 +157,8 @@ export function validateEffectDefinition(input: unknown): ValidatedEffectDefinit
     category: category as EffectCategory,
     kind: deriveEffectKind(validSpec),
     spec: validSpec,
+    specVersion: validSpec.version,
+    capabilities: deriveEffectCapabilities(validSpec),
     previewAssetUrl,
     surfaces,
     specSha256: effectSpecSha256(validSpec),
