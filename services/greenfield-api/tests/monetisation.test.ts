@@ -7,6 +7,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {FakePaymentProvider} from '../src/domains/monetisation/providers/fake.js'
+import {MonetisationService} from '../src/domains/monetisation/service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -339,6 +340,180 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     // And now there is nothing left to pay out.
     const again = await authed(creator, 'POST', '/v1/creator/payouts', {})
     expect(again.statusCode).toBe(409)
+  })
+
+  it('partial tip refunds reverse only the refunded share and mark refunded only when full', async () => {
+    const creator = await createVerifiedUser(`p2-part-creator-${suffix}`, 'P2 Partial Creator')
+    const fan = await createVerifiedUser(`p2-part-fan-${suffix}`, 'P2 Partial Fan')
+    await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
+    const tipped = await authed(fan, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 6000})
+    expect(tipped.statusCode, tipped.body).toBe(201)
+    const tip = tipped.json().data.tip
+    await postWebhook({
+      type: 'payment_intent.succeeded',
+      data: {object: {id: tip.providerReference, metadata: {modula_kind: 'tip', modula_id: tip.tipId}}},
+    })
+    expect(await creatorBalance(creator)).toBe(6000)
+    const tipStatus = async () => {
+      const tips = await authed(creator, 'GET', '/v1/creator/tips?role=received')
+      return tips.json().data.items.find((item: {tipId: string}) => item.tipId === tip.tipId)?.status
+    }
+    // Partial refund: 600 of 6000 refunded (amount_refunded is
+    // cumulative). Tips settle 100%, so only 600 is reversed and the
+    // tip stays settled — NOT fully refunded.
+    const partial = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: tip.providerReference, amount_refunded: 600}},
+    })
+    expect(partial.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(5400)
+    expect(await tipStatus()).toBe('settled')
+    // A replay of the same cumulative refund reverses nothing more.
+    const replay = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: tip.providerReference, amount_refunded: 600}},
+    })
+    expect(replay.json().data).toMatchObject({received: true, settled: false})
+    expect(await creatorBalance(creator)).toBe(5400)
+    // A second partial refund to a cumulative 3600 reverses only the
+    // additional 3000.
+    const second = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: tip.providerReference, amount_refunded: 3600}},
+    })
+    expect(second.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(2400)
+    expect(await tipStatus()).toBe('settled')
+    // Completing the refund (cumulative = full gross) reverses the
+    // remainder and only now marks the tip refunded.
+    const full = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: tip.providerReference, amount_refunded: 6000}},
+    })
+    expect(full.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(0)
+    expect(await tipStatus()).toBe('refunded')
+    // A replay after full refund changes nothing.
+    const fullReplay = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: tip.providerReference, amount_refunded: 6000}},
+    })
+    expect(fullReplay.json().data).toMatchObject({received: true, settled: false})
+    expect(await creatorBalance(creator)).toBe(0)
+  })
+
+  it('partial gift refunds reverse the creator share pro-rata', async () => {
+    const creator = await createVerifiedUser(`p2-gpart-creator-${suffix}`, 'P2 Gift Partial Creator')
+    const fan = await createVerifiedUser(`p2-gpart-fan-${suffix}`, 'P2 Gift Partial Fan')
+    await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
+    const postId = await createPost(creator, `A post to partially refund #p2-${suffix}`)
+    const sent = await authed(fan, 'POST', `/v1/posts/${postId}/gifts`, {giftId: 'gift-rose', quantity: 2})
+    expect(sent.statusCode, sent.body).toBe(201)
+    const gift = sent.json().data.gift
+    await postWebhook({
+      type: 'payment_intent.succeeded',
+      data: {object: {id: gift.providerReference, metadata: {modula_kind: 'gift', modula_id: gift.giftId}}},
+    })
+    // 200 gross at 70% = 140 to the creator.
+    expect(await creatorBalance(creator)).toBe(140)
+    // Refunding half the gross (100) reverses half the earning (70);
+    // the gift stays settled (and publicly listed).
+    const partial = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: gift.providerReference, amount_refunded: 100}},
+    })
+    expect(partial.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(70)
+    const listed = await authed(fan, 'GET', `/v1/posts/${postId}/gifts`)
+    expect(listed.json().data.items).toHaveLength(1)
+    // Refunding the rest reverses the remaining 70 and the gift
+    // leaves the settled list.
+    const full = await postWebhook({
+      type: 'charge.refunded',
+      data: {object: {payment_intent: gift.providerReference, amount_refunded: 200}},
+    })
+    expect(full.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(0)
+    const afterFull = await authed(fan, 'GET', `/v1/posts/${postId}/gifts`)
+    expect(afterFull.json().data.items).toEqual([])
+  })
+
+  it('a provider payout failure still returns the reserved funds and marks the payout failed', async () => {
+    const creator = await createVerifiedUser(`p2-pfail-creator-${suffix}`, 'P2 Payout Fail Creator')
+    const fan = await createVerifiedUser(`p2-pfail-fan-${suffix}`, 'P2 Payout Fail Fan')
+    await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
+    await authed(creator, 'POST', '/v1/creator/payout-account', {providerAccountId: 'acct_fake_fail'})
+    const big = await authed(fan, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 6000})
+    await postWebhook({
+      type: 'payment_intent.succeeded',
+      data: {object: {id: big.json().data.tip.providerReference, metadata: {modula_kind: 'tip', modula_id: big.json().data.tip.tipId}}},
+    })
+    expect(await creatorBalance(creator)).toBe(6000)
+    const failingProvider = new FakePaymentProvider('test-webhook-secret')
+    failingProvider.createPayout = async () => {
+      throw new Error('provider payout failed (test double)')
+    }
+    const service = new MonetisationService(db, loadConfig().monetisation, failingProvider)
+    const payout = await service.requestPayout(creator.accountId, {})
+    expect(payout).toMatchObject({amountMinor: 6000, state: 'failed'})
+    // The reservation was returned: the full balance is available again.
+    expect(await creatorBalance(creator)).toBe(6000)
+  })
+
+  it('a payout that succeeds at the provider but fails bookkeeping is never refunded and stays in processing for reconciliation', async () => {
+    const creator = await createVerifiedUser(`p2-recon-creator-${suffix}`, 'P2 Recon Creator')
+    const fan = await createVerifiedUser(`p2-recon-fan-${suffix}`, 'P2 Recon Fan')
+    await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
+    await authed(creator, 'POST', '/v1/creator/payout-account', {providerAccountId: 'acct_fake_recon'})
+    const big = await authed(fan, 'POST', '/v1/creator/tips', {creatorHandle: creator.handle, amountMinor: 6000})
+    await postWebhook({
+      type: 'payment_intent.succeeded',
+      data: {object: {id: big.json().data.tip.providerReference, metadata: {modula_kind: 'tip', modula_id: big.json().data.tip.tipId}}},
+    })
+    expect(await creatorBalance(creator)).toBe(6000)
+    // Wrap the db so the SECOND transaction (the post-payout
+    // mark-paid bookkeeping; the first is the payout reservation)
+    // fails, simulating a DB/audit/event failure after the provider
+    // has already sent the money.
+    let transactionCalls = 0
+    const failingBookkeepingDb = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'transaction') {
+          return () => {
+            transactionCalls += 1
+            if (transactionCalls === 2) {
+              return {execute: async () => {
+                throw new Error('simulated bookkeeping failure after provider payout success')
+              }}
+            }
+            return target.transaction()
+          }
+        }
+        const value = Reflect.get(target, prop, target)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+    const reconFake = new FakePaymentProvider('test-webhook-secret')
+    const service = new MonetisationService(failingBookkeepingDb as typeof db, loadConfig().monetisation, reconFake)
+    const payout = await service.requestPayout(creator.accountId, {})
+    // The provider really did pay out.
+    expect(reconFake.payouts).toHaveLength(1)
+    // The payout is NOT marked paid (bookkeeping failed) and NOT
+    // marked failed: it stays in processing, with the provider
+    // reference recorded for reconciliation.
+    expect(payout.state).toBe('processing')
+    expect(payout.providerReference).toBe(reconFake.payouts[0]!.providerReference)
+    const row = await db.selectFrom('greenfield_creator_payouts').selectAll().where('payout_id', '=', payout.payoutId).executeTakeFirstOrThrow()
+    expect(row.state).toBe('processing')
+    expect(row.provider_reference).toBe(reconFake.payouts[0]!.providerReference)
+    expect(row.completed_at).toBeNull()
+    // Crucially the reservation was NOT refunded: no compensating
+    // adjustment entry, and the balance stays at 0 (funds reserved /
+    // sent), so the creator cannot withdraw the same money twice.
+    const refundEntries = await db.selectFrom('greenfield_creator_ledger_entries').selectAll()
+      .where('source_reference', '=', `${payout.payoutId}:failed`).execute()
+    expect(refundEntries).toEqual([])
+    expect(await creatorBalance(creator)).toBe(0)
   })
 
   it('rejects unsigned webhooks and ignores unknown event types', async () => {
