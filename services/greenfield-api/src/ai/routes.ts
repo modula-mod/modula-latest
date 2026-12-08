@@ -15,6 +15,7 @@ import {GreenfieldAIProductActionService} from './product-action-service.js'
 import {GreenfieldAIRepository} from './repository.js'
 import {GreenfieldAIStreamingRuntime} from './streaming-runtime.js'
 import {GreenfieldAIToolBroker} from './tool-broker.js'
+import {InFeedAssistantService} from './in-feed-assistant-service.js'
 import {statusForAiError} from './errors.js'
 
 type RouteConfig = Record<string, unknown>
@@ -34,6 +35,7 @@ export async function registerAiRoutes(
   const preferences = new AIAccountPreferencesService(db)
   const streaming = new GreenfieldAIStreamingRuntime(db)
   const tools = new GreenfieldAIToolBroker(db)
+  const inFeed = new InFeedAssistantService(db, config)
   const publishers = new GreenfieldModulePublisherService(db, config)
   const runtimeAccess = new GreenfieldModuleRuntimeAccessService(db, config)
 
@@ -200,6 +202,81 @@ export async function registerAiRoutes(
       }), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'AI request failed')
+    }
+  })
+
+
+  app.get('/v1/ai/in-feed/capability', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireGateway(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await inFeed.capability(auth.accountId), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'In-feed assistant capability check failed')
+    }
+  })
+
+  app.post('/v1/ai/in-feed/posts/:postId/summarise', routeConfig.writeConfig, async (request, reply) => {
+    if (!requireGateway(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const postId = (request.params as {postId: string}).postId
+      return reply.send(successEnvelope(await inFeed.summariseThread({
+        accountId: auth.accountId,
+        postId,
+        requestId: request.id,
+        correlationId: request.id,
+      }), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'In-feed thread summary failed')
+    }
+  })
+
+  app.post('/v1/ai/in-feed/posts/:postId/ask', routeConfig.writeConfig, async (request, reply) => {
+    if (!requireGateway(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const postId = (request.params as {postId: string}).postId
+      const body = ((request.body as any) ?? {}) as Record<string, unknown>
+      const history = Array.isArray(body.history)
+        ? (body.history as Array<Record<string, unknown>>).map(turn => ({
+          role: typeof turn.role === 'string' ? turn.role : 'user',
+          content: typeof turn.content === 'string' ? turn.content : '',
+        }))
+        : undefined
+      return reply.send(successEnvelope(await inFeed.askAboutPost({
+        accountId: auth.accountId,
+        postId,
+        question: typeof body.question === 'string' ? body.question : '',
+        history,
+        conversationId: typeof body.conversationId === 'string' ? body.conversationId : undefined,
+        requestId: request.id,
+        correlationId: request.id,
+      }), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'In-feed question failed')
+    }
+  })
+
+  app.post('/v1/ai/in-feed/captions', routeConfig.writeConfig, async (request, reply) => {
+    if (!requireGateway(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      const body = ((request.body as any) ?? {}) as Record<string, unknown>
+      return reply.send(successEnvelope(await inFeed.captionHelp({
+        accountId: auth.accountId,
+        draftText: typeof body.draftText === 'string' ? body.draftText : undefined,
+        mediaKind: typeof body.mediaKind === 'string' ? body.mediaKind : '',
+        altText: typeof body.altText === 'string' ? body.altText : undefined,
+        requestId: request.id,
+        correlationId: request.id,
+      }), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'In-feed caption help failed')
     }
   })
 
