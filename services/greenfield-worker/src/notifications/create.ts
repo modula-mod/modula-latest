@@ -156,29 +156,36 @@ export async function handleNotificationCreate(db: ModulaWorkerDb, rawPayload: u
     return
   }
   if (payload.dedupeKey) {
-    const existing = await db
-      .selectFrom('notifications')
-      .selectAll()
-      .where('recipient_actor_id', '=', payload.recipientActorId)
-      .where('dedupe_key', '=', payload.dedupeKey)
-      .where('deleted_at', 'is', null)
-      .executeTakeFirst()
-    if (existing) {
-      await db
+    // Aggregate under a row lock: the body embeds the new count, so the count
+    // is genuinely needed — read it FOR UPDATE inside a transaction and write
+    // the increments SQL-side, so concurrent aggregations cannot lose a count
+    // or regress the version.
+    const aggregated = await db.transaction().execute(async trx => {
+      const existing = await trx
+        .selectFrom('notifications')
+        .selectAll()
+        .where('recipient_actor_id', '=', payload.recipientActorId)
+        .where('dedupe_key', '=', payload.dedupeKey!)
+        .where('deleted_at', 'is', null)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!existing) return false
+      await trx
         .updateTable('notifications')
         .set({
           category,
           channels: jsonb(channels),
           body: payload.aggregateBody ?? aggregateBody(category, existing.aggregate_count + 1, body),
-          aggregate_count: existing.aggregate_count + 1,
+          aggregate_count: sql<number>`aggregate_count + 1`,
           last_aggregated_at: now,
           updated_at: now,
-          version: existing.version + 1,
+          version: sql<number>`version + 1`,
         })
         .where('id', '=', existing.id)
         .execute()
-      return
-    }
+      return true
+    })
+    if (aggregated) return
   }
 
   await db
