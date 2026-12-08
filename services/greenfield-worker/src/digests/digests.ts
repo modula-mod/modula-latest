@@ -48,7 +48,7 @@ type Candidate = {account_id: string; preferences: Record<string, unknown>; emai
 
 /**
  * True while the member's quiet hours are on. The window is the canonical
- * push-preferences store (flaw-hunt H10 / no-fakes D-D1, migration 161) —
+ * push-preferences store (flaw-hunt H10 / no-fakes D-D1, migration 162) —
  * the same window push delivery honours — shaped here as the object this
  * check consumes.
  */

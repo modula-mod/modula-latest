@@ -1,6 +1,6 @@
 // Quiet Hours unification, worker side (flaw-hunt H10 / no-fakes D-D1):
 // the digest pass must hold mail on the canonical push-preferences window
-// (migration 161) — the same window push delivery honours — and must no
+// (migration 162) — the same window push delivery honours — and must no
 // longer read the old notification_preferences.quiet_hours column.
 import {randomUUID} from 'node:crypto'
 import pg from 'pg'

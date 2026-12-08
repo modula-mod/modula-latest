@@ -218,7 +218,7 @@ describeIfDb('Newsroom compose API + fan-out', () => {
   }
 
   async function seedQuietHours(actorId: string, start: string, end: string): Promise<void> {
-    // Canonical store (migration 161): the fan-out reads the window from
+    // Canonical store (migration 162): the fan-out reads the window from
     // push_notification_preferences, never notification_preferences.
     await db
       .insertInto('push_notification_preferences')

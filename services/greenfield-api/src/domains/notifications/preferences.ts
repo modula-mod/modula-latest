@@ -163,7 +163,7 @@ export class NotificationPreferencesService {
     const row = await this.ensureRow(accountId)
     const dto = mapPreferences(row)
     // Quiet Hours is canonical in the push-preferences store (flaw-hunt
-    // H10 / no-fakes D-D1, migration 161): this DTO's quietHours is composed
+    // H10 / no-fakes D-D1, migration 162): this DTO's quietHours is composed
     // from that store, never from the deprecated quiet_hours column here.
     dto.quietHours = await this.canonicalQuietHours(row.actor_id)
     return dto
@@ -202,7 +202,7 @@ export class NotificationPreferencesService {
       throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
     }
     // A quietHours patch on this endpoint writes the canonical
-    // push-preferences store (migration 161), validated by that service;
+    // push-preferences store (migration 162), validated by that service;
     // the deprecated quiet_hours column below is only ever cleared.
     let patchedQuietHours: QuietHoursPreferences | undefined
     if (patch.quietHours !== undefined) {

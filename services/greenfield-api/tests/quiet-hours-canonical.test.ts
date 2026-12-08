@@ -1,6 +1,6 @@
 // Quiet Hours unification (flaw-hunt H10 / no-fakes D-D1): the
 // push-preferences store is canonical. Both preference endpoints read and
-// write the same window, and migration 161 applies the recorded rule —
+// write the same window, and migration 162 applies the recorded rule —
 // prefer the push store where its row was ever explicitly written
 // (version > 1), else copy the notification-preferences window into it,
 // then clear the old column.
@@ -120,7 +120,7 @@ describeIf('quiet hours canonical store (live Postgres)', () => {
 
 const describeMigration = databaseUrl && adminDatabaseUrl ? describe : describe.skip
 
-describeMigration.sequential('migration 161 quiet-hours rule', () => {
+describeMigration.sequential('migration 162 quiet-hours rule', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
   const database = `modula_qh_161_${suffix}`
   let adminPool: pg.Pool

@@ -211,7 +211,7 @@ function asNonEmptyString(value: unknown, label: string): string {
 /**
  * True while the member's quiet hours (Settings → Notifications → Quiet
  * Hours) are on. The window is read from the canonical push-preferences store
- * (migration 161), shaped exactly as the worker's digest pass shapes it.
+ * (migration 162), shaped exactly as the worker's digest pass shapes it.
  * Mirrors inQuietHours in the worker's digest pass exactly:
  * the fan-out holds these recipients (does not claim them) so a later pass
  * picks them up once quiet hours end. Held, not skipped.
