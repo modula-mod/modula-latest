@@ -331,17 +331,32 @@ export class MolibooGameService {
   }
 
   /**
-   * Serialise the check-then-act anti-farm windows (care count window,
-   * skill cooldown) per (account, character). Both windows are a SELECT
-   * followed by an event insert; under READ COMMITTED two concurrent
-   * transactions with distinct idempotency keys both see "no recent event"
-   * and both count, so a parallel burst bypasses the windows. Taking the
-   * transaction-scoped advisory lock before the check makes the
-   * check-and-apply atomic per character — the same pattern polls
+   * Serialise the check-then-act anti-farm windows per key. Each window is
+   * a SELECT followed by an event insert; under READ COMMITTED two
+   * concurrent transactions with distinct idempotency keys both see the
+   * pre-check state and both count, so a parallel burst bypasses the
+   * window. Taking the transaction-scoped advisory lock before the check
+   * makes the check-and-apply atomic per key — the same pattern polls
    * (domains/posts/polls.ts) and follows (lockRelationship) already use.
    */
+  private async advisoryLock(t: Exec, key: string) {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(t)
+  }
+
+  /** Care count window and skill cooldown are per (account, character). */
   private async lockCharacter(t: Exec, accountId: string, characterId: string) {
-    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`moliboo-game:${accountId}:${characterId}`}, 0))`.execute(t)
+    await this.advisoryLock(t, `moliboo-game:${accountId}:${characterId}`)
+  }
+
+  /**
+   * The daily activity cap in completeActivity is per account: its count
+   * query filters by account alone (characterId is optional and may be
+   * null), so the lock must be per account too — a per-character lock
+   * would leave completions for other characters, or no character,
+   * unserialised against the same cap.
+   */
+  private async lockAccountActivity(t: Exec, accountId: string) {
+    await this.advisoryLock(t, `moliboo-game:activity:${accountId}`)
   }
 
   async care(accountId: string, rawCharacterId: unknown, body: {action?: unknown; idempotencyKey?: unknown}) {
@@ -394,6 +409,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockAccountActivity(t, accountId)
       const today = await sql<{n: number}>`SELECT count(*)::int AS n FROM greenfield_moliboo_events WHERE account_id = ${accountId}
         AND event_type = 'activity_complete' AND (detail->>'counted')::boolean AND occurred_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`.execute(t)
       const counts = (today.rows[0]?.n ?? 0) < ACTIVITY_DAILY_COUNT_LIMIT
