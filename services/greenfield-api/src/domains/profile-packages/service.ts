@@ -189,11 +189,10 @@ export class ProfilePackageService {
   /** Sets the active binding; returns the full profile so the client can apply it. */
   async activate(accountId: string, profileId: string): Promise<AssemblyProfileDetail> {
     const row = await this.ownRow(accountId, profileId)
-    await this.db
-      .insertInto('greenfield_active_assembly_profile')
-      .values({account_id: accountId, profile_id: row.profile_id, updated_at: new Date()})
-      .onConflict(oc => oc.column('account_id').doUpdateSet({profile_id: row.profile_id, updated_at: new Date()}))
-      .execute()
+    // Apply the profile's tabs section FIRST: if the apply fails (e.g. a
+    // handcrafted section over the custom-tab cap), the active binding must
+    // remain exactly as it was — activation is atomic from the caller's
+    // point of view, never a switched binding over unapplied tabs.
     const section = (row.assembly as ProfileAssembly | null)?.profileTabs
     if (Array.isArray(section) && section.length > 0) {
       const actorId = await this.actorIdForAccount(accountId)
@@ -201,6 +200,11 @@ export class ProfilePackageService {
         await new ProfileTabsService(this.db).applyPackageSection(actorId, accountId, section)
       }
     }
+    await this.db
+      .insertInto('greenfield_active_assembly_profile')
+      .values({account_id: accountId, profile_id: row.profile_id, updated_at: new Date()})
+      .onConflict(oc => oc.column('account_id').doUpdateSet({profile_id: row.profile_id, updated_at: new Date()}))
+      .execute()
     return detailOf(row)
   }
 

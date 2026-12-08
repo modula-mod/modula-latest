@@ -222,6 +222,74 @@ describeIfDb('Profile packages carry custom profile tabs (round-trip)', () => {
     expect(after.map((t: any) => t.title)).toEqual(before.map((t: any) => t.title))
   })
 
+  it('f. failed activation is atomic: binding and live tabs are unchanged when the apply fails', async () => {
+    const user = await createVerifiedUser(`rtf${runSuffix}`.slice(0, 20), 'Roundtrip F')
+    // Materialise the default profile so there is a prior active binding.
+    const initial = await authed(user.accessToken, 'GET', '/v1/me/profiles')
+    expect(initial.statusCode, initial.body).toBe(200)
+    const priorActiveId = initial.json().data.activeProfileId as string
+    expect(priorActiveId).toBeTruthy()
+    const tabsBefore = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
+    expect(tabsBefore).toHaveLength(5)
+
+    // 25 link entries pass package validation (section cap) but exceed the
+    // live custom-tab cap (20), so the apply inside activate must fail.
+    const entries = Array.from({length: 25}, (_, i) => ({
+      kind: 'link', builtinKey: null, title: `L${i}`, icon: null, hidden: false,
+      target: {url: 'https://example.com'},
+    }))
+    const imported = await authed(user.accessToken, 'POST', '/v1/me/profiles', {
+      name: 'Oversized Tabs', package: minimalPackage(entries),
+    })
+    expect(imported.statusCode, imported.body).toBe(201)
+    const importedId = imported.json().data.profile.id as string
+    expect(importedId).not.toBe(priorActiveId)
+
+    const activated = await authed(user.accessToken, 'POST', `/v1/me/profiles/${importedId}/activate`)
+    expect(activated.statusCode, activated.body).toBe(400)
+    expect(activated.json().error.code).toBe('VALIDATION_FAILED')
+
+    const after = await authed(user.accessToken, 'GET', '/v1/me/profiles')
+    expect(after.json().data.activeProfileId).toBe(priorActiveId)
+    expect(after.json().data.activeProfileId).not.toBe(importedId)
+    const tabsAfter = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
+    expect(tabsAfter.map((t: any) => t.id)).toEqual(tabsBefore.map((t: any) => t.id))
+    expect(tabsAfter.map((t: any) => t.title)).toEqual(tabsBefore.map((t: any) => t.title))
+  })
+
+  it('g. activating the same profile twice does not duplicate custom tabs', async () => {
+    const user = await createVerifiedUser(`rtg${runSuffix}`.slice(0, 20), 'Roundtrip G')
+    const link = await authed(user.accessToken, 'POST', '/v1/me/profile-tabs', {
+      kind: 'link', title: 'Site', target: {url: 'https://example.com'},
+    })
+    expect(link.statusCode, link.body).toBe(201)
+    const created = await authed(user.accessToken, 'POST', '/v1/me/profiles', {name: 'Source'})
+    const profileId = created.json().data.profile.id as string
+    const exported = await authed(user.accessToken, 'GET', `/v1/me/profiles/${profileId}/export`)
+    expect(exported.statusCode, exported.body).toBe(200)
+    const imported = await authed(user.accessToken, 'POST', '/v1/me/profiles', {
+      name: 'Copy', package: exported.json().data,
+    })
+    expect(imported.statusCode, imported.body).toBe(201)
+    const importedId = imported.json().data.profile.id as string
+
+    const shape = (tabs: any[]) => tabs.map((t: any) => ({
+      kind: t.kind, builtinKey: t.builtinKey, title: t.title, icon: t.icon,
+      hidden: t.hidden, target: t.target, position: t.position,
+    }))
+    const first = await authed(user.accessToken, 'POST', `/v1/me/profiles/${importedId}/activate`)
+    expect(first.statusCode, first.body).toBe(200)
+    const afterFirst = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
+
+    const second = await authed(user.accessToken, 'POST', `/v1/me/profiles/${importedId}/activate`)
+    expect(second.statusCode, second.body).toBe(200)
+    const afterSecond = (await authed(user.accessToken, 'GET', '/v1/me/profile-tabs')).json().data.tabs
+
+    expect(shape(afterSecond)).toEqual(shape(afterFirst))
+    expect(afterSecond.filter((t: any) => t.kind !== 'builtin')).toHaveLength(1)
+    expect(afterSecond).toHaveLength(6)
+  })
+
   function minimalPackage(profileTabs: unknown) {
     return {
       format: 'modula.profile',
