@@ -36,38 +36,70 @@ export async function claimNextEventDelivery(
 export async function markEventDeliveryProcessing(
   db: ModulaWorkerDb,
   deliveryId: string,
+  workerId: string,
   now: Date = new Date(),
 ): Promise<void> {
-  await db
+  const row = await db
     .updateTable('greenfield_event_deliveries')
     .set({status: 'processing', updated_at: now})
     .where('delivery_id', '=', deliveryId)
-    .execute()
+    .where('status', '=', 'leased')
+    .where('lease_owner', '=', workerId)
+    .returning('delivery_id')
+    .executeTakeFirst()
+  assertEventDeliveryLeaseTransition(row, deliveryId, workerId)
 }
 
+/**
+ * Reclaims deliveries whose lease has expired without being completed
+ * (worker crashed or hung mid-delivery). Exhausted deliveries are
+ * dead-lettered; the rest return to the explicit retrying state. Mirrors
+ * reapExpiredLeases in jobs/claim.ts: without the exhausted check a poison
+ * delivery whose handler crashes or always outlives its lease is reaped,
+ * reclaimed and reaped forever.
+ */
 export async function reapExpiredEventDeliveryLeases(db: ModulaWorkerDb, now: Date = new Date()): Promise<number> {
-  const result = await sql`
-    UPDATE greenfield_event_deliveries
-    SET
-      status = 'retrying',
-      lease_owner = NULL,
-      lease_expires_at = NULL,
-      available_at = ${now},
-      failure_code = 'LEASE_EXPIRED',
-      failure_message = 'Subscriber lease expired before completion',
-      updated_at = ${now}
-    WHERE status IN ('leased', 'processing') AND lease_expires_at IS NOT NULL AND lease_expires_at <= ${now}
-  `.execute(db)
-
-  return Number(result.numAffectedRows ?? 0n)
+  return db.transaction().execute(async trx => {
+    const expired = await trx
+      .selectFrom('greenfield_event_deliveries')
+      .selectAll()
+      .where('status', 'in', ['leased', 'processing'])
+      .where('lease_expires_at', 'is not', null)
+      .where('lease_expires_at', '<=', now)
+      .orderBy('lease_expires_at')
+      .limit(100)
+      .forUpdate()
+      .skipLocked()
+      .execute()
+    for (const delivery of expired) {
+      const exhausted = delivery.attempt_count >= delivery.maximum_attempts
+      await trx
+        .updateTable('greenfield_event_deliveries')
+        .set({
+          status: exhausted ? 'dead_lettered' : 'retrying',
+          lease_owner: null,
+          lease_expires_at: null,
+          available_at: now,
+          failure_code: 'LEASE_EXPIRED',
+          failure_message: exhausted
+            ? 'Subscriber lease expired before completion and maximum attempts were exhausted'
+            : 'Subscriber lease expired before completion',
+          updated_at: now,
+        })
+        .where('delivery_id', '=', delivery.delivery_id)
+        .execute()
+    }
+    return expired.length
+  })
 }
 
 export async function completeEventDelivery(
   db: ModulaWorkerDb,
   deliveryId: string,
+  workerId: string,
   now: Date = new Date(),
 ): Promise<void> {
-  await db
+  const row = await db
     .updateTable('greenfield_event_deliveries')
     .set({
       status: 'completed',
@@ -79,18 +111,29 @@ export async function completeEventDelivery(
       failure_message: null,
     })
     .where('delivery_id', '=', deliveryId)
-    .execute()
+    .where('status', 'in', ['leased', 'processing'])
+    .where('lease_owner', '=', workerId)
+    .returning('delivery_id')
+    .executeTakeFirst()
+  assertEventDeliveryLeaseTransition(row, deliveryId, workerId)
 }
 
+/**
+ * Moves a delivery this worker still owns from leased/processing to
+ * retrying. Accepting leased covers a failure after claim and before
+ * markEventDeliveryProcessing so the original error is recorded instead of
+ * a false EVENT_DELIVERY_LEASE_LOST.
+ */
 export async function scheduleEventDeliveryRetry(
   db: ModulaWorkerDb,
   deliveryId: string,
+  workerId: string,
   availableAt: Date,
   failureCode: string,
   failureMessage: string,
   now: Date = new Date(),
 ): Promise<void> {
-  await db
+  const row = await db
     .updateTable('greenfield_event_deliveries')
     .set({
       status: 'retrying',
@@ -102,17 +145,22 @@ export async function scheduleEventDeliveryRetry(
       updated_at: now,
     })
     .where('delivery_id', '=', deliveryId)
-    .execute()
+    .where('status', 'in', ['leased', 'processing'])
+    .where('lease_owner', '=', workerId)
+    .returning('delivery_id')
+    .executeTakeFirst()
+  assertEventDeliveryLeaseTransition(row, deliveryId, workerId)
 }
 
 export async function deadLetterEventDelivery(
   db: ModulaWorkerDb,
   deliveryId: string,
+  workerId: string,
   failureCode: string,
   failureMessage: string,
   now: Date = new Date(),
 ): Promise<void> {
-  await db
+  const row = await db
     .updateTable('greenfield_event_deliveries')
     .set({
       status: 'dead_lettered',
@@ -123,5 +171,22 @@ export async function deadLetterEventDelivery(
       updated_at: now,
     })
     .where('delivery_id', '=', deliveryId)
-    .execute()
+    .where('status', 'in', ['leased', 'processing'])
+    .where('lease_owner', '=', workerId)
+    .returning('delivery_id')
+    .executeTakeFirst()
+  assertEventDeliveryLeaseTransition(row, deliveryId, workerId)
+}
+
+function assertEventDeliveryLeaseTransition(
+  row: {delivery_id: string} | undefined,
+  deliveryId: string,
+  workerId: string,
+): void {
+  if (!row) {
+    throw Object.assign(new Error(`Event delivery lease is no longer owned by worker ${workerId}`), {
+      code: 'EVENT_DELIVERY_LEASE_LOST',
+      deliveryId,
+    })
+  }
 }
