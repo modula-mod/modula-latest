@@ -10604,7 +10604,10 @@
     ]
   },
   "POST /v1/me/collections": {
-    "reads": [],
+    "reads": [
+      "greenfield_saved_collection_items",
+      "greenfield_saved_collections"
+    ],
     "writes": [
       "greenfield_saved_collections"
     ],
@@ -10612,6 +10615,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/collections/service.ts#collectionByIdempotencyKey",
       "services/greenfield-api/src/domains/collections/service.ts#create"
     ]
   },
@@ -10942,6 +10946,36 @@
       "services/greenfield-api/src/domains/account-export/service.ts#getAccountExport",
       "services/greenfield-api/src/domains/account-export/service.ts#profileToJson",
       "services/greenfield-api/src/domains/account-export/service.ts#readMoliboo"
+    ]
+  },
+  "GET /v1/me/mascot-progress": {
+    "reads": [
+      "greenfield_mascot_progress"
+    ],
+    "writes": [
+      "greenfield_mascot_progress"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/mascot-progress/service.ts#get"
+    ]
+  },
+  "PATCH /v1/me/mascot-progress": {
+    "reads": [
+      "greenfield_mascot_progress"
+    ],
+    "writes": [
+      "failed",
+      "greenfield_mascot_progress"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/mascot-progress/service.ts#get",
+      "services/greenfield-api/src/domains/mascot-progress/service.ts#patch"
     ]
   },
   "GET /v1/me/membership": {
@@ -13848,7 +13882,8 @@
       "greenfield_moliboo_events",
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [
       "SET",
@@ -13861,8 +13896,10 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-game/service.ts#addFriendship",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#advisoryLock",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#completeActivity",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#lockAccountActivity",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#recordEvent"
     ]
   },
@@ -13871,7 +13908,8 @@
       "greenfield_moliboo_buff_definitions",
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -13890,7 +13928,8 @@
       "greenfield_moliboo_inventory",
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -13912,7 +13951,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
-      "greenfield_moliboo_skills"
+      "greenfield_moliboo_skills",
+      "the"
     ],
     "writes": [
       "SET",
@@ -13926,6 +13966,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-game/service.ts#addFriendship",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#advisoryLock",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#care",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
@@ -13946,7 +13987,8 @@
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
       "greenfield_moliboo_skills",
-      "greenfield_moliboo_user_outfits"
+      "greenfield_moliboo_user_outfits",
+      "the"
     ],
     "writes": [
       "SET",
@@ -13976,7 +14018,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
-      "greenfield_moliboo_skills"
+      "greenfield_moliboo_skills",
+      "the"
     ],
     "writes": [
       "SET",
@@ -13990,6 +14033,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-game/service.ts#addFriendship",
+      "services/greenfield-api/src/domains/moliboo-game/service.ts#advisoryLock",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#catalogue",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#characterState",
       "services/greenfield-api/src/domains/moliboo-game/service.ts#grantBuff",
@@ -14008,7 +14052,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
-      "greenfield_moliboo_skills"
+      "greenfield_moliboo_skills",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -14025,7 +14070,8 @@
       "greenfield_moliboo_inventory",
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -14059,7 +14105,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
-      "greenfield_moliboo_user_outfits"
+      "greenfield_moliboo_user_outfits",
+      "the"
     ],
     "writes": [
       "SET",
@@ -14101,7 +14148,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quests",
-      "greenfield_moliboo_user_outfits"
+      "greenfield_moliboo_user_outfits",
+      "the"
     ],
     "writes": [
       "greenfield_moliboo_user_outfits",
@@ -14125,7 +14173,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quest_progress",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -14144,7 +14193,8 @@
       "greenfield_moliboo_items",
       "greenfield_moliboo_outfit_sets",
       "greenfield_moliboo_quest_progress",
-      "greenfield_moliboo_quests"
+      "greenfield_moliboo_quests",
+      "the"
     ],
     "writes": [
       "SET",
@@ -15381,6 +15431,14 @@
       "services/greenfield-api/src/premium/apple-service.ts#requireConfigured",
       "services/greenfield-api/src/premium/apple-service.ts#submitTransaction"
     ]
+  },
+  "GET /v1/premium/capabilities": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
   },
   "GET /v1/premium/tiers": {
     "reads": [
