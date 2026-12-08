@@ -123,7 +123,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('160')
+    expect(version.rows[0]?.value).toBe('161')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
     expect(tip.rows[0]?.id).toBe('160_outbox_unpublished_index')
     const status = await migrateStatus(url)

@@ -926,7 +926,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(restoredTip.rows[0]?.id).toBe('160_outbox_unpublished_index')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('160')
+    expect(restoredVersion.rows[0]?.value).toBe('161')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
