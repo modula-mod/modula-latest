@@ -211,6 +211,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '167_p18_miniapps_bots',
       '168_identity_transfer_badges',
       '169_focus_quiet_manual_and_presence',
+      '169_company_pages',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -227,7 +228,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('169_focus_quiet_manual_and_presence')
+    expect(applied.at(-1)).toBe('169_company_pages')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -292,6 +293,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // the next migrateDown rolls it back to 164; 164 is reversible (profile tabs): the next migrateDown
     // rolls it back to 163; 163 is reversible (profile assemblies): the next migrateDown rolls it back to
     // 162; 162 is reversible (quiet hours canonical): the next migrateDown rolls it back to 161.
+    expect(await migrateDown(freshUrl)).toBe('169_company_pages')
     expect(await migrateDown(freshUrl)).toBe('169_focus_quiet_manual_and_presence')
     expect(await migrateDown(freshUrl)).toBe('168_identity_transfer_badges')
     expect(await migrateDown(freshUrl)).toBe('167_p18_miniapps_bots')
@@ -705,6 +707,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '167_p18_miniapps_bots',
       '168_identity_transfer_badges',
       '169_focus_quiet_manual_and_presence',
+      '169_company_pages',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])

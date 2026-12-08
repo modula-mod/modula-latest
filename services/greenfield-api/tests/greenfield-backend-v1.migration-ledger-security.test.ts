@@ -116,6 +116,6 @@ describeIfDb('Greenfield Backend V1 migration ledger security', () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
     const latest = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(db)
     expect(version.value).toBe('169')
-    expect(latest.rows[0]?.id).toBe('169_focus_quiet_manual_and_presence')
+    expect(latest.rows[0]?.id).toBe('169_company_pages')
     })
 })
