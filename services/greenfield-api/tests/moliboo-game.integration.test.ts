@@ -136,4 +136,31 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     expect(activity.json().data.counted).toBe(true)
     expect((await call(token, 'POST', '/v1/moliboo/activities/complete', {activityId: 'slots', idempotencyKey: `act-${suffix}-2`})).statusCode).toBe(400)
   })
+
+  it('serialises concurrent care and skill bursts so the anti-farm windows hold', async () => {
+    const token = await user(`mgd${suffix}`.slice(0, 20))
+    const character = 'moliboo.dreamers.somna'
+    // Eight parallel care calls with distinct idempotency keys. The window
+    // check is check-then-act: without the per-(account, character) advisory
+    // lock every call would see "no recent care" and count. Exactly one may
+    // count; the rest are window-throttled.
+    const cares = await Promise.all(
+      Array.from({length: 8}, (_, i) =>
+        call(token, 'POST', `/v1/moliboo/characters/${character}/care`, {action: 'feed', idempotencyKey: `burst-feed-${suffix}-${i}`}),
+      ),
+    )
+    expect(cares.every(r => r.statusCode === 200)).toBe(true)
+    expect(cares.filter(r => r.json().data.counted).length).toBe(1)
+    const quests = (await call(token, 'GET', '/v1/moliboo/quests')).json().data.quests
+    expect(quests.find((q: any) => q.questId === 'moliboo.quest.daily_care_trio').progress).toBe(1)
+    // Same burst against the skill cooldown: exactly one use lands, the
+    // other seven hit the cooldown.
+    const skills = await Promise.all(
+      Array.from({length: 8}, (_, i) =>
+        call(token, 'POST', `/v1/moliboo/characters/${character}/skills/moliboo.skill.somna/use`, {idempotencyKey: `burst-skill-${suffix}-${i}`}),
+      ),
+    )
+    expect(skills.filter(r => r.statusCode === 200).length).toBe(1)
+    expect(skills.filter(r => r.statusCode === 409).length).toBe(7)
+  })
 })
