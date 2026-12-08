@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T15:32:18.102Z",
+  "capturedAt": "2026-12-08T15:47:52.381Z",
   "source": {
-    "branch": "server/p16-infeed-ai",
-    "headAtCapture": "16d6d338b1fc6ae67b61232b899725c4257d6c11",
+    "branch": "server/p14-e2e-dms",
+    "headAtCapture": "db1d81cad894444fd2bfd6c47c6cc105cb18ea0a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "5171313154a0963cacfc5358c9960d6c8b6669bdb4cf94716789e1af464d6809"
+    "apiSourceSha256": "5807e52a2f27a059efe7efd53c9bc1271b9efd97979965ea780772b1e5453558"
   },
   "runtimeRoutes": [
     {
@@ -13002,6 +13002,132 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/keys",
+      "path": "/v1/e2ee/keys",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/keys/rotate",
+      "path": "/v1/e2ee/keys/rotate",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/keys/count",
+      "path": "/v1/e2ee/keys/count",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/keys/count",
+      "path": "/v1/e2ee/keys/count",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/keys/:userId",
+      "path": "/v1/e2ee/keys/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/keys/:userId",
+      "path": "/v1/e2ee/keys/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/devices/:userId",
+      "path": "/v1/e2ee/devices/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/devices/:userId",
+      "path": "/v1/e2ee/devices/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/enable",
+      "path": "/v1/conversations/:id/e2ee/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/envelopes/:envelopeId/read",
+      "path": "/v1/e2ee/envelopes/:envelopeId/read",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/reports/disclosure",
+      "path": "/v1/e2ee/reports/disclosure",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
