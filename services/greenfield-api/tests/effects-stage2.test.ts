@@ -27,7 +27,7 @@ const FACE_SPEC = {
   },
 }
 
-// P9 Stage 2 (migration 164): registry v2 — spec_version + capabilities
+// P9 Stage 2 (migration 166): registry v2 — spec_version + capabilities
 // on greenfield_effects, capability filtering in the browser API, Forge
 // validation of the tracking section and 3D asset rules, and the spec
 // v1 regression (the seeded Stage 1 pack is untouched).
@@ -69,9 +69,9 @@ describeIfDb('P9 effects (Stage 2 AR)', () => {
     if (root) await rm(root, {recursive: true, force: true})
   })
 
-  it('applies migration 164 and backfills the seeded pack as spec v1 with no capabilities', async () => {
+  it('applies migration 166 and backfills the seeded pack as spec v1 with no capabilities', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('164')
+    expect(version.value).toBe('166')
     for (const column of ['spec_version', 'capabilities']) {
       const exists = await sql<{exists: boolean}>`SELECT COUNT(*) > 0 AS exists FROM information_schema.columns WHERE table_name = 'greenfield_effects' AND column_name = ${column}`.execute(db)
       expect(exists.rows[0]?.exists).toBe(true)
