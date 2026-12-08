@@ -2998,6 +2998,71 @@
       "services/greenfield-api/src/ai/provider-runtime-service.ts#streamEvents"
     ]
   },
+  "GET /v1/ai/in-feed/capability": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#capability",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
+    ]
+  },
+  "POST /v1/ai/in-feed/captions": {
+    "reads": [
+      "ai_usage_limits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#captionHelp",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
+    ]
+  },
+  "POST /v1/ai/in-feed/posts/:postId/ask": {
+    "reads": [
+      "actors",
+      "ai_usage_limits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#actorIdForAccount",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#askAboutPost",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#loadVisibleThread",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel"
+    ]
+  },
+  "POST /v1/ai/in-feed/posts/:postId/summarise": {
+    "reads": [
+      "actors",
+      "ai_usage_limits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#actorIdForAccount",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#ensureRegistered",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#loadVisibleThread",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requireCompanion",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#requirePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#resolvePricedModel",
+      "services/greenfield-api/src/ai/in-feed-assistant-service.ts#summariseThread"
+    ]
+  },
   "GET /v1/ai/models": {
     "reads": [
       "greenfield_ai_models"

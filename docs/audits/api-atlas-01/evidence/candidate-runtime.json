@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T14:44:59.679Z",
+  "capturedAt": "2026-12-08T15:32:18.102Z",
   "source": {
-    "branch": "chore/profile-packages-atlas-settle",
-    "headAtCapture": "f7ed299db6f0857212fe8c21f5fd2bfd1a0f2936",
+    "branch": "server/p16-infeed-ai",
+    "headAtCapture": "16d6d338b1fc6ae67b61232b899725c4257d6c11",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f7355c76e735766ca7bbc846937d5e86e450410d463585b385cd4956377711cd"
+    "apiSourceSha256": "5171313154a0963cacfc5358c9960d6c8b6669bdb4cf94716789e1af464d6809"
   },
   "runtimeRoutes": [
     {
@@ -6967,6 +6967,51 @@
       "method": "POST",
       "url": "/v1/modules/:moduleId/ai/requests",
       "path": "/v1/modules/:moduleId/ai/requests",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/in-feed/capability",
+      "path": "/v1/ai/in-feed/capability",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/in-feed/capability",
+      "path": "/v1/ai/in-feed/capability",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/posts/:postId/summarise",
+      "path": "/v1/ai/in-feed/posts/:postId/summarise",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/posts/:postId/ask",
+      "path": "/v1/ai/in-feed/posts/:postId/ask",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/captions",
+      "path": "/v1/ai/in-feed/captions",
       "prefix": "",
       "schema": null,
       "config": null,

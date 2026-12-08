@@ -42,7 +42,7 @@ export class GreenfieldAIQuotaService {
       if (limit.limit_kind === 'estimated-spend') {
         const bucketStart = bucketStartFor(now, limit.window_seconds)
         const consumed = await this.repository.consumedUnits(limit, bucketStart)
-        if (consumed >= limit.limit_value) {
+        if (Number(consumed) >= Number(limit.limit_value)) {
           throw new ProviderExecutionError(
             'AI_QUOTA_EXCEEDED',
             `AI monthly spend budget exceeded: ${limit.limit_kind}`,
@@ -55,7 +55,10 @@ export class GreenfieldAIQuotaService {
       if (units === undefined) continue
       const bucketStart = bucketStartFor(now, limit.window_seconds)
       const consumed = await this.repository.consumedUnits(limit, bucketStart)
-      if (units > limit.limit_value || consumed + units > limit.limit_value) {
+      // pg returns int8 columns as strings: coerce before arithmetic, or
+      // "463" + 10 concatenates to "46310" and compares lexicographically
+      // against the limit (P16 daily limits exposed this).
+      if (units > Number(limit.limit_value) || Number(consumed) + units > Number(limit.limit_value)) {
         throw new ProviderExecutionError(
           limit.limit_kind === 'concurrent-executions' ? 'AI_CONCURRENCY_LIMIT' : 'AI_QUOTA_EXCEEDED',
           `AI quota exceeded: ${limit.limit_kind}`,
