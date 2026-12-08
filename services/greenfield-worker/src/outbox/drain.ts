@@ -18,6 +18,34 @@ import type {ModulaWorkerDb} from '../database.js'
  * + mark-published sequence (Postgres releases row locks from a bare
  * top-level `SELECT ... FOR UPDATE` as soon as that statement finishes).
  */
+/**
+ * M6 retention: published outbox rows are kept for 30 days (audit /
+ * debugging window) and then purged, in bounded batches, so the table the
+ * drain scans every pass stops growing monotonically. Unpublished rows are
+ * never touched — they are the drain's work queue. The period is operator
+ * configurable via MODULA_WORKER_OUTBOX_RETENTION_DAYS.
+ */
+export const OUTBOX_PUBLISHED_RETENTION_DAYS = 30
+
+export async function purgePublishedOutboxEvents(
+  db: ModulaWorkerDb,
+  now: Date = new Date(),
+  retentionDays: number = OUTBOX_PUBLISHED_RETENTION_DAYS,
+  batchSize = 1_000,
+): Promise<number> {
+  const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
+  const result = await sql`
+    DELETE FROM outbox_events
+    WHERE id IN (
+      SELECT id FROM outbox_events
+      WHERE published_at IS NOT NULL AND published_at < ${cutoff}
+      ORDER BY published_at
+      LIMIT ${batchSize}
+    )
+  `.execute(db)
+  return Number(result.numAffectedRows ?? 0)
+}
+
 export async function drainOutboxOnce(db: ModulaWorkerDb, batchSize: number): Promise<number> {
   return db.transaction().execute(async trx => {
     const now = new Date()

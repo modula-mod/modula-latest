@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
-import {drainOutboxOnce} from '../src/outbox/drain.js'
+import {drainOutboxOnce, purgePublishedOutboxEvents} from '../src/outbox/drain.js'
 
 const testDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeLive = testDatabaseUrl ? describe : describe.skip
@@ -74,6 +74,39 @@ describeLive('transactional outbox fault recovery', () => {
 
     await drainOutboxOnce(db, 1_000)
     expect(await outboxJobs()).toHaveLength(1)
+  })
+
+  it('purges only published rows older than the retention window (M6)', async () => {
+    const now = new Date()
+    const old = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000)
+    const recent = new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000)
+    const rows = [
+      {id: 'm6-old-published-' + suffix, published_at: old},
+      {id: 'm6-recent-published-' + suffix, published_at: recent},
+      {id: 'm6-old-unpublished-' + suffix, published_at: null},
+    ]
+    for (const row of rows) {
+      await db.insertInto('outbox_events').values({
+        id: row.id,
+        event_type: 'audit.checkpoint',
+        aggregate_type: 'm6-retention-probe',
+        aggregate_id: row.id,
+        payload: {probe: 'm6-retention'},
+        created_at: row.published_at ?? old,
+        published_at: row.published_at,
+        attempt_count: 1,
+        last_error: null,
+      }).execute()
+    }
+    try {
+      const purged = await purgePublishedOutboxEvents(db, now, 30)
+      expect(purged).toBeGreaterThanOrEqual(1)
+      const remaining = await db.selectFrom('outbox_events').select('id')
+        .where('id', 'in', rows.map(r => r.id)).execute()
+      expect(remaining.map(r => r.id).sort()).toEqual(['m6-old-unpublished-' + suffix, 'm6-recent-published-' + suffix].sort())
+    } finally {
+      await db.deleteFrom('outbox_events').where('id', 'in', rows.map(r => r.id)).execute()
+    }
   })
 
   it('does not enqueue a second job when the API already stored outboxEventId', async () => {

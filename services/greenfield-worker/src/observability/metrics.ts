@@ -11,6 +11,7 @@ export interface MetricsSnapshot {
   jobLeaseRenewals: number
   jobLeasesLost: number
   outboxDrained: number
+  outboxPurged: number
   ingestRuns: number
   ingestErrors: number
   mediaCleanupRuns: number
@@ -42,6 +43,7 @@ class WorkerMetrics {
     jobLeaseRenewals: 0,
     jobLeasesLost: 0,
     outboxDrained: 0,
+    outboxPurged: 0,
     ingestRuns: 0,
     ingestErrors: 0,
     mediaCleanupRuns: 0,

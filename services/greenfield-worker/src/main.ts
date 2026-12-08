@@ -3,7 +3,7 @@ import {createDb} from './database.js'
 import {processOneJob} from './jobs/runner.js'
 import {processOneEventDelivery} from './events/runner.js'
 import {createLogger} from './observability/logger.js'
-import {drainOutboxOnce} from './outbox/drain.js'
+import {drainOutboxOnce, purgePublishedOutboxEvents} from './outbox/drain.js'
 import {reapExpiredLeases} from './jobs/claim.js'
 import {reapExpiredEventDeliveryLeases} from './events/claim.js'
 import {reapExpiredMailIdentityRequestLeases, reapExpiredMailJobLeases} from './mail/lease-reaper.js'
@@ -312,6 +312,7 @@ async function main() {
       }
       if (now - lastDrain >= config.outboxDrainIntervalMs) {
         metrics.increment('outboxDrained', await drainOutboxOnce(db, config.outboxBatchSize))
+        metrics.increment('outboxPurged', await purgePublishedOutboxEvents(db, new Date(), config.outboxRetentionDays))
         lastDrain = now
       }
       if (config.ingestEnabled && now - lastIngest >= config.ingestIntervalMs) {
