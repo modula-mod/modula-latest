@@ -208,7 +208,16 @@ describeIfDb('Profile Packages (assembly profiles)', () => {
     expect(fork.origin).toBe('fork')
     expect(fork.visibility).toBe('private')
     expect(fork.source).toEqual({handle: ownerHandle, name: 'Shareable'})
-    expect(fork.assembly).toEqual(MAXIMAL_ASSEMBLY)
+    expect(fork.assembly).toEqual({
+      ...MAXIMAL_ASSEMBLY,
+      profileTabs: [
+        {kind: 'builtin', builtinKey: 'posts', title: 'Posts', icon: 'square.grid.2x2', hidden: false, target: {}},
+        {kind: 'builtin', builtinKey: 'media', title: 'Media', icon: 'photo', hidden: false, target: {}},
+        {kind: 'builtin', builtinKey: 'video', title: 'Video', icon: 'play.rectangle', hidden: false, target: {}},
+        {kind: 'builtin', builtinKey: 'modules', title: 'Modules', icon: 'square.grid.3x3', hidden: false, target: {}},
+        {kind: 'builtin', builtinKey: 'saved', title: 'Saved', icon: 'bookmark', hidden: false, target: {}},
+      ],
+    })
     expect(fork.identity).toEqual(MAXIMAL_IDENTITY)
     // The fork payload carries none of the excluded classes.
     const raw = JSON.stringify(fork).toLowerCase()

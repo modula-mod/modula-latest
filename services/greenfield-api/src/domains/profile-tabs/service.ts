@@ -264,6 +264,70 @@ export class ProfileTabsService {
     return this.listForOwner(actorId)
   }
 
+  /**
+   * REPLACE-semantics apply of a package `assembly.profileTabs` section:
+   * the incoming customs replace the owner's existing customs, builtins in
+   * the section get their hidden flag + position from the section (title /
+   * icon are never overwritten), and builtins absent from the section keep
+   * their hidden flag and are repositioned after the section entries in
+   * their previous relative order. Targets are re-pointed at the owner's
+   * own content via resolveForkTargets, exactly as in importTabs.
+   */
+  async applyPackageSection(
+    actorId: string,
+    accountId: string | null,
+    rawSection: unknown,
+  ): Promise<ProfileTabDto[]> {
+    const entries = validateProfileTabsSection(rawSection)
+    const resolvedAccountId = accountId ?? (await this.accountIdForActor(actorId))
+    const resolved = await resolveForkTargets(entries, this.forkResolver(actorId, resolvedAccountId))
+    await this.ensureBuiltins(actorId)
+    const customs = resolved.filter(entry => entry.kind !== 'builtin')
+    if (customs.length > MAX_CUSTOM_PROFILE_TABS) {
+      throw domainError(`Profile tab limit reached (${MAX_CUSTOM_PROFILE_TABS} custom tabs)`, 'VALIDATION_FAILED')
+    }
+    await this.db.transaction().execute(async trx => {
+      const now = new Date()
+      const current = await trx.selectFrom('greenfield_profile_tabs').selectAll()
+        .where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null)
+        .orderBy('position', 'asc').orderBy('tab_id', 'asc').execute()
+      // Replace: soft-delete every current custom tab.
+      await trx.updateTable('greenfield_profile_tabs')
+        .set(eb => ({deleted_at: now, updated_at: now, version: eb('version', '+', 1)}))
+        .where('owner_actor_id', '=', actorId).where('kind', '!=', 'builtin')
+        .where('deleted_at', 'is', null).execute()
+      const inSectionBuiltins = new Set<string>()
+      for (const [index, entry] of resolved.entries()) {
+        if (entry.kind === 'builtin' && entry.builtinKey) {
+          inSectionBuiltins.add(entry.builtinKey)
+          await trx.updateTable('greenfield_profile_tabs')
+            .set({hidden: entry.hidden, position: index, updated_at: now})
+            .where('owner_actor_id', '=', actorId).where('builtin_key', '=', entry.builtinKey)
+            .where('deleted_at', 'is', null).execute()
+          continue
+        }
+        await trx.insertInto('greenfield_profile_tabs').values({
+          tab_id: randomUUID(), owner_actor_id: actorId, kind: entry.kind, builtin_key: null,
+          title: entry.title, icon: entry.icon, target: entry.target as any,
+          position: index, hidden: entry.hidden, version: 1,
+          created_at: now, updated_at: now, deleted_at: null,
+        }).execute()
+      }
+      // Builtins absent from the section: keep hidden, reposition after.
+      let nextPosition = resolved.length
+      for (const row of current) {
+        if (row.kind !== 'builtin' || !row.builtin_key) continue
+        if (inSectionBuiltins.has(row.builtin_key)) continue
+        await trx.updateTable('greenfield_profile_tabs')
+          .set({position: nextPosition, updated_at: now})
+          .where('tab_id', '=', row.tab_id).where('owner_actor_id', '=', actorId)
+          .where('deleted_at', 'is', null).execute()
+        nextPosition += 1
+      }
+    })
+    return this.listForOwner(actorId)
+  }
+
   /** DB-backed fork resolver for this owner (collections by name, feeds by title, modules by id). */
   forkResolver(actorId: string, accountId: string | null): ForkTargetResolver {
     return {

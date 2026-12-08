@@ -4,7 +4,10 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {SettingsV2Service} from '../../settings-v2/service.js'
 import {AppearanceService} from '../appearance/service.js'
+import type {ProfileTabDto} from '@modula/api-contracts'
 import {BoardLayoutService} from '../board/service.js'
+import {resolveForkTargets, type ProfileTabSectionEntry} from '../profile-tabs/package-section.js'
+import {ProfileTabsService} from '../profile-tabs/service.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {
   composeExportDocument,
@@ -191,6 +194,13 @@ export class ProfilePackageService {
       .values({account_id: accountId, profile_id: row.profile_id, updated_at: new Date()})
       .onConflict(oc => oc.column('account_id').doUpdateSet({profile_id: row.profile_id, updated_at: new Date()}))
       .execute()
+    const section = (row.assembly as ProfileAssembly | null)?.profileTabs
+    if (Array.isArray(section) && section.length > 0) {
+      const actorId = await this.actorIdForAccount(accountId)
+      if (actorId) {
+        await new ProfileTabsService(this.db).applyPackageSection(actorId, accountId, section)
+      }
+    }
     return detailOf(row)
   }
 
@@ -206,13 +216,22 @@ export class ProfilePackageService {
   /** The export document for an own profile, composed field-by-field (package.ts). */
   async exportDocument(accountId: string, profileId: string): Promise<ProfilePackageDocument> {
     const row = await this.ownRow(accountId, profileId)
+    let assembly: unknown = row.assembly
+    const actorId = await this.actorIdForAccount(accountId)
+    if (actorId) {
+      const tabs = await new ProfileTabsService(this.db).listForOwner(actorId)
+      const stored = (row.assembly && typeof row.assembly === 'object' && !Array.isArray(row.assembly)
+        ? row.assembly
+        : {}) as Record<string, unknown>
+      assembly = {...stored, profileTabs: this.tabsToSection(tabs)}
+    }
     return composeExportDocument({
       name: row.name,
       origin: row.origin,
       sourceHandle: row.source_handle,
       sourceName: row.source_name,
       identity: row.identity,
-      assembly: row.assembly,
+      assembly,
       settings: row.settings,
     })
   }
@@ -270,6 +289,15 @@ export class ProfilePackageService {
       assembly: source.assembly,
       settings: source.settings,
     })
+    const tabsService = new ProfileTabsService(this.db)
+    const visibleTabs = await tabsService.listForProfile(owner.actorId, requester.actorId)
+    // Re-point at the requester's own content before storing (§10.3: a
+    // forked tab never keeps the source owner's ids, even in storage);
+    // activate re-resolves the stored section, which is idempotent.
+    doc.assembly.profileTabs = await resolveForkTargets(
+      this.tabsToSection(visibleTabs),
+      tabsService.forkResolver(requester.actorId, requester.accountId),
+    )
     const row = await this.insertProfile(requester.accountId, {
       name,
       origin: 'fork',
@@ -403,6 +431,27 @@ export class ProfilePackageService {
       .onConflict(oc => oc.column('account_id').doNothing())
       .execute()
     return row
+  }
+
+  private async actorIdForAccount(accountId: string): Promise<string | null> {
+    const actor = await this.db
+      .selectFrom('actors')
+      .select('id')
+      .where('account_id', '=', accountId)
+      .executeTakeFirst()
+    return actor?.id ?? null
+  }
+
+  /** Converts live tab DTOs to raw `assembly.profileTabs` section entries. */
+  private tabsToSection(tabs: ProfileTabDto[]): ProfileTabSectionEntry[] {
+    return tabs.map(tab => ({
+      kind: tab.kind,
+      builtinKey: tab.builtinKey ?? null,
+      title: tab.title,
+      icon: tab.icon,
+      hidden: tab.hidden,
+      target: tab.kind === 'builtin' ? {} : (tab.target as ProfileTabSectionEntry['target']),
+    })) as ProfileTabSectionEntry[]
   }
 
   private async socialProfileForAccount(accountId: string) {
