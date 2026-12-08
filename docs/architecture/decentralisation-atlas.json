@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "3962a363d2abbe0cf9b405f2d581d855aba2a9df",
-    "migrationTip": "162_quiet_hours_canonical",
-    "migrationCount": 162,
+    "migrationsTreeSha": "58af60546d54fbfdf52e37b865b242f6b4ec6234",
+    "migrationTip": "163_p14_e2e_dms",
+    "migrationCount": 163,
     "counts": {
-      "tables": 534,
+      "tables": 539,
       "byPrivacy": {
         "public": 104,
-        "account-private": 242,
+        "account-private": 245,
         "secret": 29,
-        "internal": 159
+        "internal": 161
       },
       "byReplication": {
         "replicable": 145,
-        "metadata-only": 92,
-        "non-replicable": 297
+        "metadata-only": 94,
+        "non-replicable": 300
       },
       "byWriter": {
-        "greenfield-api": 417,
+        "greenfield-api": 422,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -43,7 +43,7 @@
         "live": 11,
         "mail": 9,
         "media": 2,
-        "messaging": 14,
+        "messaging": 19,
         "modules": 96,
         "moliboo": 31,
         "newsroom": 3,
@@ -544,6 +544,71 @@
       "classificationRule": "R-blocks",
       "classificationSource": "rule",
       "notes": "Blocks move with the account (in-app MX-00 copy)."
+    },
+    {
+      "table": "e2ee_device_keys",
+      "introducedIn": "163_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-e2ee-device-keys",
+      "classificationSource": "rule",
+      "notes": "P14 key server: public key material only (identity, signed and KEM publics). No private keys exist server-side."
+    },
+    {
+      "table": "e2ee_disclosures",
+      "introducedIn": "163_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
+    },
+    {
+      "table": "e2ee_envelopes",
+      "introducedIn": "163_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
+    },
+    {
+      "table": "e2ee_one_time_prekeys",
+      "introducedIn": "163_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-e2ee-prekeys",
+      "classificationSource": "rule",
+      "notes": "P14 one-time prekey publics; single-use, consumed on bundle fetch."
+    },
+    {
+      "table": "e2ee_tombstones",
+      "introducedIn": "163_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
     },
     {
       "table": "featured_modules",

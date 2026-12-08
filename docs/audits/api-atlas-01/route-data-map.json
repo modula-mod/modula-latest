@@ -6613,6 +6613,60 @@
     "confidence": "direct-handler-only",
     "evidence": []
   },
+  "POST /v1/conversations/:id/e2ee/enable": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [
+      "greenfield_conversations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#enableForConversation"
+    ]
+  },
+  "GET /v1/conversations/:id/e2ee/envelopes": {
+    "reads": [
+      "e2ee_envelopes",
+      "e2ee_tombstones",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [
+      "e2ee_envelopes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#listEnvelopes"
+    ]
+  },
+  "POST /v1/conversations/:id/e2ee/envelopes": {
+    "reads": [
+      "blocks",
+      "e2ee_envelopes",
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [
+      "e2ee_envelopes",
+      "e2ee_tombstones"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
+      "services/greenfield-api/src/domains/e2ee/service.ts#getEnvelope",
+      "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope"
+    ]
+  },
   "GET /v1/conversations/:id/messages": {
     "reads": [],
     "writes": [],
@@ -7742,6 +7796,113 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/discovery/explore.ts#getExplore"
+    ]
+  },
+  "GET /v1/e2ee/devices/:userId": {
+    "reads": [
+      "e2ee_device_keys"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#listDevices"
+    ]
+  },
+  "POST /v1/e2ee/envelopes/:envelopeId/read": {
+    "reads": [
+      "e2ee_envelopes"
+    ],
+    "writes": [
+      "e2ee_envelopes"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#getEnvelope",
+      "services/greenfield-api/src/domains/e2ee/service.ts#markRead"
+    ]
+  },
+  "POST /v1/e2ee/keys": {
+    "reads": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "writes": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#opkCount",
+      "services/greenfield-api/src/domains/e2ee/service.ts#uploadBundle"
+    ]
+  },
+  "GET /v1/e2ee/keys/:userId": {
+    "reads": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "writes": [
+      "e2ee_one_time_prekeys"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#fetchBundles",
+      "services/greenfield-api/src/domains/e2ee/service.ts#opkCount"
+    ]
+  },
+  "GET /v1/e2ee/keys/count": {
+    "reads": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#opkCount"
+    ]
+  },
+  "POST /v1/e2ee/keys/rotate": {
+    "reads": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "writes": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#opkCount",
+      "services/greenfield-api/src/domains/e2ee/service.ts#rotate",
+      "services/greenfield-api/src/domains/e2ee/service.ts#uploadBundle"
+    ]
+  },
+  "POST /v1/e2ee/reports/disclosure": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversations"
+    ],
+    "writes": [
+      "e2ee_disclosures"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#createDisclosure",
+      "services/greenfield-api/src/domains/e2ee/service.ts#directConversation"
     ]
   },
   "GET /v1/effects": {
