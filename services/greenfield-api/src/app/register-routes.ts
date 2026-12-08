@@ -139,6 +139,7 @@ import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
+import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
 import {registerPostComposerRoutes} from './register-post-composer-routes.js'
 import {registerMolibooRoutes} from './register-moliboo-routes.js'
 import {nativeEndpointOptionsFromEnv, registerNativeEndpointRoutes} from './register-native-endpoint-routes.js'
@@ -376,6 +377,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
 
   app.get('/version.json', healthConfig, async (_request, reply) => {
