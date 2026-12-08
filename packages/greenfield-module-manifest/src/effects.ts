@@ -296,6 +296,7 @@ export function validateEffectTracking(tracking: unknown, path: string): string[
   }
   let totalBytes = 0
   const anchorIds = new Set<string>()
+  const anchorAttach = new Map<string, unknown>()
   if (tracking.face !== undefined) {
     const facePath = `${path}.face`
     if (!isPlainObject(tracking.face)) {
@@ -347,6 +348,7 @@ export function validateEffectTracking(tracking: unknown, path: string): string[
           issues.push(`${anchorPath}.id: duplicate anchor id ${entry.id}`)
         } else {
           anchorIds.add(entry.id)
+          anchorAttach.set(entry.id, entry.attach)
         }
         if (entry.attach !== 'face' && entry.attach !== 'world') {
           issues.push(`${anchorPath}.attach: attach must be face or world`)
@@ -423,6 +425,14 @@ export function validateEffectTracking(tracking: unknown, path: string): string[
       }
     }
   }
+  // Anchors and segmentation cannot run together: an anchor effect runs
+  // in the AR session (its photo is the AR view snapshot), while
+  // segmentation runs only in the capture pipeline, so a spec combining
+  // them would silently drop the segmentation. Mirrors the client
+  // validator in modula-native PR #519.
+  if (Array.isArray(tracking.anchors) && tracking.anchors.length > 0 && tracking.segmentation !== undefined) {
+    issues.push(`${path}.segmentation: segmentation cannot be combined with anchors: anchor effects run in the AR session, which does not apply segmentation`)
+  }
   if (tracking.triggers !== undefined) {
     if (!Array.isArray(tracking.triggers) || tracking.triggers.length > EFFECT_SPEC_MAX_TRIGGERS) {
       issues.push(`${path}.triggers: triggers must be an array of at most ${EFFECT_SPEC_MAX_TRIGGERS} entries`)
@@ -454,6 +464,11 @@ export function validateEffectTracking(tracking: unknown, path: string): string[
         }
         if (typeof entry.anchorId !== 'string' || !anchorIds.has(entry.anchorId)) {
           issues.push(`${triggerPath}.anchorId: anchorId must reference a declared anchor`)
+        } else if (anchorAttach.get(entry.anchorId) !== 'face') {
+          // Triggers are evaluated only from face tracking, so a trigger
+          // on a world anchor could never fire. Mirrors the client
+          // validator in modula-native PR #519.
+          issues.push(`${triggerPath}.anchorId: anchorId must reference a face anchor: triggers are evaluated from face tracking only, so a world anchor can never fire`)
         }
         if (entry.mode !== 'show' && entry.mode !== 'hide' && entry.mode !== 'toggle') {
           issues.push(`${triggerPath}.mode: mode must be show, hide or toggle`)
@@ -510,6 +525,13 @@ export function validateGlbAsset(bytes: Uint8Array): string[] {
     return issues
   }
   const walk = (value: unknown, at: string) => {
+    if (typeof value === 'string') {
+      const lowered = value.toLowerCase()
+      if (lowered.includes('javascript:') || lowered.includes('<script')) {
+        issues.push(`${at}: script content is not allowed in a model`)
+      }
+      return
+    }
     if (Array.isArray(value)) {
       value.forEach((item, index) => walk(item, `${at}[${index}]`))
       return
@@ -518,9 +540,6 @@ export function validateGlbAsset(bytes: Uint8Array): string[] {
       for (const [key, child] of Object.entries(value)) {
         if (key === 'uri') {
           issues.push(`${at}.uri: models must be self-contained; uri references (external or data) are not allowed`)
-        }
-        if (typeof child === 'string' && (child.includes('javascript:') || child.includes('<script'))) {
-          issues.push(`${at}.${key}: script content is not allowed in a model`)
         }
         walk(child, `${at}.${key}`)
       }

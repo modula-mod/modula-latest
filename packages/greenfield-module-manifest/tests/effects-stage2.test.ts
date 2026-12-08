@@ -26,7 +26,6 @@ const validWorldSpec = {
   tracking: {
     world: {planes: ['horizontal'], occlusion: 'depth-if-available'},
     anchors: [{id: 'plant', attach: 'world', model: 'https://cdn.example.com/plant.glb', sizeBytes: 2_000_000}],
-    segmentation: {background: 'replace', assetUrl: 'https://cdn.example.com/beach.png', assetSizeBytes: 900_000},
   },
 }
 
@@ -70,9 +69,24 @@ describe('validateEffectSpec v2 (Stage 2 tracking)', () => {
     expect(deriveEffectCapabilities(validFaceSpec as never)).toEqual(['face'])
   })
 
-  it('accepts a valid world + segmentation spec with zero colour steps', () => {
+  it('accepts a valid world spec with zero colour steps', () => {
     expect(validateEffectSpec(validWorldSpec)).toEqual([])
-    expect(deriveEffectCapabilities(validWorldSpec as never)).toEqual(['world', 'segmentation'])
+    expect(deriveEffectCapabilities(validWorldSpec as never)).toEqual(['world'])
+  })
+
+  it('rejects anchors combined with segmentation (segmentation never reaches AR-path output)', () => {
+    const spec = structuredClone(validWorldSpec) as any
+    spec.tracking.segmentation = {background: 'replace', assetUrl: 'https://cdn.example.com/beach.png', assetSizeBytes: 900_000}
+    expect(validateEffectSpec(spec).join(' ')).toMatch(/segmentation cannot be combined with anchors/)
+    const faceAnchors = structuredClone(validFaceSpec) as any
+    faceAnchors.tracking.segmentation = {background: 'blur'}
+    expect(validateEffectSpec(faceAnchors).join(' ')).toMatch(/segmentation cannot be combined with anchors/)
+  })
+
+  it('rejects a trigger whose anchorId references a non-face (world) anchor', () => {
+    const spec = structuredClone(validWorldSpec) as any
+    spec.tracking.triggers = [{id: 'plant-pop', blendshape: 'mouthOpen', threshold: 0.5, anchorId: 'plant', mode: 'show'}]
+    expect(validateEffectSpec(spec).join(' ')).toMatch(/must reference a face anchor/)
   })
 
   it('accepts a segmentation-only blur spec', () => {
@@ -171,6 +185,26 @@ describe('validateGlbAsset (Stage 2 model bytes)', () => {
 
   it('rejects script content inside the model JSON', () => {
     const scripted = {...minimalGltf, extras: {onclick: '<script>alert(1)</script>'}}
+    expect(validateGlbAsset(buildGlb(scripted, 12)).join(' ')).toMatch(/script content/)
+  })
+
+  it('rejects an uppercase SCRIPT tag in nested extras (case-insensitive scan)', () => {
+    const scripted = {...minimalGltf, extras: {note: '<SCRIPT>alert(1)</SCRIPT>'}}
+    expect(validateGlbAsset(buildGlb(scripted, 12)).join(' ')).toMatch(/script content/)
+  })
+
+  it('rejects a mixed-case javascript: string in nested extras (case-insensitive scan)', () => {
+    const scripted = {...minimalGltf, extras: {link: 'JaVaScRiPt:alert(1)'}}
+    expect(validateGlbAsset(buildGlb(scripted, 12)).join(' ')).toMatch(/script content/)
+  })
+
+  it('rejects a script tag nested inside an array in extras', () => {
+    const scripted = {...minimalGltf, extras: {tags: ['ok', '<script>alert(1)</script>']}}
+    expect(validateGlbAsset(buildGlb(scripted, 12)).join(' ')).toMatch(/script content/)
+  })
+
+  it('rejects a javascript: string nested inside an array in extras', () => {
+    const scripted = {...minimalGltf, extras: {links: [['javascript:alert(1)']]}}
     expect(validateGlbAsset(buildGlb(scripted, 12)).join(' ')).toMatch(/script content/)
   })
 

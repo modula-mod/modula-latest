@@ -36,8 +36,8 @@
 -- the two new columns.
 --
 -- Reversible: the down migration drops the two columns and sets
--- schema_version back to '162', the tip before this migration (163 is
--- reserved for another in-flight change and is not part of this one).
+-- schema_version back to '163', the tip before this migration
+-- (163_p14_e2e_dms, which merges before this migration).
 
 ALTER TABLE greenfield_effects
   ADD COLUMN spec_version INTEGER NOT NULL DEFAULT 1,
