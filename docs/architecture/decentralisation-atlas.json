@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "3962a363d2abbe0cf9b405f2d581d855aba2a9df",
-    "migrationTip": "162_quiet_hours_canonical",
-    "migrationCount": 162,
+    "migrationsTreeSha": "362c58675732ba5a4165b986cf465d6fab6c7e52",
+    "migrationTip": "165_p18_miniapps_bots",
+    "migrationCount": 163,
     "counts": {
-      "tables": 534,
+      "tables": 539,
       "byPrivacy": {
-        "public": 104,
-        "account-private": 242,
+        "public": 105,
+        "account-private": 246,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
         "replicable": 145,
         "metadata-only": 92,
-        "non-replicable": 297
+        "non-replicable": 302
       },
       "byWriter": {
-        "greenfield-api": 417,
+        "greenfield-api": 422,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -43,13 +43,13 @@
         "live": 11,
         "mail": 9,
         "media": 2,
-        "messaging": 14,
+        "messaging": 17,
         "modules": 96,
         "moliboo": 31,
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
-        "registry": 39,
+        "registry": 41,
         "search": 7,
         "social": 97,
         "safety": 3,
@@ -1164,6 +1164,45 @@
       "classificationRule": "R-board-layouts",
       "classificationSource": "rule",
       "notes": "Server-side board layout is account state; it moves with the account (V3 EXT-062: layouts transfer if compatible)."
+    },
+    {
+      "table": "greenfield_bot_events",
+      "introducedIn": "165_p18_miniapps_bots.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-bot-events",
+      "classificationSource": "rule",
+      "notes": "Bot callback and Mini App data events (P18): delivered to the owning bot only, via webhook or long-poll."
+    },
+    {
+      "table": "greenfield_bot_message_keyboards",
+      "introducedIn": "165_p18_miniapps_bots.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-bot-keyboards",
+      "classificationSource": "rule",
+      "notes": "Inline keyboard data attached to bot messages (P18 section 4.3): rendered natively, visible only to conversation members."
+    },
+    {
+      "table": "greenfield_bots",
+      "introducedIn": "165_p18_miniapps_bots.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-bots",
+      "classificationSource": "rule",
+      "notes": "Bot identities (P18 section 4): token hashes and webhook signing secrets never leave the API; bot profiles are served only through the Bot API routes."
     },
     {
       "table": "greenfield_bridges",
@@ -3263,6 +3302,32 @@
       "classificationRule": "R-messaging-privacy",
       "classificationSource": "rule",
       "notes": "Preferences move with the account."
+    },
+    {
+      "table": "greenfield_mini_app_installs",
+      "introducedIn": "165_p18_miniapps_bots.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-mini-app-installs",
+      "classificationSource": "rule",
+      "notes": "Per-account Mini App installs (P18 section 3.3): an account-private record, deliberately separate from Premium entitlements."
+    },
+    {
+      "table": "greenfield_mini_apps",
+      "introducedIn": "165_p18_miniapps_bots.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-mini-apps",
+      "classificationSource": "rule",
+      "notes": "Mini App registry records (P18): the published catalogue is public metadata; install state is account-private in greenfield_mini_app_installs and never replicated."
     },
     {
       "table": "greenfield_module_action_events",
