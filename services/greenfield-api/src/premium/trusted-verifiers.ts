@@ -1,6 +1,7 @@
 import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
+import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {invalidatePublicIdentity, VERIFICATION_TYPES, type VerificationType} from './badges.js'
 
 export type TrustedVerifierOrgStatus = 'pending' | 'active' | 'suspended' | 'revoked'
@@ -603,6 +604,7 @@ export class TrustedVerifierService {
   private async invalidateAccount(accountId: string) {
     const actors = await this.db.selectFrom('actors').select('id').where('account_id', '=', accountId).execute()
     invalidatePublicIdentity(actors.map(row => row.id))
+    try { await evaluateBadgesForActor(this.db, `actor-${accountId}`) } catch { /* badge evaluation never blocks a verification change */ }
   }
 
   private async invalidateOrgAccounts(orgId: string) {

@@ -65,6 +65,9 @@ export type ProfileTabDto = {
   updatedAt: string
 }
 
+/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. */
+export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
+
 export type ModulaProfileDto = {
   id: string
   /**
@@ -134,6 +137,12 @@ export type ModulaProfileDto = {
    * the field and clients fall back to the canonical five built-ins.
    */
   tabs?: ProfileTabDto[]
+  /**
+   * Profile badges (design section 7): active badge rows of the profile's
+   * actor. Additive — older servers omit the field. Never part of the
+   * P19 publicIdentity block.
+   */
+  badges?: ProfileBadgeDto[]
 }
 
 /**

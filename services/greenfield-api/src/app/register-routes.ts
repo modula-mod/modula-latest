@@ -107,6 +107,8 @@ import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
 import {registerMiniAppsRoutes} from './register-miniapps-routes.js'
+import {registerIdentityTransferRoutes} from './register-identity-transfer-routes.js'
+import {evaluateBadgesForActor} from '../domains/identity-transfer/badges.js'
 import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
@@ -2768,6 +2770,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     try {
       const {profileId} = request.params as {profileId: string}
       const relationship = await profileWrites.follow(auth.actorId, profileId)
+      // Badge hook (design section 7): a follow may cross the Influencer threshold. Idempotent; a failure self-heals on the next evaluation.
+      try { const followed = await profiles.getById(profileId); if (followed) await evaluateBadgesForActor(db, followed.actorId) } catch { /* badge evaluation never blocks a follow */ }
       const profile = relationship.following ? await profiles.getById(profileId, auth.actorId) : null
       return reply.send(
         successEnvelope(
@@ -2791,6 +2795,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     try {
       const {profileId} = request.params as {profileId: string}
       const relationship = await profileWrites.unfollow(auth.actorId, profileId)
+      // Badge hook (design section 7): an unfollow may drop the identity below the Influencer revoke band.
+      try { const unfollowed = await profiles.getById(profileId); if (unfollowed) await evaluateBadgesForActor(db, unfollowed.actorId) } catch { /* badge evaluation never blocks an unfollow */ }
       const profile = await profiles.getById(profileId, auth.actorId)
       return reply.send(
         successEnvelope(
@@ -3973,6 +3979,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   await registerMiniAppsRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
+  await registerIdentityTransferRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
   const newsroomRegistration = registerNewsroomRoutes(app, db, config, greenfieldSessions, {
     profileConfig, writeConfig, sweepIntervalMs: config.newsroomSweepIntervalMs,
   })

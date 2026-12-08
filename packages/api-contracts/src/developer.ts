@@ -78,7 +78,7 @@ export type AdminPublisherDto = {
   suspendedAt: string | null
   revokedAt: string | null
   namespaces: {namespace: string; verified: boolean}[]
-  owners: {ownerType: 'ACCOUNT' | 'ORGANISATION'; accountId: string | null; organisationId: string | null}[]
+  owners: {ownerType: 'ACCOUNT' | 'ORGANISATION' | 'IDENTITY'; accountId: string | null; organisationId: string | null; actorId?: string | null}[]
   createdAt: string
   updatedAt: string
 }
@@ -87,9 +87,10 @@ export type AdminPublisherDto = {
 export type DeveloperPublisherOwnerDto = {
   publisherOwnerId: string
   publisherId: string
-  ownerType: 'ACCOUNT' | 'ORGANISATION'
+  ownerType: 'ACCOUNT' | 'ORGANISATION' | 'IDENTITY'
   accountId: string | null
   organisationId: string | null
+  actorId?: string | null
   createdAt: string
 }
 

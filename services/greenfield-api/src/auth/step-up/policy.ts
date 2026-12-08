@@ -13,6 +13,8 @@ export type SensitiveAuthAction =
   | 'link_external_identity'
   | 'change_mail_forwarding'
   | 'account_export'
+  | 'identity_transfer_initiate'
+  | 'identity_transfer_accept'
   | 'account_delete'
   | 'dimon_operation'
   | 'delete_module_data'
@@ -51,6 +53,9 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   link_external_identity: {requiredStrength: 'medium', acceptableMethods: [['passkey'], ['password'], ['apple']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   change_mail_forwarding: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   account_export: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
+  // Identity transfer (design section 6): initiating or accepting a deed is strong, same window as account_export.
+  identity_transfer_initiate: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
+  identity_transfer_accept: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   account_delete: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   dimon_operation: {requiredStrength: 'phishing_resistant', acceptableMethods: [['passkey']], recentWindowSeconds: 5 * 60},
   // Deleting a module's data (uninstall choice deleteData, #192): the same policy as revoke_all_sessions.

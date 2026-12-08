@@ -4,6 +4,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {mapProfile} from './mapper.js'
 import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js'
+import {identityBadgesForActor, identityBadgesForActors} from '../identity-transfer/badges.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
 
 type ProfileRow = Selectable<Database['profiles']>
@@ -114,7 +115,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, replyRows, likeRows, liveStreamRows] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows] = await Promise.all([
       linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -134,6 +135,7 @@ export class ProfileRepository {
             .where('deleted_at', 'is', null).execute()
         : Promise.resolve([]),
       publicIdentitiesForActors(this.db, visibleActorIds),
+      identityBadgesForActors(this.db, visibleActorIds),
       this.db.selectFrom('greenfield_comments').innerJoin('posts', 'posts.id', 'greenfield_comments.post_id').select([
         'greenfield_comments.author_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
       ]).where('greenfield_comments.author_actor_id', 'in', visibleActorIds).where('greenfield_comments.deleted_at', 'is', null)
@@ -169,6 +171,7 @@ export class ProfileRepository {
         isFollowing: following.has(row.actor_id),
         followsViewer: followsViewer.has(row.actor_id),
         ...identities.get(row.actor_id),
+        badges: identityBadgeRows.get(row.actor_id) ?? [],
       })
     }
     return result
@@ -328,6 +331,6 @@ export class ProfileRepository {
     // §10: the profile DTO carries the owner's tab set; listForProfile
     // excludes hidden tabs for non-owners and includes them for the owner.
     const tabs = await new ProfileTabsService(this.db).listForProfile(row, viewerActorId)
-    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id))}
+    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id)}
   }
 }
