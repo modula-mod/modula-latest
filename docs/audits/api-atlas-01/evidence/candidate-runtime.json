@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T15:39:10.821Z",
+  "capturedAt": "2026-12-08T16:29:58.397Z",
   "source": {
     "branch": "server/p18-miniapps",
-    "headAtCapture": "a7ac8ebfd392227549f96492ff6594589da49ce5",
+    "headAtCapture": "09bedb0359cdcd7ba1fde5cd9256212ed27cd209",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "066c62e0d532817a0987fd80481e676d269a6dfd08289c6537371349f9d51beb"
+    "apiSourceSha256": "0d6ef418970e4080157f669d73e93f7d77b1c31217ec2d799771b986c7479c18"
   },
   "runtimeRoutes": [
     {
@@ -6974,6 +6974,51 @@
     },
     {
       "method": "GET",
+      "url": "/v1/ai/in-feed/capability",
+      "path": "/v1/ai/in-feed/capability",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/in-feed/capability",
+      "path": "/v1/ai/in-feed/capability",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/posts/:postId/summarise",
+      "path": "/v1/ai/in-feed/posts/:postId/summarise",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/posts/:postId/ask",
+      "path": "/v1/ai/in-feed/posts/:postId/ask",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/in-feed/captions",
+      "path": "/v1/ai/in-feed/captions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/ai/executions/:executionId",
       "path": "/v1/ai/executions/:executionId",
       "prefix": "",
@@ -12957,6 +13002,132 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/keys",
+      "path": "/v1/e2ee/keys",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/keys/rotate",
+      "path": "/v1/e2ee/keys/rotate",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/keys/count",
+      "path": "/v1/e2ee/keys/count",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/keys/count",
+      "path": "/v1/e2ee/keys/count",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/keys/:userId",
+      "path": "/v1/e2ee/keys/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/keys/:userId",
+      "path": "/v1/e2ee/keys/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/devices/:userId",
+      "path": "/v1/e2ee/devices/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/devices/:userId",
+      "path": "/v1/e2ee/devices/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/enable",
+      "path": "/v1/conversations/:id/e2ee/enable",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/conversations/:id/e2ee/envelopes",
+      "path": "/v1/conversations/:id/e2ee/envelopes",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/envelopes/:envelopeId/read",
+      "path": "/v1/e2ee/envelopes/:envelopeId/read",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/e2ee/reports/disclosure",
+      "path": "/v1/e2ee/reports/disclosure",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -23750,6 +23921,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23804,6 +23980,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23876,6 +24057,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23926,6 +24112,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
@@ -24084,6 +24275,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -24134,6 +24330,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
@@ -24245,6 +24446,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -24295,6 +24501,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
