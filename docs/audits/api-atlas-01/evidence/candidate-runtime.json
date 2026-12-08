@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T16:15:37.107Z",
+  "capturedAt": "2026-12-08T16:29:58.397Z",
   "source": {
-    "branch": "server/p9-stage2-ar",
-    "headAtCapture": "328bdfcc33103d0969b01cc1e824db233ed98952",
+    "branch": "server/p18-miniapps",
+    "headAtCapture": "09bedb0359cdcd7ba1fde5cd9256212ed27cd209",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "308436c9d48de812d921e04bd213b094336d2952eb8fd8d40202b8e75c7bd898"
+    "apiSourceSha256": "0d6ef418970e4080157f669d73e93f7d77b1c31217ec2d799771b986c7479c18"
   },
   "runtimeRoutes": [
     {
@@ -18453,6 +18453,357 @@
       "method": "HEAD",
       "url": "/v1/recap/share/:shareToken",
       "path": "/v1/recap/share/:shareToken",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bots",
+      "path": "/v1/bots",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bots/mine",
+      "path": "/v1/bots/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bots/mine",
+      "path": "/v1/bots/mine",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bots/:botId",
+      "path": "/v1/bots/:botId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bots/:botId",
+      "path": "/v1/bots/:botId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bots/:botId/rotate-token",
+      "path": "/v1/bots/:botId/rotate-token",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/bots/:botId",
+      "path": "/v1/bots/:botId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/conversations/:conversationId/bots/:botId",
+      "path": "/v1/conversations/:conversationId/bots/:botId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bots/:botId/callbacks",
+      "path": "/v1/bots/:botId/callbacks",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bot-messages/:messageId/keyboard",
+      "path": "/v1/bot-messages/:messageId/keyboard",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bot-messages/:messageId/keyboard",
+      "path": "/v1/bot-messages/:messageId/keyboard",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps",
+      "path": "/v1/miniapps",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/miniapps",
+      "path": "/v1/miniapps",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/miniapps",
+      "path": "/v1/miniapps",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/miniapps/:id",
+      "path": "/v1/miniapps/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/miniapps/:id",
+      "path": "/v1/miniapps/:id",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/publish",
+      "path": "/v1/miniapps/:id/publish",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/revoke",
+      "path": "/v1/miniapps/:id/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/suspend",
+      "path": "/v1/miniapps/:id/suspend",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/install",
+      "path": "/v1/miniapps/:id/install",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/miniapps/:id/install",
+      "path": "/v1/miniapps/:id/install",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/miniapps",
+      "path": "/v1/me/miniapps",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/miniapps",
+      "path": "/v1/me/miniapps",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/launch",
+      "path": "/v1/miniapps/:id/launch",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/miniapps/:id/send-data",
+      "path": "/v1/miniapps/:id/send-data",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bot-api/updates",
+      "path": "/v1/bot-api/updates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bot-api/updates",
+      "path": "/v1/bot-api/updates",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/send-message",
+      "path": "/v1/bot-api/send-message",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/edit-message",
+      "path": "/v1/bot-api/edit-message",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/delete-message",
+      "path": "/v1/bot-api/delete-message",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/set-commands",
+      "path": "/v1/bot-api/set-commands",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bot-api/commands",
+      "path": "/v1/bot-api/commands",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bot-api/commands",
+      "path": "/v1/bot-api/commands",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/answer-callback",
+      "path": "/v1/bot-api/answer-callback",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/bot-api/launch-mini-app",
+      "path": "/v1/bot-api/launch-mini-app",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bot-api/chat-member",
+      "path": "/v1/bot-api/chat-member",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bot-api/chat-member",
+      "path": "/v1/bot-api/chat-member",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/bot-api/user",
+      "path": "/v1/bot-api/user",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/bot-api/user",
+      "path": "/v1/bot-api/user",
       "prefix": "",
       "schema": null,
       "config": null,
