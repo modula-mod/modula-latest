@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "7edb57bd1f6fe13d5c6038925d9384f2ef34f770",
-    "migrationTip": "164_profile_tabs",
-    "migrationCount": 164,
+    "migrationsTreeSha": "a8953e992692285e5827901dae2e88b27a216554",
+    "migrationTip": "165_p14_e2e_dms",
+    "migrationCount": 165,
     "counts": {
-      "tables": 537,
+      "tables": 542,
       "byPrivacy": {
         "public": 104,
-        "account-private": 245,
+        "account-private": 248,
         "secret": 29,
-        "internal": 159
+        "internal": 161
       },
       "byReplication": {
         "replicable": 148,
-        "metadata-only": 92,
-        "non-replicable": 297
+        "metadata-only": 94,
+        "non-replicable": 300
       },
       "byWriter": {
-        "greenfield-api": 420,
+        "greenfield-api": 425,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
@@ -43,7 +43,7 @@
         "live": 11,
         "mail": 9,
         "media": 2,
-        "messaging": 14,
+        "messaging": 19,
         "modules": 96,
         "moliboo": 31,
         "newsroom": 3,
@@ -544,6 +544,71 @@
       "classificationRule": "R-blocks",
       "classificationSource": "rule",
       "notes": "Blocks move with the account (in-app MX-00 copy)."
+    },
+    {
+      "table": "e2ee_device_keys",
+      "introducedIn": "165_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-e2ee-device-keys",
+      "classificationSource": "rule",
+      "notes": "P14 key server: public key material only (identity, signed and KEM publics). No private keys exist server-side."
+    },
+    {
+      "table": "e2ee_disclosures",
+      "introducedIn": "165_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
+    },
+    {
+      "table": "e2ee_envelopes",
+      "introducedIn": "165_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
+    },
+    {
+      "table": "e2ee_one_time_prekeys",
+      "introducedIn": "165_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "metadata-only",
+      "classificationRule": "R-e2ee-prekeys",
+      "classificationSource": "rule",
+      "notes": "P14 one-time prekey publics; single-use, consumed on bundle fetch."
+    },
+    {
+      "table": "e2ee_tombstones",
+      "introducedIn": "165_p14_e2e_dms.sql",
+      "source": "migration",
+      "owner": "messaging",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-e2ee-general",
+      "classificationSource": "rule",
+      "notes": "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."
     },
     {
       "table": "featured_modules",
