@@ -122,7 +122,7 @@ const describeMigration = databaseUrl && adminDatabaseUrl ? describe : describe.
 
 describeMigration.sequential('migration 162 quiet-hours rule', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
-  const database = `modula_qh_161_${suffix}`
+  const database = `modula_qh_162_${suffix}`
   let adminPool: pg.Pool
   let pool: pg.Pool
   let url: string
@@ -142,10 +142,10 @@ describeMigration.sequential('migration 162 quiet-hours rule', () => {
     target.pathname = `/${database}`
     url = target.toString()
 
-    // Migrate to 160 only: stage a migrations dir without 161.
+    // Migrate to 160 only: stage a migrations dir without 161 or 162.
     const staged = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-qh-160-'))
     for (const migration of await listMigrationFiles()) {
-      if (migration.id.startsWith('161')) continue
+      if (migration.id.startsWith('161') || migration.id.startsWith('162')) continue
       await fs.copyFile(migration.file, path.join(staged, migration.name))
     }
     await migrateUp(url, staged)
@@ -174,7 +174,7 @@ describeMigration.sequential('migration 162 quiet-hours rule', () => {
     await pool.query('INSERT INTO push_notification_preferences (actor_id, version) VALUES ($1, 1)', [actors.bImplicit])
     // Malformed legacy rows (blocker 4): a non-boolean enabled with malformed
     // times, and an unrecognised IANA timezone. Both are schema-legal in
-    // store A; 161 must sanitise them, not abort or copy them verbatim.
+    // store A; 162 must sanitise them, not abort or copy them verbatim.
     await pool.query('INSERT INTO notification_preferences (id, actor_id, quiet_hours) VALUES ($1, $2, $3::jsonb)',
       [`np-d-${suffix}`, actors.badEnabled, JSON.stringify({enabled: 'banana', start: '25:99', end: 'tea', timezone: 'Nowhere/Land'})])
     await pool.query('INSERT INTO notification_preferences (id, actor_id, quiet_hours) VALUES ($1, $2, $3::jsonb)',

@@ -483,6 +483,6 @@ describeIfDb('Moliboo Genesis integration', () => {
     const numbers = new Set(rows.map(row => row.character_number))
     for (let n = 2; n <= 85; n += 1) expect(numbers.has(n)).toBe(false)
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('161')
+    expect(version.value).toBe('162')
     })
 })
