@@ -299,6 +299,48 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
     expect(resubscribed.statusCode, resubscribed.body).toBe(201)
   })
 
+  it('a late paid invoice does not resurrect a cancelled subscription (M2)', async () => {
+    const creator = await createVerifiedUser('p2-m2-creator-' + suffix, 'P2 M2 Creator')
+    const fan = await createVerifiedUser('p2-m2-fan-' + suffix, 'P2 M2 Fan')
+    await authed(creator, 'POST', '/v1/creator/monetisation/enable', {})
+    const created = await authed(fan, 'POST', '/v1/creator/subscriptions', {creatorHandle: creator.handle, tierId: 'fan'})
+    expect(created.statusCode, created.body).toBe(201)
+    const subscription = created.json().data.subscription
+    const invoice = (paymentIntent: string, currency?: string) => postWebhook({
+      type: 'invoice.payment_succeeded',
+      data: {object: {
+        subscription: subscription.providerReference,
+        amount_paid: 499,
+        payment_intent: paymentIntent,
+        ...(currency ? {currency} : {}),
+        period_start: Math.floor(Date.now() / 1000),
+        period_end: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      }},
+    })
+    // Wrong-currency invoice is ignored, subscription stays pending_payment.
+    const wrongCurrency = await invoice('pi_m2_wrong_currency_' + suffix, 'EUR')
+    expect(wrongCurrency.json().data).toMatchObject({received: true, settled: false})
+    expect(await creatorBalance(creator)).toBe(0)
+    // Normal settlement still works: pending -> active, creator credited.
+    const settled = await invoice('pi_m2_first_' + suffix, 'USD')
+    expect(settled.json().data).toMatchObject({received: true, settled: true})
+    expect(await creatorBalance(creator)).toBe(349)
+    const active = await authed(fan, 'GET', '/v1/creator/subscriptions')
+    expect(active.json().data.items[0]).toMatchObject({status: 'active'})
+    // Cancel immediately, then a late invoice arrives for the cancelled row.
+    const cancelled = await authed(fan, 'DELETE', '/v1/creator/subscriptions/' + subscription.subscriptionId, {immediate: true})
+    expect(cancelled.json().data).toMatchObject({status: 'cancelled'})
+    const late = await invoice('pi_m2_late_' + suffix)
+    expect(late.json().data).toMatchObject({received: true, settled: false})
+    // No resurrection, no extra credit.
+    const after = await authed(fan, 'GET', '/v1/creator/subscriptions')
+    expect(after.json().data.items[0]).toMatchObject({status: 'cancelled'})
+    const row = await db.selectFrom('greenfield_creator_subscriptions').selectAll()
+      .where('subscription_id', '=', subscription.subscriptionId).executeTakeFirstOrThrow()
+    expect(row.status).toBe('cancelled')
+    expect(await creatorBalance(creator)).toBe(349)
+  })
+
   it('payouts enforce the threshold, reserve funds, and pay out when a payout account is connected', async () => {
     const creator = await createVerifiedUser(`p2-pay-creator-${suffix}`, 'P2 Pay Creator')
     const fan = await createVerifiedUser(`p2-pay-fan-${suffix}`, 'P2 Pay Fan')

@@ -730,6 +730,20 @@ export class MonetisationService {
     const settled = await this.db.transaction().execute(async trx => {
       const row = await trx.selectFrom('greenfield_creator_subscriptions').selectAll().where('provider_reference', '=', subscriptionReference).forUpdate().executeTakeFirst()
       if (!row) return false
+      // M2 status guard: a late, replayed or out-of-order invoice event must
+      // never resurrect a subscription that is no longer live. Only a
+      // subscription still in a payable state (pending_payment / active /
+      // past_due) may settle. A cancelled row — and a cancelling row, whose
+      // cancellation at period end an invoice must not silently undo —
+      // ignores the invoice entirely: no status change, no period
+      // extension, no ledger credit. The fan's remedy for a genuinely
+      // wanted renewal is a new subscription, not resurrection of the old.
+      if (row.status !== 'pending_payment' && row.status !== 'active' && row.status !== 'past_due') return false
+      // M2 currency guard: never credit an invoice paid in a different
+      // currency than the subscription was configured in — the amounts are
+      // not interchangeable. A mismatched invoice is ignored, not settled.
+      const invoiceCurrency = typeof object.currency === 'string' ? object.currency.toLowerCase() : null
+      if (invoiceCurrency !== null && invoiceCurrency !== this.config.currency.toLowerCase()) return false
       const periodStart = periodDate(object.period_start)
       const periodEnd = periodDate(object.period_end)
       const earning = creatorShareOf(amountPaid, this.config.creatorShare)
