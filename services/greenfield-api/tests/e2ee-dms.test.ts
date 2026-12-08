@@ -25,8 +25,8 @@ describe('P14 E2E design invariants (no database needed)', () => {
     expect(identityFingerprint(fixtureKey(1))).not.toBe(identityFingerprint(fixtureKey(2)))
   })
 
-  it('migration 163 stores no plaintext content column on the relay tables', async () => {
-    const sql = await readFile(join(process.cwd(), 'migrations/163_p14_e2e_dms.sql'), 'utf8')
+  it('migration 165 stores no plaintext content column on the relay tables', async () => {
+    const sql = await readFile(join(process.cwd(), 'migrations/165_p14_e2e_dms.sql'), 'utf8')
     const envelopes = sql.slice(sql.indexOf('CREATE TABLE e2ee_envelopes'), sql.indexOf('CREATE TABLE e2ee_tombstones'))
     expect(envelopes).toContain('ciphertext TEXT NOT NULL')
     expect(envelopes).not.toMatch(/\bbody\b|\bsubject\b|\bplaintext\b/)
@@ -36,7 +36,7 @@ describe('P14 E2E design invariants (no database needed)', () => {
   })
 })
 
-// P14 E2E DMs (migration 163): key server (public material only), opaque
+// P14 E2E DMs (migration 165): key server (public material only), opaque
 // relay (ciphertext only), disappearing timers, edit/delete envelopes,
 // screenshot-alert relay and consented-disclosure reporting.
 describeIfDb('P14 E2E encrypted DMs', () => {

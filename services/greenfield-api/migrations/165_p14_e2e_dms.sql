@@ -1,4 +1,4 @@
--- 163_p14_e2e_dms: P14 end-to-end encrypted DMs (design P14-E2E-DESIGN.md).
+-- 165_p14_e2e_dms: P14 end-to-end encrypted DMs (design P14-E2E-DESIGN.md).
 --
 -- Server becomes an opaque relay (design section 6): it stores and forwards
 -- ciphertext only. There is deliberately NO plaintext body/subject column on
@@ -81,5 +81,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON e2ee_device_keys, e2ee_one_time_prekeys,
 GRANT SELECT ON e2ee_device_keys, e2ee_one_time_prekeys, e2ee_envelopes, e2ee_tombstones, e2ee_disclosures TO modula_backup;
 
 INSERT INTO schema_metadata (key, value)
-VALUES ('schema_version', '163')
+VALUES ('schema_version', '165')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
