@@ -272,6 +272,38 @@ describeIfDb('P7 Reels completion', () => {
     expect((await call('POST', `/v1/reels/${plainReel.id}/views`, tokens.follower, {watchMs: 5000, durationMs: 10000})).statusCode).toBe(201)
   })
 
+  it('following scope includes reels from followed authors only', async () => {
+    const reel = await videoPost(owner, 'Following scope reel')
+    // (a) The follower follows the owner (seeded in beforeAll), so the
+    // owner's reel appears in the follower's Following scope.
+    const followerRes = await call('GET', '/v1/reels?scope=following', tokens.follower)
+    expect(followerRes.statusCode, followerRes.body).toBe(200)
+    expect(followerRes.json().data.map((item: any) => item.id)).toContain(reel.id)
+    // (b) The stranger follows nobody, so the owner's reel is excluded.
+    const strangerRes = await call('GET', '/v1/reels?scope=following', tokens.stranger)
+    expect(strangerRes.statusCode, strangerRes.body).toBe(200)
+    expect(strangerRes.json().data.map((item: any) => item.id)).not.toContain(reel.id)
+    expect(strangerRes.json().data).toEqual([])
+  })
+
+  it('default and forYou scopes are unchanged by the following scope', async () => {
+    const reel = await videoPost(owner, 'ForYou scope reel')
+    // (c) No scope and scope=forYou both keep the historical list shape:
+    // the owner's reel is visible even to a viewer who does not follow them.
+    const defaultRes = await call('GET', '/v1/reels', tokens.stranger)
+    expect(defaultRes.statusCode, defaultRes.body).toBe(200)
+    expect(defaultRes.json().data.map((item: any) => item.id)).toContain(reel.id)
+    const forYouRes = await call('GET', '/v1/reels?scope=forYou', tokens.stranger)
+    expect(forYouRes.statusCode, forYouRes.body).toBe(200)
+    expect(forYouRes.json().data.map((item: any) => item.id)).toContain(reel.id)
+  })
+
+  it('rejects an unknown reels scope', async () => {
+    const res = await call('GET', '/v1/reels?scope=banana', tokens.viewer)
+    expect(res.statusCode, res.body).toBe(400)
+    expect(res.json().error?.code ?? res.json().code).toBe('VALIDATION_FAILED')
+  })
+
   it('records views and reports retention only to the author', async () => {
     const reel = await videoPost(owner, 'Retention reel')
     expect((await call('POST', `/v1/reels/${reel.id}/views`, tokens.owner, {watchMs: 9000, durationMs: 10000})).statusCode).toBe(201)

@@ -33,12 +33,19 @@ import {trustAllowsExecution} from './trust-policy.js'
  * extras. `schemaVersion` stays `1` (native requires `<= 1`).
  *
  * Probe semantics: `enabled` is true exactly when the projected catalogue
- * contains at least one trusted item — i.e. there is something the host can
- * actually load. `trusted` comes from the extension catalogue's trust level
- * (`firstParty` / `verifiedPublisher` allow execution); a published version
- * with no catalogue row carries no trust signal, so it is not trusted
- * (fail closed). When nothing is ready the probe returns
+ * contains at least one item the host can actually load — trusted
+ * (`firstParty` / `verifiedPublisher` catalogue trust allows execution) AND
+ * carrying an approved verified release signature (the native host drops
+ * anything else). Trust alone is not loadable: before B-D2 the probe
+ * reported enabled on catalogue trust alone, so the first signed module
+ * release would have made a non-browser module look like an installable
+ * browser extension. When nothing is loadable the probe returns
  * `{enabled: false, schemaVersion: 1}` with 200, never 404.
+ *
+ * Catalogue hygiene (B-D2): the projection only includes manifests that
+ * declare browser-extension behaviour (`isBrowserExtensionManifest`) and
+ * only the latest published version per slug — a plain module release can
+ * never surface here, and duplicate per-version rows cannot either.
  *
  * No migration: the probe derives `enabled` live from published rows, so no
  * stored state is needed. Install state stays on-device, as today — these
@@ -195,8 +202,41 @@ export function toBrowserExtensionCatalogueItem(
   return item
 }
 
+function compareVersions(a: string, b: string): number {
+  const parts = (v: string) => v.split(/[^0-9A-Za-z]+/).filter(part => part.length > 0)
+  const pa = parts(a)
+  const pb = parts(b)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? ''
+    const y = pb[i] ?? ''
+    if (x === y) continue
+    const nx = /^\d+$/.test(x) ? Number(x) : null
+    const ny = /^\d+$/.test(y) ? Number(y) : null
+    if (nx !== null && ny !== null) return nx - ny
+    return x < y ? -1 : 1
+  }
+  return 0
+}
+
+/**
+ * B-D2 catalogue hygiene, as a pure function so it is unit-testable without
+ * a database: keep only rows whose manifest declares browser-extension
+ * behaviour, and keep only the latest published version per slug.
+ */
+export function selectBrowserExtensionRows(rows: PublishedExtensionRow[]): PublishedExtensionRow[] {
+  const latestBySlug = new Map<string, PublishedExtensionRow>()
+  for (const row of rows) {
+    if (!isBrowserExtensionManifest(row.manifest)) continue
+    const current = latestBySlug.get(row.slug)
+    if (!current || compareVersions(row.version, current.version) > 0) latestBySlug.set(row.slug, row)
+  }
+  return [...latestBySlug.values()]
+}
+
 export async function listBrowserExtensions(db: ModulaDb): Promise<BrowserExtensionCatalogueItem[]> {
-  const published = (await new ExtensionRegistry(db).listPublished()) as PublishedExtensionRow[]
+  const published = selectBrowserExtensionRows(
+    (await new ExtensionRegistry(db).listPublished()) as PublishedExtensionRow[],
+  )
   const slugs = [...new Set(published.map(row => row.slug))]
   const trustBySlug = new Map<string, string>()
   // Verified release signatures, keyed `moduleId@version`. reviewStatus is
@@ -252,5 +292,11 @@ export function browserExtensionsCapabilities(items: BrowserExtensionCatalogueIt
   enabled: boolean
   schemaVersion: 1
 } {
-  return {enabled: items.some(item => item.trusted), schemaVersion: BROWSER_EXTENSION_SCHEMA_VERSION}
+  // Host-loadable means the native trust gate would keep the item: trusted
+  // catalogue row AND an approved verified signature. Anything less renders
+  // the honest empty state on device, so the probe must not claim enabled.
+  const loadable = items.some(
+    item => item.trusted && item.reviewStatus === 'approved' && typeof item.signature === 'string' && item.signature.length > 0,
+  )
+  return {enabled: loadable, schemaVersion: BROWSER_EXTENSION_SCHEMA_VERSION}
 }

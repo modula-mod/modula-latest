@@ -77,11 +77,16 @@ export class DiscoveryRepository {
   async listReels(
     viewerActorId: string | null = null,
     suppliedExcluded?: string[],
-    opts?: {limit?: number; cursor?: string | null},
+    opts?: {limit?: number; cursor?: string | null; followingOnly?: boolean},
   ): Promise<ReelItemDto[]> {
+    // Following scope with no viewer can never match anyone: empty list.
+    if (opts?.followingOnly && !viewerActorId) return []
     const excluded = suppliedExcluded ?? await this.excludedActorIds(viewerActorId)
     const limit = opts?.limit ?? 30
     const cursor = opts?.cursor ?? null
+    // Only limit/cursor opts switch to the paging (limit+1) shape; a
+    // followingOnly-only call keeps the historical up-to-30 shape.
+    const paging = opts?.limit !== undefined || opts?.cursor !== undefined
     let query = this.db
       .selectFrom('posts as p')
       .select(['p.id', 'p.author_actor_id', 'p.created_at'])
@@ -93,7 +98,7 @@ export class DiscoveryRepository {
         .where('c.content_type', '=', 'video').where('a.status', '=', 'ready')))
       .orderBy('p.created_at', 'desc')
       .orderBy('p.id', 'desc')
-      .limit(opts ? limit + 1 : limit)
+      .limit(paging ? limit + 1 : limit)
     if (cursor) {
       const [createdAt, id] = cursor.split('|')
       if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
@@ -102,6 +107,15 @@ export class DiscoveryRepository {
           eb('p.created_at', '<', new Date(createdAt)),
           and([eb('p.created_at', '=', new Date(createdAt)), eb('p.id', '<', id)]),
         ]),
+      )
+    }
+    if (opts?.followingOnly && viewerActorId) {
+      query = query.where('p.author_actor_id', 'in', (eb) =>
+        eb
+          .selectFrom('follows')
+          .select('followed_actor_id')
+          .where('follower_actor_id', '=', viewerActorId)
+          .where('deleted_at', 'is', null),
       )
     }
     if (excluded.length) query = query.where('p.author_actor_id', 'not in', excluded)
@@ -130,9 +144,9 @@ export class DiscoveryRepository {
       })
     }
     await this.annotateReels(out)
-    // With opts the caller pages with limit+1 (like listHome); without
-    // opts this stays the historical up-to-30 shape.
-    return out.slice(0, opts ? limit + 1 : limit)
+    // With paging opts the caller pages with limit+1 (like listHome);
+    // otherwise this stays the historical up-to-30 shape.
+    return out.slice(0, paging ? limit + 1 : limit)
   }
 
   /**

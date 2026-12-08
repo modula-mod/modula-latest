@@ -131,7 +131,8 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '158_p19_verification_tiers_trusted_verifiers',
       '159_p20_year_in_review_recaps',
       '160_outbox_unpublished_index',
-      '161_quiet_hours_canonical',
+      '161_m12_m13_sync_keys',
+      '162_quiet_hours_canonical',
     ])
 
     const created = await createServer(loadConfig())

@@ -86,16 +86,21 @@ export async function registerCollectionsDraftsRoutes(
   })
 
   app.post('/v1/me/collections', {
-    ...writeConfig, preValidation: rejectUnknownBody(['name']),
+    ...writeConfig, preValidation: rejectUnknownBody(['name', 'idempotencyKey']),
     schema: {body: {type: 'object', additionalProperties: false, required: ['name'],
-      properties: {name: {type: 'string', minLength: 1, maxLength: 120}}}},
+      properties: {name: {type: 'string', minLength: 1, maxLength: 120}, idempotencyKey: {type: 'string', minLength: 1, maxLength: 200}}}},
   }, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
     const auth = requireCapability(request, reply, 'saved:manage')
     if (!auth) return
     try {
-      const collection = await collections.create(auth.actorId, (request.body as {name: string}).name, contextFor(request))
-      return reply.code(201).send(successEnvelope({collection}, request.id))
+      const body = request.body as {name: string; idempotencyKey?: string}
+      const headerKey = request.headers['idempotency-key']
+      const idempotencyKey = body.idempotencyKey ?? (typeof headerKey === 'string' ? headerKey : null)
+      const outcome = await collections.create(auth.actorId, body.name, contextFor(request), idempotencyKey)
+      // M12: a replayed create answers 200 with the original collection; a
+      // fresh create answers 201.
+      return reply.code(outcome.replayed ? 200 : 201).send(successEnvelope({collection: outcome.collection}, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to create collection') }
   })
 

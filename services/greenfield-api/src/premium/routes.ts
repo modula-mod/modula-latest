@@ -49,6 +49,19 @@ export async function registerPremiumRoutes(
   const trustedVerifiers = new TrustedVerifierService(db)
   const verification = new VerificationService(db, {paidTier, impersonation, trustedVerifiers})
 
+  // L14: the capabilities probe is registered unconditionally — exactly
+  // like GET /v1/messaging/capabilities — so a client can always learn
+  // whether premium is live instead of guessing from a 404 on the gated
+  // routes below. The probe itself reveals only the server flags.
+  app.get('/v1/premium/capabilities', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireAuth(request, reply)) return
+    return reply.header('Cache-Control', 'no-store').send(successEnvelope({
+      enabled: config.premium.enabled,
+      verificationEnabled: config.premium.verificationEnabled,
+      schemaVersion: 1,
+    }, request.id))
+  })
+
   if (config.premium.enabled) {
     await apple.syncAdapterRegistration()
     app.get('/v1/premium/tiers', routeConfig.profileConfig, async (request, reply) => {

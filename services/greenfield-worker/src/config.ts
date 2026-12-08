@@ -23,6 +23,7 @@ const envSchema = z.object({
   MODULA_WORKER_HEARTBEAT_INTERVAL_MS: z.coerce.number().int().min(1_000).max(30_000).default(15_000),
   MODULA_WORKER_OUTBOX_DRAIN_INTERVAL_MS: z.coerce.number().int().positive().default(2_000),
   MODULA_WORKER_OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().default(50),
+  MODULA_WORKER_OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   MODULA_WORKER_EVENT_SUBSCRIBER_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   MODULA_WORKER_DATABASE_BACKOFF_MAX_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
   MODULA_WORKER_SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
@@ -159,6 +160,7 @@ export type WorkerConfig = {
   heartbeatIntervalMs: number
   outboxDrainIntervalMs: number
   outboxBatchSize: number
+  outboxRetentionDays: number
   eventSubscriberTimeoutMs: number
   databaseBackoffMaxMs: number
   shutdownTimeoutMs: number
@@ -357,6 +359,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     heartbeatIntervalMs: raw.MODULA_WORKER_HEARTBEAT_INTERVAL_MS,
     outboxDrainIntervalMs: raw.MODULA_WORKER_OUTBOX_DRAIN_INTERVAL_MS,
     outboxBatchSize: raw.MODULA_WORKER_OUTBOX_BATCH_SIZE,
+    outboxRetentionDays: raw.MODULA_WORKER_OUTBOX_RETENTION_DAYS,
     eventSubscriberTimeoutMs: raw.MODULA_WORKER_EVENT_SUBSCRIBER_TIMEOUT_MS,
     databaseBackoffMaxMs: raw.MODULA_WORKER_DATABASE_BACKOFF_MAX_MS,
     shutdownTimeoutMs: raw.MODULA_WORKER_SHUTDOWN_TIMEOUT_MS,

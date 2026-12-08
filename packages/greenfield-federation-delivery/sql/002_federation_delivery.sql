@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS federation_delivery_state (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- H3: delivery lease. claimDue stamps lease_expires_at; reapStaleDeliveries
+-- requeues or dead-letters claims whose lease expired (crashed worker).
+ALTER TABLE federation_delivery_state
+  ADD COLUMN IF NOT EXISTS lease_expires_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS federation_dead_letters (
   event_id TEXT PRIMARY KEY,
   origin_node_id TEXT NOT NULL,

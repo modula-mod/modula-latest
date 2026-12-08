@@ -1,4 +1,4 @@
--- 161_quiet_hours_canonical: Quiet Hours unification (flaw-hunt H10 / no-fakes D-D1).
+-- 162_quiet_hours_canonical: Quiet Hours unification (flaw-hunt H10 / no-fakes D-D1).
 --
 -- Canonical store: push_notification_preferences (Store B) — the store push
 -- delivery already enforces (worker push/dispatch.ts reads its
@@ -55,5 +55,5 @@ WHERE jsonb_typeof(quiet_hours) = 'object'
   AND quiet_hours <> '{}'::jsonb;
 
 INSERT INTO schema_metadata (key, value)
-VALUES ('schema_version', '161')
+VALUES ('schema_version', '162')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

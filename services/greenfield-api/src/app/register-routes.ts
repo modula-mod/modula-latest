@@ -32,6 +32,7 @@ import {RepositoryService} from '../repositories/service.js'
 import {RecordService} from '../records/service.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {BoardLayoutService} from '../domains/board/service.js'
+import {MascotProgressService} from '../domains/mascot-progress/service.js'
 import {DiscoveryRepository} from '../domains/discovery/repository.js'
 import {AlgorithmControlsService, validateTopicPreference} from '../domains/discovery/algorithm-controls.js'
 import {ExploreService} from '../domains/discovery/explore.js'
@@ -288,6 +289,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const search = new GreenfieldSearchService(db, config)
   const engines = new GreenfieldEngineRegistryService(db)
   const boardLayouts = new BoardLayoutService(db)
+  const mascotProgress = new MascotProgressService(db)
   const atproto = new AtprotoService(db, config)
   const greenfieldSessions = new GreenfieldSessionService(db, config)
   const eventReplays = new GreenfieldEventReplayService(db)
@@ -1271,6 +1273,27 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       return reply.send(successEnvelope(await boardLayouts.patch(auth.accountId, (request.body as any) ?? {}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Board layout update failed')
+    }
+  })
+
+  app.get('/v1/me/mascot-progress', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await mascotProgress.get(auth.accountId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Mascot progress lookup failed')
+    }
+  })
+
+  app.patch('/v1/me/mascot-progress', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await mascotProgress.patch(auth.accountId, (request.body as any) ?? {}), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Mascot progress update failed')
     }
   })
 
@@ -3230,7 +3253,14 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   })
 
   app.get('/v1/reels', feedConfig, async (request, reply) => {
-    const data = await discovery.listReels(request.auth?.actorId ?? null)
+    const query = (request.query ?? {}) as {scope?: string}
+    const scope = query.scope
+    if (scope !== undefined && scope !== 'following' && scope !== 'forYou') {
+      return sendError(reply, 'VALIDATION_FAILED', 'scope must be following or forYou', request.id)
+    }
+    const data = scope === 'following'
+      ? await discovery.listReels(request.auth?.actorId ?? null, undefined, {followingOnly: true})
+      : await discovery.listReels(request.auth?.actorId ?? null)
     return reply.send(successEnvelope(data, request.id))
   })
 
