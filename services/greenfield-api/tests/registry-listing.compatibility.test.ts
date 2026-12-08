@@ -139,6 +139,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '166_p9_stage2_ar_effects',
       '167_p18_miniapps_bots',
       '168_identity_transfer_badges',
+      '169_focus_quiet_manual_and_presence',
     ])
 
     const created = await createServer(loadConfig())
