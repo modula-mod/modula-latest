@@ -204,6 +204,11 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '160_outbox_unpublished_index',
       '161_m12_m13_sync_keys',
       '162_quiet_hours_canonical',
+      '163_m163_profile_assemblies',
+      '164_profile_tabs',
+      '165_p14_e2e_dms',
+      '166_p9_stage2_ar_effects',
+      '167_p18_miniapps_bots',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -211,7 +216,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('162')
+    expect(version.rows[0]?.value).toBe('167')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -220,7 +225,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('162_quiet_hours_canonical')
+    expect(applied.at(-1)).toBe('167_p18_miniapps_bots')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -280,6 +285,16 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
     // chain stays at 135.
 
+    // 167 is reversible (P18 Mini Apps + Bots): the first migrateDown rolls it back to 166; 166 is reversible
+    // (P9 Stage 2 AR effects): the next migrateDown rolls it back to 165; 165 is reversible (P14 E2E DMs):
+    // the next migrateDown rolls it back to 164; 164 is reversible (profile tabs): the next migrateDown
+    // rolls it back to 163; 163 is reversible (profile assemblies): the next migrateDown rolls it back to
+    // 162; 162 is reversible (quiet hours canonical): the next migrateDown rolls it back to 161.
+    expect(await migrateDown(freshUrl)).toBe('167_p18_miniapps_bots')
+    expect(await migrateDown(freshUrl)).toBe('166_p9_stage2_ar_effects')
+    expect(await migrateDown(freshUrl)).toBe('165_p14_e2e_dms')
+    expect(await migrateDown(freshUrl)).toBe('164_profile_tabs')
+    expect(await migrateDown(freshUrl)).toBe('163_m163_profile_assemblies')
     expect(await migrateDown(freshUrl)).toBe('162_quiet_hours_canonical')
     expect(await migrateDown(freshUrl)).toBe('161_m12_m13_sync_keys')
     expect(await migrateDown(freshUrl)).toBe('160_outbox_unpublished_index')
@@ -679,6 +694,11 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '160_outbox_unpublished_index',
       '161_m12_m13_sync_keys',
       '162_quiet_hours_canonical',
+      '163_m163_profile_assemblies',
+      '164_profile_tabs',
+      '165_p14_e2e_dms',
+      '166_p9_stage2_ar_effects',
+      '167_p18_miniapps_bots',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -693,7 +713,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('162')
+    expect(version.rows[0]?.value).toBe('167')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

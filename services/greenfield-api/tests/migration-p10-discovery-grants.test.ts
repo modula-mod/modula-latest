@@ -166,8 +166,8 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     // (teen safety) applies, 158 (P19 verification tiers + Trusted
     // Verifiers) applies, 159 (P20 Year in Review / Recap) applies, and 160
     // (outbox unpublished index) applies, 161 (M12/M13 sync keys) applies, and 162
-    // (quiet-hours canonical) applies last, so the version ends at the ledger tip (162).
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical'])
+    // (quiet-hours canonical) applies, then 163-167 apply last, so the version ends at the ledger tip (167).
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {
       expect(privilege(afterUp, table, 'modula_api')).toMatchObject({
@@ -183,12 +183,17 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
         can_select: false, can_insert: false, can_update: false, can_delete: false,
       })
     }
-    expect(await readSchemaVersion(url)).toBe('162')
-    expect(await readLedgerTip(url)).toBe('162_quiet_hours_canonical')
+    expect(await readSchemaVersion(url)).toBe('167')
+    expect(await readLedgerTip(url)).toBe('167_p18_miniapps_bots')
 
-    // Rollback: 162 rolls back first, then 161, then 160, then 159, then 158, then 157, then 156, then 155, then 154, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
+    // Rollback: 167 rolls back first, then 166, 165, 164, 163, 162, then 161, then 160, then 159, then 158, then 157, then 156, then 155, then 154, then 153, then 152, then 151, then 150, then 149, then the grants are revoked, the
     // version returns to the 147 tip, and the privilege state is exactly the
     // pre-fix state again.
+    expect(await migrateDown(url)).toBe('167_p18_miniapps_bots')
+    expect(await migrateDown(url)).toBe('166_p9_stage2_ar_effects')
+    expect(await migrateDown(url)).toBe('165_p14_e2e_dms')
+    expect(await migrateDown(url)).toBe('164_profile_tabs')
+    expect(await migrateDown(url)).toBe('163_m163_profile_assemblies')
     expect(await migrateDown(url)).toBe('162_quiet_hours_canonical')
     expect(await migrateDown(url)).toBe('161_m12_m13_sync_keys')
     expect(await migrateDown(url)).toBe('160_outbox_unpublished_index')
@@ -210,11 +215,11 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readLedgerTip(url)).toBe('147_creator_monetisation')
 
     // Re-apply: the grants and the version come back.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical'])
+    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots'])
     const afterReup = await snapshotPrivileges(url)
     expect(afterReup).toEqual(afterUp)
-    expect(await readSchemaVersion(url)).toBe('162')
-    expect(await readLedgerTip(url)).toBe('162_quiet_hours_canonical')
+    expect(await readSchemaVersion(url)).toBe('167')
+    expect(await readLedgerTip(url)).toBe('167_p18_miniapps_bots')
   }, 180_000)
 
   it('gives every other migrated table SELECT coverage for a runtime role', async () => {
