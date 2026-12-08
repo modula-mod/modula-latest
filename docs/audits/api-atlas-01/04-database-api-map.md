@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 160 ordered up migrations, latest `160_outbox_unpublished_index.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 162 ordered up migrations, latest `162_quiet_hours_canonical.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 533
-- Tables with API/worker source references: 509
+- Production tables: 534
+- Tables with API/worker source references: 510
 - Orphan candidates requiring manual confirmation: 24
 - Write-only candidates: 44
 - Read-only candidates: 36
@@ -3975,6 +3975,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-worker/src/mail/provisioner.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_mascot_progress`
+
+- Purpose: application state for greenfield mascot progress
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `161_m12_m13_sync_keys.sql`
+- Routes reading: `GET /v1/me/mascot-progress`, `PATCH /v1/me/mascot-progress`
+- Routes writing: `GET /v1/me/mascot-progress`, `PATCH /v1/me/mascot-progress`
+- API/worker source reads: `services/greenfield-api/src/domains/mascot-progress/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/mascot-progress/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_mentions`
 
 - Purpose: application state for greenfield mentions
@@ -6927,7 +6944,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `087_greenfield_collections_and_drafts.sql`
-- Routes reading: `GET /v1/me/collections`, `GET /v1/me/collections/:collectionId`, `PATCH /v1/me/collections/:collectionId`, `GET /v1/me/collections/:collectionId/items`, `POST /v1/me/collections/:collectionId/items`, `GET /v1/me/export`
+- Routes reading: `GET /v1/me/collections`, `POST /v1/me/collections`, `GET /v1/me/collections/:collectionId`, `PATCH /v1/me/collections/:collectionId`, `GET /v1/me/collections/:collectionId/items`, `POST /v1/me/collections/:collectionId/items`, `GET /v1/me/export`
 - Routes writing: `POST /v1/me/collections/:collectionId/items`, `DELETE /v1/me/collections/:collectionId/items/:itemId`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/collections/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/collections/service.ts`
@@ -6944,7 +6961,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `087_greenfield_collections_and_drafts.sql`
-- Routes reading: `GET /v1/me/collections`, `GET /v1/me/collections/:collectionId`, `PATCH /v1/me/collections/:collectionId`, `GET /v1/me/collections/:collectionId/items`, `POST /v1/me/collections/:collectionId/items`, `DELETE /v1/me/collections/:collectionId/items/:itemId`, `GET /v1/me/export`
+- Routes reading: `GET /v1/me/collections`, `POST /v1/me/collections`, `GET /v1/me/collections/:collectionId`, `PATCH /v1/me/collections/:collectionId`, `GET /v1/me/collections/:collectionId/items`, `POST /v1/me/collections/:collectionId/items`, `DELETE /v1/me/collections/:collectionId/items/:itemId`, `GET /v1/me/export`
 - Routes writing: `POST /v1/me/collections`, `DELETE /v1/me/collections/:collectionId`, `PATCH /v1/me/collections/:collectionId`, `POST /v1/me/collections/:collectionId/items`, `DELETE /v1/me/collections/:collectionId/items/:itemId`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/collections/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/collections/service.ts`
@@ -8508,9 +8525,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `002_phase6_social_atproto.sql`
-- Routes reading: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `GET /v1/me/export`, `POST /v1/newsroom/release-notes/:editionId/send`
+- Routes reading: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`, `GET /v1/me/export`
 - Routes writing: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/preferences.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/notifications/create.ts`, `services/greenfield-worker/src/notifications/live.ts`, `services/greenfield-worker/src/notifications/social.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/notifications/preferences.ts`, `services/greenfield-worker/src/notifications/create.ts`, `services/greenfield-worker/src/notifications/live.ts`, `services/greenfield-worker/src/notifications/social.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/notifications/preferences.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -8814,9 +8831,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `080_push_notifications.sql`
-- Routes reading: `POST /v1/admin/push/sends`, `GET /v1/me/export`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
+- Routes reading: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/push/sends`, `GET /v1/me/export`, `POST /v1/newsroom/release-notes/:editionId/send`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
 - Routes writing: `POST /v1/push/devices`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/preferences.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/push/service.ts`
 - Disposition: active read/write or ledger/schema table
 

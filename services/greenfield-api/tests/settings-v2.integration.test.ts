@@ -84,9 +84,9 @@ describeIfDb('settings backend v2 (database)', () => {
 
   it('holds the digest during quiet hours and claims nothing', async () => {
     const monday = new Date('2099-01-05T08:30:00Z') // Monday, 08:30 London
-    await sql`INSERT INTO notification_preferences (id, actor_id, quiet_hours)
-      VALUES (${`np-quiet-${suffix}`}, ${actorId}, ${JSON.stringify({enabled: true, start: '08:00', end: '09:00', timezone: 'Europe/London'})}::jsonb)
-      ON CONFLICT (actor_id) DO UPDATE SET quiet_hours = EXCLUDED.quiet_hours`.execute(db)
+    await sql`INSERT INTO push_notification_preferences (actor_id, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, version)
+      VALUES (${actorId}, true, '08:00', '09:00', 'Europe/London', 2)
+      ON CONFLICT (actor_id) DO UPDATE SET quiet_hours_enabled = EXCLUDED.quiet_hours_enabled, quiet_hours_start = EXCLUDED.quiet_hours_start, quiet_hours_end = EXCLUDED.quiet_hours_end, timezone = EXCLUDED.timezone`.execute(db)
     try {
       const digestDb = workerDb ?? db
       const held = await runDigestPass(digestDb as any, {now: monday})
@@ -99,7 +99,7 @@ describeIfDb('settings backend v2 (database)', () => {
       await runDigestPass(digestDb as any, {now: monday})
       expect(await db.selectFrom('greenfield_digest_deliveries').selectAll().where('account_id', '=', accountId).execute()).toEqual([])
     } finally {
-      await sql`UPDATE notification_preferences SET quiet_hours = '{}'::jsonb WHERE actor_id = ${actorId}`.execute(db)
+      await sql`UPDATE push_notification_preferences SET quiet_hours_enabled = false WHERE actor_id = ${actorId}`.execute(db)
     }
   })
 

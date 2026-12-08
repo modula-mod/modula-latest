@@ -218,10 +218,12 @@ describeIfDb('Newsroom compose API + fan-out', () => {
   }
 
   async function seedQuietHours(actorId: string, start: string, end: string): Promise<void> {
+    // Canonical store (migration 162): the fan-out reads the window from
+    // push_notification_preferences, never notification_preferences.
     await db
-      .insertInto('notification_preferences')
-      .values({id: `np-${randomUUID()}`, actor_id: actorId, quiet_hours: jsonb({enabled: true, start, end, timezone: 'UTC'})})
-      .onConflict(oc => oc.column('actor_id').doUpdateSet({quiet_hours: jsonb({enabled: true, start, end, timezone: 'UTC'})}))
+      .insertInto('push_notification_preferences')
+      .values({actor_id: actorId, quiet_hours_enabled: true, quiet_hours_start: start, quiet_hours_end: end, timezone: 'UTC'} as any)
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({quiet_hours_enabled: true, quiet_hours_start: start, quiet_hours_end: end, timezone: 'UTC'}))
       .execute()
   }
 
@@ -290,7 +292,7 @@ describeIfDb('Newsroom compose API + fan-out', () => {
    */
   async function heldRecipientCount(now: Date): Promise<number> {
     const rows = await sql<{quiet_hours: unknown}>`
-      SELECT (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
+      SELECT (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = a.account_id LIMIT 1) AS quiet_hours
       FROM greenfield_accounts a WHERE a.status = 'active'
     `.execute(db)
     return rows.rows.filter(row => inQuietHours(row.quiet_hours, now)).length

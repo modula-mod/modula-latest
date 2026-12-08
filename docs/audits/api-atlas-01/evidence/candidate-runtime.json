@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T09:35:26.079Z",
+  "capturedAt": "2026-12-08T12:34:21.104Z",
   "source": {
-    "branch": "atlas-refresh-160",
-    "headAtCapture": "3a7361db00f6a5fd034403fd0453bea29305deba",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "899461b85923757feef6c9a2abbd54b2f5d6f58bcefcd16c3df40e7820b79d62"
+    "branch": "fix/quiet-hours-canonical",
+    "headAtCapture": "526eeb2a77bfe359cfddda5899ba53b1337bb70a",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e"
   },
   "runtimeRoutes": [
     {
@@ -1723,6 +1723,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 120
+            },
+            "idempotencyKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
             }
           }
         }
@@ -6936,6 +6941,33 @@
       "method": "PATCH",
       "url": "/v1/board/layout",
       "path": "/v1/board/layout",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/mascot-progress",
+      "path": "/v1/me/mascot-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/mascot-progress",
+      "path": "/v1/me/mascot-progress",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/me/mascot-progress",
+      "path": "/v1/me/mascot-progress",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -15976,6 +16008,24 @@
       "method": "POST",
       "url": "/v1/admin/intelligence/nodus/releases/:version/rollback",
       "path": "/v1/admin/intelligence/nodus/releases/:version/rollback",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/premium/capabilities",
+      "path": "/v1/premium/capabilities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/premium/capabilities",
+      "path": "/v1/premium/capabilities",
       "prefix": "",
       "schema": null,
       "config": null,
