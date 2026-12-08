@@ -22,6 +22,7 @@ import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {generate} from 'otplib'
 import WebAuthnEmulator from 'nid-webauthn-emulator'
 import {ChallengeService} from '../src/auth/challenges/service.js'
+import {TotpService} from '../src/auth/mfa/totp.js'
 import {evaluateStepUpRequirement} from '../src/auth/step-up/policy.js'
 import {processOneJob} from '../../greenfield-worker/src/jobs/runner.js'
 import type {WorkerConfig} from '../../greenfield-worker/src/config.js'
@@ -1288,6 +1289,48 @@ describeIf('Greenfield native accounts integration', () => {
     const blockedC = await stepUp(accountC.headers, wrongC)
     expect(blockedC.statusCode).toBe(429)
     expect(blockedC.json().error.code).toBe('RATE_LIMITED')
+  })
+
+  it('persists TOTP step-up attempts in the database, not process memory', async () => {
+    const account = await createVerifiedAccountWithSession(app, db, {prefix: 'totpdb'})
+    const headers = {authorization: `Bearer ${account.session.accessToken}`}
+    const enroll = await app.inject({method: 'POST', url: '/v1/auth/totp/enroll', headers, payload: {label: 'iPhone'}})
+    expect(enroll.statusCode).toBe(200)
+    const enrollment = enroll.json().data
+    const enable = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/totp/verify',
+      headers,
+      payload: {challengeId: enrollment.challengeId, code: await generateTotpFromProvisioningUri(enrollment.provisioningUri)},
+    })
+    expect(enable.statusCode).toBe(200)
+    const secret = new URL(enrollment.provisioningUri).searchParams.get('secret')!
+    const validNow = new Set(
+      [-30_000, 0, 30_000].map(delta => generate({secret, algorithm: 'sha1', digits: 6, period: 30, epoch: Date.now() + delta})),
+    )
+    const wrong = ['000000', '111111', '222222', '333333'].find(candidate => !validNow.has(candidate))!
+    for (let i = 0; i < 5; i++) {
+      const attempt = await app.inject({method: 'POST', url: '/v1/auth/step-up/totp', headers, payload: {code: wrong}})
+      expect(attempt.statusCode).toBe(401)
+    }
+    // The failed attempts live in greenfield_auth_rate_limits (the table the
+    // challenge flow and password throttle persist counts in), so the budget
+    // survives restarts and is shared across replicas — it used to be an
+    // in-process Map in TotpService.
+    const row = await db
+      .selectFrom('greenfield_auth_rate_limits')
+      .selectAll()
+      .where('rate_limit_key', '=', account.accountId)
+      .where('purpose', '=', 'totp_step_up')
+      .executeTakeFirst()
+    expect(row?.attempt_count).toBe(5)
+    // A brand-new TotpService instance (a restarted process / another
+    // replica) over the same database still enforces the limit, even for
+    // the correct code.
+    const fresh = new TotpService(db, loadConfig())
+    await expect(
+      fresh.verifyActiveTotp({accountId: account.accountId, code: await generateTotpFromProvisioningUri(enrollment.provisioningUri)}),
+    ).rejects.toMatchObject({code: 'RATE_LIMITED'})
   })
 
   it('queues and provisions Modula Mail identity only after verified contact email', async () => {

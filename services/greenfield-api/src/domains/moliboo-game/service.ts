@@ -330,6 +330,20 @@ export class MolibooGameService {
     return touched
   }
 
+  /**
+   * Serialise the check-then-act anti-farm windows (care count window,
+   * skill cooldown) per (account, character). Both windows are a SELECT
+   * followed by an event insert; under READ COMMITTED two concurrent
+   * transactions with distinct idempotency keys both see "no recent event"
+   * and both count, so a parallel burst bypasses the windows. Taking the
+   * transaction-scoped advisory lock before the check makes the
+   * check-and-apply atomic per character — the same pattern polls
+   * (domains/posts/polls.ts) and follows (lockRelationship) already use.
+   */
+  private async lockCharacter(t: Exec, accountId: string, characterId: string) {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`moliboo-game:${accountId}:${characterId}`}, 0))`.execute(t)
+  }
+
   async care(accountId: string, rawCharacterId: unknown, body: {action?: unknown; idempotencyKey?: unknown}) {
     const characterId = cleanCharacterId(rawCharacterId)
     if (typeof body.action !== 'string' || !(CARE_ACTIONS as readonly string[]).includes(body.action)) throw new GameRuleError('VALIDATION_FAILED', `action must be one of ${CARE_ACTIONS.join(', ')}`)
@@ -337,6 +351,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockCharacter(t, accountId, characterId)
       const recent = await sql<any>`SELECT 1 FROM greenfield_moliboo_events WHERE account_id = ${accountId} AND character_id = ${characterId}
         AND event_type = 'care' AND detail->>'action' = ${action} AND (detail->>'counted')::boolean
         AND occurred_at > NOW() - make_interval(secs => ${CARE_COUNT_WINDOW_SECONDS}) LIMIT 1`.execute(t)
@@ -354,6 +369,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockCharacter(t, accountId, characterId)
       const skill = (await sql<any>`SELECT * FROM greenfield_moliboo_skills WHERE skill_id = ${skillId} AND character_id = ${characterId}`.execute(t)).rows[0]
       if (!skill) throw new GameRuleError('NOT_FOUND', 'This Moliboo does not have that skill')
       const replay = await sql<any>`SELECT 1 FROM greenfield_moliboo_events WHERE account_id = ${accountId} AND idempotency_key = ${`skill:${key}`}`.execute(t)

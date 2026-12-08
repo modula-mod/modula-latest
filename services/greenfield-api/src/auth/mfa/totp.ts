@@ -22,7 +22,8 @@ const TOTP_PERIOD_SECONDS = 30
 const TOTP_SECRET_BYTES = 20
 const TOTP_ENROLLMENT_TTL_SECONDS = 10 * 60
 const TOTP_STEP_UP_ATTEMPTS = 5
-const TOTP_STEP_UP_WINDOW_MS = 15 * 60_000
+const TOTP_STEP_UP_WINDOW_SECONDS = 15 * 60
+const TOTP_STEP_UP_PURPOSE = 'totp_step_up'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 
@@ -47,13 +48,17 @@ type TotpEnrollmentOutcome =
   | {ok: true; result: TotpVerificationResult}
   | {ok: false; code: TotpEnrollmentFailureCode}
 
+type TotpStepUpFailureCode = 'AUTH_METHOD_UNAVAILABLE' | 'RATE_LIMITED' | 'INVALID_CREDENTIALS'
+type TotpStepUpOutcome =
+  | {ok: true; methodId: string}
+  | {ok: false; code: TotpStepUpFailureCode}
+
 export class TotpService {
   private readonly encryption: ConnectorCredentialEncryptionService
   private readonly challenges: ChallengeService
   private readonly credentials: CredentialRegistryService
   private readonly securityEvents: SecurityEventService
   private readonly recoveryCodes: RecoveryCodeService
-  private readonly stepUpAttempts = new Map<string, number[]>()
 
   constructor(
     private readonly db: Db,
@@ -307,45 +312,81 @@ export class TotpService {
     ipHash?: string | null
     userAgent?: string | null
   }): Promise<{verified: true; methodId: string}> {
-    const totp = await this.db
-      .selectFrom('greenfield_totp_credentials')
-      .selectAll()
-      .where('account_id', '=', input.accountId)
-      .where('state', '=', 'active')
-      .where('revoked_at', 'is', null)
-      .executeTakeFirst()
-    if (!totp) throw authError('AUTH_METHOD_UNAVAILABLE')
     // Same per-account limiter as password step-up: the enrollment challenge
     // caps attempts per challenge, but step-up verification has no challenge,
     // so without this a stolen bearer could guess 6-digit codes indefinitely.
-    const attemptNow = Date.now()
-    const recentStepUpAttempts = (this.stepUpAttempts.get(input.accountId) ?? []).filter(
-      at => attemptNow - at < TOTP_STEP_UP_WINDOW_MS,
-    )
-    if (recentStepUpAttempts.length >= TOTP_STEP_UP_ATTEMPTS) throw authError('RATE_LIMITED')
-    const result = await verify({
-      secret: this.decryptSecret(totp),
-      token: normalizeCode(input.code),
-      algorithm: TOTP_LIBRARY_ALGORITHM,
-      digits: TOTP_DIGITS,
-      period: TOTP_PERIOD_SECONDS,
-      epochTolerance: TOTP_PERIOD_SECONDS,
-    })
-    if (!result.valid) {
-      recentStepUpAttempts.push(attemptNow)
-      this.stepUpAttempts.set(input.accountId, recentStepUpAttempts)
-      throw authError('INVALID_CREDENTIALS')
-    }
-    this.stepUpAttempts.delete(input.accountId)
-    const now = new Date()
-    await this.db.transaction().execute(async trx => {
-      await trx
+    // The limiter is persisted in greenfield_auth_rate_limits (purpose
+    // 'totp_step_up'), the same table the challenge flow and the password
+    // login throttle persist their attempt counts in: an in-process Map
+    // reset on restart and multiplied the budget per replica. The whole
+    // count-verify-record sequence runs in one transaction holding the
+    // credential row FOR UPDATE, so concurrent attempts serialise on the
+    // row and share one budget. Like ChallengeService.verifyCode, the
+    // transaction returns an outcome instead of throwing on failure, so the
+    // failed-attempt count commits before the error is raised.
+    const outcome = await this.executeWrite<TotpStepUpOutcome>(async db => {
+      const totp = await db
+        .selectFrom('greenfield_totp_credentials')
+        .selectAll()
+        .where('account_id', '=', input.accountId)
+        .where('state', '=', 'active')
+        .where('revoked_at', 'is', null)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!totp) return {ok: false, code: 'AUTH_METHOD_UNAVAILABLE'}
+      const now = new Date()
+      const limit = await db
+        .selectFrom('greenfield_auth_rate_limits')
+        .selectAll()
+        .where('rate_limit_key', '=', input.accountId)
+        .where('purpose', '=', TOTP_STEP_UP_PURPOSE)
+        .executeTakeFirst()
+      // The window restarts once the last failed attempt is older than the
+      // window (same convention as PasswordLoginThrottle).
+      const windowLive = Boolean(limit) && now.getTime() - limit!.updated_at.getTime() <= TOTP_STEP_UP_WINDOW_SECONDS * 1000
+      const failedAttempts = windowLive ? limit!.attempt_count : 0
+      if (failedAttempts >= TOTP_STEP_UP_ATTEMPTS) return {ok: false, code: 'RATE_LIMITED'}
+      const result = await verify({
+        secret: this.decryptSecret(totp),
+        token: normalizeCode(input.code),
+        algorithm: TOTP_LIBRARY_ALGORITHM,
+        digits: TOTP_DIGITS,
+        period: TOTP_PERIOD_SECONDS,
+        epochTolerance: TOTP_PERIOD_SECONDS,
+      })
+      if (!result.valid) {
+        await db
+          .insertInto('greenfield_auth_rate_limits')
+          .values({
+            rate_limit_key: input.accountId,
+            purpose: TOTP_STEP_UP_PURPOSE,
+            window_started_at: now,
+            attempt_count: 1,
+            blocked_until: null,
+            updated_at: now,
+          })
+          .onConflict(oc =>
+            oc.columns(['rate_limit_key', 'purpose']).doUpdateSet(
+              windowLive
+                ? {attempt_count: failedAttempts + 1, updated_at: now}
+                : {window_started_at: now, attempt_count: 1, blocked_until: null, updated_at: now},
+            ),
+          )
+          .execute()
+        return {ok: false, code: 'INVALID_CREDENTIALS'}
+      }
+      await db
+        .deleteFrom('greenfield_auth_rate_limits')
+        .where('rate_limit_key', '=', input.accountId)
+        .where('purpose', '=', TOTP_STEP_UP_PURPOSE)
+        .execute()
+      await db
         .updateTable('greenfield_totp_credentials')
         .set({last_used_at: now, updated_at: now})
         .where('totp_id', '=', totp.totp_id)
         .execute()
-      await this.credentials.forDb(trx).markMethodUsed(totp.method_id, now)
-      await this.securityEvents.forDb(trx).record({
+      await this.credentials.forDb(db).markMethodUsed(totp.method_id, now)
+      await this.securityEvents.forDb(db).record({
         accountId: input.accountId,
         sessionId: input.sessionId ?? null,
         eventType: 'totp.verified',
@@ -357,8 +398,10 @@ export class TotpService {
         metadata: {},
         createdAt: now,
       })
+      return {ok: true, methodId: totp.method_id}
     })
-    return {verified: true, methodId: totp.method_id}
+    if (!outcome.ok) throw authError(outcome.code)
+    return {verified: true, methodId: outcome.methodId}
   }
 
   async disable(input: {
