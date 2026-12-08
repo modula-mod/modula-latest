@@ -474,7 +474,10 @@
   "GET /v1/accounts/me/notification-preferences": {
     "reads": [
       "actors",
-      "notification_preferences"
+      "notification_preferences",
+      "push_notification_preferences",
+      "that",
+      "the"
     ],
     "writes": [
       "notification_preferences"
@@ -483,6 +486,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/notifications/preferences.ts#canonicalQuietHours",
       "services/greenfield-api/src/domains/notifications/preferences.ts#ensureRow",
       "services/greenfield-api/src/domains/notifications/preferences.ts#get"
     ]
@@ -490,7 +494,10 @@
   "PATCH /v1/accounts/me/notification-preferences": {
     "reads": [
       "actors",
-      "notification_preferences"
+      "notification_preferences",
+      "push_notification_preferences",
+      "that",
+      "the"
     ],
     "writes": [
       "failed",
@@ -500,6 +507,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/notifications/preferences.ts#canonicalQuietHours",
       "services/greenfield-api/src/domains/notifications/preferences.ts#ensureRow",
       "services/greenfield-api/src/domains/notifications/preferences.ts#get",
       "services/greenfield-api/src/domains/notifications/preferences.ts#patch"
@@ -1798,8 +1806,8 @@
       "greenfield_module_releases",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends",
-      "notification_preferences",
-      "profiles"
+      "profiles",
+      "push_notification_preferences"
     ],
     "writes": [
       "greenfield_newsroom_editions",
@@ -14565,8 +14573,8 @@
       "greenfield_module_releases",
       "greenfield_newsroom_editions",
       "greenfield_newsroom_sends",
-      "notification_preferences",
-      "profiles"
+      "profiles",
+      "push_notification_preferences"
     ],
     "writes": [
       "greenfield_newsroom_editions",

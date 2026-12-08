@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "atlas-refresh-160",
-      "sourceSha256": "899461b85923757feef6c9a2abbd54b2f5d6f58bcefcd16c3df40e7820b79d62",
-      "capturedAt": "2026-12-08T09:35:26.079Z",
+      "branch": "fix/quiet-hours-canonical",
+      "sourceSha256": "26d69247bb91e063bb3e56b8eb3770428f643103ec89dc35a245903110060488",
+      "capturedAt": "2026-12-08T11:36:41.262Z",
       "routeCount": 1521
     },
     "status": "PASS"
@@ -3416,6 +3416,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -3898,6 +3899,7 @@
           "services/greenfield-api/tests/push.admin-sends.test.ts",
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/push.rules.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -4079,6 +4081,7 @@
           "services/greenfield-api/tests/push.admin-sends.test.ts",
           "services/greenfield-api/tests/push.routes.test.ts",
           "services/greenfield-api/tests/push.rules.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/settings-v2.integration.test.ts",
@@ -5526,12 +5529,16 @@
       "data": {
         "reads": [
           "actors",
-          "notification_preferences"
+          "notification_preferences",
+          "push_notification_preferences",
+          "that",
+          "the"
         ],
         "writes": [
           "notification_preferences"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/notifications/preferences.ts#canonicalQuietHours",
           "services/greenfield-api/src/domains/notifications/preferences.ts#ensureRow",
           "services/greenfield-api/src/domains/notifications/preferences.ts#get"
         ],
@@ -5554,7 +5561,8 @@
           "scripts/verify-phase7c-product-complete.mjs",
           "scripts/verify-phase7c-release-candidate.mjs",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
-          "services/greenfield-api/tests/phase6s.social.test.ts"
+          "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts"
         ]
       },
       "automatedTest": true,
@@ -5642,13 +5650,17 @@
       "data": {
         "reads": [
           "actors",
-          "notification_preferences"
+          "notification_preferences",
+          "push_notification_preferences",
+          "that",
+          "the"
         ],
         "writes": [
           "failed",
           "notification_preferences"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/notifications/preferences.ts#canonicalQuietHours",
           "services/greenfield-api/src/domains/notifications/preferences.ts#ensureRow",
           "services/greenfield-api/src/domains/notifications/preferences.ts#get",
           "services/greenfield-api/src/domains/notifications/preferences.ts#patch"
@@ -5672,7 +5684,8 @@
           "scripts/verify-phase7c-product-complete.mjs",
           "scripts/verify-phase7c-release-candidate.mjs",
           "services/greenfield-api/tests/greenfield.accounts.test.ts",
-          "services/greenfield-api/tests/phase6s.social.test.ts"
+          "services/greenfield-api/tests/phase6s.social.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts"
         ]
       },
       "automatedTest": true,
@@ -6629,6 +6642,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -7071,6 +7085,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -14303,8 +14318,8 @@
           "greenfield_module_releases",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends",
-          "notification_preferences",
-          "profiles"
+          "profiles",
+          "push_notification_preferences"
         ],
         "writes": [
           "greenfield_newsroom_editions",
@@ -101747,8 +101762,8 @@
           "greenfield_module_releases",
           "greenfield_newsroom_editions",
           "greenfield_newsroom_sends",
-          "notification_preferences",
-          "profiles"
+          "profiles",
+          "push_notification_preferences"
         ],
         "writes": [
           "greenfield_newsroom_editions",
@@ -112910,7 +112925,8 @@
           "services/notifications-web/app.js"
         ],
         "tests": [
-          "services/greenfield-api/tests/push.routes.test.ts"
+          "services/greenfield-api/tests/push.routes.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts"
         ]
       },
       "automatedTest": true,
@@ -113020,7 +113036,8 @@
           "services/notifications-web/app.js"
         ],
         "tests": [
-          "services/greenfield-api/tests/push.routes.test.ts"
+          "services/greenfield-api/tests/push.routes.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts"
         ]
       },
       "automatedTest": true,
@@ -121842,6 +121859,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -122049,6 +122067,7 @@
           "services/greenfield-api/tests/push.rules.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
           "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/quiet-hours-canonical.test.ts",
           "services/greenfield-api/tests/recap.test.ts",
           "services/greenfield-api/tests/saved-items.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
@@ -175593,9 +175612,7 @@
       "migrationIntroduced": "002_phase6_social_atproto.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/account-export/service.ts",
-        "services/greenfield-api/src/domains/newsroom/service.ts",
         "services/greenfield-api/src/domains/notifications/preferences.ts",
-        "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/notifications/create.ts",
         "services/greenfield-worker/src/notifications/live.ts",
         "services/greenfield-worker/src/notifications/social.ts"
@@ -175604,7 +175621,6 @@
         "services/greenfield-api/src/domains/notifications/preferences.ts"
       ],
       "jobReads": [
-        "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/notifications/create.ts",
         "services/greenfield-worker/src/notifications/live.ts",
         "services/greenfield-worker/src/notifications/social.ts"
@@ -175613,9 +175629,7 @@
       "routeReads": [
         "GET /v1/accounts/me/notification-preferences",
         "PATCH /v1/accounts/me/notification-preferences",
-        "POST /v1/admin/newsroom/editions/:editionId/send",
-        "GET /v1/me/export",
-        "POST /v1/newsroom/release-notes/:editionId/send"
+        "GET /v1/me/export"
       ],
       "routeWrites": [
         "GET /v1/accounts/me/notification-preferences",
@@ -177881,8 +177895,11 @@
       "migrationIntroduced": "080_push_notifications.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/newsroom/service.ts",
+        "services/greenfield-api/src/domains/notifications/preferences.ts",
         "services/greenfield-api/src/domains/push/admin-sends.ts",
         "services/greenfield-api/src/domains/push/service.ts",
+        "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/push/dispatch.ts",
         "services/greenfield-worker/src/push/rules.ts"
       ],
@@ -177890,13 +177907,18 @@
         "services/greenfield-api/src/domains/push/service.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/push/dispatch.ts",
         "services/greenfield-worker/src/push/rules.ts"
       ],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/accounts/me/notification-preferences",
+        "PATCH /v1/accounts/me/notification-preferences",
+        "POST /v1/admin/newsroom/editions/:editionId/send",
         "POST /v1/admin/push/sends",
         "GET /v1/me/export",
+        "POST /v1/newsroom/release-notes/:editionId/send",
         "GET /v1/push/preferences",
         "PATCH /v1/push/preferences"
       ],
