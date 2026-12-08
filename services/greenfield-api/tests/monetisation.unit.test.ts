@@ -160,6 +160,32 @@ describe('StripeProvider request shapes (stubbed fetch)', () => {
     expect(calls.filter(call => call.url.endsWith('/customers'))).toHaveLength(2)
   })
 
+  it('creates a fresh price when the tier is renamed, because the name is baked into the price', async () => {
+    const {calls, fetchImpl} = stubFetch({
+      '/customers': {id: 'cus_1'},
+      '/prices': {id: 'price_1'},
+      '/subscriptions': {
+        id: 'sub_1',
+        current_period_start: 1700000000,
+        current_period_end: 1702592000,
+        latest_invoice: {payment_intent: {client_secret: 'pi_sub_secret'}},
+      },
+    })
+    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const input = {
+      customerEmail: 'fan@example.com', tierId: 'fan', tierName: 'Fan',
+      amountMinor: 499, currency: 'USD', description: 'Modula creator subscription — Fan',
+      metadata: {modula_kind: 'subscription', modula_id: 'sub-1'}, idempotencyKey: 'subscription-sub-1',
+    }
+    await provider.createRecurringSubscription(input)
+    // Same tier id, amount and currency, but a new tier name: the cached
+    // price carries the old product name, so a new price must be created.
+    await provider.createRecurringSubscription({...input, tierName: 'Super Fan', idempotencyKey: 'subscription-sub-2'})
+    const priceCalls = calls.filter(call => call.url.endsWith('/prices'))
+    expect(priceCalls).toHaveLength(2)
+    expect(new URLSearchParams(priceCalls[1]!.init.body).get('product_data[name]')).toBe('Modula creator subscription — Super Fan')
+  })
+
   it('cancels at period end by default and immediately when asked', async () => {
     const {calls, fetchImpl} = stubFetch({'/subscriptions/sub_1': {id: 'sub_1'}})
     const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
