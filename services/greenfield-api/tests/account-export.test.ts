@@ -263,7 +263,21 @@ describeIfDb('Account data export', () => {
 
     moduleFixture = await seedModuleInstallation(owner.accountId)
     conversation = await seedConversation(owner.actorId, other.actorId)
+    await stepUpAccount(owner.accountId)
+    await stepUpAccount(other.accountId)
+    await stepUpAccount(stranger.accountId)
   }, 180_000)
+
+  // M3: the export route now requires the account_export step-up policy
+  // (strong + recent authentication). The seeded accounts step up by marking
+  // their sessions strong/recent, the same pattern greenfield.accounts.test.ts
+  // uses for the mail-forwarding step-up gate.
+  async function stepUpAccount(accountId: string) {
+    await db.updateTable('greenfield_sessions')
+      .set({authentication_strength: 'strong', recent_authentication_at: new Date()})
+      .where('account_id', '=', accountId)
+      .execute()
+  }
 
   beforeEach(async () => {
     await db.deleteFrom('greenfield_auth_rate_limits').execute()
@@ -345,6 +359,17 @@ describeIfDb('Account data export', () => {
     expect(strangerData.installations).toEqual([])
     expect(strangerData.counts.posts).toBe(0)
     expect(strangerData.counts.messages).toBe(0)
+  })
+
+  it('requires step-up authentication: a plain password session gets STEP_UP_REQUIRED, a stepped-up session succeeds', async () => {
+    const fresh = await createVerifiedAccount('export-stepup-')
+    const denied = await getExport(fresh.accessToken)
+    expect(denied.statusCode).toBe(401)
+    expect(denied.json().error.code).toBe('STEP_UP_REQUIRED')
+    await stepUpAccount(fresh.accountId)
+    const allowed = await getExport(fresh.accessToken)
+    expect(allowed.statusCode).toBe(200)
+    expect(allowed.json().data.format).toBe('modula.account-export.v1')
   })
 
   it('rejects unauthenticated requests', async () => {
