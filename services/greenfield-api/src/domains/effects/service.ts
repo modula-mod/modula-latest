@@ -22,7 +22,7 @@
  */
 import {randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
-import {EFFECT_CATEGORIES, type EffectCategory} from '@modula/greenfield-module-manifest'
+import {EFFECT_CAPABILITIES, EFFECT_CATEGORIES, type EffectCapability, type EffectCategory} from '@modula/greenfield-module-manifest'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import type {AppConfig} from '../../config/index.js'
@@ -42,6 +42,8 @@ type EffectRow = {
   category: string
   kind: string
   spec: unknown
+  spec_version: number
+  capabilities: string[]
   preview_asset_url: string | null
   surfaces: string[]
   author_account_id: string | null
@@ -69,6 +71,8 @@ export type EffectDto = {
   category: string
   kind: string
   spec: unknown
+  specVersion: number
+  capabilities: string[]
   previewAssetUrl: string | null
   surfaces: string[]
   authorHandle: string | null
@@ -92,6 +96,8 @@ export function effectDto(row: EffectRow, favourited: boolean | null = null): Ef
     category: row.category,
     kind: row.kind,
     spec: row.spec,
+    specVersion: Number(row.spec_version ?? 1),
+    capabilities: row.capabilities ?? [],
     previewAssetUrl: row.preview_asset_url,
     surfaces: row.surfaces ?? [],
     authorHandle: row.author_handle,
@@ -159,6 +165,7 @@ export class EffectsService {
   async listEffects(query: {
     category?: string
     kind?: string
+    capability?: string
     q?: string
     sort?: string
     limit?: unknown
@@ -174,9 +181,17 @@ export class EffectsService {
     if (query.kind && !(kinds as readonly string[]).includes(query.kind)) {
       throw moduleError('VALIDATION_FAILED', `Unknown effect kind ${query.kind}`)
     }
+    if (query.capability && !(EFFECT_CAPABILITIES as readonly string[]).includes(query.capability)) {
+      throw moduleError('VALIDATION_FAILED', `Unknown effect capability ${query.capability}`)
+    }
     let builder = this.db.selectFrom('greenfield_effects').selectAll().where('status', '=', 'approved')
     if (query.category) builder = builder.where('category', '=', query.category as EffectCategory)
     if (query.kind) builder = builder.where('kind', '=', query.kind as (typeof kinds)[number])
+    if (query.capability) {
+      // Capability filter (Stage 2): the browser asks only for effects the
+      // current device class can run; the client still re-checks per device.
+      builder = builder.where(sql<boolean>`capabilities @> ARRAY[${query.capability}]::text[]`)
+    }
     if (query.q && query.q.trim()) {
       const pattern = `%${escapeLike(query.q.trim())}%`
       builder = builder.where(eb =>
@@ -499,6 +514,8 @@ export class EffectsService {
           category: effect.category,
           kind: effect.kind,
           spec: sql`${JSON.stringify(effect.spec)}::jsonb`,
+          spec_version: effect.specVersion,
+          capabilities: effect.capabilities,
           preview_asset_url: effect.previewAssetUrl,
           surfaces: effect.surfaces,
           author_account_id: input.ownerAccountId,
@@ -524,6 +541,8 @@ export class EffectsService {
             category: effect.category,
             kind: effect.kind,
             spec: sql`${JSON.stringify(effect.spec)}::jsonb`,
+            spec_version: effect.specVersion,
+            capabilities: effect.capabilities,
             preview_asset_url: effect.previewAssetUrl,
             surfaces: effect.surfaces,
             author_account_id: input.ownerAccountId,

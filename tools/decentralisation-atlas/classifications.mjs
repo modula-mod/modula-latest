@@ -84,6 +84,9 @@ export const RUNNER_TABLES = {
 // exact matches one table. Keep specific prefixes before general ones.
 export const RULES = [
   {id: "R-legacy-schema-metadata", exact: "schema_metadata", owner: "system", privacy: "internal", replication: "non-replicable", notes: "Key/value ledger written by migrations (206 INSERTs). Node-local."},
+  {id: "R-e2ee-device-keys", prefix: "e2ee_device_keys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 key server: public key material only (identity, signed and KEM publics). No private keys exist server-side."},
+  {id: "R-e2ee-prekeys", prefix: "e2ee_one_time_prekeys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 one-time prekey publics; single-use, consumed on bundle fetch."},
+  {id: "R-e2ee-general", prefix: "e2ee_", owner: "messaging", privacy: "account-private", replication: "non-replicable", notes: "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."},
   {id: "R-intelligence", prefix: "intelligence_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-kaizen", prefix: "nodus_kaizen_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-ai", prefix: "ai_", owner: "ai", privacy: "account-private", replication: "non-replicable"},
@@ -319,7 +322,7 @@ export const RULES = [
   {id: "R-family-links", prefix: "greenfield_family_links", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 parent-teen links: who is linked to whom is private family state; it never moves (a destination link is created fresh)."},
   {id: "R-teen-safety-settings", prefix: "greenfield_teen_safety_settings", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."},
   {id: "R-teen-daily-activity", prefix: "greenfield_teen_daily_activity", owner: "safety", privacy: "account-private", replication: "non-replicable", notes: "P17 heartbeat-derived active minutes: a child's activity history never leaves the home node."},
-  {id: "R-effects", prefix: "greenfield_effects", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only approved effects replicate; withdrawn/removed rows never do", notes: "Effect registry (P9 Stage 1): declarative filter/effect specs published through Forge review or seeded by Modula."},
+  {id: "R-effects", prefix: "greenfield_effects", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only approved effects replicate; withdrawn/removed rows never do", notes: "Effect registry (P9 Stage 1 + Stage 2): declarative filter/effect specs published through Forge review or seeded by Modula. Stage 2 adds spec_version and capabilities columns (derived from the spec tracking section); face tracking data is never stored in this table (on-device per frame, discarded)."},
   {id: "R-effect-reviews", prefix: "greenfield_effect_reviews", owner: "social", privacy: "internal", replication: "metadata-only", notes: "Insert-only audit of effect listing decisions (approval sync + admin removal)."},
   {id: "R-effect-favourites", prefix: "greenfield_effect_favourites", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Personal curation; favourites do not move (the favourited effect may move under its own rule)."},
   {id: "R-effect-uses", prefix: "greenfield_effect_uses", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Per-account effect usage history is private."},
