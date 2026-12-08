@@ -4781,6 +4781,252 @@
       "services/greenfield-api/src/domains/board/service.ts#patch"
     ]
   },
+  "POST /v1/bot-api/answer-callback": {
+    "reads": [
+      "greenfield_bot_events"
+    ],
+    "writes": [
+      "greenfield_bot_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#answerCallback"
+    ]
+  },
+  "GET /v1/bot-api/chat-member": {
+    "reads": [
+      "greenfield_conversation_members"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getChatMember",
+      "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
+    ]
+  },
+  "GET /v1/bot-api/commands": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": []
+  },
+  "POST /v1/bot-api/delete-message": {
+    "reads": [
+      "greenfield_conversation_messages"
+    ],
+    "writes": [
+      "greenfield_conversation_messages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#botDeleteMessage"
+    ]
+  },
+  "POST /v1/bot-api/edit-message": {
+    "reads": [
+      "greenfield_conversation_messages"
+    ],
+    "writes": [
+      "greenfield_conversation_messages",
+      "greenfield_message_edits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#botEditMessage"
+    ]
+  },
+  "POST /v1/bot-api/launch-mini-app": {
+    "reads": [
+      "anything",
+      "greenfield_conversation_members",
+      "greenfield_mini_apps",
+      "registry"
+    ],
+    "writes": [
+      "greenfield_conversation_messages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#launchMiniApp",
+      "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
+    ]
+  },
+  "POST /v1/bot-api/send-message": {
+    "reads": [
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages"
+    ],
+    "writes": [
+      "greenfield_bot_message_keyboards",
+      "greenfield_conversation_messages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#botSendMessage",
+      "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
+    ]
+  },
+  "POST /v1/bot-api/set-commands": {
+    "reads": [],
+    "writes": [
+      "greenfield_bots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#setCommands"
+    ]
+  },
+  "GET /v1/bot-api/updates": {
+    "reads": [
+      "greenfield_bot_events",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getUpdates"
+    ]
+  },
+  "GET /v1/bot-api/user": {
+    "reads": [
+      "greenfield_conversation_members",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getUserForBot"
+    ]
+  },
+  "GET /v1/bot-messages/:messageId/keyboard": {
+    "reads": [
+      "greenfield_bot_message_keyboards",
+      "greenfield_conversation_members",
+      "greenfield_conversation_messages"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getKeyboardForMessage"
+    ]
+  },
+  "POST /v1/bots": {
+    "reads": [
+      "greenfield_bots",
+      "profiles"
+    ],
+    "writes": [
+      "actors",
+      "greenfield_bots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#createBot",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow"
+    ]
+  },
+  "GET /v1/bots/:botId": {
+    "reads": [
+      "greenfield_bots"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBot",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow"
+    ]
+  },
+  "PATCH /v1/bots/:botId": {
+    "reads": [
+      "greenfield_bots"
+    ],
+    "writes": [
+      "greenfield_bots",
+      "the",
+      "this"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#updateBot"
+    ]
+  },
+  "POST /v1/bots/:botId/callbacks": {
+    "reads": [
+      "greenfield_bot_message_keyboards",
+      "greenfield_bots",
+      "greenfield_conversation_members",
+      "this"
+    ],
+    "writes": [
+      "greenfield_bot_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#recordCallback",
+      "services/greenfield-api/src/domains/miniapps/service.ts#recordEvent",
+      "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
+    ]
+  },
+  "POST /v1/bots/:botId/rotate-token": {
+    "reads": [
+      "greenfield_bots"
+    ],
+    "writes": [
+      "greenfield_bots"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#rotateBotToken"
+    ]
+  },
+  "GET /v1/bots/mine": {
+    "reads": [
+      "greenfield_bots"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#listMyBots"
+    ]
+  },
   "GET /v1/browser-extensions": {
     "reads": [],
     "writes": [],
@@ -6551,6 +6797,24 @@
     "jobs": [],
     "confidence": "unresolved",
     "evidence": []
+  },
+  "POST /v1/conversations/:conversationId/bots/:botId": {
+    "reads": [
+      "greenfield_bots",
+      "greenfield_conversation_members"
+    ],
+    "writes": [
+      "greenfield_bot_events",
+      "greenfield_conversation_members"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#addBotToConversation",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#recordEvent"
+    ]
   },
   "POST /v1/conversations/:id/archive": {
     "reads": [],
@@ -11028,6 +11292,19 @@
       "services/greenfield-api/src/premium/service.ts#setBadgeVisibility"
     ]
   },
+  "GET /v1/me/miniapps": {
+    "reads": [
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#listMyInstalls"
+    ]
+  },
   "GET /v1/me/moliboo/certificates": {
     "reads": [
       "greenfield_moliboo_genesis_certificates",
@@ -12308,6 +12585,165 @@
       "services/greenfield-api/src/auth/apple/service.ts#status",
       "services/greenfield-api/src/domains/engines/service.ts#list",
       "services/greenfield-api/src/domains/engines/service.ts#publicTopology"
+    ]
+  },
+  "GET /v1/miniapps": {
+    "reads": [
+      "greenfield_mini_apps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#listCatalogue"
+    ]
+  },
+  "POST /v1/miniapps": {
+    "reads": [
+      "forge_drafts",
+      "greenfield_bots",
+      "greenfield_mini_apps"
+    ],
+    "writes": [
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#submitMiniApp"
+    ]
+  },
+  "GET /v1/miniapps/:id": {
+    "reads": [
+      "greenfield_mini_apps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniApp",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow"
+    ]
+  },
+  "DELETE /v1/miniapps/:id/install": {
+    "reads": [
+      "greenfield_mini_app_installs"
+    ],
+    "writes": [
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#uninstallMiniApp"
+    ]
+  },
+  "POST /v1/miniapps/:id/install": {
+    "reads": [
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "writes": [
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#installMiniApp"
+    ]
+  },
+  "POST /v1/miniapps/:id/launch": {
+    "reads": [
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#launchCheck"
+    ]
+  },
+  "POST /v1/miniapps/:id/publish": {
+    "reads": [
+      "forge_drafts",
+      "greenfield_mini_apps",
+      "greenfield_publisher_owners",
+      "greenfield_publisher_signing_keys"
+    ],
+    "writes": [
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniApp",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#publishMiniApp"
+    ]
+  },
+  "POST /v1/miniapps/:id/revoke": {
+    "reads": [
+      "greenfield_mini_apps"
+    ],
+    "writes": [
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniApp",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#setMiniAppStatus"
+    ]
+  },
+  "POST /v1/miniapps/:id/send-data": {
+    "reads": [
+      "greenfield_bots",
+      "greenfield_mini_app_installs",
+      "greenfield_mini_apps"
+    ],
+    "writes": [
+      "greenfield_bot_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getBotRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#recordEvent",
+      "services/greenfield-api/src/domains/miniapps/service.ts#submitMiniAppData"
+    ]
+  },
+  "POST /v1/miniapps/:id/suspend": {
+    "reads": [
+      "greenfield_mini_apps"
+    ],
+    "writes": [
+      "greenfield_mini_apps"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniApp",
+      "services/greenfield-api/src/domains/miniapps/service.ts#getMiniAppRow",
+      "services/greenfield-api/src/domains/miniapps/service.ts#setMiniAppStatus"
     ]
   },
   "GET /v1/module-host/:targetProductId/composition": {

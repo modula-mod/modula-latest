@@ -5,30 +5,30 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "362c58675732ba5a4165b986cf465d6fab6c7e52",
-    "migrationTip": "165_p18_miniapps_bots",
-    "migrationCount": 163,
+    "migrationsTreeSha": "31d00ff9c2af09d043fd83101c7c3720cfc02613",
+    "migrationTip": "167_p18_miniapps_bots",
+    "migrationCount": 165,
     "counts": {
-      "tables": 539,
+      "tables": 542,
       "byPrivacy": {
         "public": 105,
-        "account-private": 246,
+        "account-private": 249,
         "secret": 29,
         "internal": 159
       },
       "byReplication": {
-        "replicable": 145,
+        "replicable": 148,
         "metadata-only": 92,
         "non-replicable": 302
       },
       "byWriter": {
-        "greenfield-api": 422,
+        "greenfield-api": 425,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 29
       },
       "byOwner": {
-        "accounts": 25,
+        "accounts": 27,
         "ai": 20,
         "atproto": 8,
         "auth": 17,
@@ -51,12 +51,12 @@
         "platform": 26,
         "registry": 41,
         "search": 7,
-        "social": 97,
+        "social": 98,
         "safety": 3,
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 50,
+      "withRowLevel": 52,
       "withNeedsDecision": 9,
       "writerFromFallback": 60
     },
@@ -794,6 +794,19 @@
       "notes": "Identity metadata may move as the principal mapping. The node-local account_id is NOT portable (V2: principal_id is the stable global identity; exact format is D02)."
     },
     {
+      "table": "greenfield_active_assembly_profile",
+      "introducedIn": "163_m163_profile_assemblies.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-active-assembly-profile",
+      "classificationSource": "rule",
+      "notes": "Active assembly-profile binding (migration 163): one pointer row per account naming which assembly profile is applied. Account state; it moves with the account like its preferences."
+    },
+    {
       "table": "greenfield_actor_presence",
       "introducedIn": "089_messaging_v3.sql",
       "source": "migration",
@@ -1167,7 +1180,7 @@
     },
     {
       "table": "greenfield_bot_events",
-      "introducedIn": "165_p18_miniapps_bots.sql",
+      "introducedIn": "167_p18_miniapps_bots.sql",
       "source": "migration",
       "owner": "messaging",
       "writer": "greenfield-api",
@@ -1180,7 +1193,7 @@
     },
     {
       "table": "greenfield_bot_message_keyboards",
-      "introducedIn": "165_p18_miniapps_bots.sql",
+      "introducedIn": "167_p18_miniapps_bots.sql",
       "source": "migration",
       "owner": "messaging",
       "writer": "greenfield-api",
@@ -1193,7 +1206,7 @@
     },
     {
       "table": "greenfield_bots",
-      "introducedIn": "165_p18_miniapps_bots.sql",
+      "introducedIn": "167_p18_miniapps_bots.sql",
       "source": "migration",
       "owner": "messaging",
       "writer": "greenfield-api",
@@ -3305,7 +3318,7 @@
     },
     {
       "table": "greenfield_mini_app_installs",
-      "introducedIn": "165_p18_miniapps_bots.sql",
+      "introducedIn": "167_p18_miniapps_bots.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "greenfield-api",
@@ -3318,7 +3331,7 @@
     },
     {
       "table": "greenfield_mini_apps",
-      "introducedIn": "165_p18_miniapps_bots.sql",
+      "introducedIn": "167_p18_miniapps_bots.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "greenfield-api",
@@ -4822,6 +4835,34 @@
       "replication": "replicable",
       "classificationRule": "R-product-relationships",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_profile_assemblies",
+      "introducedIn": "163_m163_profile_assemblies.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-profile-assemblies",
+      "classificationSource": "rule",
+      "rowLevel": "only rows with visibility public are discoverable for forking; the full set moves with the account",
+      "notes": "Assembly profiles (migration 163, Profile Packages): named arrangements of the shell owned by an account - tabs, Board layout, installed references, shareable settings, identity suggestions. Arrangement only, never content: no credentials, messages, drafts or Nodus/Moliboo state can be stored here (package validator allowlist + denylist). Like the Board layout store, it moves with the account."
+    },
+    {
+      "table": "greenfield_profile_tabs",
+      "introducedIn": "164_profile_tabs.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-profile-tabs",
+      "classificationSource": "rule",
+      "rowLevel": "only non-hidden tabs of public profiles are visible to visitors; the full set incl. hidden tabs moves with the owner",
+      "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
     },
     {
       "table": "greenfield_publication_failure_events",
