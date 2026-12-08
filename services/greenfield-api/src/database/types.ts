@@ -1584,6 +1584,7 @@ export interface Database {
     last_message_at: Date
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
+    encryption: Generated<'plaintext' | 'e2ee'>
   }
   greenfield_conversation_members: {
     conversation_id: string
@@ -1613,6 +1614,51 @@ export interface Database {
     colour: string | null
     created_at: Date
     updated_at: Date
+  }
+  e2ee_device_keys: {
+    device_key_id: string
+    actor_id: string
+    device_id: string
+    identity_key_public: string
+    identity_signing_public: string
+    signed_prekey_id: number
+    signed_prekey_public: string
+    signed_prekey_signature: string
+    kem_public: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  e2ee_one_time_prekeys: {
+    device_key_id: string
+    key_id: number
+    public_key: string
+    consumed_at: Date | null
+    created_at: Date
+  }
+  e2ee_envelopes: {
+    envelope_id: string
+    conversation_id: string
+    sender_actor_id: string
+    recipient_actor_id: string
+    sender_device_id: string
+    content_type: 'message' | 'reaction' | 'receipt' | 'edit' | 'delete' | 'screenshot-alert' | 'timer-change'
+    ciphertext: string
+    ephemeral_public: string | null
+    target_envelope_id: string | null
+    disappearing_seconds: number | null
+    created_at: Date
+    delivered_at: Date | null
+    read_at: Date | null
+    expires_at: Date | null
+  }
+  e2ee_tombstones: {envelope_id: string; conversation_id: string; deleted_by_actor_id: string; deleted_at: Date}
+  e2ee_disclosures: {
+    disclosure_id: string
+    reporter_actor_id: string
+    reported_actor_id: string
+    conversation_id: string
+    disclosed_messages: unknown
+    created_at: Date
   }
   greenfield_conversation_messages: {
     message_id: string

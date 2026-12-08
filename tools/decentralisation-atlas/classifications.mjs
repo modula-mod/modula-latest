@@ -84,6 +84,9 @@ export const RUNNER_TABLES = {
 // exact matches one table. Keep specific prefixes before general ones.
 export const RULES = [
   {id: "R-legacy-schema-metadata", exact: "schema_metadata", owner: "system", privacy: "internal", replication: "non-replicable", notes: "Key/value ledger written by migrations (206 INSERTs). Node-local."},
+  {id: "R-e2ee-device-keys", prefix: "e2ee_device_keys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 key server: public key material only (identity, signed and KEM publics). No private keys exist server-side."},
+  {id: "R-e2ee-prekeys", prefix: "e2ee_one_time_prekeys", owner: "messaging", privacy: "internal", replication: "metadata-only", notes: "P14 one-time prekey publics; single-use, consumed on bundle fetch."},
+  {id: "R-e2ee-general", prefix: "e2ee_", owner: "messaging", privacy: "account-private", replication: "non-replicable", notes: "P14 opaque relay: envelopes hold ciphertext only, tombstones are content-free, disclosures are reporter-consented report content. Node-local."},
   {id: "R-intelligence", prefix: "intelligence_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-kaizen", prefix: "nodus_kaizen_", owner: "intelligence", privacy: "account-private", replication: "non-replicable"},
   {id: "R-ai", prefix: "ai_", owner: "ai", privacy: "account-private", replication: "non-replicable"},
