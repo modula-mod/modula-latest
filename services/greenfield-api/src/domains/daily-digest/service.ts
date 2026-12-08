@@ -24,11 +24,13 @@ import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
  * * Results are cached in memory per account+date for 60 seconds: the
  *   digest is a summary of the day so far, and a short cache keeps a
  *   morning refresh storm cheap without ever serving another account's
- *   data (the account id is part of the key).
+ *   data (the account id is part of the key). Expired entries are evicted
+ *   and the cache is capped, so it cannot grow without bound.
  */
 
 export const DAILY_DIGEST_SECTION_LIMIT = 20
 const CACHE_TTL_MS = 60_000
+const CACHE_MAX_ENTRIES = 256
 
 export type DailyDigestMention = {
   kind: 'mention'
@@ -133,7 +135,13 @@ export class DailyDigestService {
     const window = digestWindow(dateParam, now)
     const cacheKey = `${accountId}|${window.date}`
     const cached = this.cache.get(cacheKey)
-    if (cached && now.getTime() - cached.at < CACHE_TTL_MS) return cached.value
+    if (cached) {
+      if (now.getTime() - cached.at < CACHE_TTL_MS) return cached.value
+      // Expired entries are evicted, not left in the map: the key includes
+      // the date, so without eviction every (account, day) ever requested
+      // would keep a full digest in process memory forever.
+      this.cache.delete(cacheKey)
+    }
     const [mentions, replies, moduleUpdates, molibooEvents] = await Promise.all([
       this.listMentions(accountId, window.start, window.end),
       this.listReplies(accountId, window.start, window.end),
@@ -156,8 +164,27 @@ export class DailyDigestService {
       moduleUpdates,
       molibooEvents,
     }
-    this.cache.set(cacheKey, {at: now.getTime(), value: digest})
+    this.cacheDigest(cacheKey, {at: now.getTime(), value: digest})
     return digest
+  }
+
+  /**
+   * Insert into the digest cache, evicting every expired entry and capping
+   * the map at CACHE_MAX_ENTRIES (oldest entries first, in insertion
+   * order), in the bounded style of the public-identity cache in
+   * premium/badges.ts.
+   */
+  private cacheDigest(cacheKey: string, entry: {at: number; value: DailyDigest}): void {
+    for (const [key, cached] of this.cache) {
+      if (entry.at - cached.at >= CACHE_TTL_MS) this.cache.delete(key)
+    }
+    this.cache.delete(cacheKey)
+    while (this.cache.size >= CACHE_MAX_ENTRIES) {
+      const oldest = this.cache.keys().next().value
+      if (oldest === undefined) break
+      this.cache.delete(oldest)
+    }
+    this.cache.set(cacheKey, entry)
   }
 
   private async actorIdsForAccount(accountId: string): Promise<string[]> {
