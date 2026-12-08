@@ -1,0 +1,110 @@
+import {readFileSync} from 'node:fs'
+import {sql} from 'kysely'
+import pg from 'pg'
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {createDb, type ModulaDb} from '../src/database/client.js'
+import {migrateUp} from '../src/database/migrate.js'
+import {FEDERATION_DELIVERY_LEASE_MS, FederationDeliveryStore} from '../src/federation/delivery-store.js'
+
+const baseDatabaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const describeIfDb = baseDatabaseUrl ? describe : describe.skip
+
+/**
+ * H3: federation deliveries must not wedge an aggregate forever. A claim
+ * stamps a lease; reapStaleDeliveries requeues a stale claim whose worker
+ * died, and dead-letters (with aggregate cascade) a stale claim that has
+ * exhausted its attempts. Store-level proof on one disposable database —
+ * the full two-node proof lives in gf-d05-delivery-proof.integration.
+ */
+describeIfDb('federation delivery lease + reaper (H3)', () => {
+  const dbName = `modula_h3_${process.pid}_${Date.now()}`
+  const urlFor = (name: string) => {
+    const url = new URL(baseDatabaseUrl!)
+    url.pathname = `/${name}`
+    return url.toString()
+  }
+  let db: ModulaDb
+  let admin: pg.Pool
+  const store = new FederationDeliveryStore()
+  const t0 = new Date('2026-12-08T00:00:00Z')
+
+  async function seed(eventId: string, aggregateId: string, sequence: number, attempts = 0) {
+    const outboxId = `h3-outbox-${eventId}`
+    await sql`
+      INSERT INTO outbox_events (id, event_type, aggregate_type, aggregate_id, payload, created_at)
+      VALUES (${outboxId}, 'h3.probe', 'h3Aggregate', ${aggregateId}, ${JSON.stringify({probe: eventId})}::jsonb, ${t0})
+    `.execute(db)
+    await sql`
+      INSERT INTO federation_outbox_envelopes
+        (event_id, outbox_event_id, origin_node_id, principal_id, aggregate_id, sequence, digest, signature, key_id, expiry, privacy_classification)
+      VALUES (${eventId}, ${outboxId}, 'node-a', 'principal-a', ${aggregateId}, ${sequence}, 'digest', 'signature', 'key-a', ${new Date(t0.getTime() + 86_400_000)}, 'internal')
+    `.execute(db)
+    await sql`
+      INSERT INTO federation_delivery_state (event_id, status, attempts, next_attempt_at, updated_at)
+      VALUES (${eventId}, 'pending', ${attempts}, ${t0}, ${t0})
+    `.execute(db)
+  }
+
+  beforeAll(async () => {
+    admin = new pg.Pool({connectionString: baseDatabaseUrl})
+    await admin.query(`CREATE DATABASE ${dbName}`)
+    const url = urlFor(dbName)
+    await migrateUp(url)
+    const pool = new pg.Pool({connectionString: url})
+    try {
+      await pool.query(readFileSync(new URL('../../../packages/greenfield-federation/sql/001_federation_outbox_envelopes.sql', import.meta.url), 'utf8'))
+      await pool.query(readFileSync(new URL('../../../packages/greenfield-federation-delivery/sql/002_federation_delivery.sql', import.meta.url), 'utf8'))
+    } finally {
+      await pool.end()
+    }
+    db = createDb(url)
+  })
+
+  afterAll(async () => {
+    await db?.destroy()
+    await admin.query(`DROP DATABASE IF EXISTS ${dbName}`)
+    await admin.end()
+  })
+
+  it('requeues a stale claim so its aggregate can move again', async () => {
+    await seed('h3-evt-1', 'h3-agg-1', 1)
+    await seed('h3-evt-2', 'h3-agg-1', 2)
+    const claimed = await store.claimDue(db, 10, t0)
+    expect(claimed.map(c => c.eventId)).toEqual(['h3-evt-1'])
+    // The worker dies: no ack, no retry. Before the lease expires the
+    // reaper must leave the claim alone.
+    const early = await store.reapStaleDeliveries(db, new Date(t0.getTime() + FEDERATION_DELIVERY_LEASE_MS - 1))
+    expect(early).toEqual({requeued: [], deadLettered: []})
+    expect((await store.getDeliveryState(db, 'h3-evt-1'))?.status).toBe('delivering')
+    // After the lease expires the envelope returns to pending, attempt
+    // counted, and can be claimed again — the aggregate is unwedged.
+    const later = new Date(t0.getTime() + FEDERATION_DELIVERY_LEASE_MS + 1)
+    const reaped = await store.reapStaleDeliveries(db, later)
+    expect(reaped).toEqual({requeued: ['h3-evt-1'], deadLettered: []})
+    const state = await store.getDeliveryState(db, 'h3-evt-1')
+    expect(state?.status).toBe('pending')
+    expect(state?.attempts).toBe(1)
+    expect(state?.last_error).toBe('LEASE_EXPIRED')
+    const reclaimed = await store.claimDue(db, 10, later)
+    expect(reclaimed.map(c => c.eventId)).toEqual(['h3-evt-1'])
+    await store.markAcked(db, 'h3-evt-1', later)
+    const next = await store.claimDue(db, 10, later)
+    expect(next.map(c => c.eventId)).toEqual(['h3-evt-2'])
+  })
+
+  it('dead-letters a stale claim that has exhausted its attempts, cascading the aggregate', async () => {
+    await seed('h3-evt-9', 'h3-agg-2', 1, 4)
+    await seed('h3-evt-10', 'h3-agg-2', 2)
+    const claimed = await store.claimDue(db, 10, t0)
+    expect(claimed.map(c => c.eventId)).toEqual(['h3-evt-9'])
+    const later = new Date(t0.getTime() + FEDERATION_DELIVERY_LEASE_MS + 1)
+    const reaped = await store.reapStaleDeliveries(db, later)
+    expect(reaped.deadLettered).toEqual(['h3-evt-9'])
+    expect((await store.getDeliveryState(db, 'h3-evt-9'))?.status).toBe('dead')
+    // The later envelope can never apply past the gap: cascaded dead too.
+    expect((await store.getDeliveryState(db, 'h3-evt-10'))?.status).toBe('dead')
+    const letters = await store.listDeadLetters(db)
+    expect(letters.some(l => l.event_id === 'h3-evt-9' && l.reason === 'LEASE_EXPIRED')).toBe(true)
+    expect(letters.some(l => l.event_id === 'h3-evt-10' && l.reason === 'SEQUENCE_GAP_BLOCKED')).toBe(true)
+  })
+})
