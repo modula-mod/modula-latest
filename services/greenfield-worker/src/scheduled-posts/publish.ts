@@ -24,11 +24,17 @@ import type {ModulaWorkerDb} from '../database.js'
  * re-claimed stale `publishing` row is a no-op replay instead of a duplicate.
  *
  * Permanent failures (attachment gone, author gone) mark the row `failed`
- * with a reason and never throw. Transient failures throw so the job fabric
- * retries them.
+ * with a reason and never throw. Transient failures are isolated per row:
+ * the rest of the batch still publishes, the first transient error is
+ * rethrown afterwards so the job fabric retries it, and a row whose
+ * attempts reach SCHEDULED_POST_MAX_ATTEMPTS is marked `failed`
+ * ('attempts-exhausted') instead of being re-claimed on every pass.
  */
 export const SCHEDULED_POST_PUBLISH_JOB_TYPE = 'scheduled-post.publish'
 export const SCHEDULED_POST_PUBLISH_BATCH = 20
+/** Same default as the background-jobs fabric (`maximum_attempts: 5`). */
+export const SCHEDULED_POST_MAX_ATTEMPTS = 5
+const ATTEMPTS_EXHAUSTED_REASON = 'attempts-exhausted'
 const STALE_PUBLISHING_MS = 5 * 60 * 1000
 
 export type ScheduledPostPublishResult = {
@@ -62,11 +68,26 @@ export async function publishDueScheduledPosts(
   let failed = 0
   let skipped = 0
   const publishedPostIds: string[] = []
+  let firstTransientError: unknown = null
   for (const row of rows) {
-    // A transient failure throws so the job fabric retries it (and the
-    // periodic pass re-claims the stale `publishing` row after 5 minutes);
-    // the rest of this batch waits for the next pass.
-    const outcome = await publishOne(db, row as ScheduledRow, now)
+    const scheduledRow = row as ScheduledRow
+    let outcome: {postId: string | null; failed: boolean}
+    try {
+      outcome = await publishOne(db, scheduledRow, now)
+    } catch (error) {
+      // Per-row isolation: one row's transient failure must not abort the
+      // rest of the batch. The row stays in `publishing` and is re-claimed
+      // after the stale window — unless this claim exhausted its attempts,
+      // in which case it is failed for good instead of being re-claimed
+      // first on every pass and starving every later row behind it.
+      if (scheduledRow.attempts >= SCHEDULED_POST_MAX_ATTEMPTS) {
+        await markFailed(db, scheduledRow.scheduled_post_id, ATTEMPTS_EXHAUSTED_REASON, now)
+        failed += 1
+      } else if (firstTransientError === null) {
+        firstTransientError = error
+      }
+      continue
+    }
     if (outcome.postId) {
       published += 1
       publishedPostIds.push(outcome.postId)
@@ -76,17 +97,30 @@ export async function publishDueScheduledPosts(
       skipped += 1
     }
   }
+  // The batch finished every other row; now surface the first transient
+  // failure so the job fabric still retries it (the periodic pass simply
+  // logs it), exactly as a single-row pass did before per-row isolation.
+  if (firstTransientError !== null) throw firstTransientError
   return {published, failed, skipped, publishedPostIds}
 }
 
 /** Claim due rows (SKIP LOCKED, safe with several workers). Rows stuck in `publishing` for 5 minutes are re-claimed. */
 async function claimDue(db: ModulaWorkerDb, limit: number, onlyId: string | undefined, now: Date) {
   const stale = new Date(now.getTime() - STALE_PUBLISHING_MS)
+  // Rows that exhausted their attempts but were never marked failed (the
+  // worker died mid-publish on the last attempt, so the catch in
+  // publishDueScheduledPosts never ran) are failed here instead of being
+  // re-claimed forever.
+  await sql`
+    UPDATE greenfield_scheduled_posts
+    SET state = 'failed', failure_reason = ${ATTEMPTS_EXHAUSTED_REASON}, updated_at = NOW()
+    WHERE state = 'publishing' AND updated_at < ${stale} AND attempts >= ${SCHEDULED_POST_MAX_ATTEMPTS}
+      ${onlyId ? sql`AND scheduled_post_id = ${onlyId}` : sql``}`.execute(db)
   const result = await sql<any>`
     UPDATE greenfield_scheduled_posts SET state = 'publishing', attempts = attempts + 1, updated_at = NOW()
     WHERE scheduled_post_id IN (
       SELECT scheduled_post_id FROM greenfield_scheduled_posts
-      WHERE ((state = 'pending' AND publish_at <= NOW()) OR (state = 'publishing' AND updated_at < ${stale}))
+      WHERE ((state = 'pending' AND publish_at <= NOW()) OR (state = 'publishing' AND updated_at < ${stale} AND attempts < ${SCHEDULED_POST_MAX_ATTEMPTS}))
         ${onlyId ? sql`AND scheduled_post_id = ${onlyId}` : sql``}
       ORDER BY publish_at FOR UPDATE SKIP LOCKED LIMIT ${limit}
     )
