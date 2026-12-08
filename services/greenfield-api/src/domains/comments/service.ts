@@ -256,16 +256,11 @@ export class CommentService {
           throw Object.assign(new Error('Comment attachment binding conflict'), {code: 'CONFLICT'})
         }
       }
-      await trx.updateTable('posts').set({reply_count: post.reply_count + 1, updated_at: now}).where('id', '=', postId).execute()
+      await trx.updateTable('posts').set({reply_count: sql<number>`reply_count + 1`, updated_at: now}).where('id', '=', postId).execute()
       if (parent) {
-        const parentRow = await trx
-          .selectFrom('greenfield_comments')
-          .select('reply_count')
-          .where('comment_id', '=', parent.comment_id)
-          .executeTakeFirstOrThrow()
         await trx
           .updateTable('greenfield_comments')
-          .set({reply_count: parentRow.reply_count + 1, updated_at: now})
+          .set({reply_count: sql<number>`reply_count + 1`, updated_at: now})
           .where('comment_id', '=', parent.comment_id)
           .execute()
       }
