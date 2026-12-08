@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T14:18:11.518Z",
+  "capturedAt": "2026-12-08T14:43:11.362Z",
   "source": {
     "branch": "server/p18-miniapps",
-    "headAtCapture": "a00910eabd36b6b02b99dd00e9bff748bc1805c1",
+    "headAtCapture": "fc8b8dd3dd4d6b3f7747f007100f8d1e93ca2d7c",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8e5a307577502b647dcd8f34c89d53f82377adb5257b0ca14271f6649b742a64"
+    "apiSourceSha256": "99e688712e43209b74347aebf78a5f31c49be065b811ac3f6c7b7c385d324510"
   },
   "runtimeRoutes": [
     {
