@@ -153,13 +153,14 @@ async function deliver(db: Kysely<Database>, candidate: Candidate, kind: DigestK
     const email = candidate.email.trim().toLowerCase()
     const [local = '', domain = 'unknown'] = email.split('@')
     const mailJobId = `mail-${randomUUID()}`
+    const providerMessageId = `<${randomUUID()}@modula.digital>`
     const templateId = kind === 'weekly' ? 'digest-weekly' : 'digest-morning'
     const correlationId = `digest-${kind}-${period}`
     const claimed = await claim('queued', summary, mailJobId)
     if (claimed.rows.length === 0) return 'already'
     await sql`
-      INSERT INTO greenfield_mail_jobs (mail_job_id, template_id, recipient_account_id, recipient_address, recipient_hash, recipient_domain, recipient_safe, locale, variables, subject, text_body, html_body, status, attempt_count, maximum_attempts, correlation_id, available_at, queued_at, created_at, updated_at)
-      VALUES (${mailJobId}, ${templateId}, ${candidate.account_id}, ${email}, ${createHash('sha256').update(email).digest('hex')}, ${domain}, ${`${local.slice(0, 2)}${local.length > 2 ? '***' : '*'}@${domain}`}, 'en', ${JSON.stringify({kind, period, ...summary})}::jsonb, ${rendered.subject}, ${rendered.textBody}, ${rendered.htmlBody}, 'queued', 0, 4, ${correlationId}, ${now}, ${now}, ${now}, ${now})`.execute(trx)
+      INSERT INTO greenfield_mail_jobs (mail_job_id, template_id, recipient_account_id, recipient_address, recipient_hash, recipient_domain, recipient_safe, locale, variables, subject, text_body, html_body, status, attempt_count, maximum_attempts, provider_message_id, correlation_id, available_at, queued_at, created_at, updated_at)
+      VALUES (${mailJobId}, ${templateId}, ${candidate.account_id}, ${email}, ${createHash('sha256').update(email).digest('hex')}, ${domain}, ${`${local.slice(0, 2)}${local.length > 2 ? '***' : '*'}@${domain}`}, 'en', ${JSON.stringify({kind, period, ...summary})}::jsonb, ${rendered.subject}, ${rendered.textBody}, ${rendered.htmlBody}, 'queued', 0, 4, ${providerMessageId}, ${correlationId}, ${now}, ${now}, ${now}, ${now})`.execute(trx)
     await sql`
       INSERT INTO background_jobs (id, job_type, payload, status, action, trace_id, priority, available_at, attempt_count, maximum_attempts, created_at, updated_at)
       VALUES (${`job-${mailJobId}`}, 'mail.deliver', ${JSON.stringify({mailJobId, templateId, correlationId})}::jsonb, 'QUEUED', 'mail.deliver', ${correlationId}, 20, ${now}, 0, 4, ${now}, ${now})`.execute(trx)
