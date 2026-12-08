@@ -40,7 +40,8 @@ export async function processOneEventDelivery(
   const delivery = await claimNextEventDelivery(db, config.workerId, config.leaseDurationMs)
   if (!delivery) return false
 
-  await markEventDeliveryProcessing(db, delivery.delivery_id)
+  try {
+  await markEventDeliveryProcessing(db, delivery.delivery_id, config.workerId)
 
   const eventRow = await db
     .selectFrom('greenfield_domain_events')
@@ -48,14 +49,14 @@ export async function processOneEventDelivery(
     .where('event_id', '=', delivery.event_id)
     .executeTakeFirst()
   if (!eventRow) {
-    await deadLetterEventDelivery(db, delivery.delivery_id, 'EVENT_NOT_FOUND', 'Domain event no longer exists')
+    await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, 'EVENT_NOT_FOUND', 'Domain event no longer exists')
     return true
   }
 
   const event = toEnvelope(eventRow)
   const inboxState = await startInboxProcessing(db, delivery.subscriber_id, delivery.event_id)
   if (inboxState === 'already-completed') {
-    await completeEventDelivery(db, delivery.delivery_id)
+    await completeEventDelivery(db, delivery.delivery_id, config.workerId)
     return true
   }
 
@@ -69,7 +70,7 @@ export async function processOneEventDelivery(
 
   if (subscription && !canRouteEvent(event, subscription)) {
     await skipInboxProcessing(db, delivery.subscriber_id, delivery.event_id)
-    await completeEventDelivery(db, delivery.delivery_id)
+    await completeEventDelivery(db, delivery.delivery_id, config.workerId)
     return true
   }
 
@@ -78,17 +79,25 @@ export async function processOneEventDelivery(
     const timeoutMs = Math.min(config.eventSubscriberTimeoutMs, subscription?.subscriber_timeout_ms ?? config.eventSubscriberTimeoutMs)
     await withTimeout(handler(db, {delivery, event, subscription: subscription ?? null}, config), timeoutMs, delivery.subscriber_id)
     await completeInboxProcessing(db, delivery.subscriber_id, delivery.event_id)
-    await completeEventDelivery(db, delivery.delivery_id)
+    await completeEventDelivery(db, delivery.delivery_id, config.workerId)
   } catch (error: unknown) {
     const code = sanitizeFailureCode(errorCodeFor(error))
     const message = sanitizeFailureMessage(messageFor(error))
     await failInboxProcessing(db, delivery.subscriber_id, delivery.event_id, code)
     const permanent = isPermanentFailure(error) || delivery.attempt_count >= delivery.maximum_attempts
     if (permanent) {
-      await deadLetterEventDelivery(db, delivery.delivery_id, code, message)
+      await deadLetterEventDelivery(db, delivery.delivery_id, config.workerId, code, message)
     } else {
-      await scheduleEventDeliveryRetry(db, delivery.delivery_id, computeNextAvailableAt(delivery.attempt_count + 1), code, message)
+      await scheduleEventDeliveryRetry(db, delivery.delivery_id, config.workerId, computeNextAvailableAt(delivery.attempt_count + 1), code, message)
     }
+  }
+  } catch (error: unknown) {
+    // The lease was reaped and the delivery reclaimed by another worker
+    // while this worker was processing it. That worker (or the reaper)
+    // owns the outcome now: this worker must not record one, mirroring
+    // the jobs runner's JOB_LEASE_LOST handling.
+    if (errorCodeFor(error) === 'EVENT_DELIVERY_LEASE_LOST') return true
+    throw error
   }
 
   return true

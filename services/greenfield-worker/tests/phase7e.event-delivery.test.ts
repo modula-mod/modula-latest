@@ -3,7 +3,13 @@ import {readFileSync} from 'node:fs'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import type {WorkerConfig} from '../src/config.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
-import {claimNextEventDelivery, reapExpiredEventDeliveryLeases} from '../src/events/claim.js'
+import {
+  claimNextEventDelivery,
+  completeEventDelivery,
+  deadLetterEventDelivery,
+  reapExpiredEventDeliveryLeases,
+  scheduleEventDeliveryRetry,
+} from '../src/events/claim.js'
 import {processOneEventDelivery, type EventSubscriberRegistry} from '../src/events/runner.js'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 
@@ -14,6 +20,9 @@ describe('Phase 7E event delivery worker source', () => {
     expect(claim).toContain('FOR UPDATE SKIP LOCKED')
     expect(claim).toContain("status = 'leased'")
     expect(claim).toContain("status: 'dead_lettered'")
+    expect(claim).toContain('EVENT_DELIVERY_LEASE_LOST')
+    expect(claim).toContain("'lease_owner', '=', workerId")
+    expect(claim).toContain('delivery.attempt_count >= delivery.maximum_attempts')
     expect(runner).toContain('startInboxProcessing')
     expect(runner).toContain('already-completed')
     expect(runner).toContain('withTimeout')
@@ -126,6 +135,46 @@ describeLive('Phase 7E event delivery worker (live database)', () => {
       .set({status: 'cancelled'})
       .where('delivery_id', '=', expired.deliveryId)
       .execute()
+
+    const exhaustedExpired = await seedDelivery('phase7e.expired-exhausted', {sequence: 'lease-exhausted'}, 2)
+    await db
+      .updateTable('greenfield_event_deliveries')
+      .set({
+        status: 'processing',
+        lease_owner: 'stale-worker',
+        lease_expires_at: new Date(Date.now() - 1000),
+        attempt_count: 2,
+      })
+      .where('delivery_id', '=', exhaustedExpired.deliveryId)
+      .execute()
+    expect(await reapExpiredEventDeliveryLeases(db)).toBeGreaterThanOrEqual(1)
+    await expectDelivery(exhaustedExpired.deliveryId, 'dead_lettered')
+    const exhaustedRow = await db
+      .selectFrom('greenfield_event_deliveries')
+      .select(['failure_code', 'lease_owner'])
+      .where('delivery_id', '=', exhaustedExpired.deliveryId)
+      .executeTakeFirstOrThrow()
+    expect(exhaustedRow.failure_code).toBe('LEASE_EXPIRED')
+    expect(exhaustedRow.lease_owner).toBeNull()
+
+    const guarded = await seedDelivery('phase7e.lease-guard', {sequence: 'guard'})
+    await db
+      .updateTable('greenfield_event_deliveries')
+      .set({status: 'processing', lease_owner: 'worker-owner', lease_expires_at: new Date(Date.now() + 60_000)})
+      .where('delivery_id', '=', guarded.deliveryId)
+      .execute()
+    await expect(completeEventDelivery(db, guarded.deliveryId, 'worker-stale')).rejects.toMatchObject({
+      code: 'EVENT_DELIVERY_LEASE_LOST',
+    })
+    await expect(
+      scheduleEventDeliveryRetry(db, guarded.deliveryId, 'worker-stale', new Date(), 'PROBE', 'stale retry'),
+    ).rejects.toMatchObject({code: 'EVENT_DELIVERY_LEASE_LOST'})
+    await expect(deadLetterEventDelivery(db, guarded.deliveryId, 'worker-stale', 'PROBE', 'stale dead-letter')).rejects.toMatchObject({
+      code: 'EVENT_DELIVERY_LEASE_LOST',
+    })
+    await expectDelivery(guarded.deliveryId, 'processing')
+    await completeEventDelivery(db, guarded.deliveryId, 'worker-owner')
+    await expectDelivery(guarded.deliveryId, 'completed')
 
     const dead = await seedDelivery('phase7e.always-fails', {sequence: 'dead'}, 1)
     const deadHandlers: EventSubscriberRegistry = {
