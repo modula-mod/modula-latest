@@ -256,6 +256,30 @@ describeIfDb('Messaging features 4', () => {
     bSock.ws.terminate()
   })
 
+  it('returns a transiently failed scheduled message to pending until its attempts are spent', async () => {
+    const {a, convo} = await dm('schr')
+    const created = await authed(a.accessToken, 'POST', `/v1/conversations/${convo}/scheduled`, {text: 'retry me', sendAt: new Date(Date.now() + 60_000).toISOString()})
+    expect(created.statusCode, created.body).toBe(201)
+    const sched = created.json().data.scheduled
+    await db.updateTable('greenfield_scheduled_messages').set({send_at: new Date(Date.now() - 1000)}).where('scheduled_id', '=', sched.id).execute()
+    const service = new MessagingFeaturesService(db)
+    const claimed = await service.claimDue(20, sched.id)
+    expect(claimed).toHaveLength(1)
+    expect(claimed[0].attempts).toBe(1)
+    // Transient (server-error) outcome: the row is schedulable again, not failed.
+    await expect(service.finishScheduled(sched.id, {failure: 'server-error', retryable: true})).resolves.toBe('pending')
+    const row = await db.selectFrom('greenfield_scheduled_messages').select(['state', 'failure_reason']).where('scheduled_id', '=', sched.id).executeTakeFirstOrThrow()
+    expect(row.state).toBe('pending')
+    expect(row.failure_reason).toBe('server-error')
+    // Once the attempt cap is spent, the same transient outcome is terminal.
+    await db.updateTable('greenfield_scheduled_messages').set({attempts: 5}).where('scheduled_id', '=', sched.id).execute()
+    const reclaimed = await service.claimDue(20, sched.id)
+    expect(reclaimed).toHaveLength(1)
+    await expect(service.finishScheduled(sched.id, {failure: 'server-error', retryable: true})).resolves.toBe('failed')
+    const spent = await db.selectFrom('greenfield_scheduled_messages').select('state').where('scheduled_id', '=', sched.id).executeTakeFirstOrThrow()
+    expect(spent.state).toBe('failed')
+  })
+
   it('scopes scheduled PATCH, DELETE and send-now to the conversation in the path (404 across conversations)', async () => {
     const {a, convo: ab} = await dm('scx')
     const c = await user('scxc')
