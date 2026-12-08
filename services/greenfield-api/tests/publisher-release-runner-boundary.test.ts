@@ -892,6 +892,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     // 152, 153, 154, 155, 156, 157, 158, 159 and 160 are re-applied afterwards so the shared primary database is
     // left at the tip the later workflow steps expect.
 
+    expect(await migrateDown(adminUrl!)).toBe('161_m12_m13_sync_keys')
     expect(await migrateDown(adminUrl!)).toBe('160_outbox_unpublished_index')
     expect(await migrateDown(adminUrl!)).toBe('159_p20_year_in_review_recaps')
     expect(await migrateDown(adminUrl!)).toBe('158_p19_verification_tiers_trusted_verifiers')
@@ -922,11 +923,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('160_outbox_unpublished_index')
+    expect(restoredTip.rows[0]?.id).toBe('161_m12_m13_sync_keys')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('160')
+    expect(restoredVersion.rows[0]?.value).toBe('161')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
