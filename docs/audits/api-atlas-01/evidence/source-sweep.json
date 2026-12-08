@@ -409,21 +409,21 @@
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
-      "line": 688,
+      "line": 707,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/spec.ts",
-      "line": 85,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Effect must be a JSON object')"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/spec.ts",
-      "line": 143,
+      "line": 150,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(issues.join('; '))"
@@ -3757,21 +3757,21 @@
     },
     {
       "file": "services/greenfield-api/src/domains/effects/service.ts",
-      "line": 688,
+      "line": 707,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Array.isArray(value)) throw new Error('Draft effects must be an array')"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/spec.ts",
-      "line": 85,
+      "line": 92,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Effect must be a JSON object')"
     },
     {
       "file": "services/greenfield-api/src/domains/effects/spec.ts",
-      "line": 143,
+      "line": 150,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(issues.join('; '))"

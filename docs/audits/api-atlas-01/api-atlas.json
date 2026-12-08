@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "atlas-refresh-160",
-      "sourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e",
-      "capturedAt": "2026-12-08T12:47:29.499Z",
+      "branch": "server/p9-stage2-ar",
+      "sourceSha256": "27e0d9f03a132ca57f076fc85229546af13d24c22c2dc31272652e4b2c2fedc3",
+      "capturedAt": "2026-12-08T14:12:34.293Z",
       "routeCount": 1526
     },
     "status": "PASS"
@@ -9140,7 +9140,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 219
+        "line": 221
       },
       "handler": "inline",
       "controllerServices": [
@@ -9242,7 +9242,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 262
+        "line": 264
       },
       "handler": "inline",
       "controllerServices": [
@@ -9350,7 +9350,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 235
+        "line": 237
       },
       "handler": "inline",
       "controllerServices": [
@@ -53208,7 +53208,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 76
+        "line": 77
       },
       "handler": "inline",
       "controllerServices": [
@@ -53283,6 +53283,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/effects-stage2.test.ts",
           "services/greenfield-api/tests/effects.test.ts"
         ]
       },
@@ -53306,7 +53307,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 114
+        "line": 116
       },
       "handler": "inline",
       "controllerServices": [
@@ -53383,6 +53384,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/effects-stage2.test.ts",
           "services/greenfield-api/tests/effects.test.ts"
         ]
       },
@@ -53406,7 +53408,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 185
+        "line": 187
       },
       "handler": "inline",
       "controllerServices": [
@@ -53495,6 +53497,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/effects-stage2.test.ts",
           "services/greenfield-api/tests/effects.test.ts"
         ]
       },
@@ -53518,7 +53521,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 151
+        "line": 153
       },
       "handler": "inline",
       "controllerServices": [
@@ -53603,6 +53606,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/effects-stage2.test.ts",
           "services/greenfield-api/tests/effects.test.ts"
         ]
       },
@@ -53626,7 +53630,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 132
+        "line": 134
       },
       "handler": "inline",
       "controllerServices": [
@@ -53712,6 +53716,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/effects-stage2.test.ts",
           "services/greenfield-api/tests/effects.test.ts"
         ]
       },
@@ -53735,7 +53740,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 97
+        "line": 99
       },
       "handler": "inline",
       "controllerServices": [
@@ -53833,7 +53838,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 105
+        "line": 107
       },
       "handler": "inline",
       "controllerServices": [
@@ -75672,7 +75677,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-effects-routes.ts",
-        "line": 169
+        "line": 171
       },
       "handler": "inline",
       "controllerServices": [

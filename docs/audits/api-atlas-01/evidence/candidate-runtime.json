@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T12:47:29.499Z",
+  "capturedAt": "2026-12-08T14:12:34.293Z",
   "source": {
-    "branch": "atlas-refresh-160",
-    "headAtCapture": "333bec73abd90af2cf51b5182bd5bf2dd4515ea6",
+    "branch": "server/p9-stage2-ar",
+    "headAtCapture": "8c5ee28f5c04254387113218d109792a80b318f1",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8599faf5ff30f9ed8a39f36a73895b0d66fc5521662e32beae05e2ef87555c4e"
+    "apiSourceSha256": "27e0d9f03a132ca57f076fc85229546af13d24c22c2dc31272652e4b2c2fedc3"
   },
   "runtimeRoutes": [
     {
@@ -22833,6 +22833,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -22887,6 +22892,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -22959,6 +22969,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23009,6 +23024,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
@@ -23167,6 +23187,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23217,6 +23242,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
@@ -23328,6 +23358,11 @@
               "minLength": 1,
               "maxLength": 40
             },
+            "capability": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
             "q": {
               "type": "string",
               "minLength": 1,
@@ -23378,6 +23413,11 @@
               "maxLength": 40
             },
             "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "capability": {
               "type": "string",
               "minLength": 1,
               "maxLength": 40
