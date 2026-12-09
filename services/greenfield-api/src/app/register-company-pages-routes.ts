@@ -33,6 +33,7 @@ function mutationsDisabledError(): Error & {code: string} {
  *   POST   /v1/pages/:actorId/affiliations        page-side affiliation invite {personHandle, title}
  *   POST   /v1/me/affiliations                    person-side affiliation request {pageHandle, title}
  *   GET    /v1/me/affiliation-invites             affiliation inbox, both directions
+ *   GET    /v1/me/affiliations                    the caller's own affiliation rows, all states (person side)
  *   POST   /v1/me/affiliations/:id/accept         the non-initiating side accepts
  *   POST   /v1/me/affiliations/:id/decline        the non-initiating side declines (terminal)
  *   POST   /v1/me/affiliations/:id/revoke         either side revokes
@@ -120,6 +121,8 @@ export async function registerCompanyPagesRoutes(
     userWrite(request, reply, (auth) => service.requestAffiliation(auth.accountId, request.body ?? {}), 'Unable to request the affiliation', 201))
   app.get('/v1/me/affiliation-invites', read(), async (request: any, reply: any) =>
     userRead(request, reply, (auth) => service.listAffiliationInvites(auth.accountId), 'Unable to list affiliation invites'))
+  app.get('/v1/me/affiliations', read(), async (request: any, reply: any) =>
+    userRead(request, reply, (auth) => service.listMyAffiliations(auth.accountId), 'Unable to list your affiliations'))
   app.post('/v1/me/affiliations/:id/accept', write(), async (request: any, reply: any) =>
     userWrite(request, reply, (auth) => service.decideAffiliation(auth.accountId, request.params.id, 'accept'), 'Unable to accept the affiliation'))
   app.post('/v1/me/affiliations/:id/decline', write(), async (request: any, reply: any) =>

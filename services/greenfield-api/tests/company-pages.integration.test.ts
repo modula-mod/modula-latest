@@ -6,6 +6,7 @@ import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {SearchRepository} from '../src/domains/search/repository.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -593,5 +594,164 @@ describeIfDb('Company Pages (migration 170)', () => {
     expect(res.json().data.broadcastChannels).toEqual([expect.objectContaining({channelId: `channel-cp-${suffix}`, title: 'Page News'})])
     const missing = await authed(owner, 'GET', `/v1/pages/actor-does-not-exist/communities`)
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('GET /v1/me/affiliations: the caller’s own rows in every state, hidden flags included', async () => {
+    const owner = await createVerifiedUser(`cp-me-owner-${suffix}`, 'List Owner')
+    const person = await createVerifiedUser(`cp-me-person-${suffix}`, 'List Person')
+    const other = await createVerifiedUser(`cp-me-other-${suffix}`, 'List Other')
+    const org = await createIdentity(owner, `cp-mine-${suffix}`)
+    await createPage(owner, org.actorId)
+    const org2 = await createIdentity(owner, `cp-mine2-${suffix}`)
+    await createPage(owner, org2.actorId)
+
+    // One row that will be active + person-hidden, one declined, one revoked.
+    const invite = await authed(owner, 'POST', `/v1/pages/${org.actorId}/affiliations`, {personHandle: person.handle, title: 'CEO'})
+    const activeId = invite.json().data.affiliationId
+    let mine = await authed(person, 'GET', '/v1/me/affiliations')
+    expect(mine.statusCode, mine.body).toBe(200)
+    expect(mine.json().data.affiliations).toEqual([
+      expect.objectContaining({affiliationId: activeId, state: 'invited', title: 'CEO', pageHandle: `cp-mine-${suffix}`, personHidden: false, pageHidden: false}),
+    ])
+    await authed(person, 'POST', `/v1/me/affiliations/${activeId}/accept`, {})
+    await authed(person, 'PATCH', `/v1/me/affiliations/${activeId}`, {personHidden: true})
+
+    const invite2 = await authed(owner, 'POST', `/v1/pages/${org2.actorId}/affiliations`, {personHandle: person.handle, title: 'Advisor'})
+    const declinedId = invite2.json().data.affiliationId
+    await authed(person, 'POST', `/v1/me/affiliations/${declinedId}/decline`, {})
+
+    const request = await authed(person, 'POST', '/v1/me/affiliations', {pageHandle: `cp-mine2-${suffix}`, title: 'Contributor'})
+    expect(request.statusCode, request.body).toBe(201)
+    const revokedId = request.json().data.affiliationId
+    await authed(owner, 'POST', `/v1/me/affiliations/${revokedId}/accept`, {})
+    await authed(person, 'POST', `/v1/me/affiliations/${revokedId}/revoke`, {})
+
+    mine = await authed(person, 'GET', '/v1/me/affiliations')
+    expect(mine.json().data.affiliations).toHaveLength(3)
+    const byId = new Map(mine.json().data.affiliations.map((a: any) => [a.affiliationId, a]))
+    expect(byId.get(activeId)).toMatchObject({state: 'active', personHidden: true, pageHidden: false})
+    expect(byId.get(declinedId)).toMatchObject({state: 'declined'})
+    expect(byId.get(revokedId)).toMatchObject({state: 'revoked'})
+
+    // Nobody else's rows leak in: a stranger's list is empty, and the page
+    // owner's PERSON-side list is empty too (their rows live in getTeam).
+    const others = await authed(other, 'GET', '/v1/me/affiliations')
+    expect(others.json().data.affiliations).toEqual([])
+    const owners = await authed(owner, 'GET', '/v1/me/affiliations')
+    expect(owners.json().data.affiliations).toEqual([])
+
+    // The unhide round-trip runs through the same list contract.
+    await authed(person, 'PATCH', `/v1/me/affiliations/${activeId}`, {personHidden: false})
+    mine = await authed(person, 'GET', '/v1/me/affiliations')
+    expect(mine.json().data.affiliations.find((a: any) => a.affiliationId === activeId).personHidden).toBe(false)
+  })
+
+  it('search results: profile results carry the page block and displayable affiliations behind the same gate', async () => {
+    const owner = await createVerifiedUser(`cp-s-owner-${suffix}`, 'Search Owner')
+    const person = await createVerifiedUser(`cp-s-person-${suffix}`, 'Search Person')
+    const viewer = await createVerifiedUser(`cp-s-viewer-${suffix}`, 'Search Viewer')
+    const org = await createIdentity(owner, `cp-find-${suffix}`)
+    await createPage(owner, org.actorId, {category: 'brand'})
+    const invite = await authed(owner, 'POST', `/v1/pages/${org.actorId}/affiliations`, {personHandle: person.handle, title: 'CEO'})
+    await authed(person, 'POST', `/v1/me/affiliations/${invite.json().data.affiliationId}/accept`, {})
+
+    // Index profile documents exactly the way the worker projector writes
+    // them (documentId profile:<id>, ownerId = actor id).
+    const now = new Date().toISOString()
+    const repo = new SearchRepository(db)
+    const profiles = await db
+      .selectFrom('profiles')
+      .innerJoin('actors', 'actors.id', 'profiles.actor_id')
+      .select(['profiles.id as id', 'profiles.actor_id as actor_id', 'actors.account_id as account_id', 'profiles.handle as handle', 'profiles.display_name as display_name'])
+      .where('profiles.actor_id', 'in', [person.actorId, org.actorId])
+      .execute()
+    expect(profiles).toHaveLength(2)
+    for (const profile of profiles) {
+      const token = profile.actor_id === org.actorId ? 'pagemark' : 'personmark'
+      await repo.upsertDocument({
+        documentId: `profile:${profile.id}`, schemaVersion: '1.0.0', entityType: 'profile', entityId: profile.id,
+        sourceVersion: 1, accountId: profile.account_id, ownerId: profile.actor_id, title: profile.display_name,
+        body: `${profile.handle} ${token}${suffix}`, summary: undefined, keywords: [profile.handle, `${token}${suffix}`], tags: [],
+        visibility: 'public', status: 'active', language: 'en', metadata: {handle: profile.handle, kind: 'person'},
+        createdAt: now, updatedAt: now, indexedAt: now,
+      })
+    }
+    const searchFor = async (token: string) => {
+      const res = await authed(viewer, 'GET', `/v1/search?query=${token}${suffix}&entityTypes=profile`)
+      expect(res.statusCode, res.body).toBe(200)
+      return res.json().data.results as any[]
+    }
+
+    // GATE UNMET (owner not organisation-verified): the page result carries
+    // the page block with verifiedOrganisation false and teamCount 0; the
+    // person's result carries NO affiliations and no page block.
+    let pageResult = (await searchFor('pagemark')).find(r => r.entityType === 'profile' && r.ownerId === org.actorId)
+    expect(pageResult).toBeTruthy()
+    expect(pageResult.page).toMatchObject({category: 'brand', verifiedOrganisation: false, teamCount: 0})
+    expect(pageResult.affiliations).toBeUndefined()
+    let personResult = (await searchFor('personmark')).find(r => r.entityType === 'profile' && r.ownerId === person.actorId)
+    expect(personResult).toBeTruthy()
+    expect(personResult.page).toBeUndefined()
+    expect(personResult.affiliations).toBeUndefined()
+
+    // GATE MET: the person's search result now carries the displayable
+    // affiliation; the page result reports the verified team.
+    await grantOrgVerification(owner.accountId)
+    personResult = (await searchFor('personmark')).find(r => r.entityType === 'profile' && r.ownerId === person.actorId)
+    expect(personResult.affiliations).toEqual([
+      {pageActorId: org.actorId, pageHandle: `cp-find-${suffix}`, pageDisplayName: `Identity cp-find-${suffix}`, title: 'CEO'},
+    ])
+    pageResult = (await searchFor('pagemark')).find(r => r.entityType === 'profile' && r.ownerId === org.actorId)
+    expect(pageResult.page).toMatchObject({verifiedOrganisation: true, teamCount: 1})
+
+    // Discover's suggested profiles carry the same blocks via profile DTO
+    // hydration - the discover half of the contract.
+    const discover = await authed(viewer, 'GET', '/v1/discover')
+    expect(discover.statusCode, discover.body).toBe(200)
+    const suggested = discover.json().data.suggestedProfiles.find((p: any) => p.actorId === org.actorId)
+    expect(suggested?.page).toMatchObject({category: 'brand', verifiedOrganisation: true})
+  })
+
+  it('post delete honours acting-as: owner and role-holders delete page posts as the page; others fail closed', async () => {
+    const owner = await createVerifiedUser(`cp-d-owner-${suffix}`, 'Delete Owner')
+    const editor = await createVerifiedUser(`cp-d-editor-${suffix}`, 'Delete Editor')
+    const stranger = await createVerifiedUser(`cp-d-stranger-${suffix}`, 'Delete Stranger')
+    const org = await createIdentity(owner, `cp-delete-${suffix}`)
+    await createPage(owner, org.actorId)
+    await authed(owner, 'POST', `/v1/pages/${org.actorId}/roles`, {personHandle: editor.handle, role: 'editor'})
+
+    const mkPagePost = async (key: string) => {
+      const res = await authed(owner, 'POST', '/v1/posts', {text: 'page post for delete', audience: 'public', idempotencyKey: key}, {'x-acting-actor': org.actorId})
+      expect(res.statusCode, res.body).toBe(201)
+      return res.json().data.id as string
+    }
+
+    // Without the header the author check still applies exactly as before:
+    // the owner's primary actor did not author the page's post.
+    const p1 = await mkPagePost(`cp-del-1-${suffix}`)
+    const noHeader = await authed(owner, 'DELETE', `/v1/posts/${p1}`)
+    expect(noHeader.statusCode).toBe(403)
+
+    // A stranger naming the page in the header fails closed at the resolver.
+    const strangerTry = await authed(stranger, 'DELETE', `/v1/posts/${p1}`, undefined, {'x-acting-actor': org.actorId})
+    expect(strangerTry.statusCode).toBe(403)
+    const stillThere = await authed(owner, 'GET', `/v1/posts/${p1}`)
+    expect(stillThere.statusCode).toBe(200)
+
+    // The owner deletes it acting as the page.
+    const byOwner = await authed(owner, 'DELETE', `/v1/posts/${p1}`, undefined, {'x-acting-actor': org.actorId})
+    expect(byOwner.statusCode, byOwner.body).toBe(200)
+    const gone = await authed(owner, 'GET', `/v1/posts/${p1}`)
+    expect(gone.statusCode).toBe(404)
+
+    // An Editor role-holder can also delete the page's posts as the page.
+    const p2 = await mkPagePost(`cp-del-2-${suffix}`)
+    const byEditor = await authed(editor, 'DELETE', `/v1/posts/${p2}`, undefined, {'x-acting-actor': org.actorId})
+    expect(byEditor.statusCode, byEditor.body).toBe(200)
+
+    // Personal posts are unaffected: no header, own post, deleted as before.
+    const own = await authed(owner, 'POST', '/v1/posts', {text: 'personal', audience: 'public', idempotencyKey: `cp-del-own-${suffix}`})
+    const ownDelete = await authed(owner, 'DELETE', `/v1/posts/${own.json().data.id}`)
+    expect(ownDelete.statusCode).toBe(200)
   })
 })

@@ -681,6 +681,27 @@ export class CompanyPagesService {
   }
 
   /** Only the non-initiating side decides: page invites are decided by the person; person requests by the page's managers. */
+  /**
+   * The caller's own affiliation rows (the person side) in EVERY state -
+   * invited, active, declined, revoked - with both hide flags. The public
+   * DTO only ever carries rows passing the section 2.3 display rule, so
+   * the person's own surfaces (the People/Affiliations screen, the unhide
+   * flow) need this private read: a hidden row must be findable to be
+   * unhidden. Page-side rows are already visible to managers through
+   * getTeam; this list is strictly the caller's own person-side rows.
+   */
+  async listMyAffiliations(accountId: string) {
+    const primaryActorId = this.primaryActorId(accountId)
+    const rows = await this.db
+      .selectFrom('greenfield_page_affiliations')
+      .select('affiliation_id')
+      .where('person_actor_id', '=', primaryActorId)
+      .orderBy('created_at', 'desc')
+      .execute()
+    const affiliations = await Promise.all(rows.map(row => this.affiliationDtoById(row.affiliation_id)))
+    return {affiliations}
+  }
+
   private async assertDecider(accountId: string, row: {page_actor_id: string; person_actor_id: string; invited_by: string}): Promise<void> {
     if (row.invited_by === 'page') {
       if (row.person_actor_id !== this.primaryActorId(accountId)) throw domainError('NOT_FOUND', 'Affiliation not found')

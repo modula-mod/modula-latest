@@ -33,8 +33,8 @@
 - Command: `docker-entrypoint.sh node services/greenfield-api/dist/main.js`
 - Working directory: `/app`
 - Host binding: loopback `127.0.0.1:4020 -> container 4020`
-- Fastify application routes: 1171
-- Automatic HEAD routes: 476
+- Fastify application routes: 1172
+- Automatic HEAD routes: 477
 - Framework OPTIONS routes: 1
 
 ## Registration graph

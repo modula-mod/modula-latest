@@ -2110,7 +2110,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     if (!auth) return
     try {
       const {postId} = request.params as {postId: string}
-      await postWrites.delete(auth.actorId, postId, {
+      // Acting-as (Company Pages design section 3): the same resolver the
+      // create/comment paths use - a page-authored post can be deleted by
+      // the page's owner or a live Admin/Editor acting as the page. An
+      // absent header resolves to the caller's primary actor, exactly as
+      // before; an unauthorised header fails closed at the resolver.
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      await postWrites.delete(actingActorId, postId, {
         requestId: request.id,
         correlationId: request.id,
       })

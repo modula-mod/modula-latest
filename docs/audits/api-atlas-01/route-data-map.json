@@ -11009,6 +11009,23 @@
       "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
     ]
   },
+  "GET /v1/me/affiliations": {
+    "reads": [
+      "greenfield_page_affiliations",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#listMyAffiliations",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
   "POST /v1/me/affiliations": {
     "reads": [
       "actors",
