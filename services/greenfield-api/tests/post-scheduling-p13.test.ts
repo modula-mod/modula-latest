@@ -262,6 +262,35 @@ describeIfDb('Posts P13 scheduling and edit', () => {
     })
   })
 
+  it('edits a long post up to the full 10,000-character cap and persists it', async () => {
+    const user = await createVerifiedUser(`p13-long-edit-${suffix}`)
+    const created = await authed(user.accessToken, 'POST', '/v1/posts', {
+      text: 'Long draft', kind: 'long', feed: 'forYou', idempotencyKey: `long-edit-${suffix}-${randomUUID()}`,
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const post = created.json().data
+    expect(post.kind).toBe('long')
+    const fullText = 'L'.repeat(10_000)
+    const edited = await authed(user.accessToken, 'PATCH', `/v1/posts/${post.id}`, {
+      text: fullText, expectedVersion: 1,
+    })
+    expect(edited.statusCode, edited.body).toBe(200)
+    expect(edited.json().data.text).toBe(fullText)
+    expect(edited.json().data.editCount).toBe(1)
+    const fetched = await authed(user.accessToken, 'GET', `/v1/posts/${post.id}`)
+    expect(fetched.statusCode).toBe(200)
+    expect(fetched.json().data.text).toBe(fullText)
+    const history = await authed(user.accessToken, 'GET', `/v1/posts/${post.id}/edits`)
+    expect(history.statusCode).toBe(200)
+    expect(history.json().data.edits).toHaveLength(1)
+    expect(history.json().data.edits[0].newText).toBe(fullText)
+    // One character past the advertised cap is an honest 4xx, never a 500.
+    const tooLong = await authed(user.accessToken, 'PATCH', `/v1/posts/${post.id}`, {
+      text: 'L'.repeat(10_001), expectedVersion: 2,
+    })
+    expect(tooLong.statusCode, tooLong.body).toBe(400)
+  })
+
   it('allows 5 edits and refuses the 6th', async () => {
     const user = await createVerifiedUser(`p13-cap5-${suffix}`)
     const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'v0'})

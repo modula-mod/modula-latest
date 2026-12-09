@@ -511,6 +511,14 @@ export class PostWriteService {
       if ((error as {code?: string})?.code === '23505') {
         throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
       }
+      // A CHECK violation inside the edit transaction means a database
+      // length guard disagreed with the per-kind validation above (the
+      // greenfield_post_edits.new_text cap did exactly this to long
+      // posts before migration 171 raised it). Surface it as an honest
+      // validation error instead of leaking a raw Postgres 500.
+      if ((error as {code?: string})?.code === '23514') {
+        throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
+      }
       throw error
     }
     const post = await this.posts.getByIdForAuthor(postId, actorId)

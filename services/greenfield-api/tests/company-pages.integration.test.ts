@@ -146,7 +146,7 @@ describeIfDb('Company Pages (migration 170)', () => {
 
   it('applies migration 170 with the three page tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('170')
+    expect(version.value).toBe('171')
     const page = await db.selectFrom('greenfield_pages').selectAll().limit(1).execute()
     expect(Array.isArray(page)).toBe(true)
   })
