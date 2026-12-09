@@ -1640,6 +1640,8 @@ export interface Database {
     signed_prekey_public: string
     signed_prekey_signature: string
     kem_public: string | null
+    kem_key_id: number | null
+    kem_signature: string | null
     created_at: Date
     updated_at: Date
   }

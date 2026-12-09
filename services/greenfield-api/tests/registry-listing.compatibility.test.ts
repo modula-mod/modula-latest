@@ -144,6 +144,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '171_post_edit_text_cap',
       '172_forge_universal_codegen',
       '173_inmail_story_drafts',
+      '174_pqxdh_kem_prekey',
     ])
 
     const created = await createServer(loadConfig())

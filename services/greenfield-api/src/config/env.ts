@@ -290,6 +290,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** PQXDH hybrid handshake (design section 5.2). Off by default; when off, existing clients see byte-identical behaviour. */
+  MODULA_E2EE_PQ_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /**
    * 1:1 voice and video calls. Off by default. Even when true, calls are only
    * reported as enabled when TURN (URLs + shared secret) and the ticket pepper
@@ -546,6 +551,11 @@ export type AppConfig = {
   e2ee: {
     /** P14 E2E DMs master switch; routes answer CAPABILITY_DISABLED while off. */
     enabled: boolean
+  }
+  e2eePq: {
+    /** PQXDH hybrid handshake (design section 5.2); MODULA_E2EE_PQ_ENABLED, default off. */
+    enabled: boolean
+    kem: 'ML-KEM-1024'
   }
   calls: CallsConfig
   /** P1 LIVE streaming (LiveKit SFU ingest). Off unless fully configured. */
@@ -895,6 +905,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
+    e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},
     calls: callsConfig(raw),
     live: liveConfig(raw),
     social: {

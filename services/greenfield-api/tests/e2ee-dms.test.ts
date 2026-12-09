@@ -133,7 +133,9 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     identitySigningPublic: fixtureKey(byte + 40),
     signedPrekey: {keyId: 1, publicKey: fixtureKey(byte + 10), signature: fixtureSignature},
     oneTimePrekeys: Array.from({length: opkCount}, (_, i) => ({keyId: i + 1, publicKey: fixtureKey(byte + 20 + i)})),
-    kemPublicKey: Buffer.alloc(64, byte).toString('base64'),
+    kemPublicKey: Buffer.alloc(1568, byte).toString('base64'),
+    kemKeyId: 7,
+    kemSignature: fixtureSignature,
   })
 
   it('key server stores public material only and hands each one-time prekey out once', async () => {

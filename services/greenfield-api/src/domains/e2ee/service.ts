@@ -44,6 +44,35 @@ function publicKey(value: unknown, field: string): string {
   return value as string
 }
 
+export const ML_KEM_1024_PUBLIC_KEY_BYTES = 1568
+export const KEM_SIGNATURE_BYTES = 64
+
+function isBase64Exact(value: unknown, bytes: number): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length % 4 !== 0 || !BASE64_RE.test(value)) return false
+  return Buffer.from(value, 'base64').length === bytes
+}
+
+export type KemPrekey = {keyId: number; publicKey: string; signature: string}
+
+/**
+ * PQXDH S1 (design section 3.2): a KEM prekey is the triple
+ * (kemPublicKey, kemKeyId, kemSignature) or nothing. A partially supplied
+ * triple is malformed and is never stored. Shape only: the server does not
+ * verify the Ed25519 signature (same posture as the signed prekey today);
+ * verification is the fetching client's job (design section 3.4).
+ */
+function kemPrekey(input: {kemPublicKey?: string | null; kemKeyId?: number | null; kemSignature?: string | null} | null | undefined): KemPrekey | null {
+  const hasPublic = input?.kemPublicKey !== undefined && input?.kemPublicKey !== null
+  const hasId = input?.kemKeyId !== undefined && input?.kemKeyId !== null
+  const hasSignature = input?.kemSignature !== undefined && input?.kemSignature !== null
+  if (!hasPublic && !hasId && !hasSignature) return null
+  if (!hasPublic || !hasId || !hasSignature) fail('VALIDATION_FAILED', 'Invalid kemPrekey: kemPublicKey, kemKeyId and kemSignature must be supplied together')
+  if (!Number.isInteger(input!.kemKeyId) || (input!.kemKeyId as number) < 0 || (input!.kemKeyId as number) > 2_147_483_647) fail('VALIDATION_FAILED', 'Invalid kemKeyId')
+  if (!isBase64Exact(input!.kemPublicKey, ML_KEM_1024_PUBLIC_KEY_BYTES)) fail('VALIDATION_FAILED', 'Invalid kemPublicKey')
+  if (!isBase64Exact(input!.kemSignature, KEM_SIGNATURE_BYTES)) fail('VALIDATION_FAILED', 'Invalid kemSignature')
+  return {keyId: input!.kemKeyId as number, publicKey: input!.kemPublicKey as string, signature: input!.kemSignature as string}
+}
+
 function boundedText(value: unknown, max: number, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0 || value.length > max) fail('VALIDATION_FAILED', `Invalid ${field}`)
   return value
@@ -60,6 +89,8 @@ export type PrekeyBundleUpload = {
   signedPrekey: {keyId: number; publicKey: string; signature: string}
   oneTimePrekeys?: Array<{keyId: number; publicKey: string}>
   kemPublicKey?: string | null
+  kemKeyId?: number | null
+  kemSignature?: string | null
 }
 
 export class E2eeService {
@@ -73,7 +104,7 @@ export class E2eeService {
     if (!spk || !Number.isInteger(spk.keyId) || spk.keyId < 0) fail('VALIDATION_FAILED', 'Invalid signedPrekey')
     const signedPrekeyPublic = publicKey(spk.publicKey, 'signedPrekey.publicKey')
     if (!isBase64(spk.signature, 32, 128)) fail('VALIDATION_FAILED', 'Invalid signedPrekey.signature')
-    const kemPublic = input?.kemPublicKey ? publicKey(input.kemPublicKey, 'kemPublicKey') : null
+    const kem = kemPrekey(input)
     const opks = input?.oneTimePrekeys ?? []
     if (!Array.isArray(opks) || opks.length > 200) fail('VALIDATION_FAILED', 'Invalid oneTimePrekeys')
     for (const opk of opks) {
@@ -106,7 +137,9 @@ export class E2eeService {
           signed_prekey_id: spk.keyId,
           signed_prekey_public: signedPrekeyPublic,
           signed_prekey_signature: spk.signature,
-          kem_public: kemPublic,
+          kem_public: kem?.publicKey ?? null,
+          kem_key_id: kem?.keyId ?? null,
+          kem_signature: kem?.signature ?? null,
           created_at: now,
           updated_at: now,
         })
@@ -114,7 +147,9 @@ export class E2eeService {
           signed_prekey_id: spk.keyId,
           signed_prekey_public: signedPrekeyPublic,
           signed_prekey_signature: spk.signature,
-          kem_public: kemPublic,
+          kem_public: kem?.publicKey ?? null,
+          kem_key_id: kem?.keyId ?? null,
+          kem_signature: kem?.signature ?? null,
           updated_at: now,
         }))
         .execute()
@@ -129,7 +164,7 @@ export class E2eeService {
     return {deviceId, deviceKeyId, oneTimePrekeysRemaining: await this.opkCount(actorId, deviceId)}
   }
 
-  async rotate(actorId: string, input: {deviceId: string; signedPrekey?: PrekeyBundleUpload['signedPrekey']; oneTimePrekeys?: PrekeyBundleUpload['oneTimePrekeys']; kemPublicKey?: string | null}) {
+  async rotate(actorId: string, input: {deviceId: string; signedPrekey?: PrekeyBundleUpload['signedPrekey']; oneTimePrekeys?: PrekeyBundleUpload['oneTimePrekeys']; kemPublicKey?: string | null; kemKeyId?: number | null; kemSignature?: string | null}) {
     const deviceId = boundedText(input?.deviceId, 128, 'deviceId')
     const row = await this.db
       .selectFrom('e2ee_device_keys')
@@ -138,13 +173,26 @@ export class E2eeService {
       .where('device_id', '=', deviceId)
       .executeTakeFirst()
     if (!row) fail('NOT_FOUND', 'Device keys not found')
+    // A pre-S1 row can hold a lone legacy kem_public with no id/signature.
+    // That material was never usable (no shipped client reads it), so the
+    // carry-forward treats an incomplete stored triple as no triple
+    // instead of failing the whole rotation on a partial carry.
+    const storedKem: KemPrekey | null =
+      row.kem_public !== null && row.kem_key_id !== null && row.kem_signature !== null
+        ? {keyId: row.kem_key_id, publicKey: row.kem_public, signature: row.kem_signature}
+        : null
     return this.uploadBundle(actorId, {
       deviceId,
       identityKeyPublic: row.identity_key_public,
       identitySigningPublic: row.identity_signing_public,
       signedPrekey: input.signedPrekey ?? {keyId: row.signed_prekey_id, publicKey: row.signed_prekey_public, signature: row.signed_prekey_signature},
       oneTimePrekeys: input.oneTimePrekeys ?? [],
-      kemPublicKey: input.kemPublicKey ?? row.kem_public,
+      // No KEM field supplied at all: carry the stored triple forward
+      // whole. Any KEM field supplied: the new triple replaces the old
+      // one, and uploadBundle validates that it is complete.
+      kemPublicKey: input.kemPublicKey ?? (input.kemKeyId === undefined && input.kemSignature === undefined ? storedKem?.publicKey : undefined),
+      kemKeyId: input.kemKeyId ?? (input.kemPublicKey === undefined && input.kemSignature === undefined ? storedKem?.keyId : undefined),
+      kemSignature: input.kemSignature ?? (input.kemPublicKey === undefined && input.kemKeyId === undefined ? storedKem?.signature : undefined),
     })
   }
 
@@ -214,6 +262,10 @@ export class E2eeService {
         signedPrekey: {keyId: device.signed_prekey_id, publicKey: device.signed_prekey_public, signature: device.signed_prekey_signature},
         oneTimePrekey,
         kemPublicKey: device.kem_public,
+        kemPrekey:
+          device.kem_public !== null && device.kem_key_id !== null && device.kem_signature !== null
+            ? {keyId: device.kem_key_id, publicKey: device.kem_public, signature: device.kem_signature}
+            : null,
         oneTimePrekeysRemaining: remaining,
         oneTimePrekeysLow: remaining < E2EE_OPK_LOW_STOCK,
       })
