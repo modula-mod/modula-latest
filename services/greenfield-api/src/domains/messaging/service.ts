@@ -359,6 +359,20 @@ export type ComposeInMailOptions = {
    * fan-out never passes one.
    */
   idempotencyKey?: string
+  /**
+   * Internal-only (Drafts Sync S2): invoked inside the send transaction
+   * with the created thread/message ids. Throwing rolls the send back,
+   * which is what makes send-from-draft atomic — the draft flips to its
+   * terminal state in the same commit as the message. Only the In-Mail
+   * draft service passes this; the public compose path never does.
+   */
+  draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+  /**
+   * Internal-only (Drafts Sync S2): attachment ids to claim and bind to
+   * the created message inside the send transaction, using the same
+   * claim rule as insertMessage (owned by the sender, ready, unbound).
+   */
+  draftAttachments?: string[]
 }
 
 /** True when the caller passed anything that only makes sense for external mail. */
@@ -820,6 +834,8 @@ export class MessagingService {
       senderAccountId?: string
       forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null
       ttlSeconds?: number | null
+      /** Internal-only (Drafts Sync S2): runs inside the insert transaction; throwing rolls the insert back. */
+      finalizeInTransaction?: (trx: Transaction<Database>, messageId: string, now: Date) => Promise<void>
     } = {},
   ) {
     const now = new Date()
@@ -875,8 +891,38 @@ export class MessagingService {
         .where('conversation_id', '=', conversationId)
         .where('actor_id', '=', sender)
         .execute()
+      if (extra.finalizeInTransaction) await extra.finalizeInTransaction(trx, messageId, now)
     })
     return {messageId, now}
+  }
+
+  /**
+   * Drafts Sync S2: claim + bind draft attachments to a message inside
+   * the caller's send transaction, using insertMessage's claim rule
+   * (owned by the sender's account, ready, never bound before).
+   */
+  private async bindDraftAttachmentsInTransaction(
+    trx: Transaction<Database>,
+    senderAccountId: string,
+    messageId: string,
+    attachmentIds: string[],
+    now: Date,
+  ): Promise<void> {
+    for (const [position, attachmentId] of attachmentIds.entries()) {
+      const claimed = await trx
+        .updateTable('attachments')
+        .set({attached_at: now, updated_at: now})
+        .where('attachment_id', '=', attachmentId)
+        .where('owner_account_id', '=', senderAccountId)
+        .where('status', '=', 'ready')
+        .where('attached_at', 'is', null)
+        .executeTakeFirst()
+      if (claimed.numUpdatedRows !== 1n) fail('CONFLICT', 'Attachment is not available')
+      await trx
+        .insertInto('greenfield_message_attachments')
+        .values({message_id: messageId, attachment_id: attachmentId, position, duration_ms: null, waveform: null, created_at: now})
+        .execute()
+    }
   }
 
   /**
@@ -2606,7 +2652,7 @@ export class MessagingService {
     // External recipients ride the existing compose path (DESIGN.md §3):
     // one endpoint, the recipient shape decides internal vs send-as.
     if (hasExternalRecipientInput(input)) {
-      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input, opts.idempotencyKey)
+      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input, opts)
     }
     const recipient = await this.resolveHandle(input.to)
     const selfSend = recipient === viewer
@@ -2615,7 +2661,11 @@ export class MessagingService {
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const threadId = randomUUID()
+    const messageId = randomUUID()
     const now = new Date()
+    const draftAttachments = opts.draftAttachments ?? []
+    const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
+    if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_conversations')
@@ -2641,8 +2691,12 @@ export class MessagingService {
       }
       await trx
         .insertInto('greenfield_conversation_messages')
-        .values({message_id: randomUUID(), conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
+        .values({message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, senderAccountId!, messageId, draftAttachments, now)
+      }
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
     })
     return {thread: await this.threadDto(viewer, threadId, false), created: true}
   }
@@ -2686,8 +2740,10 @@ export class MessagingService {
     viewer: string,
     recipients: ExternalRecipients,
     input: SendAsInput,
-    idempotencyKeyValue?: string,
+    opts: ComposeInMailOptions = {},
   ): Promise<{thread: InMailThreadDto; created: boolean}> {
+    const idempotencyKeyValue = opts.idempotencyKey
+    const draftAttachments = opts.draftAttachments ?? []
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
@@ -2752,13 +2808,16 @@ export class MessagingService {
           subject_raw: subject,
           text_body_full: body,
           html_body_sanitized: null,
-          has_attachments: false,
+          has_attachments: draftAttachments.length > 0,
           imap_uidvalidity: null,
           imap_uid: null,
           imap_folder: 'INBOX',
           received_at: null,
         })
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, accountId, messageId, draftAttachments, now)
+      }
       await insertInMailSendJob(trx, {
         senderAccountId: accountId,
         senderMailIdentityId: mailbox.mailIdentityId,
@@ -2768,6 +2827,7 @@ export class MessagingService {
         subject,
         textBody: body,
       })
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
       if (reservationId) {
         await storeInMailIdempotencyResponse(trx, reservationId, {threadId})
       }
@@ -2816,7 +2876,15 @@ export class MessagingService {
     viewer: string,
     threadId: string,
     input: SendAsInput,
-    opts: {idempotencyKey?: string} = {},
+    opts: {
+      idempotencyKey?: string
+      /** Internal-only (Drafts Sync S2): see ComposeInMailOptions.draftFinalize. */
+      draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+      /** Internal-only (Drafts Sync S2): see ComposeInMailOptions.draftAttachments. */
+      draftAttachments?: string[]
+      /** Internal-only (Drafts Sync S2): reply linkage recorded on the internal reply message. */
+      draftReplyToMessageId?: string | null
+    } = {},
   ): Promise<{message: MessageDto; created: boolean}> {
     const member = await this.membership(threadId, viewer, 'inmail')
     // Newsroom broadcasts are read-only in v1 (NEWSROOM-DESIGN.md §4, D5):
@@ -2833,7 +2901,7 @@ export class MessagingService {
     // silent downgrade to internal.
     const sidecar = await this.latestThreadSidecar(this.db, threadId)
     if (sidecar) {
-      return this.replyExternalInMail(viewer, threadId, member, sidecar, input, opts.idempotencyKey)
+      return this.replyExternalInMail(viewer, threadId, member, sidecar, input, opts)
     }
     if (input.to !== undefined || input.cc !== undefined || input.bcc !== undefined) {
       fail('VALIDATION_FAILED', 'External recipients need an external thread')
@@ -2844,7 +2912,16 @@ export class MessagingService {
       if (await this.isBlockedEitherWay(viewer, other)) fail('FORBIDDEN', 'You cannot message this account')
     }
     const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
-    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject)
+    const draftAttachments = opts.draftAttachments ?? []
+    const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
+    if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
+    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
+      attachments: draftAttachments.map(attachmentId => ({attachmentId, durationMs: null, waveform: null})),
+      senderAccountId: senderAccountId ?? undefined,
+      finalizeInTransaction: opts.draftFinalize
+        ? (trx, insertedMessageId) => opts.draftFinalize!(trx, {threadId, messageId: insertedMessageId})
+        : undefined,
+    })
     const people = await this.participants([viewer])
     return {
       message: this.messageDto(
@@ -2933,8 +3010,14 @@ export class MessagingService {
       thread_root_message_id: string | null
     },
     input: SendAsInput,
-    idempotencyKeyValue?: string,
+    opts: {
+      idempotencyKey?: string
+      draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+      draftAttachments?: string[]
+    } = {},
   ): Promise<{message: MessageDto; created: boolean}> {
+    const idempotencyKeyValue = opts.idempotencyKey
+    const draftAttachments = opts.draftAttachments ?? []
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
     if (!accountId) fail('NOT_FOUND', 'Account not found')
@@ -3022,13 +3105,16 @@ export class MessagingService {
           subject_raw: subject,
           text_body_full: sendBody,
           html_body_sanitized: null,
-          has_attachments: false,
+          has_attachments: draftAttachments.length > 0,
           imap_uidvalidity: null,
           imap_uid: null,
           imap_folder: 'INBOX',
           received_at: null,
         })
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, accountId, messageId, draftAttachments, now)
+      }
       await insertInMailSendJob(trx, {
         senderAccountId: accountId,
         senderMailIdentityId: mailbox.mailIdentityId,
@@ -3049,6 +3135,7 @@ export class MessagingService {
         .where('conversation_id', '=', threadId)
         .where('actor_id', '=', viewer)
         .execute()
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
       if (reservationId) {
         await storeInMailIdempotencyResponse(trx, reservationId, {messageId})
       }

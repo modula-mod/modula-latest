@@ -214,6 +214,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '170_company_pages',
       '171_post_edit_text_cap',
       '172_forge_universal_codegen',
+      '173_inmail_story_drafts',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -221,7 +222,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('172')
+    expect(version.rows[0]?.value).toBe('173')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -230,7 +231,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('172_forge_universal_codegen')
+    expect(applied.at(-1)).toBe('173_inmail_story_drafts')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -295,9 +296,11 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // the next migrateDown rolls it back to 164; 164 is reversible (profile tabs): the next migrateDown
     // rolls it back to 163; 163 is reversible (profile assemblies): the next migrateDown rolls it back to
     // 162; 162 is reversible (quiet hours canonical): the next migrateDown rolls it back to 161.
-    // 172 is reversible (Forge universal codegen): the first migrateDown rolls it back to 171;
-    // 171 is reversible (post edit text cap): the second migrateDown rolls it back to 170,
+    // 173 is reversible (In-Mail and Story drafts): the first migrateDown rolls it back to 172;
+    // 172 is reversible (Forge universal codegen): the next migrateDown rolls it back to 171;
+    // 171 is reversible (post edit text cap): the next migrateDown rolls it back to 170,
     // and the sequence below then walks the chain back through 170, 169, 168 and on to 136.
+    expect(await migrateDown(freshUrl)).toBe('173_inmail_story_drafts')
     expect(await migrateDown(freshUrl)).toBe('172_forge_universal_codegen')
     expect(await migrateDown(freshUrl)).toBe('171_post_edit_text_cap')
     expect(await migrateDown(freshUrl)).toBe('170_company_pages')
@@ -717,6 +720,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '170_company_pages',
       '171_post_edit_text_cap',
       '172_forge_universal_codegen',
+      '173_inmail_story_drafts',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -731,7 +735,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('172')
+    expect(version.rows[0]?.value).toBe('173')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

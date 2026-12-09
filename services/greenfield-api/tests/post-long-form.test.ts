@@ -144,7 +144,7 @@ describeIfDb('Posts P12 long-form posts', () => {
 
   it('applies migration 156 (tip 160) and creates greenfield_post_articles', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('172')
+    expect(version.value).toBe('173')
     const table = await db.selectFrom('greenfield_post_articles').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
   })

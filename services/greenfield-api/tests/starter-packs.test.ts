@@ -129,7 +129,7 @@ describeIfDb('Starter Packs P11', () => {
 
   it('applies migration 155 and creates the starter-pack tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('172')
+    expect(version.value).toBe('173')
     for (const table of ['greenfield_starter_packs', 'greenfield_starter_pack_members', 'greenfield_starter_pack_feeds', 'greenfield_starter_pack_follows']) {
       const count = await db.selectFrom(table as never).select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
       expect(Number(count.count)).toBeGreaterThanOrEqual(0)

@@ -92,6 +92,15 @@ type CreateStoryInput = {
   effectId?: string
   stickers?: unknown
   music?: unknown
+  /**
+   * Internal-only (Drafts Sync S2): invoked inside the create
+   * transaction with the group/item ids. Throwing rolls the publish
+   * back, which is what makes publish-from-draft atomic — the draft
+   * flips to `published` in the same commit as the story item. Only
+   * the Story draft service passes this; the public create path never
+   * does, and it is excluded from the idempotency request hash.
+   */
+  draftFinalize?: (trx: Transaction<Database>, info: {groupId: string; itemId: string}) => Promise<void>
 }
 
 export type StoryReplyResult = {
@@ -607,6 +616,7 @@ export class StoryService {
             .where('status', '=', 'ready').where('attached_at', 'is', null).executeTakeFirst()
           if (bound.numUpdatedRows !== 1n) throw domainError('Story attachment binding conflicted', 'CONFLICT')
         }
+        if (input.draftFinalize) await input.draftFinalize(trx, {groupId: group.group_id, itemId})
         return group.group_id
       })
     } catch (error) {
