@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T08:10:09.800Z",
+  "capturedAt": "2026-12-09T08:30:33.986Z",
   "source": {
-    "branch": "server/e2ee-hardening",
-    "headAtCapture": "bfae4b96ee01eeadb0f55f9717957fef7b3d905f",
+    "branch": "atlas-settle-e2ee-hardening",
+    "headAtCapture": "cc4bfa9855182ad1e39f9154330383830f9bfff2",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "db34e770ae2f9e8d8cbed47bf49b76b256c516ce591b5658813163e0084416ab"
   },

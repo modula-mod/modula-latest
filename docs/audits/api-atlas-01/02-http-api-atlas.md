@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-09T08:10:09.800Z for branch `server/e2ee-hardening`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-09T08:30:33.986Z for branch `atlas-settle-e2ee-hardening`; this does not claim deployment.
 
 - Runtime method routes: 1652
 - Application routes: 1173
