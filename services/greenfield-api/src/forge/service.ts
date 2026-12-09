@@ -35,6 +35,7 @@ import {GreenfieldModulePublisherService} from '../modules/publisher-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../product-standard/ingest-service.js'
 import {moduleError} from '../modules/module-errors.js'
+import {GreenfieldModuleDependencyResolver} from '../modules/dependency-resolver.js'
 import {
   collectOpeningAssets,
   OPENING_IMAGE_EXTENSIONS,
@@ -325,6 +326,41 @@ export class ForgeService {
     return {draft: forgeDraftDto(row), replayed: false}
   }
 
+  /**
+   * DESIGN §7 (module dependencies / Builder Programme read routes): the
+   * caller's own Forge drafts plus a summary. Read-only; own-account rows
+   * only. hasSubmitted = any draft in in_review | approved | rejected |
+   * published.
+   */
+  async listOwnDrafts(ownerAccountId: string) {
+    const rows = (await this.db
+      .selectFrom('forge_drafts')
+      .selectAll()
+      .where('owner_account_id', '=', ownerAccountId)
+      .orderBy('updated_at', 'desc')
+      .execute()) as unknown as DraftRow[]
+    const drafts = rows.map(row => ({
+      draftId: row.draft_id,
+      moduleId: row.module_id,
+      version: row.version,
+      status: row.status,
+      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+      updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+    }))
+    const byStatus: Record<string, number> = {}
+    for (const draft of drafts) byStatus[draft.status] = (byStatus[draft.status] ?? 0) + 1
+    return {
+      drafts,
+      summary: {
+        total: drafts.length,
+        byStatus,
+        hasDraft: drafts.length > 0,
+        hasSubmitted: drafts.some(draft => ['in_review', 'approved', 'rejected', 'published'].includes(draft.status)),
+        hasPublished: drafts.some(draft => draft.status === 'published'),
+      },
+    }
+  }
+
   async getDraft(ownerAccountId: string, draftId: string) {
     const row = await this.loadDraftForOwner(draftId, ownerAccountId)
     return forgeDraftDto(row, await this.loadReviews(draftId))
@@ -546,6 +582,48 @@ export class ForgeService {
       if (readiness) readiness.passed = false
       result.passed = false
     }
+    // DESIGN §6 (module dependencies): the dependencies check runs AFTER
+    // the pure validateGeneratedModule() result because it needs the
+    // published registry (this service has DB access; the pure function
+    // does not). It runs the real resolver over the generated manifest.
+    // A cycle (with path) or a required dependency with no published
+    // satisfying version fails the check — and therefore validation, so
+    // the draft cannot be submitted. Optional deps are listed, never
+    // failing. The details list every declared dependency; this is what
+    // reviewers see in validation_json.
+    const dependencyPlan = await new GreenfieldModuleDependencyResolver(this.db).resolve({
+      moduleId: input.moduleId,
+      manifest: generated.manifest,
+    })
+    const declaredDependencies = dependencyPlan.dependencies
+      .filter(dependency => (dependency.relation === 'requires' || dependency.relation === 'optional') && !dependency.provides && dependency.moduleId !== 'unknown')
+      .map(dependency => ({
+        id: dependency.resolvedModuleId ?? dependency.moduleId,
+        versionRange: dependency.requestedRange,
+        kind: dependency.optional ? 'optional' as const : 'required' as const,
+        resolvedVersion: dependency.resolvedVersion,
+      }))
+    const dependencyFailures: string[] = []
+    if (dependencyPlan.circular) {
+      dependencyFailures.push(`DEPENDENCY_CYCLE: ${dependencyPlan.cyclePath.join(' -> ')}`)
+    }
+    for (const dependency of declaredDependencies) {
+      if (dependency.kind === 'required' && dependency.resolvedVersion === null) {
+        dependencyFailures.push(`Required dependency ${dependency.id}@${dependency.versionRange} has no published version satisfying its range`)
+      }
+    }
+    for (const error of dependencyPlan.errors) {
+      if (error.startsWith('DEPENDENCY_CYCLE') || error.startsWith('Required dependency ')) continue
+      if (!dependencyFailures.includes(error)) dependencyFailures.push(error)
+    }
+    result.checks.push({
+      id: 'dependencies',
+      name: 'Declared dependencies resolve against the published registry',
+      passed: dependencyFailures.length === 0,
+      failures: dependencyFailures,
+      details: declaredDependencies,
+    })
+    if (dependencyFailures.length > 0) result.passed = false
     const updated = result.passed
       ? await this.setStatus(draftId, 'validated', {validation_json: sql`${JSON.stringify(result)}::jsonb`})
       : await this.setStatus(draftId, 'generated', {validation_json: sql`${JSON.stringify(result)}::jsonb`})

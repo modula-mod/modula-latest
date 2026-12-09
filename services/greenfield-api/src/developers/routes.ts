@@ -36,6 +36,8 @@ export async function registerDeveloperRoutes(
   }
 
   app.get('/v1/developer/board', routeConfig.profileConfig, action((accountId) => developers.board(accountId)))
+  app.get('/v1/developer/publishers', routeConfig.profileConfig, action((accountId) => developers.listOwnPublishers(accountId)))
+  app.get('/v1/developer/signing-grants', routeConfig.profileConfig, action((accountId) => developers.listOwnSigningGrants(accountId)))
   app.put('/v1/developer/profile', routeConfig.writeConfig, action((accountId, request) => developers.upsertProfile(accountId, request.body ?? {})))
   app.post('/v1/developer/organisations', routeConfig.writeConfig, action((accountId, request) => developers.createOrganisation(accountId, request.body ?? {}), true))
   app.post('/v1/developer/organisations/:organisationId/members', routeConfig.writeConfig, action((accountId, request) => developers.inviteOrganisationMember(accountId, String(request.params.organisationId), request.body ?? {}), true))

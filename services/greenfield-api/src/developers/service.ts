@@ -118,6 +118,71 @@ export class DeveloperService {
     return row
   }
 
+  /**
+   * DESIGN §7 (module dependencies / Builder Programme read routes): the
+   * publishers the caller owns — a direct ACCOUNT owner row, or an
+   * ORGANISATION owner row for an organisation the caller is an ACTIVE
+   * member of — each with its namespaces and verification status.
+   * Read-only; no new tables.
+   */
+  async listOwnPublishers(accountId: string) {
+    const organisationIds = await this.activeOrganisationIds(accountId)
+    let ownersQuery = this.db.selectFrom('greenfield_publisher_owners').select('publisher_id').where('account_id', '=', accountId)
+    const directOwners = await ownersQuery.execute()
+    const orgOwners = organisationIds.length === 0 ? [] : await this.db.selectFrom('greenfield_publisher_owners').select('publisher_id').where('organisation_id', 'in', organisationIds).execute()
+    const publisherIds = [...new Set([...directOwners, ...orgOwners].map(row => row.publisher_id))].sort()
+    if (publisherIds.length === 0) return []
+    const [publishers, namespaceRows] = await Promise.all([
+      this.db.selectFrom('greenfield_publishers').selectAll().where('publisher_id', 'in', publisherIds).execute(),
+      this.db.selectFrom('greenfield_publisher_namespaces').selectAll().where('publisher_id', 'in', publisherIds).orderBy('namespace', 'asc').execute(),
+    ])
+    const namespacesByPublisher = new Map<string, Array<{namespace: string; verified: boolean; status: string; verificationStatus: string}>>()
+    for (const row of namespaceRows) {
+      const verified = row.verified_at !== null && row.revoked_at === null
+      const list = namespacesByPublisher.get(row.publisher_id) ?? []
+      list.push({namespace: row.namespace, verified, status: verified ? 'verified' : 'pending', verificationStatus: verified ? 'verified' : 'pending'})
+      namespacesByPublisher.set(row.publisher_id, list)
+    }
+    const byId = new Map(publishers.map(row => [row.publisher_id, row]))
+    return publisherIds.flatMap(publisherId => {
+      const row = byId.get(publisherId)
+      if (!row) return []
+      return [{
+        publisherId: row.publisher_id,
+        displayName: row.display_name,
+        website: row.website,
+        status: row.status,
+        trustLevel: row.trust_level,
+        verificationStatus: row.verified_at ? 'verified' : 'pending',
+        verifiedAt: row.verified_at ? row.verified_at.toISOString() : null,
+        namespaces: namespacesByPublisher.get(publisherId) ?? [],
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+      }]
+    })
+  }
+
+  /**
+   * DESIGN §7: the caller's own signing authorizations, display only.
+   * This programme builds no grant creation, modification or issuance
+   * path of any kind — this method only reads the caller's rows.
+   */
+  async listOwnSigningGrants(accountId: string) {
+    const rows = await this.db.selectFrom('greenfield_publisher_signing_authorizations').selectAll()
+      .where('account_id', '=', accountId)
+      .orderBy('created_at', 'desc')
+      .execute()
+    return rows.map(row => ({
+      authorizationId: row.authorization_id,
+      publisherId: row.publisher_id,
+      productId: row.product_id,
+      state: row.state,
+      validFrom: row.valid_from.toISOString(),
+      validUntil: row.valid_until ? row.valid_until.toISOString() : null,
+      grantedByAccountId: row.granted_by_account_id,
+    }))
+  }
+
   async createPublisher(accountId: string, input: {publisherId?: unknown; displayName?: unknown; website?: unknown; organisationId?: unknown}) {
     const publisherId = requiredText(input.publisherId, 120, 'Publisher ID is required').toLowerCase()
     if (!/^[a-z][a-z0-9.-]{2,119}$/.test(publisherId) || publisherId === 'modula') invalid('Invalid or reserved publisher ID')

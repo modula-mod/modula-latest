@@ -233,6 +233,20 @@ export type ForgeDraftInput = {
   monetisation?: GreenfieldModuleMonetisation
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
+  /**
+   * Optional product dependencies (module-dependencies DESIGN §2/§6):
+   * emitted into the generated manifest's `dependencies` and
+   * `dependencyGraph`, and resolved against the published registry by
+   * the `dependencies` validation check in ForgeService.validate().
+   */
+  dependencies?: ForgeDraftDependency[]
+}
+
+export type ForgeDraftDependency = {
+  moduleId: string
+  versionRange: string
+  optional?: boolean
+  reason?: string
 }
 
 /**
@@ -298,7 +312,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'sourceRepository', 'dependencies'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -638,7 +652,45 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     monetisation = draft.monetisation as GreenfieldModuleMonetisation
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, effects, opening, monetisation, sourceRepository}
+  let dependencies: ForgeDraftDependency[] | undefined
+  if (draft.dependencies !== undefined) {
+    if (!Array.isArray(draft.dependencies)) fail('FORGE_UNGENERATABLE', 'Draft dependencies must be an array')
+    dependencies = draft.dependencies.map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}] must be an object`)
+      }
+      const record = entry as Record<string, unknown>
+      for (const key of Object.keys(record)) {
+        if (!['moduleId', 'versionRange', 'optional', 'reason'].includes(key)) {
+          fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}] has unknown field: ${key}`)
+        }
+      }
+      if (typeof record.moduleId !== 'string' || !MODULE_ID.test(record.moduleId)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].moduleId must be a lowercase reverse-domain identifier`)
+      }
+      if (typeof record.versionRange !== 'string' || record.versionRange.length < 1 || record.versionRange.length > 100) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].versionRange must be 1..100 characters`)
+      }
+      if (record.optional !== undefined && typeof record.optional !== 'boolean') {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].optional must be a boolean`)
+      }
+      if (record.reason !== undefined && (typeof record.reason !== 'string' || record.reason.length > 300)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].reason must be at most 300 characters`)
+      }
+      return {
+        moduleId: record.moduleId as string,
+        versionRange: record.versionRange as string,
+        ...(record.optional !== undefined ? {optional: record.optional as boolean} : {}),
+        ...(record.reason !== undefined ? {reason: record.reason as string} : {}),
+      }
+    })
+    const seenDependencies = new Set<string>()
+    for (const dependency of dependencies) {
+      if (seenDependencies.has(dependency.moduleId)) fail('FORGE_UNGENERATABLE', `Duplicate dependency: ${dependency.moduleId}`)
+      seenDependencies.add(dependency.moduleId)
+    }
+  }
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, effects, opening, monetisation, sourceRepository, dependencies}
 }
 
 /** Slot of a declared opening asset: the collectOpeningAssets path minus the `$.opening.` prefix. */
@@ -821,7 +873,12 @@ export function generateForgeModule(
     ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
     compatibility: {minimumGreenfieldVersion: '0.1.0', minimumModulaHostVersion: '0.1.0', protocolVersions: ['greenfield.v1'], platforms: ['server', 'web', 'ios', 'android']},
     permissions: input.permissions.map(({permission, reason}) => ({permission, reason, risk: classifyPermissionRisk(permission)})),
-    dependencies: [],
+    dependencies: (input.dependencies ?? []).map(dependency => ({
+      moduleId: dependency.moduleId,
+      versionRange: dependency.versionRange,
+      optional: dependency.optional ?? false,
+      ...(dependency.reason !== undefined ? {reason: dependency.reason} : {}),
+    })),
     contributions: {
       routes: [{id: `${moduleId}.route.home`, title: name, path: `/module/${moduleId}`, routeKind: 'module'}],
       ...(collections.length
@@ -930,7 +987,20 @@ export function generateForgeModule(
           },
         }
       : {}),
-    dependencyGraph: {version: '2.0.0', requires: [], optional: [], recommended: [], conflicts: [], replaces: [], provides: []},
+    dependencyGraph: {
+      version: '2.0.0',
+      requires: (input.dependencies ?? []).filter(dependency => !dependency.optional).map(dependency => ({
+        moduleId: dependency.moduleId,
+        versionRange: dependency.versionRange,
+        ...(dependency.reason !== undefined ? {reason: dependency.reason} : {}),
+      })),
+      optional: (input.dependencies ?? []).filter(dependency => dependency.optional).map(dependency => ({
+        moduleId: dependency.moduleId,
+        versionRange: dependency.versionRange,
+        ...(dependency.reason !== undefined ? {reason: dependency.reason} : {}),
+      })),
+      recommended: [], conflicts: [], replaces: [], provides: [],
+    },
     capabilityDiscovery: {version: '2.0.0'},
     serviceRegistry: {version: '2.0.0', items: []},
     apiRegistry: {version: '2.0.0', items: []},
@@ -994,6 +1064,8 @@ export type ForgeValidationCheck = {
   name: string
   passed: boolean
   failures: string[]
+  /** Optional structured detail for reviewers (e.g. the dependencies check lists every declared dependency). */
+  details?: unknown
 }
 
 export type ForgeValidationResult = {

@@ -8,6 +8,7 @@ import {GreenfieldModuleActionService} from '../action-service.js'
 import {GreenfieldModuleExportService} from '../export-service.js'
 import {GreenfieldModuleHealthService} from '../health-service.js'
 import {GreenfieldModuleInstallationService} from '../installation-service.js'
+import {GreenfieldModuleDependencyResolutionService} from '../dependency-resolution-service.js'
 import {GreenfieldModuleManifestService} from '../manifest-service.js'
 import {moduleError} from '../module-errors.js'
 import {requireStepUp} from '../../auth/step-up/http.js'
@@ -147,6 +148,7 @@ export async function registerModuleRoutes(
   const releases = new GreenfieldModuleReleaseService(db, registryAuthority)
   const publishers = new GreenfieldModulePublisherService(db, config)
   const installations = new GreenfieldModuleInstallationService(db, config)
+  const dependencyResolution = new GreenfieldModuleDependencyResolutionService(db, registry)
   const updates = new GreenfieldModuleUpdateService(db, config)
   const uninstall = new GreenfieldModuleUninstallService(db, config)
   const settings = new GreenfieldModuleSettingsService(db, config)
@@ -317,6 +319,21 @@ export async function registerModuleRoutes(
       return reply.send(successEnvelope(await registry.getModule(canonicalModuleParam(request), parseTrustOptions(request.query)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module lookup failed')
+    }
+  })
+
+  // DESIGN §3.1 (module dependencies): account-relative resolution of the
+  // module's latest published release — declared dependencies with the
+  // caller's per-dependency state, the dependency tree, the topological
+  // install order for this caller, and resolver errors (cycles included).
+  app.get('/v1/modules/:moduleId/dependency-resolution', routeConfig.profileConfig, async (request, reply) => {
+    if (!requireRegistry(reply, request.id)) return
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await dependencyResolution.resolveForAccount(auth.accountId, canonicalModuleParam(request)), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Dependency resolution failed')
     }
   })
 
@@ -2248,6 +2265,16 @@ function sendError(reply: FastifyReply, code: any, message: string, requestId: s
 }
 
 function sendMapped(reply: FastifyReply, error: unknown, requestId: string, fallback: string) {
+  // DESIGN §3.3 (module dependencies): the dependency guards fail closed
+  // with 409 and structured details naming the modules involved. The codes
+  // are module-domain codes, emitted on the wire like the AI_* family
+  // below; the frozen ApiErrorCode map is not amended.
+  const domainCode = error && typeof error === 'object' && 'code' in error ? (error as any).code : null
+  if (domainCode === 'DEPENDENCY_UNSATISFIED' || domainCode === 'DEPENDENCY_BLOCKED') {
+    return reply.code(409).send(failureEnvelope(domainCode as any, error instanceof Error ? error.message : fallback, requestId, {
+      details: (error as any).details,
+    }))
+  }
   if (error instanceof PackageResolutionError) {
     const publicCode = error.code === 'PACKAGE_REVOKED' ? 'RELEASE_REVOKED'
       : ['PACKAGE_UNTRUSTED', 'PACKAGE_METADATA_INVALID'].includes(error.code) ? 'UNTRUSTED_RELEASE'

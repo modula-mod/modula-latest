@@ -18,6 +18,7 @@ import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contr
 import {GreenfieldModuleMarketplaceService, notesList} from './marketplace-service.js'
 import {GreenfieldRegistryPresentationService} from './registry-presentation-service.js'
 import {GreenfieldRegistryTrustService, productProjection, type RegistryTrustOptions} from './registry-trust-service.js'
+import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
 
 export type RegistryListLog = {
   warn(fields: Record<string, unknown>, message: string): void
@@ -293,6 +294,20 @@ export class GreenfieldModuleRegistryService {
           installable: trust.verified,
         }),
         dependencyGraph: manifestRecord.dependencyGraph,
+        // DESIGN §3.2 (module dependencies): declared product dependencies
+        // of the latest published release, resolved against the published
+        // registry (no account state; account-relative states come from
+        // GET /v1/modules/:moduleId/dependency-resolution).
+        dependencies: newestPublished
+          ? (await new GreenfieldModuleDependencyResolver(this.db).resolve({moduleId: newestPublished.moduleId, manifest: newestPublished.manifest})).dependencies
+              .filter(dependency => (dependency.relation === 'requires' || dependency.relation === 'optional') && !dependency.provides && dependency.moduleId !== 'unknown')
+              .map(dependency => ({
+                moduleId: dependency.resolvedModuleId ?? dependency.moduleId,
+                versionRange: dependency.requestedRange,
+                optional: dependency.optional,
+                resolvedVersion: dependency.resolvedVersion,
+              }))
+          : [],
         serviceRegistry: manifestRecord.serviceRegistry,
         apiRegistry: manifestRecord.apiRegistry,
         eventBus: manifestRecord.eventBus,
@@ -322,6 +337,7 @@ export class GreenfieldModuleRegistryService {
       license: 'unknown',
       compatibility: {},
       contributions: {},
+      dependencies: [],
       placeholder: manifest,
       standardMetadata: standardMetadataForManifest(manifest),
       betaClassification: beta.classification,
