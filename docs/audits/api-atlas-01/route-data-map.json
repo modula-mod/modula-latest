@@ -4913,7 +4913,8 @@
   },
   "POST /v1/bot-api/edit-message": {
     "reads": [
-      "greenfield_conversation_messages"
+      "greenfield_conversation_messages",
+      "greenfield_conversations"
     ],
     "writes": [
       "greenfield_conversation_messages",
@@ -4923,6 +4924,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
       "services/greenfield-api/src/domains/miniapps/service.ts#botEditMessage"
     ]
   },
@@ -4930,6 +4932,7 @@
     "reads": [
       "anything",
       "greenfield_conversation_members",
+      "greenfield_conversations",
       "greenfield_mini_apps",
       "registry"
     ],
@@ -4940,6 +4943,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
       "services/greenfield-api/src/domains/miniapps/service.ts#launchMiniApp",
       "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
     ]
@@ -4947,7 +4951,8 @@
   "POST /v1/bot-api/send-message": {
     "reads": [
       "greenfield_conversation_members",
-      "greenfield_conversation_messages"
+      "greenfield_conversation_messages",
+      "greenfield_conversations"
     ],
     "writes": [
       "greenfield_bot_message_keyboards",
@@ -4957,6 +4962,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
       "services/greenfield-api/src/domains/miniapps/service.ts#botSendMessage",
       "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
     ]
@@ -8216,6 +8222,22 @@
     ]
   },
   "GET /v1/e2ee/keys/:userId": {
+    "reads": [
+      "e2ee_device_keys",
+      "e2ee_one_time_prekeys"
+    ],
+    "writes": [
+      "e2ee_one_time_prekeys"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#fetchBundles",
+      "services/greenfield-api/src/domains/e2ee/service.ts#opkCount"
+    ]
+  },
+  "GET /v1/e2ee/keys/:userId/peek": {
     "reads": [
       "e2ee_device_keys",
       "e2ee_one_time_prekeys"

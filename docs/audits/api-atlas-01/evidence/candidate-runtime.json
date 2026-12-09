@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T08:05:04.277Z",
+  "capturedAt": "2026-12-09T08:10:09.800Z",
   "source": {
-    "branch": "settle/company-pages-contract-atlas",
-    "headAtCapture": "5740bbcc0aea9d89d0f21941044581fc378e87ce",
+    "branch": "server/e2ee-hardening",
+    "headAtCapture": "bfae4b96ee01eeadb0f55f9717957fef7b3d905f",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "5e86ddd77162bfaff3744d33d79b9a30f8ce2500a7afe6afbf627af9fa0a289e"
+    "apiSourceSha256": "db34e770ae2f9e8d8cbed47bf49b76b256c516ce591b5658813163e0084416ab"
   },
   "runtimeRoutes": [
     {
@@ -13099,6 +13099,24 @@
       "method": "HEAD",
       "url": "/v1/e2ee/keys/:userId",
       "path": "/v1/e2ee/keys/:userId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/e2ee/keys/:userId/peek",
+      "path": "/v1/e2ee/keys/:userId/peek",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/e2ee/keys/:userId/peek",
+      "path": "/v1/e2ee/keys/:userId/peek",
       "prefix": "",
       "schema": null,
       "config": null,

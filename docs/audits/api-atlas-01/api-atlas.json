@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "settle/company-pages-contract-atlas",
-      "sourceSha256": "5e86ddd77162bfaff3744d33d79b9a30f8ce2500a7afe6afbf627af9fa0a289e",
-      "capturedAt": "2026-12-09T08:05:04.277Z",
-      "routeCount": 1650
+      "branch": "server/e2ee-hardening",
+      "sourceSha256": "db34e770ae2f9e8d8cbed47bf49b76b256c516ce591b5658813163e0084416ab",
+      "capturedAt": "2026-12-09T08:10:09.800Z",
+      "routeCount": 1652
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1650,
-    "applicationRuntimeRoutes": 1172,
-    "mappedApplicationRoutes": 1172,
+    "runtimeMethodRoutes": 1652,
+    "applicationRuntimeRoutes": 1173,
+    "mappedApplicationRoutes": 1173,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1172,
+    "sourceRoutes": 1173,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 478,
+    "explicitlyExcludedFrameworkRoutes": 479,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -1466,6 +1466,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/e2ee/keys/:userId/peek",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/e2ee/devices/:userId",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2416,7 +2421,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1650 = 1172 application + 478 framework-derived"
+    "equation": "1652 = 1173 application + 479 framework-derived"
   },
   "routes": [
     {
@@ -25496,6 +25501,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
@@ -25621,6 +25627,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
@@ -25742,6 +25749,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
@@ -25854,6 +25862,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
@@ -25966,6 +25975,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/inmail-read-surface.integration.test.ts",
@@ -26086,6 +26096,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -26216,6 +26227,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/attachments-octet-stream.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/media-derivatives.test.ts",
@@ -35070,13 +35082,15 @@
       ],
       "data": {
         "reads": [
-          "greenfield_conversation_messages"
+          "greenfield_conversation_messages",
+          "greenfield_conversations"
         ],
         "writes": [
           "greenfield_conversation_messages",
           "greenfield_message_edits"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
           "services/greenfield-api/src/domains/miniapps/service.ts#botEditMessage"
         ],
         "confidence": "method-level-static"
@@ -35173,6 +35187,7 @@
         "reads": [
           "anything",
           "greenfield_conversation_members",
+          "greenfield_conversations",
           "greenfield_mini_apps",
           "registry"
         ],
@@ -35180,6 +35195,7 @@
           "greenfield_conversation_messages"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
           "services/greenfield-api/src/domains/miniapps/service.ts#launchMiniApp",
           "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
         ],
@@ -35278,13 +35294,15 @@
       "data": {
         "reads": [
           "greenfield_conversation_members",
-          "greenfield_conversation_messages"
+          "greenfield_conversation_messages",
+          "greenfield_conversations"
         ],
         "writes": [
           "greenfield_bot_message_keyboards",
           "greenfield_conversation_messages"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/miniapps/service.ts#assertConversationAcceptsPlaintext",
           "services/greenfield-api/src/domains/miniapps/service.ts#botSendMessage",
           "services/greenfield-api/src/domains/miniapps/service.ts#requireBotMembership"
         ],
@@ -46555,7 +46573,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 96
+        "line": 116
       },
       "handler": "inline",
       "controllerServices": [
@@ -46680,7 +46698,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 120
+        "line": 140
       },
       "handler": "inline",
       "controllerServices": [
@@ -46717,18 +46735,18 @@
           "{id: string}"
         ],
         "query": [
-          "{limit?: string}"
+          "{limit?: string"
         ],
         "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "bounded-limit or route-specific list",
+          "style": "cursor",
           "defaultPageSize": null,
           "maximumPageSize": null,
-          "nextCursor": false,
+          "nextCursor": true,
           "previousCursor": false,
-          "stability": "route-specific"
+          "stability": "route-specific stable ordering; inspect repository order fields"
         }
       },
       "response": {
@@ -46807,7 +46825,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 108
+        "line": 128
       },
       "handler": "inline",
       "controllerServices": [
@@ -56656,7 +56674,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 84
+        "line": 104
       },
       "handler": "inline",
       "controllerServices": [
@@ -56760,7 +56778,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 133
+        "line": 153
       },
       "handler": "inline",
       "controllerServices": [
@@ -56981,6 +56999,116 @@
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
         "line": 72
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.fetchBundles"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{userId: string}"
+        ],
+        "query": [
+          "{consume?: string}"
+        ],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "e2ee_device_keys",
+          "e2ee_one_time_prekeys"
+        ],
+        "writes": [
+          "e2ee_one_time_prekeys"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/e2ee/service.ts#fetchBundles",
+          "services/greenfield-api/src/domains/e2ee/service.ts#opkCount"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/e2ee-dms.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/e2ee/keys/:userId/peek",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/e2ee/keys/:userId/peek",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/e2ee/keys/:userId/peek",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
+        "line": 88
       },
       "handler": "inline",
       "controllerServices": [
@@ -57305,7 +57433,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-e2ee-routes.ts",
-        "line": 145
+        "line": 165
       },
       "handler": "inline",
       "controllerServices": [
@@ -144214,6 +144342,7 @@
         "GET /v1/e2ee/devices/:userId",
         "POST /v1/e2ee/keys",
         "GET /v1/e2ee/keys/:userId",
+        "GET /v1/e2ee/keys/:userId/peek",
         "GET /v1/e2ee/keys/count",
         "POST /v1/e2ee/keys/rotate"
       ],
@@ -144269,10 +144398,13 @@
         "services/greenfield-api/src/domains/e2ee/service.ts"
       ],
       "sourceWrites": [
-        "services/greenfield-api/src/domains/e2ee/service.ts"
+        "services/greenfield-api/src/domains/e2ee/service.ts",
+        "services/greenfield-worker/src/e2ee/sweep.ts"
       ],
       "jobReads": [],
-      "jobWrites": [],
+      "jobWrites": [
+        "services/greenfield-worker/src/e2ee/sweep.ts"
+      ],
       "routeReads": [
         "GET /v1/conversations/:id/e2ee/envelopes",
         "POST /v1/conversations/:id/e2ee/envelopes",
@@ -144311,12 +144443,14 @@
       "routeReads": [
         "POST /v1/e2ee/keys",
         "GET /v1/e2ee/keys/:userId",
+        "GET /v1/e2ee/keys/:userId/peek",
         "GET /v1/e2ee/keys/count",
         "POST /v1/e2ee/keys/rotate"
       ],
       "routeWrites": [
         "POST /v1/e2ee/keys",
         "GET /v1/e2ee/keys/:userId",
+        "GET /v1/e2ee/keys/:userId/peek",
         "POST /v1/e2ee/keys/rotate"
       ],
       "orphanCandidate": false,
@@ -152777,7 +152911,8 @@
         "services/greenfield-api/src/domains/e2ee/service.ts",
         "services/greenfield-api/src/domains/messaging/features4.ts",
         "services/greenfield-api/src/domains/messaging/inmail-folders.ts",
-        "services/greenfield-api/src/domains/messaging/service.ts"
+        "services/greenfield-api/src/domains/messaging/service.ts",
+        "services/greenfield-api/src/domains/miniapps/service.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/e2ee/service.ts",
@@ -152791,6 +152926,9 @@
         "services/greenfield-worker/src/mail/inbound-poller.ts"
       ],
       "routeReads": [
+        "POST /v1/bot-api/edit-message",
+        "POST /v1/bot-api/launch-mini-app",
+        "POST /v1/bot-api/send-message",
         "GET /v1/calls/ids/:code",
         "POST /v1/calls/ids/:code/calls",
         "POST /v1/conversations/:id/calls",
