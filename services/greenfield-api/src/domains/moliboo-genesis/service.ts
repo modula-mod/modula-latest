@@ -388,6 +388,40 @@ export class MolibooGenesisService {
     return companion
   }
 
+  /**
+   * Record the reveal: the moment the owner first sees their companion
+   * in the FirstRun reveal flow. Stamps revealed_at exactly once, inside
+   * a transaction behind the same per-account advisory lock as birth;
+   * the UPDATE only touches the row while revealed_at IS NULL, so a
+   * replay or re-reveal can never move an existing timestamp. Accounts
+   * born before Genesis shipped are backfilled first, exactly like the
+   * GET and name endpoints. Returns the companion and whether THIS call
+   * performed the stamp.
+   *
+   * Companions revealed before this endpoint existed keep
+   * revealed_at = NULL: there is no trustworthy historical reveal time
+   * to backfill, so NULL honestly means "no reveal recorded" and
+   * consumers must not treat it as "never revealed" for pre-existing
+   * companions (born/created dates are the fallback the design allows).
+   */
+  async revealCompanion(accountId: string): Promise<{companion: GenesisCompanion; revealed: boolean}> {
+    await this.ensureGenesisForAccount(accountId)
+    const revealed = await this.db.transaction().execute(async trx => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${'moliboo-genesis:' + accountId})::bigint)`.execute(trx)
+      const now = new Date()
+      const updated = await trx
+        .updateTable('greenfield_moliboo_genesis_instances')
+        .set({revealed_at: now, updated_at: now})
+        .where('account_id', '=', accountId)
+        .where('revealed_at', 'is', null)
+        .executeTakeFirst()
+      return Number(updated.numUpdatedRows) === 1
+    })
+    const companion = await this.getGenesisForAccount(accountId)
+    if (!companion) fail('SERVER_ERROR', 'Genesis companion could not be loaded after reveal')
+    return {companion, revealed}
+  }
+
   /** The account's certificates (today at most one: the birth certificate). */
   async listCertificatesForAccount(accountId: string): Promise<GenesisCertificate[]> {
     await this.ensureGenesisForAccount(accountId)
