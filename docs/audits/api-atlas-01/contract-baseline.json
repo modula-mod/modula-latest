@@ -22539,18 +22539,18 @@
           "{id: string}"
         ],
         "query": [
-          "{limit?: string}"
+          "{limit?: string"
         ],
         "body": [],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
         "pagination": {
-          "style": "bounded-limit or route-specific list",
+          "style": "cursor",
           "defaultPageSize": null,
           "maximumPageSize": null,
-          "nextCursor": false,
+          "nextCursor": true,
           "previousCursor": false,
-          "stability": "route-specific"
+          "stability": "route-specific stable ordering; inspect repository order fields"
         }
       },
       "response": {
@@ -22559,7 +22559,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "98140c76bc82694c62bfcd900c40607e7c7c7abd0d2ac7a71f2b99b16c40294c"
+      "sourceContractSha256": "be2d7082631960dae31dabddf09dd8331d57537e95331dacf4b8c4548f99ac81"
     },
     {
       "id": "POST /v1/conversations/:id/e2ee/envelopes",
@@ -27921,6 +27921,67 @@
         "params": [
           "{userId: string}"
         ],
+        "query": [
+          "{consume?: string}"
+        ],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "contract": null,
+      "sourceContractSha256": "29a27c7b630e5759be985e408470a1ebdcfd2757c80884ebec1955b78fd939a3"
+    },
+    {
+      "id": "GET /v1/e2ee/keys/:userId/peek",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "ownership": {
+        "rule": "authenticated actor id is passed into the service/repository scope",
+        "accountScoped": false,
+        "actorScoped": true,
+        "workspaceScoped": false,
+        "parameterizedResource": true,
+        "evidenceStrength": "route-handler"
+      },
+      "request": {
+        "params": [
+          "{userId: string}"
+        ],
         "query": [],
         "body": [],
         "explicitFastifySchema": false,
@@ -27940,7 +28001,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "893c77c13271ffacf1eca189186f94dfe128deb119438dd8c72a8e3101039f00"
+      "sourceContractSha256": "1ffbf0a214852a0a98c9f06585a76d6cec1d1adfda7ef488863b04a17222566f"
     },
     {
       "id": "GET /v1/e2ee/keys/count",
@@ -27999,7 +28060,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "874531e7e1bd170904933c9a06b484afbc37c19fe26131ca8d02ed443bceabb2"
+      "sourceContractSha256": "94fbf79eda7e732201d810145a5178be18cf01b0ddea19a98a66e6903b2d99df"
     },
     {
       "id": "POST /v1/e2ee/keys/rotate",

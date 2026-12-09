@@ -41,6 +41,14 @@ export type ConversationDto = {
   theme?: string | null
   /** Disappearing timer in seconds (capability `disappearingMessages`), null when off. */
   disappearingTtlSeconds?: number | null
+  /**
+   * Server-side encryption state (P14 audit R1): 'e2ee' once end-to-end
+   * encryption has been enabled for the conversation, otherwise
+   * 'plaintext'. Clients treat the server value as authoritative so a
+   * device without a local enablement record cannot silently downgrade
+   * the conversation to plaintext.
+   */
+  encryption?: 'plaintext' | 'e2ee'
 }
 export type StartConversationResult = {conversation: ConversationDto; created: boolean}
 export type MessageDto = {
@@ -245,6 +253,24 @@ type DirectConversationRecord = {
 
 function fail(code: string, message: string): never {
   throw Object.assign(new Error(message), {code})
+}
+
+/**
+ * P14 audit R1 (mixed-mode downgrade): a conversation whose server-side
+ * encryption state is e2ee must never gain a server-stored plaintext
+ * message, edit or reaction. Every plaintext write path into a
+ * conversation funnels through this guard: the message send path
+ * (insertMessage and its transaction-scoped sibling, which also cover
+ * scheduled-message delivery, In-Mail replies and story replies),
+ * message edits and reactions in this service, scheduled-message
+ * creation in features4, and the Mini Apps bot send/edit paths.
+ * Conversations in any other state (including group and In-Mail, which
+ * cannot be e2ee) are completely unaffected.
+ */
+export function assertConversationAcceptsPlaintext(encryption: string | null | undefined): void {
+  if (encryption === 'e2ee') {
+    fail('CONVERSATION_ENCRYPTED', 'This conversation is end-to-end encrypted, so plaintext messages cannot be sent to it')
+  }
 }
 
 function encodeCursor(at: Date, id: string): string {
@@ -669,7 +695,7 @@ export class MessagingService {
     const row = await this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
+      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
       .where('m.conversation_id', '=', conversationId)
       .where('m.actor_id', '=', actorId)
       .executeTakeFirst()
@@ -798,6 +824,12 @@ export class MessagingService {
   ) {
     const now = new Date()
     const messageId = randomUUID()
+    const conversation = await this.db
+      .selectFrom('greenfield_conversations')
+      .select('encryption')
+      .where('conversation_id', '=', conversationId)
+      .executeTakeFirst()
+    assertConversationAcceptsPlaintext(conversation?.encryption)
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_conversation_messages')
@@ -861,6 +893,12 @@ export class MessagingService {
     messageId: string = randomUUID(),
     now: Date = new Date(),
   ): Promise<{messageId: string; createdAt: Date}> {
+    const conversation = await trx
+      .selectFrom('greenfield_conversations')
+      .select('encryption')
+      .where('conversation_id', '=', conversationId)
+      .executeTakeFirst()
+    assertConversationAcceptsPlaintext(conversation?.encryption)
     await trx
       .insertInto('greenfield_conversation_messages')
       .values({message_id: messageId, conversation_id: conversationId, sender_actor_id: sender, subject: null, body, created_at: now})
@@ -885,7 +923,7 @@ export class MessagingService {
     let query = this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
+      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', state)
       .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group'] : ['inmail'])
@@ -1007,6 +1045,7 @@ export class MessagingService {
         notificationLevel: row.notify_level,
         theme: row.theme,
         disappearingTtlSeconds: row.disappearing_ttl_seconds,
+        encryption: row.encryption,
       }
     })
     return {items, nextCursor, hasMore}
@@ -1160,6 +1199,7 @@ export class MessagingService {
       notificationLevel: member.notify_level,
       theme: member.theme,
       disappearingTtlSeconds: member.disappearing_ttl_seconds,
+      encryption: member.encryption,
     }
   }
 
@@ -1425,6 +1465,7 @@ export class MessagingService {
         return {message: this.messageDto(existing, viewer, people, [], await this.messageExtras([existing], viewer)), created: false, conversationKind, mentionedActorIds: []}
       }
     }
+    assertConversationAcceptsPlaintext(member.encryption)
     const others = await this.otherMembers([conversationId], viewer)
     if (conversationKind === 'direct') {
       for (const other of others.get(conversationId) ?? []) {
@@ -1639,7 +1680,8 @@ export class MessagingService {
   }
 
   async editMessage(viewer: string, conversationId: string, messageId: string, input: {text?: unknown}): Promise<MessageDto> {
-    const {row} = await this.liveMessage(viewer, conversationId, messageId)
+    const {member, row} = await this.liveMessage(viewer, conversationId, messageId)
+    assertConversationAcceptsPlaintext(member.encryption)
     if (row.sender_actor_id !== viewer) fail('FORBIDDEN', 'You can only edit your own messages')
     if (Date.now() - row.created_at.getTime() > EDIT_WINDOW_MS) fail('CONFLICT', 'This message can no longer be edited')
     const text = cleanText(input.text, MESSAGE_MAX, 'Message')
@@ -1683,6 +1725,7 @@ export class MessagingService {
     if (member.state !== 'active') fail('FORBIDDEN', 'Accept this request before reacting')
     const emoji = cleanText(input.emoji, REACTION_MAX, 'Reaction')
     if (on) {
+      assertConversationAcceptsPlaintext(member.encryption)
       await this.db
         .insertInto('greenfield_message_reactions')
         .values({message_id: messageId, actor_id: viewer, emoji, created_at: new Date()})

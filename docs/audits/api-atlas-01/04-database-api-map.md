@@ -484,7 +484,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `165_p14_e2e_dms.sql`
-- Routes reading: `GET /v1/e2ee/devices/:userId`, `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
+- Routes reading: `GET /v1/e2ee/devices/:userId`, `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/:userId/peek`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
 - Routes writing: `POST /v1/e2ee/keys`, `POST /v1/e2ee/keys/rotate`
 - API/worker source reads: `services/greenfield-api/src/domains/e2ee/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`
@@ -521,7 +521,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes reading: `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `POST /v1/e2ee/envelopes/:envelopeId/read`
 - Routes writing: `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `POST /v1/e2ee/envelopes/:envelopeId/read`
 - API/worker source reads: `services/greenfield-api/src/domains/e2ee/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-worker/src/e2ee/sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `e2ee_one_time_prekeys`
@@ -535,8 +535,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `165_p14_e2e_dms.sql`
-- Routes reading: `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
-- Routes writing: `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `POST /v1/e2ee/keys/rotate`
+- Routes reading: `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/:userId/peek`, `GET /v1/e2ee/keys/count`, `POST /v1/e2ee/keys/rotate`
+- Routes writing: `POST /v1/e2ee/keys`, `GET /v1/e2ee/keys/:userId`, `GET /v1/e2ee/keys/:userId/peek`, `POST /v1/e2ee/keys/rotate`
 - API/worker source reads: `services/greenfield-api/src/domains/e2ee/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`
 - Disposition: active read/write or ledger/schema table
@@ -2320,9 +2320,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `075_greenfield_messaging.sql`
-- Routes reading: `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `POST /v1/conversations/:id/e2ee/enable`, `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `POST /v1/e2ee/reports/disclosure`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/export`
+- Routes reading: `POST /v1/bot-api/edit-message`, `POST /v1/bot-api/launch-mini-app`, `POST /v1/bot-api/send-message`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/conversations/:id/calls`, `POST /v1/conversations/:id/e2ee/enable`, `GET /v1/conversations/:id/e2ee/envelopes`, `POST /v1/conversations/:id/e2ee/envelopes`, `POST /v1/e2ee/reports/disclosure`, `GET /v1/in-mail/folders`, `PATCH /v1/in-mail/folders/:id`, `GET /v1/me/export`
 - Routes writing: `POST /v1/conversations/:id/e2ee/enable`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/e2ee/service.ts`, `services/greenfield-api/src/domains/messaging/features4.ts`, `services/greenfield-api/src/domains/messaging/inmail-folders.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`
 - Disposition: active read/write or ledger/schema table
 

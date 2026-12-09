@@ -10,7 +10,7 @@ function mapError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error && typeof error === 'object' && 'code' in error ? String((error as any).code) : 'SERVER_ERROR'
   const allowed = new Set([
     'VALIDATION_FAILED', 'NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'UNAUTHENTICATED', 'RATE_LIMITED',
-    'CAPABILITY_DISABLED', 'INSTALL_NOT_ENTITLED', 'RELEASE_REVOKED', 'UNTRUSTED_RELEASE',
+    'CAPABILITY_DISABLED', 'INSTALL_NOT_ENTITLED', 'RELEASE_REVOKED', 'UNTRUSTED_RELEASE', 'CONVERSATION_ENCRYPTED',
   ])
   const publicCode = allowed.has(code) ? code : 'SERVER_ERROR'
   return reply.code(statusForError(publicCode as any)).send(failureEnvelope(publicCode as any,

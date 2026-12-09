@@ -22,9 +22,9 @@
         "non-replicable": 311
       },
       "byWriter": {
-        "greenfield-api": 435,
+        "greenfield-api": 434,
         "greenfield-worker": 27,
-        "api+worker": 61,
+        "api+worker": 62,
         "system": 30
       },
       "byOwner": {
@@ -576,7 +576,7 @@
       "introducedIn": "165_p14_e2e_dms.sql",
       "source": "migration",
       "owner": "messaging",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",

@@ -1,13 +1,13 @@
 import type {FastifyInstance} from 'fastify'
 
 import type {ModulaDb} from '../database/client.js'
-import {E2eeService} from '../domains/e2ee/service.js'
+import {E2EE_OPK_LOW_STOCK, E2eeService} from '../domains/e2ee/service.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
 function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
-  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT') {
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'INVALID_CURSOR' || code === 'CONVERSATION_ENCRYPTED') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
   reply.log?.error?.({requestId, error: {name: error?.name, message: error?.message}}, fallback)
@@ -63,7 +63,7 @@ export async function registerE2eeRoutes(
     try {
       const q = request.query as {deviceId?: string}
       const remaining = await service.opkCount(auth.actorId, q.deviceId)
-      return reply.send(successEnvelope({oneTimePrekeysRemaining: remaining, oneTimePrekeysLow: remaining < 20}, request.id))
+      return reply.send(successEnvelope({oneTimePrekeysRemaining: remaining, oneTimePrekeysLow: remaining < E2EE_OPK_LOW_STOCK}, request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to count keys')
     }
@@ -74,8 +74,28 @@ export async function registerE2eeRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {userId} = request.params as {userId: string}
+    const q = request.query as {consume?: string}
     try {
-      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId), request.id))
+      // Audit R3: ?consume=false is the non-consuming bundle read used for
+      // cheap identity re-verification; the default fetch still consumes
+      // one one-time prekey per device for session establishment.
+      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId, {consumeOneTimePrekey: q.consume !== 'false'}), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to fetch keys')
+    }
+  })
+
+  app.get('/v1/e2ee/keys/:userId/peek', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {userId} = request.params as {userId: string}
+    try {
+      // Audit R3, contract route for the native client: the non-consuming
+      // bundle read used for cheap identity re-verification. Same response
+      // shape as the consuming fetch, but oneTimePrekey is null and the
+      // remaining one-time-prekey count does not move.
+      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId, {consumeOneTimePrekey: false}), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to fetch keys')
     }
@@ -122,9 +142,9 @@ export async function registerE2eeRoutes(
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     const {id} = request.params as {id: string}
-    const q = request.query as {limit?: string}
+    const q = request.query as {limit?: string; cursor?: string}
     try {
-      return reply.send(successEnvelope(await service.listEnvelopes(auth.actorId, id, q.limit), request.id))
+      return reply.send(successEnvelope(await service.listEnvelopes(auth.actorId, id, q.limit, q.cursor), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load encrypted messages')
     }

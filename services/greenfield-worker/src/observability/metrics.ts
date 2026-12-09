@@ -32,6 +32,9 @@ export interface MetricsSnapshot {
   liveSweepErrors: number
   scheduledPostPublishRuns: number
   scheduledPostPublishErrors: number
+  e2eeSweepRuns: number
+  e2eeSweepDeleted: number
+  e2eeSweepErrors: number
 }
 
 class WorkerMetrics {
@@ -64,6 +67,9 @@ class WorkerMetrics {
     liveSweepErrors: 0,
     scheduledPostPublishRuns: 0,
     scheduledPostPublishErrors: 0,
+    e2eeSweepRuns: 0,
+    e2eeSweepDeleted: 0,
+    e2eeSweepErrors: 0,
   }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {

@@ -57,7 +57,7 @@ export function messagingFeaturesCapabilities(features: MessagingFeaturesConfig)
 
 function mapError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
-  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT') {
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'CONVERSATION_ENCRYPTED') {
     const details = error?.details?.reason ? {details: {reason: error.details.reason}} : undefined
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, details as any))
   }
@@ -198,7 +198,7 @@ export function registerMessagingFeaturesRoutes(
         // server error must not permanently lose a due message, so the row
         // returns to the claim machinery (finishScheduled fails it only once
         // its attempts are spent) and the sender is told it is pending again.
-        const reason = error?.code === 'NOT_FOUND' ? 'not-member' : error?.code === 'FORBIDDEN' ? 'not-allowed' : error?.code === 'VALIDATION_FAILED' ? 'invalid' : 'server-error'
+        const reason = error?.code === 'NOT_FOUND' ? 'not-member' : error?.code === 'FORBIDDEN' ? 'not-allowed' : (error?.code === 'VALIDATION_FAILED' || error?.code === 'CONVERSATION_ENCRYPTED') ? 'invalid' : 'server-error'
         const state = await messaging.finishScheduled(row.scheduled_id, {failure: reason, retryable: reason === 'server-error'}).catch(() => 'failed' as const)
         hub.publish([row.sender_actor_id], {type: 'scheduled.updated', conversationId: row.conversation_id, scheduledId: row.scheduled_id, state, messageId: null})
       }

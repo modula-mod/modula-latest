@@ -42,6 +42,9 @@ const envSchema = z.object({
   // P1 LIVE: how often the live sweeper ends over-long streams and
   // auto-cancels stale scheduled streams (default 60 s).
   MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+  // P14 E2EE (audit R7): how often the worker physically deletes expired
+  // disappearing-message envelope ciphertext (default 60 s).
+  MODULA_WORKER_E2EE_SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
   // P1 LIVE: max live duration in minutes (default 240, IG parity; must
   // match the API's MODULA_LIVE_MAX_DURATION_MINUTES).
   MODULA_WORKER_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
@@ -170,6 +173,7 @@ export type WorkerConfig = {
   newsIngestIntervalMs: number
   trendingIntervalMs: number
   liveSweepIntervalMs: number
+  e2eeSweepIntervalMs: number
   liveMaxDurationMinutes: number
   scheduledPostsIntervalMs: number
   mediaRoot: string
@@ -369,6 +373,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
     liveSweepIntervalMs: raw.MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS,
+    e2eeSweepIntervalMs: raw.MODULA_WORKER_E2EE_SWEEP_INTERVAL_MS,
     liveMaxDurationMinutes: raw.MODULA_WORKER_LIVE_MAX_DURATION_MINUTES,
     scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,
     mediaRoot: resolve(mediaRoot),

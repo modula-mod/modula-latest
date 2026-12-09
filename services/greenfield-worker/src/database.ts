@@ -340,6 +340,22 @@ export interface Database {
     last_error_message: string | null
     updated_at: Generated<Date>
   }
+  e2ee_envelopes: {
+    envelope_id: string
+    conversation_id: string
+    sender_actor_id: string
+    recipient_actor_id: string
+    sender_device_id: string
+    content_type: string
+    ciphertext: string
+    ephemeral_public: string | null
+    target_envelope_id: string | null
+    disappearing_seconds: number | null
+    created_at: Date
+    delivered_at: Date | null
+    read_at: Date | null
+    expires_at: Date | null
+  }
   greenfield_conversations: {
     conversation_id: string
     kind: 'direct' | 'inmail' | 'group'
