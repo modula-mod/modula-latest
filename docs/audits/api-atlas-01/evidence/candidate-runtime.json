@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T19:07:23.412Z",
+  "capturedAt": "2026-12-09T20:17:36.165Z",
   "source": {
-    "branch": "settle-420",
-    "headAtCapture": "0d6571d3881aa3b58af4e3c7d06b6290db03b34e",
+    "branch": "settle-421",
+    "headAtCapture": "2c451edc8d7ca7b091f809fbc18c6fbf592f281a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "58176519d71376bd532e55b095a62737fd42784bb58999d7d3cb118f47c2d024"
+    "apiSourceSha256": "7027b90159b2bef43d9e498617a87698e9d04ca7e36ec42d1facbb8287aeb70f"
   },
   "runtimeRoutes": [
     {
@@ -19037,6 +19037,91 @@
               "minimum": 1,
               "maximum": 50,
               "default": 20
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/events",
+      "path": "/v1/me/moliboo/events",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "eventType",
+            "idempotencyKey"
+          ],
+          "properties": {
+            "eventType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "characterId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 96
+            },
+            "detail": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "idempotencyKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/events",
+      "path": "/v1/me/moliboo/events",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/events",
+      "path": "/v1/me/moliboo/events",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
             }
           }
         }

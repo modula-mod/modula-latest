@@ -12175,6 +12175,32 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion"
     ]
   },
+  "GET /v1/me/moliboo/events": {
+    "reads": [
+      "greenfield_moliboo_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-celebrations/service.ts#listCelebrations"
+    ]
+  },
+  "POST /v1/me/moliboo/events": {
+    "reads": [
+      "greenfield_moliboo_events"
+    ],
+    "writes": [
+      "greenfield_moliboo_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-celebrations/service.ts#recordCelebration"
+    ]
+  },
   "GET /v1/me/moliboo/genesis": {
     "reads": [
       "greenfield_moliboo_genesis_certificates",

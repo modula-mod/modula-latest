@@ -5380,10 +5380,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`, `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`
-- Routes writing: `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `POST /v1/moliboo/outfits`
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- Routes reading: `GET /v1/me/moliboo/events`, `POST /v1/me/moliboo/events`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`, `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`
+- Routes writing: `POST /v1/me/moliboo/events`, `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `POST /v1/moliboo/outfits`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-celebrations/service.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-celebrations/service.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_friendship`
