@@ -4003,9 +4003,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `173_inmail_story_drafts.sql`
-- Routes reading: `GET /v1/me/inmail/drafts`, `POST /v1/me/inmail/drafts`, `DELETE /v1/me/inmail/drafts/:draftId`, `GET /v1/me/inmail/drafts/:draftId`, `PATCH /v1/me/inmail/drafts/:draftId`, `POST /v1/me/inmail/drafts/:draftId/send`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/inmail/drafts`, `POST /v1/me/inmail/drafts`, `DELETE /v1/me/inmail/drafts/:draftId`, `GET /v1/me/inmail/drafts/:draftId`, `PATCH /v1/me/inmail/drafts/:draftId`, `POST /v1/me/inmail/drafts/:draftId/send`
 - Routes writing: `DELETE /v1/me/inmail/drafts/:draftId`
-- API/worker source reads: `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/inmail-drafts.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/inmail-drafts.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/drafts/inmail-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -7624,9 +7624,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `173_inmail_story_drafts.sql`
-- Routes reading: `GET /v1/me/story-drafts`, `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `GET /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/me/story-drafts`, `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `GET /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
 - Routes writing: `POST /v1/me/story-drafts`, `DELETE /v1/me/story-drafts/:draftId`, `PATCH /v1/me/story-drafts/:draftId`, `POST /v1/me/story-drafts/:draftId/publish`
-- API/worker source reads: `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/story-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/story-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/drafts/story-drafts.ts`, `services/greenfield-api/src/domains/drafts/sweeps.ts`, `services/greenfield-worker/src/drafts/sweep.ts`
 - Disposition: active read/write or ledger/schema table
 

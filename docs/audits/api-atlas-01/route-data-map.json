@@ -3352,7 +3352,9 @@
   "DELETE /v1/attachments/:attachmentId": {
     "reads": [
       "attachments",
+      "greenfield_inmail_draft_attachments",
       "greenfield_post_draft_content",
+      "greenfield_story_drafts",
       "the"
     ],
     "writes": [

@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-09T09:57:38.545Z for branch `settle/drafts-sync-atlas`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-09T10:52:45.796Z for branch `server/attachment-delete-draft-guard`; this does not claim deployment.
 
 - Runtime method routes: 1669
 - Application routes: 1186
@@ -11292,7 +11292,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `attachments`, `greenfield_post_draft_content`, `the`
+- Database reads: `attachments`, `greenfield_inmail_draft_attachments`, `greenfield_post_draft_content`, `greenfield_story_drafts`, `the`
 - Database writes: `attachments`
 - Storage: `host bind mount: /var/lib/modula/greenfield-media`
 - Events produced: none observed

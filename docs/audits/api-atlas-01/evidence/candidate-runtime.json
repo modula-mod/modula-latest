@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T09:57:38.545Z",
+  "capturedAt": "2026-12-09T10:52:45.796Z",
   "source": {
-    "branch": "settle/drafts-sync-atlas",
-    "headAtCapture": "f86ea9dba36d0b185c16818afd4c130cdf618eac",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "49d176510429e4ec86147fc15ae231abd89526ef2e2f35ef352727f9351f2fef"
+    "branch": "server/attachment-delete-draft-guard",
+    "headAtCapture": "917a515ee8905d07c765ac9160147a209087d3be",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "938bdb02e0b85751d56f78affca2006c121b1e0c5f09b01bbec99dc5eb71dd48"
   },
   "runtimeRoutes": [
     {
