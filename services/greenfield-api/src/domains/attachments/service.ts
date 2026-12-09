@@ -230,6 +230,9 @@ export class AttachmentService {
       const storyDraftReservation = await trx.selectFrom('greenfield_story_drafts').select('draft_id')
         .where('media_attachment_id', '=', attachmentId).executeTakeFirst()
       if (storyDraftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const scheduledReservation = await trx.selectFrom('greenfield_scheduled_post_content').select('scheduled_post_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (scheduledReservation) throw domainError('Scheduled post attachments must be removed from the scheduled post first', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
       return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })

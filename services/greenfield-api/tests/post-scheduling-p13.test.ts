@@ -239,6 +239,53 @@ describeIfDb('Posts P13 scheduling and edit', () => {
     expect(draft.statusCode).toBe(409)
   })
 
+  it('attachment delete: scheduled-post reservations conflict (409) in pending, cancelled and failed states; unreferenced delete cleanly', async () => {
+    const user = await createVerifiedUser(`p13-attdel-${suffix}`)
+
+    // Unreferenced attachment deletes cleanly.
+    const freeId = await createReadyImage(user.accessToken, `free-${suffix}.png`)
+    const freeDelete = await authed(user.accessToken, 'DELETE', `/v1/attachments/${freeId}`)
+    expect(freeDelete.statusCode, freeDelete.body).toBe(200)
+    expect(freeDelete.json().data.deleted).toBe(true)
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', freeId).execute()).toHaveLength(0)
+
+    // Pending scheduled post reservation -> 409 CONFLICT (regression: was 500 via FK violation).
+    const pendingId = await createReadyImage(user.accessToken, `pendref-${suffix}.png`)
+    const created = await schedule(user, {
+      text: 'Holding media', content: [{type: 'image', attachmentId: pendingId}],
+    })
+    expect(created.statusCode, created.body).toBe(201)
+    const scheduledId = created.json().data.scheduledPost.id as string
+    const createdVersion = created.json().data.scheduledPost.version as number
+    const pendingBlocked = await authed(user.accessToken, 'DELETE', `/v1/attachments/${pendingId}`)
+    expect(pendingBlocked.statusCode, pendingBlocked.body).toBe(409)
+    expect(pendingBlocked.json().error.code).toBe('CONFLICT')
+    // The attachment row survives the blocked delete untouched.
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', pendingId).execute()).toHaveLength(1)
+
+    // Cancel flips only the state; the content rows remain, so the delete stays blocked.
+    const cancelled = await authed(user.accessToken, 'DELETE', `/v1/me/scheduled-posts/${scheduledId}?expectedVersion=${createdVersion}`)
+    expect(cancelled.statusCode, cancelled.body).toBe(200)
+    expect(cancelled.json().data.scheduledPost.state).toBe('cancelled')
+    const cancelledBlocked = await authed(user.accessToken, 'DELETE', `/v1/attachments/${pendingId}`)
+    expect(cancelledBlocked.statusCode, cancelledBlocked.body).toBe(409)
+    expect(cancelledBlocked.json().error.code).toBe('CONFLICT')
+
+    // A failed scheduled post keeps its content rows too -> still 409, never 500.
+    const failedId = await createReadyImage(user.accessToken, `failref-${suffix}.png`)
+    const failedCreated = await schedule(user, {
+      text: 'Holding media too', content: [{type: 'image', attachmentId: failedId}],
+    })
+    expect(failedCreated.statusCode, failedCreated.body).toBe(201)
+    const failedScheduledId = failedCreated.json().data.scheduledPost.id as string
+    await db.updateTable('greenfield_scheduled_posts').set({state: 'failed'})
+      .where('scheduled_post_id', '=', failedScheduledId).execute()
+    const failedBlocked = await authed(user.accessToken, 'DELETE', `/v1/attachments/${failedId}`)
+    expect(failedBlocked.statusCode, failedBlocked.body).toBe(409)
+    expect(failedBlocked.json().error.code).toBe('CONFLICT')
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', failedId).execute()).toHaveLength(1)
+  })
+
   it('edits a post within the window with history and an Edited label', async () => {
     const user = await createVerifiedUser(`p13-edit-${suffix}`)
     const created = await authed(user.accessToken, 'POST', '/v1/posts', {text: 'First version'})
