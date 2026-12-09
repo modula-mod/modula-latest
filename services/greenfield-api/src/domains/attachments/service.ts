@@ -224,6 +224,12 @@ export class AttachmentService {
       const draftReservation = await trx.selectFrom('greenfield_post_draft_content').select('draft_id')
         .where('attachment_id', '=', attachmentId).executeTakeFirst()
       if (draftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const inmailDraftReservation = await trx.selectFrom('greenfield_inmail_draft_attachments').select('attachment_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (inmailDraftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const storyDraftReservation = await trx.selectFrom('greenfield_story_drafts').select('draft_id')
+        .where('media_attachment_id', '=', attachmentId).executeTakeFirst()
+      if (storyDraftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
       return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })
