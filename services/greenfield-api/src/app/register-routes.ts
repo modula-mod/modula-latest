@@ -2073,7 +2073,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
       // Acting-as (Company Pages design section 3): an X-Acting-Actor header
       // names the author actor; absent = the caller's primary actor. The
       // helper authorises owner-or-role per request and fails closed.
-      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
       if ((body as any)?.authorActorId && (body as any).authorActorId !== actingActorId) {
         return sendError(reply, 'FORBIDDEN', 'Cross-actor create denied', request.id)
       }

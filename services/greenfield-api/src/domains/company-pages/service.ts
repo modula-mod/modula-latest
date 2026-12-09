@@ -184,22 +184,25 @@ export async function displayableAffiliationsForPeople(
 /**
  * Resolve the acting actor for a write (design section 3): the header's
  * actor when the caller owns that actor OR holds a live Admin/Editor role
- * on it as a page; the account's primary actor when the header is absent.
+ * on it as a page; the caller's own authenticated actor when the header
+ * is absent. The caller's actor id comes from the session, never from a
+ * synthesised id: not every actor id follows the registration-time
+ * naming convention (seeded and preview actors do not), and downstream
+ * writes look the author up by this exact id.
  * Fails closed — a revoked role or a foreign actor is a FORBIDDEN, never a
  * silent fallback.
  */
-export async function resolveActingActor(db: ModulaDb, accountId: string, headerValue: unknown): Promise<string> {
-  const primaryActorId = `actor-${accountId}`
+export async function resolveActingActor(db: ModulaDb, accountId: string, headerValue: unknown, callerActorId: string): Promise<string> {
   if (headerValue === undefined || headerValue === null || (typeof headerValue === 'string' && !headerValue.trim())) {
-    return primaryActorId
+    return callerActorId
   }
   const actingActorId = String(headerValue).trim()
-  if (actingActorId === primaryActorId) return primaryActorId
+  if (actingActorId === callerActorId) return callerActorId
   // The role-holder is the caller: a role is inert when the holder's
   // account is deactivated or their primary actor is deleted (design
   // section 2.1), so both are re-checked live here, not just the role row.
   const [holderActor, holderAccount] = await Promise.all([
-    db.selectFrom('actors').select('id').where('id', '=', primaryActorId).where('deleted_at', 'is', null).executeTakeFirst(),
+    db.selectFrom('actors').select('id').where('id', '=', callerActorId).where('deleted_at', 'is', null).executeTakeFirst(),
     db.selectFrom('greenfield_accounts').select('status').where('account_id', '=', accountId).executeTakeFirst(),
   ])
   if (!holderActor || holderAccount?.status !== 'active') {
@@ -217,7 +220,7 @@ export async function resolveActingActor(db: ModulaDb, accountId: string, header
     .selectFrom('greenfield_page_roles')
     .select('role')
     .where('page_actor_id', '=', actingActorId)
-    .where('person_actor_id', '=', primaryActorId)
+    .where('person_actor_id', '=', callerActorId)
     .executeTakeFirst()
   if (role) {
     const page = await db.selectFrom('greenfield_pages').select('actor_id').where('actor_id', '=', actingActorId).executeTakeFirst()

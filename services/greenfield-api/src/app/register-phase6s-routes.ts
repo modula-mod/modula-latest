@@ -145,7 +145,7 @@ export async function registerPhase6sRoutes(
     try {
       const {postId} = request.params as {postId: string}
       const text = String((request.body as any)?.text ?? '')
-      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
       const created = await comments.createComment(actingActorId, postId, text, {accountId: auth.accountId, raw: (request.body as any)?.media}, (request.body as any)?.quotedCommentId)
       await mentions.storeMentions(actingActorId, 'comment', created.comment_id, text)
       fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: null, at: now()}, actingActorId))
@@ -170,7 +170,7 @@ export async function registerPhase6sRoutes(
     try {
       const {commentId} = request.params as {commentId: string}
       const text = String((request.body as any)?.text ?? '')
-      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'])
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
       const created = await comments.createReply(actingActorId, commentId, text, {accountId: auth.accountId, raw: (request.body as any)?.media})
       await mentions.storeMentions(actingActorId, 'comment', created.comment_id, text)
       fanOut(request, () => live.publish(created.post_id, {type: 'post.comment.created', postId: created.post_id, commentId: created.comment_id, parentCommentId: created.parent_comment_id ?? null, at: now()}, actingActorId))
