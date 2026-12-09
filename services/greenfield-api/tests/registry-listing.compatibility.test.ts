@@ -140,6 +140,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '167_p18_miniapps_bots',
       '168_identity_transfer_badges',
       '169_focus_quiet_manual_and_presence',
+      '170_company_pages',
     ])
 
     const created = await createServer(loadConfig())

@@ -5,6 +5,7 @@ import type {Database} from '../../database/types.js'
 import {mapProfile} from './mapper.js'
 import {badgesForActor, publicIdentitiesForActors} from '../../premium/badges.js'
 import {identityBadgesForActor, identityBadgesForActors} from '../identity-transfer/badges.js'
+import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 import {ProfileTabsService} from '../profile-tabs/service.js'
 
 type ProfileRow = Selectable<Database['profiles']>
@@ -115,7 +116,7 @@ export class ProfileRepository {
       ? linksQuery.where(eb => eb.or([eb('visibility', '=', 'public'), eb('profile_id', '=', selfProfileId)]))
       : linksQuery.where('visibility', '=', 'public')
 
-    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows] = await Promise.all([
+    const [links, followerRows, followingRows, postRows, followsViewerRows, identities, identityBadgeRows, replyRows, likeRows, liveStreamRows, pageBlocks, affiliationRows] = await Promise.all([
       linksQuery.orderBy('profile_id', 'asc').orderBy('sort_order', 'asc').execute(),
       this.db.selectFrom('follows').select([
         'followed_actor_id as actor_id', sql<number>`count(*)::int`.as('count'),
@@ -146,6 +147,9 @@ export class ProfileRepository {
         .where('posts.deleted_at', 'is', null).where('posts.audience', '=', 'public').groupBy('greenfield_reactions.actor_id').execute(),
       // P1 LIVE badge: at most one live stream per host (partial unique index).
       this.db.selectFrom('live_streams').select(['host_actor_id as actor_id', 'id']).where('host_actor_id', 'in', visibleActorIds).where('status', '=', 'live').execute(),
+      // Company Pages (sections 1.3/2.4): derived page blocks + displayable affiliations only.
+      pageBlocksForActors(this.db, visibleActorIds),
+      displayableAffiliationsForPeople(this.db, visibleActorIds),
     ])
 
     const linksByProfile = new Map<string, typeof links>()
@@ -165,6 +169,8 @@ export class ProfileRepository {
         posts: postCounts.get(row.actor_id) ?? 0,
         liveStreamId: liveStreamIds.get(row.actor_id) ?? null,
       })
+      const page = pageBlocks.get(row.actor_id)
+      const affiliations = affiliationRows.get(row.actor_id)
       result.set(row.actor_id, {
         ...dto,
         ...this.shelfCapabilities(row, viewerActorId, replyCounts.get(row.actor_id) ?? 0, likeCounts.get(row.actor_id) ?? 0),
@@ -172,6 +178,8 @@ export class ProfileRepository {
         followsViewer: followsViewer.has(row.actor_id),
         ...identities.get(row.actor_id),
         badges: identityBadgeRows.get(row.actor_id) ?? [],
+        ...(page ? {page} : {}),
+        ...(affiliations?.length ? {affiliations} : {}),
       })
     }
     return result
@@ -331,6 +339,15 @@ export class ProfileRepository {
     // §10: the profile DTO carries the owner's tab set; listForProfile
     // excludes hidden tabs for non-owners and includes them for the owner.
     const tabs = await new ProfileTabsService(this.db).listForProfile(row, viewerActorId)
-    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id)}
+    // Company Pages (sections 1.3/2.4): the derived page block when this
+    // identity has a page, and only the affiliation rows that pass the
+    // full public display rule.
+    const [pageBlocks, affiliationRows] = await Promise.all([
+      pageBlocksForActors(this.db, [row.actor_id]),
+      displayableAffiliationsForPeople(this.db, [row.actor_id]),
+    ])
+    const page = pageBlocks.get(row.actor_id)
+    const affiliations = affiliationRows.get(row.actor_id)
+    return {...dto, tabs, ...this.shelfCapabilities(row, viewerActorId, replies?.count ?? 0, likes?.count ?? 0), isFollowing, followsViewer, ...(await badgesForActor(this.db, row.actor_id)), badges: await identityBadgesForActor(this.db, row.actor_id), ...(page ? {page} : {}), ...(affiliations?.length ? {affiliations} : {})}
   }
 }
