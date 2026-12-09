@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "settle/company-pages-atlas",
-      "sourceSha256": "1f043d3765d95b55b7161576058e6e884c4a09c79db4e2ecd163e027b630e8ea",
-      "capturedAt": "2026-12-09T01:00:07.066Z",
+      "branch": "settle/company-pages-fix-atlas",
+      "sourceSha256": "a5ede66cb4b101ea89d4605e7a178140539c0ebeb4fa091ffb3288731cb7a676",
+      "capturedAt": "2026-12-09T01:55:20.100Z",
       "routeCount": 1640
     },
     "status": "PASS"
@@ -41111,7 +41111,7 @@
         "ownership": {
           "rule": "authenticated account id is passed into the service/repository scope",
           "accountScoped": true,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
           "evidenceStrength": "route-handler"
@@ -111981,7 +111981,7 @@
         "ownership": {
           "rule": "authenticated account id is passed into the service/repository scope",
           "accountScoped": true,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": false,
           "evidenceStrength": "route-handler"
@@ -113095,7 +113095,7 @@
         "ownership": {
           "rule": "authenticated account id is passed into the service/repository scope",
           "accountScoped": true,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
           "evidenceStrength": "route-handler"

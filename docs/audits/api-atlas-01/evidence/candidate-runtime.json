@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T01:00:07.066Z",
+  "capturedAt": "2026-12-09T01:55:20.100Z",
   "source": {
-    "branch": "settle/company-pages-atlas",
-    "headAtCapture": "c2468ad65bf4063592cda27148e81d4a0164628a",
+    "branch": "settle/company-pages-fix-atlas",
+    "headAtCapture": "b5b8fc509e80b1bca9033629c46d75b9e52c2c43",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1f043d3765d95b55b7161576058e6e884c4a09c79db4e2ecd163e027b630e8ea"
+    "apiSourceSha256": "a5ede66cb4b101ea89d4605e7a178140539c0ebeb4fa091ffb3288731cb7a676"
   },
   "runtimeRoutes": [
     {
