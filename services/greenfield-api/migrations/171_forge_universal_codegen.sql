@@ -63,5 +63,5 @@ ALTER TABLE greenfield_developer_products
     'service','engine','game','integration','theme','panel','extension'
   ));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '142')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '171')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

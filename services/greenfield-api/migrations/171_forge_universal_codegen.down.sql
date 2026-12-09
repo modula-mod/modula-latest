@@ -35,5 +35,5 @@ ALTER TABLE forge_drafts
   DROP COLUMN IF EXISTS family_id,
   DROP COLUMN IF EXISTS contribution_type;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '141')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '170')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

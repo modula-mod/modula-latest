@@ -35,17 +35,78 @@ const DRAFT_BODY_SCHEMA = {
     version: {type: 'string', minLength: 5, maxLength: 40},
     name: {type: 'string', minLength: 1, maxLength: 120},
     description: {type: 'string', minLength: 1, maxLength: 1000},
-    permissions: {
+    contributionType: {type: 'string', enum: ['module', 'panel', 'game', 'plugin', 'extension', 'tool']},
+    template: {type: 'string', minLength: 1, maxLength: 40},
+    family: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id', 'displayName'],
+      properties: {
+        id: {type: 'string', minLength: 1, maxLength: 120},
+        displayName: {type: 'string', minLength: 1, maxLength: 80},
+      },
+    },
+    bindings: {
       type: 'array',
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['permission', 'reason'],
+        required: ['collection', 'mode', 'via', 'capabilities'],
         properties: {
-          permission: {type: 'string', minLength: 1, maxLength: 200},
-          reason: {type: 'string', minLength: 4, maxLength: 300},
+          collection: {type: 'string', minLength: 1, maxLength: 300},
+          mode: {type: 'string', enum: ['read', 'write']},
+          via: {type: 'string', enum: ['records', 'function', 'action']},
+          functionId: {type: 'string', minLength: 1, maxLength: 80},
+          actionId: {type: 'string', minLength: 1, maxLength: 80},
+          capabilities: {type: 'array', items: {type: 'string'}},
         },
       },
+    },
+    grants: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['collection', 'grantedTo', 'mode', 'via'],
+        properties: {
+          collection: {type: 'string', minLength: 1, maxLength: 300},
+          grantedTo: {type: 'string', minLength: 1, maxLength: 160},
+          mode: {type: 'string', enum: ['read', 'write']},
+          via: {type: 'string', enum: ['records', 'function', 'action']},
+        },
+      },
+    },
+    links: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['target', 'route', 'label'],
+        properties: {
+          target: {type: 'string', minLength: 1, maxLength: 160},
+          route: {type: 'string', minLength: 1, maxLength: 200},
+          label: {type: 'string', minLength: 1, maxLength: 80},
+          context: {type: 'object', additionalProperties: {type: 'string'}},
+        },
+      },
+    },
+    browserPermissions: {type: 'array', items: {type: 'string', enum: ['activeTab', 'storage', 'scripting', 'contextMenus']}},
+    permissions: {
+      anyOf: [
+        {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['permission', 'reason'],
+            properties: {
+              permission: {type: 'string', minLength: 1, maxLength: 200},
+              reason: {type: 'string', minLength: 4, maxLength: 300},
+            },
+          },
+        },
+        {type: 'array', items: {type: 'string', minLength: 1, maxLength: 120}},
+      ],
     },
     collections: {
       type: 'array',
@@ -56,6 +117,7 @@ const DRAFT_BODY_SCHEMA = {
         properties: {
           id: {type: 'string', minLength: 1, maxLength: 80},
           title: {type: 'string', minLength: 1, maxLength: 120},
+          fields: {type: 'array', items: {type: 'object', additionalProperties: true}},
         },
       },
     },
@@ -153,10 +215,10 @@ const DRAFT_BODY_SCHEMA = {
         },
       },
     },
-    // Effect draft section (P9 Stage 1). Coarse gate only — the parser
-    // (codegen.ts, via the shared effect spec validator) is the strict
-    // gate: slugs, categories, spec ops/ranges, asset URLs and caps all
-    // live there, mirroring the browserExtensions entry above.
+    // Opening-experience draft section (module opening experience).
+    // Coarse gate only — the parser (codegen.ts) is the strict gate: the
+    // §6 rules, the caps and the text-only media rule all live there,
+    // mirroring the newsroom / browserExtensions entries above.
     effects: {
       type: 'array',
       items: {
@@ -195,11 +257,6 @@ const DRAFT_BODY_SCHEMA = {
         replay: {type: 'object'},
       },
     },
-    // Monetisation declaration (Monetisation §2.1, Phase M1). Coarse gate
-    // only — the parser (codegen.ts) is the strict gate: the mode/section
-    // consistency, price bounds, slot format and entitlement rules all live
-    // there, mirroring the opening entry above. The route schema must admit
-    // the block, or Fastify strips it before the parser ever sees it.
     monetisation: {
       type: 'object',
       additionalProperties: false,
@@ -610,6 +667,16 @@ export async function registerForgeRoutes(
       return reply.send(successEnvelope(await service.publish(auth.accountId, draftId(request), request.body ?? {}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Forge publish failed')
+    }
+  })
+
+  app.post('/v1/forge/families/:id/validate', {...routeConfig.writeConfig, schema: {params: {type: 'object', additionalProperties: false, required: ['id'], properties: {id: {type: 'string', minLength: 1, maxLength: 120, pattern: '^[a-z][a-z0-9-]*$'}}}, body: {type: 'object', additionalProperties: false}}}, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await service.validateFamily(auth.accountId, String(params(request).id ?? '')), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Forge family validation failed')
     }
   })
 
