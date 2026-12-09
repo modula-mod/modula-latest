@@ -12216,6 +12216,27 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#nameCompanion"
     ]
   },
+  "POST /v1/me/moliboo/genesis/reveal": {
+    "reads": [
+      "greenfield_moliboo_genesis_certificates",
+      "greenfield_moliboo_genesis_dna",
+      "greenfield_moliboo_genesis_instances"
+    ],
+    "writes": [
+      "greenfield_moliboo_genesis_certificates",
+      "greenfield_moliboo_genesis_dna",
+      "greenfield_moliboo_genesis_instances"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-genesis/service.ts#ensureGenesisForAccount",
+      "services/greenfield-api/src/domains/moliboo-genesis/service.ts#getGenesisForAccount",
+      "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion",
+      "services/greenfield-api/src/domains/moliboo-genesis/service.ts#revealCompanion"
+    ]
+  },
   "GET /v1/me/moliboos/:instanceId/bonding": {
     "reads": [
       "greenfield_moliboo_care_actions",

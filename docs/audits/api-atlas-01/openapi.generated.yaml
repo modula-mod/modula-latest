@@ -2561,7 +2561,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:97",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:114",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21571,7 +21571,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:93",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21596,7 +21596,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:61",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -21621,7 +21621,32 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:69",
+        "x-modula-auth": "legacy or bridged bearer session",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/me/moliboo/genesis/reveal": {
+      "post": {
+        "operationId": "post_v1_me_moliboo_genesis_reveal",
+        "summary": "Platform: POST /v1/me/moliboo/genesis/reveal",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:85",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -27930,7 +27955,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:81",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:98",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

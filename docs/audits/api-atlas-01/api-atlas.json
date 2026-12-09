@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "pqxdh-s1-settle",
-      "sourceSha256": "0f039bb63b4ba2bdd7cc5d8f4d37291412a152d4fd8995cffe34b2bd7a5f08d4",
-      "capturedAt": "2026-12-09T17:40:18.367Z",
-      "routeCount": 1669
+      "branch": "settle-420",
+      "sourceSha256": "58176519d71376bd532e55b095a62737fd42784bb58999d7d3cb118f47c2d024",
+      "capturedAt": "2026-12-09T19:07:23.412Z",
+      "routeCount": 1670
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1669,
-    "applicationRuntimeRoutes": 1186,
-    "mappedApplicationRoutes": 1186,
+    "runtimeMethodRoutes": 1670,
+    "applicationRuntimeRoutes": 1187,
+    "mappedApplicationRoutes": 1187,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1186,
+    "sourceRoutes": 1187,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 483,
     "frameworkRoutes": [
@@ -2441,7 +2441,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1669 = 1186 application + 483 framework-derived"
+    "equation": "1670 = 1187 application + 483 framework-derived"
   },
   "routes": [
     {
@@ -13048,7 +13048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
-        "line": 97
+        "line": 114
       },
       "handler": "inline",
       "controllerServices": [
@@ -84406,7 +84406,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
-        "line": 76
+        "line": 93
       },
       "handler": "inline",
       "controllerServices": [
@@ -84517,7 +84517,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
-        "line": 58
+        "line": 61
       },
       "handler": "inline",
       "controllerServices": [
@@ -84631,7 +84631,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
-        "line": 66
+        "line": 69
       },
       "handler": "inline",
       "controllerServices": [
@@ -84734,6 +84734,119 @@
       "liveProbe": null,
       "status": "candidate-registered-not-production-probed",
       "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/me/moliboo/genesis/reveal",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/me/moliboo/genesis/reveal",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/moliboo/genesis/reveal",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
+        "line": 85
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "genesis.revealCompanion"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "profile:customize"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_moliboo_genesis_certificates",
+          "greenfield_moliboo_genesis_dna",
+          "greenfield_moliboo_genesis_instances"
+        ],
+        "writes": [
+          "greenfield_moliboo_genesis_certificates",
+          "greenfield_moliboo_genesis_dna",
+          "greenfield_moliboo_genesis_instances"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/moliboo-genesis/service.ts#ensureGenesisForAccount",
+          "services/greenfield-api/src/domains/moliboo-genesis/service.ts#getGenesisForAccount",
+          "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion",
+          "services/greenfield-api/src/domains/moliboo-genesis/service.ts#revealCompanion"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/moliboo-genesis.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
       "contract": null
     },
     {
@@ -110794,7 +110907,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-genesis-routes.ts",
-        "line": 81
+        "line": 98
       },
       "handler": "inline",
       "controllerServices": [
@@ -174880,13 +174993,15 @@
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
         "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal",
         "GET /v1/moliboos/certificates/:certificateId"
       ],
       "routeWrites": [
         "POST /v1/admin/moliboo/certificates/:certificateId/signature",
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
-        "POST /v1/me/moliboo/genesis/name"
+        "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -174918,12 +175033,14 @@
         "GET /v1/me/export",
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
-        "POST /v1/me/moliboo/genesis/name"
+        "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal"
       ],
       "routeWrites": [
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
-        "POST /v1/me/moliboo/genesis/name"
+        "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -174960,6 +175077,7 @@
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
         "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal",
         "GET /v1/me/moliboos/:instanceId/bonding",
         "GET /v1/me/moliboos/:instanceId/care",
         "POST /v1/me/moliboos/:instanceId/care",
@@ -174970,7 +175088,8 @@
       "routeWrites": [
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
-        "POST /v1/me/moliboo/genesis/name"
+        "POST /v1/me/moliboo/genesis/name",
+        "POST /v1/me/moliboo/genesis/reveal"
       ],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,

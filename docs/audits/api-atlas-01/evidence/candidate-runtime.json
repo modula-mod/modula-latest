@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T17:40:18.367Z",
+  "capturedAt": "2026-12-09T19:07:23.412Z",
   "source": {
-    "branch": "pqxdh-s1-settle",
-    "headAtCapture": "2db4aa8ed749ac840139d76ca9ea09cb095cb9f6",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "0f039bb63b4ba2bdd7cc5d8f4d37291412a152d4fd8995cffe34b2bd7a5f08d4"
+    "branch": "settle-420",
+    "headAtCapture": "0d6571d3881aa3b58af4e3c7d06b6290db03b34e",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "58176519d71376bd532e55b095a62737fd42784bb58999d7d3cb118f47c2d024"
   },
   "runtimeRoutes": [
     {
@@ -18761,6 +18761,15 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/genesis/reveal",
+      "path": "/v1/me/moliboo/genesis/reveal",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

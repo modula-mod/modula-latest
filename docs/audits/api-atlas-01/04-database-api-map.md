@@ -5414,8 +5414,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `GET /v1/moliboos/certificates/:certificateId`
-- Routes writing: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
+- Routes reading: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/moliboos/certificates/:certificateId`
+- Routes writing: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
@@ -5431,8 +5431,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
-- Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
+- Routes reading: `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
+- Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
@@ -5448,8 +5448,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`
-- Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`
+- Routes reading: `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`
+- Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
 - API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table

@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-09T17:40:18.367Z for branch `pqxdh-s1-settle`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-09T19:07:23.412Z for branch `settle-420`; this does not claim deployment.
 
-- Runtime method routes: 1669
-- Application routes: 1186
+- Runtime method routes: 1670
+- Application routes: 1187
 - Automatically generated HEAD routes: 482
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1669 = 1186 application + 483 framework-derived`
+- Reconciliation: `1670 = 1187 application + 483 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,7 +17,7 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1186 |
+| yes | yes | not yet | candidate-registered | 1187 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
 | framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 483 |
@@ -127,7 +127,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | GET | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3051` | candidate-registered-not-production-probed |
 | Admin | PATCH | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3062` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moderation/reports/:reportId/actions` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3080` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/moliboo/certificates/:certificateId/signature` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:97` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/moliboo/certificates/:certificateId/signature` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:114` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/accessories` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:298` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/certificates/:certificateId/signature` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:314` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/moliboos/marketplace/creator-characters` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:225` | candidate-registered-not-production-probed |
@@ -771,9 +771,10 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/me/membership/apple-purchase-context` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:107` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/me/membership/badge-visibility` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:94` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/miniapps` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-miniapps-routes.ts:139` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/moliboo/certificates` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/moliboo/genesis` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/moliboo/genesis/name` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/moliboo/certificates` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:93` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/moliboo/genesis` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:61` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/moliboo/genesis/name` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:69` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/moliboo/genesis/reveal` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:85` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/moliboos/:instanceId/bonding` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:78` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/moliboos/:instanceId/care` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:88` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/moliboos/:instanceId/care` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:58` | candidate-registered-not-production-probed |
@@ -969,7 +970,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | PATCH | `/v1/moliboo/outfits/:outfitId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:56` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboo/quests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:65` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/moliboo/quests/:questId/claim` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:66` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/moliboos/certificates/:certificateId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:81` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/moliboos/certificates/:certificateId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:98` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/marketplace/accessories` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:136` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/marketplace/accessories/:accessoryId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:141` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/moliboos/marketplace/certificates/:certificateId` | PUBLIC | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:152` | candidate-registered-not-production-probed |
@@ -5788,7 +5789,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/moliboo/certificates/:certificateId/signature`
 - Public URL: `https://api.modula.digital/v1/admin/moliboo/certificates/:certificateId/signature`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:97`
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:114`
 - Handler: inline
 - Controller/service calls: `genesis.applySignature`
 - Authentication: legacy or bridged bearer session
@@ -37344,7 +37345,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/moliboo/certificates`
 - Public URL: `https://api.modula.digital/v1/me/moliboo/certificates`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:76`
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:93`
 - Handler: inline
 - Controller/service calls: `genesis.listCertificatesForAccount`
 - Authentication: legacy or bridged bearer session
@@ -37393,7 +37394,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/moliboo/genesis`
 - Public URL: `https://api.modula.digital/v1/me/moliboo/genesis`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:58`
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:61`
 - Handler: inline
 - Controller/service calls: `genesis.ensureGenesisForAccount`
 - Authentication: legacy or bridged bearer session
@@ -37442,7 +37443,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/moliboo/genesis/name`
 - Public URL: `https://api.modula.digital/v1/me/moliboo/genesis/name`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:66`
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:69`
 - Handler: inline
 - Controller/service calls: `genesis.nameCompanion`
 - Authentication: legacy or bridged bearer session
@@ -37480,6 +37481,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
 - Versioning/compatibility: HTTP v1; no mission-specific compatibility override
 - Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/me/moliboo/genesis/reveal</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Platform
+- Method: POST
+- Effective route: `/v1/me/moliboo/genesis/reveal`
+- Public URL: `https://api.modula.digital/v1/me/moliboo/genesis/reveal`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:85`
+- Handler: inline
+- Controller/service calls: `genesis.revealCompanion`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: `profile:customize`
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/moliboo-genesis.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Platform
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
 
 </details>
 
@@ -47046,7 +47096,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/moliboos/certificates/:certificateId`
 - Public URL: `https://api.modula.digital/v1/moliboos/certificates/:certificateId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:81`
+- Source file: `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:98`
 - Handler: inline
 - Controller/service calls: `genesis.verifyCertificateByRegistryId`
 - Authentication: none
