@@ -16547,6 +16547,24 @@
     "confidence": "unresolved",
     "evidence": []
   },
+  "GET /v1/presence/focus": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "PATCH /v1/presence/focus": {
+    "reads": [],
+    "writes": [
+      "focus"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "direct-handler-only",
+    "evidence": []
+  },
   "POST /v1/presence/heartbeat": {
     "reads": [],
     "writes": [

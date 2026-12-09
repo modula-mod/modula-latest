@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-08T21:15:42.907Z",
+  "capturedAt": "2026-12-09T00:01:43.976Z",
   "source": {
-    "branch": "settle/identity-transfer-atlas",
-    "headAtCapture": "e0c36a27ab48bb4113c89bc262d93ac6fd924851",
+    "branch": "settle/tab-bar-focus-atlas",
+    "headAtCapture": "6cdec2036c3df4f35d3ce71adbe8ed1554f3f9f5",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "989e9f9539bcadb0049f4f63c84aca6609f6931325d64003a2ef4073295e951f"
+    "apiSourceSha256": "ce173781af314ee6443c0a0f9480a89b1e026dd51e0b5724b76e58218e294527"
   },
   "runtimeRoutes": [
     {
@@ -12646,6 +12646,33 @@
       "method": "HEAD",
       "url": "/v1/presence",
       "path": "/v1/presence",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/presence/focus",
+      "path": "/v1/presence/focus",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/presence/focus",
+      "path": "/v1/presence/focus",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/presence/focus",
+      "path": "/v1/presence/focus",
       "prefix": "",
       "schema": null,
       "config": null,
