@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "atlas-settle-e2ee-hardening",
-      "sourceSha256": "db34e770ae2f9e8d8cbed47bf49b76b256c516ce591b5658813163e0084416ab",
-      "capturedAt": "2026-12-09T08:30:33.986Z",
-      "routeCount": 1652
+      "branch": "atlas-settle-universal-generator",
+      "sourceSha256": "1642694d93fe9497b7f6d37fec0ee048418e6078971033528f2538be17f831c4",
+      "capturedAt": "2026-12-09T09:16:02.992Z",
+      "routeCount": 1653
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1652,
-    "applicationRuntimeRoutes": 1173,
-    "mappedApplicationRoutes": 1173,
+    "runtimeMethodRoutes": 1653,
+    "applicationRuntimeRoutes": 1174,
+    "mappedApplicationRoutes": 1174,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1173,
+    "sourceRoutes": 1174,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 479,
     "frameworkRoutes": [
@@ -2421,7 +2421,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1652 = 1173 application + 479 framework-derived"
+    "equation": "1653 = 1174 application + 479 framework-derived"
   },
   "routes": [
     {
@@ -9876,7 +9876,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 465
+        "line": 633
       },
       "handler": "inline",
       "controllerServices": [
@@ -9959,6 +9959,8 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -9982,7 +9984,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 475
+        "line": 643
       },
       "handler": "inline",
       "controllerServices": [
@@ -10051,6 +10053,8 @@
           "forge_drafts",
           "forge_reviews",
           "greenfield_accounts",
+          "greenfield_module_releases",
+          "greenfield_module_versions",
           "the"
         ],
         "writes": [
@@ -10064,6 +10068,7 @@
           "services/greenfield-api/src/forge/service.ts#loadReviews",
           "services/greenfield-api/src/forge/service.ts#rederive",
           "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus"
         ],
         "confidence": "method-level-static"
@@ -10079,6 +10084,8 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -10102,7 +10109,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 485
+        "line": 653
       },
       "handler": "inline",
       "controllerServices": [
@@ -10169,7 +10176,9 @@
         "reads": [
           "forge_draft_assets",
           "forge_drafts",
-          "forge_reviews"
+          "forge_reviews",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
         ],
         "writes": [
           "forge_drafts",
@@ -10182,6 +10191,7 @@
           "services/greenfield-api/src/forge/service.ts#rederive",
           "services/greenfield-api/src/forge/service.ts#reject",
           "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus"
         ],
         "confidence": "method-level-static"
@@ -10197,6 +10207,8 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -20819,7 +20831,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2015
+        "line": 2017
       },
       "handler": "inline",
       "controllerServices": [
@@ -20925,7 +20937,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2020
+        "line": 2022
       },
       "handler": "inline",
       "controllerServices": [
@@ -21037,7 +21049,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2031
+        "line": 2033
       },
       "handler": "inline",
       "controllerServices": [
@@ -21150,7 +21162,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2012
+        "line": 2014
       },
       "handler": "inline",
       "controllerServices": [
@@ -21255,7 +21267,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2009
+        "line": 2011
       },
       "handler": "inline",
       "controllerServices": [
@@ -21360,7 +21372,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1999
+        "line": 2001
       },
       "handler": "inline",
       "controllerServices": [
@@ -21467,7 +21479,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2002
+        "line": 2004
       },
       "handler": "inline",
       "controllerServices": [
@@ -21580,7 +21592,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2005
+        "line": 2007
       },
       "handler": "inline",
       "controllerServices": [
@@ -63258,7 +63270,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 359
+        "line": 527
       },
       "handler": "inline",
       "controllerServices": [
@@ -63334,10 +63346,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63362,7 +63377,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 347
+        "line": 515
       },
       "handler": "inline",
       "controllerServices": [
@@ -63445,10 +63460,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63473,7 +63491,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 369
+        "line": 537
       },
       "handler": "inline",
       "controllerServices": [
@@ -63552,10 +63570,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63580,7 +63601,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 379
+        "line": 547
       },
       "handler": "inline",
       "controllerServices": [
@@ -63666,10 +63687,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63694,7 +63718,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 389
+        "line": 557
       },
       "handler": "inline",
       "controllerServices": [
@@ -63783,10 +63807,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63811,7 +63838,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 435
+        "line": 603
       },
       "handler": "inline",
       "controllerServices": [
@@ -63875,7 +63902,9 @@
         "reads": [
           "forge_draft_assets",
           "forge_drafts",
-          "forge_reviews"
+          "forge_reviews",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
         ],
         "writes": [
           "forge_drafts"
@@ -63886,6 +63915,7 @@
           "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus"
         ],
         "confidence": "method-level-static"
@@ -63898,10 +63928,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -63926,7 +63959,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 495
+        "line": 663
       },
       "handler": "inline",
       "controllerServices": [
@@ -63991,7 +64024,11 @@
           "forge_draft_assets",
           "forge_drafts",
           "forge_reviews",
-          "registry"
+          "greenfield_module_releases",
+          "greenfield_module_versions",
+          "raw",
+          "registry",
+          "the"
         ],
         "writes": [
           "forge_drafts",
@@ -64008,6 +64045,7 @@
           "services/greenfield-api/src/forge/service.ts#publish",
           "services/greenfield-api/src/forge/service.ts#publishResponse",
           "services/greenfield-api/src/forge/service.ts#rederive",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus"
         ],
         "confidence": "method-level-static"
@@ -64020,10 +64058,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -64048,7 +64089,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 505
+        "line": 683
       },
       "handler": "inline",
       "controllerServices": [
@@ -64127,10 +64168,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -64155,7 +64199,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 455
+        "line": 623
       },
       "handler": "inline",
       "controllerServices": [
@@ -64219,7 +64263,9 @@
         "reads": [
           "forge_draft_assets",
           "forge_drafts",
-          "forge_reviews"
+          "forge_reviews",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
         ],
         "writes": [
           "forge_drafts"
@@ -64230,6 +64276,7 @@
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
           "services/greenfield-api/src/forge/service.ts#rederive",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus",
           "services/greenfield-api/src/forge/service.ts#submitForReview"
         ],
@@ -64243,10 +64290,13 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
@@ -64271,7 +64321,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 445
+        "line": 613
       },
       "handler": "inline",
       "controllerServices": [
@@ -64335,7 +64385,10 @@
         "reads": [
           "forge_draft_assets",
           "forge_drafts",
-          "forge_reviews"
+          "forge_reviews",
+          "greenfield_module_releases",
+          "greenfield_module_versions",
+          "raw"
         ],
         "writes": [
           "forge_drafts"
@@ -64346,6 +64399,7 @@
           "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
           "services/greenfield-api/src/forge/service.ts#loadReviews",
           "services/greenfield-api/src/forge/service.ts#rederive",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
           "services/greenfield-api/src/forge/service.ts#setStatus",
           "services/greenfield-api/src/forge/service.ts#validate"
         ],
@@ -64359,12 +64413,123 @@
         "clients": [],
         "server": [
           "services/greenfield-api/src/forge/codegen.ts",
+          "services/greenfield-api/src/forge/plan-to-draft.ts",
           "services/notifications-web/builder.js"
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts",
           "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/forge/families/:id/validate",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/forge/families/:id/validate",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/forge/families/:id/validate",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/forge/routes.ts",
+        "line": 673
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.validateFamily"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": true,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "forge_draft_assets",
+          "forge_drafts",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
+          "services/greenfield-api/src/forge/service.ts#rederive",
+          "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
+          "services/greenfield-api/src/forge/service.ts#validateFamily"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/forge-universal-proof.test.ts",
+          "services/greenfield-api/tests/forge-universal-publish.test.ts"
         ]
       },
       "automatedTest": true,
@@ -98790,6 +98955,7 @@
       ],
       "data": {
         "reads": [
+          "either",
           "greenfield_entitlements",
           "greenfield_extension_installations",
           "greenfield_extension_runtime_projection",
@@ -99324,6 +99490,7 @@
       ],
       "data": {
         "reads": [
+          "either",
           "greenfield_entitlements",
           "greenfield_game_catalogue_entries",
           "greenfield_module_releases",
@@ -144898,7 +145065,8 @@
         "POST /v1/forge/drafts/:id/generate",
         "POST /v1/forge/drafts/:id/publish",
         "POST /v1/forge/drafts/:id/submit-for-review",
-        "POST /v1/forge/drafts/:id/validate"
+        "POST /v1/forge/drafts/:id/validate",
+        "POST /v1/forge/families/:id/validate"
       ],
       "routeWrites": [
         "POST /v1/forge/drafts/:id/assets"
@@ -144943,6 +145111,7 @@
         "GET /v1/forge/drafts/:id/status",
         "POST /v1/forge/drafts/:id/submit-for-review",
         "POST /v1/forge/drafts/:id/validate",
+        "POST /v1/forge/families/:id/validate",
         "POST /v1/miniapps",
         "POST /v1/miniapps/:id/publish"
       ],
@@ -158917,6 +159086,7 @@
         "services/greenfield-api/src/modules/plugin-host-service.ts",
         "services/greenfield-worker/src/extensions/plugin-hook-dispatch.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts"
       ],
       "sourceWrites": [
@@ -158925,6 +159095,7 @@
       "jobReads": [
         "services/greenfield-worker/src/extensions/plugin-hook-dispatch.ts",
         "services/greenfield-worker/src/modules/extension-event-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts"
       ],
       "jobWrites": [],
@@ -160040,6 +160211,7 @@
         "services/greenfield-worker/src/extensions/plugin-lifecycle.ts",
         "services/greenfield-worker/src/modules/disable-handler.ts",
         "services/greenfield-worker/src/modules/enable-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts",
@@ -160063,6 +160235,7 @@
         "services/greenfield-worker/src/extensions/plugin-lifecycle.ts",
         "services/greenfield-worker/src/modules/disable-handler.ts",
         "services/greenfield-worker/src/modules/enable-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts",
@@ -168328,6 +168501,7 @@
       "sourceReads": [
         "services/greenfield-api/src/modules/media-binding-service.ts",
         "services/greenfield-api/src/modules/view-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/search/module-record-projector.ts"
       ],
@@ -168336,6 +168510,7 @@
         "services/greenfield-worker/src/modules/contribution-registration-handler.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/search/module-record-projector.ts"
       ],
@@ -169214,10 +169389,13 @@
         "services/greenfield-api/src/modules/record-sharing-service.ts"
       ],
       "sourceWrites": [
-        "services/greenfield-api/src/modules/record-service.ts"
+        "services/greenfield-api/src/modules/record-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
       ],
       "jobReads": [],
-      "jobWrites": [],
+      "jobWrites": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
+      ],
       "routeReads": [
         "POST /v1/backend/products/:productId/records/:collection",
         "DELETE /v1/backend/products/:productId/records/:collection/:recordId",
@@ -169782,6 +169960,7 @@
         "services/greenfield-api/src/modules/record-sharing-service.ts",
         "services/greenfield-api/src/modules/runtime2-service.ts",
         "services/greenfield-api/src/modules/uninstall-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts",
         "services/greenfield-worker/src/search/index.ts",
@@ -169791,16 +169970,19 @@
         "services/greenfield-api/src/account-data/service.ts",
         "services/greenfield-api/src/modules/identity-migration-service.ts",
         "services/greenfield-api/src/modules/record-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts",
         "services/greenfield-worker/src/search/index.ts",
         "services/greenfield-worker/src/search/module-record-projector.ts"
       ],
       "jobWrites": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/legacy-installation-data-migration.ts",
         "services/greenfield-worker/src/modules/uninstall-handler.ts"
       ],
@@ -170430,6 +170612,7 @@
         "services/greenfield-api/src/domains/profile-tabs/service.ts",
         "services/greenfield-api/src/domains/saved-items/service.ts",
         "services/greenfield-api/src/extensions/browser-extensions.ts",
+        "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
         "services/greenfield-api/src/modules/contribution-service.ts",
@@ -170460,6 +170643,7 @@
         "services/greenfield-worker/src/extensions/plugin-lifecycle.ts",
         "services/greenfield-worker/src/modules/disable-handler.ts",
         "services/greenfield-worker/src/modules/enable-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/installation-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
@@ -170478,6 +170662,7 @@
         "services/greenfield-worker/src/extensions/plugin-lifecycle.ts",
         "services/greenfield-worker/src/modules/disable-handler.ts",
         "services/greenfield-worker/src/modules/enable-handler.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/installation-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
@@ -170490,6 +170675,8 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/admin/forge/reviews/:id/approve",
+        "POST /v1/admin/forge/reviews/:id/reject",
         "POST /v1/admin/gubic/games/:gameId/review",
         "POST /v1/admin/newsroom/editions/:editionId/send",
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
@@ -170505,6 +170692,11 @@
         "PUT /v1/backend/products/:productId/records/:collection/:recordId",
         "PUT /v1/developer/gubic/games/:gameId",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
+        "POST /v1/forge/drafts/:id/generate",
+        "POST /v1/forge/drafts/:id/publish",
+        "POST /v1/forge/drafts/:id/submit-for-review",
+        "POST /v1/forge/drafts/:id/validate",
+        "POST /v1/forge/families/:id/validate",
         "GET /v1/gubic/categories",
         "GET /v1/gubic/featured",
         "GET /v1/gubic/games",
@@ -172633,6 +172825,7 @@
       "migrationIntroduced": "009_phase7a_module_platform.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/module-update-feed/service.ts",
+        "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/modules/dependency-resolver.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
         "services/greenfield-api/src/modules/extension-fabric-service.ts",
@@ -172646,6 +172839,7 @@
         "services/greenfield-api/src/providers/service.ts",
         "services/greenfield-api/src/publisher/release-job-processor.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
         "services/greenfield-worker/src/modules/standard2-runtime-registration.ts",
@@ -172657,6 +172851,7 @@
         "services/greenfield-api/src/modules/release-service.ts"
       ],
       "jobReads": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts",
         "services/greenfield-worker/src/modules/plugin-host-cascade.ts",
         "services/greenfield-worker/src/modules/plugin-lifecycle-handler.ts",
         "services/greenfield-worker/src/modules/standard2-runtime-registration.ts",
@@ -172665,11 +172860,18 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "POST /v1/admin/forge/reviews/:id/approve",
+        "POST /v1/admin/forge/reviews/:id/reject",
         "POST /v1/admin/registry/modules/import",
         "POST /v1/admin/registry/releases/:releaseId/signature",
         "POST /v1/admin/registry/releases/:releaseId/verify",
         "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
+        "POST /v1/forge/drafts/:id/generate",
+        "POST /v1/forge/drafts/:id/publish",
+        "POST /v1/forge/drafts/:id/submit-for-review",
+        "POST /v1/forge/drafts/:id/validate",
+        "POST /v1/forge/families/:id/validate",
         "GET /v1/module-host/:targetProductId/composition",
         "POST /v1/modules/:moduleId/ai/requests",
         "GET /v1/modules/:moduleId/backend",
@@ -179127,14 +179329,17 @@
         "services/greenfield-api/src/domains/moliboos/service.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
-        "services/greenfield-api/src/modules/gubic-service.ts"
+        "services/greenfield-api/src/modules/gubic-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/modules/github-release-sync-service.ts",
         "services/greenfield-api/src/product-standard/ingest-service.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
+      ],
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
@@ -179237,14 +179442,17 @@
         "services/greenfield-api/src/modules/presentation-blob-gaps.ts",
         "services/greenfield-api/src/modules/registry-presentation-service.ts",
         "services/greenfield-api/src/modules/registry-service.ts",
-        "services/greenfield-api/src/product-standard/ingest-service.ts"
+        "services/greenfield-api/src/product-standard/ingest-service.ts",
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/modules/github-release-sync-service.ts",
         "services/greenfield-api/src/product-standard/ingest-service.ts"
       ],
-      "jobReads": [],
+      "jobReads": [
+        "services/greenfield-worker/src/modules/extension-job-handler.ts"
+      ],
       "jobWrites": [],
       "routeReads": [
         "POST /v1/admin/qa/moliboos/packs/:packId/restore",
