@@ -8,7 +8,7 @@
  * validation over the CRM family (§3) incl. the family-with-tool case,
  * the host-removed case and the standalone published-host case; B5
  * AiBuildPlanV2 fixtures (4-item CRM plan + 1-item Vault Notes plan);
- * B6 template pin v6 + per-type template manifests agree with codegen.
+ * B6 template pin v7 + per-type template manifests agree with codegen.
  *
  * The DB-backed publish loop (R1 kind-aware import incl. tools, the
  * family validate route, the CRM family HTTP loop) lives in
@@ -976,8 +976,8 @@ describe('B5 AiBuildPlanV2 → draft mapping', () => {
 })
 
 describe('B6 template manifests agree with codegen', () => {
-  it('template pin is v6 (pinned to the template source commit)', () => {
-    expect(FORGE_TEMPLATE_PIN.startsWith('v6:')).toBe(true)
+  it('template pin is v7 (pinned to the template source commit)', () => {
+    expect(FORGE_TEMPLATE_PIN.startsWith('v7:')).toBe(true)
   })
   it('the three tool templates regenerate byte-for-byte from their drafts', () => {
     for (const [name, draft, surface] of [

@@ -64,6 +64,7 @@ import {
   type ForgeDraftInput,
   type ForgeFamilyMember,
   type ForgeGeneratedContribution,
+  type ForgeGeneratedModule,
   type ForgeStoredOpeningAsset,
 } from './codegen.js'
 import {EffectsService} from '../domains/effects/service.js'
@@ -875,7 +876,9 @@ export class ForgeService {
     // draft must be re-validated and re-submitted with a matching
     // declaration. Checked before any signature work, so a mismatched
     // package never reaches the publisher's signing step.
-    const monetisationFailures = monetisationAgreementFailures(input, generated)
+    const monetisationFailures = input.contributionType === 'module'
+      ? monetisationAgreementFailures(input, generated as ForgeGeneratedModule)
+      : []
     if (monetisationFailures.length > 0) {
       const reason = `Monetisation mismatch: ${monetisationFailures.join('; ')}`
       const now = new Date()

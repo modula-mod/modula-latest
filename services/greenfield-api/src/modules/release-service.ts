@@ -9,6 +9,7 @@ import {
   satisfiesSemverRange,
   type GreenfieldModuleContributions,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleMonetisation,
   type ModulaExtensionProduct,
 } from '@modula/greenfield-module-manifest'
 import {GreenfieldPublisherSigningKeyService, buildContributionReleaseStatement, buildPublisherReleaseStatement, normalizeSignatureInput, signingManifestDigest, statementSha256, type PublisherReleaseStatement, type ReleaseSignatureInput, type SignatureVerificationResult} from './release-signing.js'
@@ -505,6 +506,10 @@ export class GreenfieldModuleReleaseService {
     const moduleVersionId = `module-version:${productId}:${version}`
     const releaseId = `module-release:${productId}:${version}`
     const sourceVersion = Math.floor(now.getTime() / 1000)
+    // Monetisation is a module-only declaration; a non-module manifest
+    // carries none, which monetisationModeOf reads as free — the same
+    // value the module path records for an undeclared module.
+    const monetisationMode = monetisationModeOf(manifest.monetisation as GreenfieldModuleMonetisation | undefined)
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_extensions')
@@ -541,6 +546,7 @@ export class GreenfieldModuleReleaseService {
           license_status: 'firstParty',
           trust_level: 'firstParty',
           product_kind: contributionType,
+          monetisation_mode: monetisationMode,
           extension_product: jsonb({}),
           published_at: null,
           quarantined_at: null,

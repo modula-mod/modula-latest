@@ -26,8 +26,15 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * fields generates byte-identical output under v6 (proven by test, not
  * asserted): the pin version bump stales v5 drafts once by design, and
  * regenerating them is a byte-wise no-op.
+ * v7: the merged pin. Two changes claimed v6 independently and both are
+ * in: the universal generator (above) and the Monetisation Programme
+ * declaration (emitted into the adapter manifest and the MPS product
+ * manifest, proven by the monetisation agreement check, with the
+ * third-party ad SDK scan) together with the P9 effects contribution
+ * group. The merged scaffold differs from both v6 lineages, so the pin
+ * bumps again: v6 drafts of either lineage stale once and regenerate.
  */
-export const FORGE_TEMPLATE_PIN = `v6:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v7:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
