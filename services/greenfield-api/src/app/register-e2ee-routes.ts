@@ -85,6 +85,22 @@ export async function registerE2eeRoutes(
     }
   })
 
+  app.get('/v1/e2ee/keys/:userId/peek', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {userId} = request.params as {userId: string}
+    try {
+      // Audit R3, contract route for the native client: the non-consuming
+      // bundle read used for cheap identity re-verification. Same response
+      // shape as the consuming fetch, but oneTimePrekey is null and the
+      // remaining one-time-prekey count does not move.
+      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId, {consumeOneTimePrekey: false}), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to fetch keys')
+    }
+  })
+
   app.get('/v1/e2ee/devices/:userId', feedConfig, async (request, reply) => {
     if (disabled(reply, request)) return
     const auth = requireCapability(request, reply, 'social:read')

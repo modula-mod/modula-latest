@@ -139,9 +139,15 @@ export class AttachmentService {
       if (bytes !== Number(session.expected_byte_size)) throw domainError('Uploaded byte count does not match session', 'VALIDATION_FAILED')
       const digest = hash.digest('hex')
       if (session.expected_checksum && digest !== session.expected_checksum) throw domainError('Attachment checksum mismatch', 'VALIDATION_FAILED')
-      const inspectionBytes = await readPrefix(tempPath, 64 * 1024)
-      verifyAttachmentSignature(definition.mimeType, inspectionBytes)
-      const dimensions = inspectImageDimensions(definition.mimeType, inspectionBytes)
+      // Opaque blobs (kind 'unknown', application/octet-stream) are
+      // ciphertext by design (P14 R2): their bytes are never inspected —
+      // no signature verification and no dimension probe — and
+      // generateDerivatives below is a no-op for the kind, so no
+      // thumbnail or poster is ever produced for them.
+      const opaque = definition.kind === 'unknown'
+      const inspectionBytes = opaque ? null : await readPrefix(tempPath, 64 * 1024)
+      if (inspectionBytes) verifyAttachmentSignature(definition.mimeType, inspectionBytes)
+      const dimensions = inspectionBytes ? inspectImageDimensions(definition.mimeType, inspectionBytes) : null
       if (['image/jpeg', 'image/png', 'image/webp'].includes(definition.mimeType) && !dimensions) {
         throw domainError('Image dimensions are missing or outside policy', 'VALIDATION_FAILED')
       }

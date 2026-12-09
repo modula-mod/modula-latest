@@ -425,6 +425,15 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     const countAfterPeeks = await authed(bob, 'GET', '/v1/e2ee/keys/count?deviceId=device-5')
     expect(countAfterPeeks.json().data.oneTimePrekeysRemaining).toBe(25)
 
+    // The dedicated peek route (the exact contract route the native client
+    // is built against) behaves the same: full identity material, no OPK
+    // handed out, count unmoved.
+    const peekRoute = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}/peek`)
+    expect(peekRoute.statusCode, peekRoute.body).toBe(200)
+    expect(peekRoute.json().data.devices[0].oneTimePrekey).toBeNull()
+    expect(peekRoute.json().data.devices[0].identityFingerprint).toBe(identityFingerprint(fixtureKey(5)))
+    expect(peekRoute.json().data.devices[0].oneTimePrekeysRemaining).toBe(25)
+
     // Consuming fetch: exactly one OPK is handed out and the count drops by one.
     const consuming = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)
     expect(consuming.statusCode, consuming.body).toBe(200)
