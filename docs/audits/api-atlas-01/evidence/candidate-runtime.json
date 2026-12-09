@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T01:55:20.100Z",
+  "capturedAt": "2026-12-09T07:14:03.388Z",
   "source": {
-    "branch": "settle/company-pages-fix-atlas",
-    "headAtCapture": "b5b8fc509e80b1bca9033629c46d75b9e52c2c43",
+    "branch": "atlas-settle-module-deps",
+    "headAtCapture": "cfef6feec325f18c0d3c8d6948ca17399a50ff26",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a5ede66cb4b101ea89d4605e7a178140539c0ebeb4fa091ffb3288731cb7a676"
+    "apiSourceSha256": "1df66fe12dd8d1fea60721d96ed2d2296602bab13c16b9a15b5b72f27f89007d"
   },
   "runtimeRoutes": [
     {
@@ -3921,6 +3921,24 @@
       "method": "HEAD",
       "url": "/v1/registry/modules/:moduleId",
       "path": "/v1/registry/modules/:moduleId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/modules/:moduleId/dependency-resolution",
+      "path": "/v1/modules/:moduleId/dependency-resolution",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/modules/:moduleId/dependency-resolution",
+      "path": "/v1/modules/:moduleId/dependency-resolution",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -22139,6 +22157,42 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/developer/publishers",
+      "path": "/v1/developer/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/developer/publishers",
+      "path": "/v1/developer/publishers",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/developer/signing-grants",
+      "path": "/v1/developer/signing-grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/developer/signing-grants",
+      "path": "/v1/developer/signing-grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "PUT",
       "url": "/v1/developer/profile",
       "path": "/v1/developer/profile",
@@ -23312,10 +23366,58 @@
               "minLength": 1,
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
+            },
+            "dependencies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "moduleId",
+                  "versionRange"
+                ],
+                "properties": {
+                  "moduleId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160
+                  },
+                  "versionRange": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "optional": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
             }
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/forge/drafts",
+      "path": "/v1/forge/drafts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/forge/drafts",
+      "path": "/v1/forge/drafts",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
@@ -23933,6 +24035,36 @@
               "minLength": 1,
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
+            },
+            "dependencies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "moduleId",
+                  "versionRange"
+                ],
+                "properties": {
+                  "moduleId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160
+                  },
+                  "versionRange": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "optional": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
             }
           }
         }

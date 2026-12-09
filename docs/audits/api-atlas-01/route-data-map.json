@@ -7939,6 +7939,22 @@
       "services/greenfield-api/src/developers/service.ts#enrol"
     ]
   },
+  "GET /v1/developer/publishers": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_publisher_namespaces",
+      "greenfield_publisher_owners",
+      "greenfield_publishers"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#activeOrganisationIds",
+      "services/greenfield-api/src/developers/service.ts#listOwnPublishers"
+    ]
+  },
   "POST /v1/developer/publishers": {
     "reads": [
       "greenfield_developer_organisation_memberships",
@@ -7971,6 +7987,18 @@
     "evidence": [
       "services/greenfield-api/src/developers/service.ts#claimNamespace",
       "services/greenfield-api/src/developers/service.ts#requirePublisherAccess"
+    ]
+  },
+  "GET /v1/developer/signing-grants": {
+    "reads": [
+      "greenfield_publisher_signing_authorizations"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/service.ts#listOwnSigningGrants"
     ]
   },
   "GET /v1/directory/document": {
@@ -9171,6 +9199,18 @@
     "evidence": [
       "services/greenfield-api/src/domains/profiles/writes.ts#rejectFollowRequest",
       "services/greenfield-api/src/domains/profiles/writes.ts#resolvePendingRequest"
+    ]
+  },
+  "GET /v1/forge/drafts": {
+    "reads": [
+      "forge_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#listOwnDrafts"
     ]
   },
   "POST /v1/forge/drafts": {
@@ -13747,6 +13787,21 @@
       "services/greenfield-api/src/data-ledger/service.ts#get"
     ]
   },
+  "GET /v1/modules/:moduleId/dependency-resolution": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/dependency-resolution-service.ts#accountInstallations",
+      "services/greenfield-api/src/modules/dependency-resolution-service.ts#resolveForAccount",
+      "services/greenfield-api/src/modules/dependency-resolution-service.ts#stateFor"
+    ]
+  },
   "POST /v1/modules/:moduleId/disable": {
     "reads": [
       "greenfield_extension_installations",
@@ -14007,7 +14062,8 @@
       "greenfield_publishers",
       "greenfield_release_artifacts",
       "greenfield_release_asset_blobs",
-      "greenfield_release_frontends"
+      "greenfield_release_frontends",
+      "the"
     ],
     "writes": [
       "greenfield_extension_installations",
@@ -14037,6 +14093,7 @@
       "services/greenfield-api/src/modules/installation-service.ts#getInstallDescriptor",
       "services/greenfield-api/src/modules/installation-service.ts#getInstalled",
       "services/greenfield-api/src/modules/installation-service.ts#install",
+      "services/greenfield-api/src/modules/installation-service.ts#installInternal",
       "services/greenfield-api/src/modules/installation-service.ts#installPreview",
       "services/greenfield-api/src/modules/installation-service.ts#listInstalled",
       "services/greenfield-api/src/modules/installation-service.ts#recordLifecycle"

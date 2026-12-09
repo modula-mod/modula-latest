@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "settle/company-pages-fix-atlas",
-      "sourceSha256": "a5ede66cb4b101ea89d4605e7a178140539c0ebeb4fa091ffb3288731cb7a676",
-      "capturedAt": "2026-12-09T01:55:20.100Z",
-      "routeCount": 1640
+      "branch": "atlas-settle-module-deps",
+      "sourceSha256": "1df66fe12dd8d1fea60721d96ed2d2296602bab13c16b9a15b5b72f27f89007d",
+      "capturedAt": "2026-12-09T07:14:03.388Z",
+      "routeCount": 1648
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1640,
-    "applicationRuntimeRoutes": 1167,
-    "mappedApplicationRoutes": 1167,
+    "runtimeMethodRoutes": 1648,
+    "applicationRuntimeRoutes": 1171,
+    "mappedApplicationRoutes": 1171,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1167,
+    "sourceRoutes": 1171,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 473,
+    "explicitlyExcludedFrameworkRoutes": 477,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -317,6 +317,11 @@
       {
         "method": "HEAD",
         "path": "/v1/registry/modules/:moduleId",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/modules/:moduleId/dependency-resolution",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2106,6 +2111,16 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/developer/publishers",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/developer/signing-grants",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/admin/developer/programme",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2187,6 +2202,11 @@
       {
         "method": "HEAD",
         "path": "/v1/publisher/release-jobs/:jobId/signing",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
+        "path": "/v1/forge/drafts",
         "reason": "Fastify automatic HEAD companion for GET"
       },
       {
@@ -2391,7 +2411,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1640 = 1167 application + 473 framework-derived"
+    "equation": "1648 = 1171 application + 477 framework-derived"
   },
   "routes": [
     {
@@ -3537,6 +3557,7 @@
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -6793,6 +6814,7 @@
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -7244,6 +7266,7 @@
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -8458,7 +8481,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 56
+        "line": 58
       },
       "handler": "inline",
       "controllerServices": [
@@ -8561,7 +8584,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 53
+        "line": 55
       },
       "handler": "inline",
       "controllerServices": [
@@ -8668,7 +8691,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 54
+        "line": 56
       },
       "handler": "inline",
       "controllerServices": [
@@ -8779,7 +8802,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 55
+        "line": 57
       },
       "handler": "inline",
       "controllerServices": [
@@ -8886,7 +8909,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 49
+        "line": 51
       },
       "handler": "inline",
       "controllerServices": [
@@ -8991,7 +9014,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 52
+        "line": 54
       },
       "handler": "inline",
       "controllerServices": [
@@ -9095,7 +9118,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 48
+        "line": 50
       },
       "handler": "inline",
       "controllerServices": [
@@ -9200,7 +9223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 47
+        "line": 49
       },
       "handler": "inline",
       "controllerServices": [
@@ -9308,7 +9331,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 50
+        "line": 52
       },
       "handler": "inline",
       "controllerServices": [
@@ -9414,7 +9437,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 51
+        "line": 53
       },
       "handler": "inline",
       "controllerServices": [
@@ -9843,7 +9866,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 438
+        "line": 465
       },
       "handler": "inline",
       "controllerServices": [
@@ -9949,7 +9972,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 448
+        "line": 475
       },
       "handler": "inline",
       "controllerServices": [
@@ -10069,7 +10092,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 458
+        "line": 485
       },
       "handler": "inline",
       "controllerServices": [
@@ -10187,7 +10210,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 58
+        "line": 60
       },
       "handler": "inline",
       "controllerServices": [
@@ -17952,7 +17975,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 365
+        "line": 382
       },
       "handler": "inline",
       "controllerServices": [
@@ -20552,7 +20575,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 400
+        "line": 417
       },
       "handler": "inline",
       "controllerServices": [
@@ -20660,7 +20683,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1896
+        "line": 1913
       },
       "handler": "inline",
       "controllerServices": [
@@ -20786,7 +20809,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1998
+        "line": 2015
       },
       "handler": "inline",
       "controllerServices": [
@@ -20892,7 +20915,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2003
+        "line": 2020
       },
       "handler": "inline",
       "controllerServices": [
@@ -21004,7 +21027,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 2014
+        "line": 2031
       },
       "handler": "inline",
       "controllerServices": [
@@ -21117,7 +21140,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1995
+        "line": 2012
       },
       "handler": "inline",
       "controllerServices": [
@@ -21222,7 +21245,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1992
+        "line": 2009
       },
       "handler": "inline",
       "controllerServices": [
@@ -21327,7 +21350,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1982
+        "line": 1999
       },
       "handler": "inline",
       "controllerServices": [
@@ -21434,7 +21457,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1985
+        "line": 2002
       },
       "handler": "inline",
       "controllerServices": [
@@ -21547,7 +21570,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1988
+        "line": 2005
       },
       "handler": "inline",
       "controllerServices": [
@@ -21656,7 +21679,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1943
+        "line": 1960
       },
       "handler": "inline",
       "controllerServices": [
@@ -21789,7 +21812,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1940
+        "line": 1957
       },
       "handler": "inline",
       "controllerServices": [
@@ -21911,7 +21934,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1909
+        "line": 1926
       },
       "handler": "inline",
       "controllerServices": [
@@ -22031,7 +22054,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1929
+        "line": 1946
       },
       "handler": "inline",
       "controllerServices": [
@@ -51708,7 +51731,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 45
+        "line": 47
       },
       "handler": "inline",
       "controllerServices": [
@@ -51920,7 +51943,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 57
+        "line": 59
       },
       "handler": "inline",
       "controllerServices": [
@@ -52357,7 +52380,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 40
+        "line": 42
       },
       "handler": "inline",
       "controllerServices": [
@@ -52457,7 +52480,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 42
+        "line": 44
       },
       "handler": "inline",
       "controllerServices": [
@@ -52556,7 +52579,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 41
+        "line": 43
       },
       "handler": "inline",
       "controllerServices": [
@@ -52659,7 +52682,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 59
+        "line": 61
       },
       "handler": "inline",
       "controllerServices": [
@@ -52738,7 +52761,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52761,7 +52785,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 60
+        "line": 62
       },
       "handler": "inline",
       "controllerServices": [
@@ -52849,7 +52873,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52872,7 +52897,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 61
+        "line": 63
       },
       "handler": "inline",
       "controllerServices": [
@@ -52957,7 +52982,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -52980,7 +53006,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 62
+        "line": 64
       },
       "handler": "inline",
       "controllerServices": [
@@ -53064,7 +53090,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53087,7 +53114,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 64
+        "line": 66
       },
       "handler": "inline",
       "controllerServices": [
@@ -53173,7 +53200,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53196,7 +53224,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 70
+        "line": 72
       },
       "handler": "inline",
       "controllerServices": [
@@ -53278,7 +53306,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53301,7 +53330,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 69
+        "line": 71
       },
       "handler": "inline",
       "controllerServices": [
@@ -53386,7 +53415,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53409,7 +53439,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 72
+        "line": 74
       },
       "handler": "inline",
       "controllerServices": [
@@ -53495,7 +53525,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53518,7 +53549,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 71
+        "line": 73
       },
       "handler": "inline",
       "controllerServices": [
@@ -53601,7 +53632,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53624,7 +53656,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 65
+        "line": 67
       },
       "handler": "inline",
       "controllerServices": [
@@ -53712,7 +53744,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53735,7 +53768,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 67
+        "line": 69
       },
       "handler": "inline",
       "controllerServices": [
@@ -53823,7 +53856,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53846,7 +53880,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 68
+        "line": 70
       },
       "handler": "inline",
       "controllerServices": [
@@ -53935,7 +53969,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -53958,7 +53993,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 63
+        "line": 65
       },
       "handler": "inline",
       "controllerServices": [
@@ -54042,7 +54077,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54065,7 +54101,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 66
+        "line": 68
       },
       "handler": "inline",
       "controllerServices": [
@@ -54149,7 +54185,8 @@
         "server": [],
         "tests": [
           "scripts/verify-greenfield-backend-v1-developer.mjs",
-          "services/greenfield-api/tests/developer-install-codes.test.ts"
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts"
         ]
       },
       "automatedTest": true,
@@ -54172,7 +54209,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 39
+        "line": 41
       },
       "handler": "inline",
       "controllerServices": [
@@ -54271,7 +54308,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 46
+        "line": 48
       },
       "handler": "inline",
       "controllerServices": [
@@ -54363,6 +54400,109 @@
       "contract": null
     },
     {
+      "id": "GET /v1/developer/publishers",
+      "domain": "Developer",
+      "method": "GET",
+      "effectiveRoute": "/v1/developer/publishers",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/developer/publishers",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 39
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listOwnPublishers"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_developer_organisation_memberships",
+          "greenfield_publisher_namespaces",
+          "greenfield_publisher_owners",
+          "greenfield_publishers"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#activeOrganisationIds",
+          "services/greenfield-api/src/developers/service.ts#listOwnPublishers"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/module-dependencies.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/developer/publishers",
       "domain": "Developer",
       "method": "POST",
@@ -54372,7 +54512,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 43
+        "line": 45
       },
       "handler": "inline",
       "controllerServices": [
@@ -54454,9 +54594,11 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/module-dependencies.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -54476,7 +54618,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 44
+        "line": 46
       },
       "handler": "inline",
       "controllerServices": [
@@ -54558,9 +54700,110 @@
       "callers": {
         "clients": [],
         "server": [],
-        "tests": []
+        "tests": [
+          "services/greenfield-api/tests/module-dependencies.test.ts"
+        ]
       },
-      "automatedTest": false,
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/developer/signing-grants",
+      "domain": "Developer",
+      "method": "GET",
+      "effectiveRoute": "/v1/developer/signing-grants",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/developer/signing-grants",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/developers/routes.ts",
+        "line": 40
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "developers.listOwnSigningGrants"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_publisher_signing_authorizations"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/developers/service.ts#listOwnSigningGrants"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/module-dependencies.test.ts"
+        ]
+      },
+      "automatedTest": true,
       "runtimeRegistration": true,
       "sourceRegistration": true,
       "publicEdge": false,
@@ -58837,7 +59080,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 549
+        "line": 566
       },
       "handler": "inline",
       "controllerServices": [
@@ -58951,7 +59194,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 559
+        "line": 576
       },
       "handler": "inline",
       "controllerServices": [
@@ -59076,7 +59319,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 625
+        "line": 642
       },
       "handler": "inline",
       "controllerServices": [
@@ -59195,7 +59438,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 571
+        "line": 588
       },
       "handler": "inline",
       "controllerServices": [
@@ -59332,7 +59575,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 662
+        "line": 679
       },
       "handler": "inline",
       "controllerServices": [
@@ -59449,7 +59692,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 642
+        "line": 659
       },
       "handler": "inline",
       "controllerServices": [
@@ -62872,6 +63115,110 @@
       "contract": null
     },
     {
+      "id": "GET /v1/forge/drafts",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/forge/drafts",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/forge/drafts",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/forge/routes.ts",
+        "line": 359
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.listOwnDrafts"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "forge_drafts"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/forge/service.ts#listOwnDrafts"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/forge/codegen.ts",
+          "services/notifications-web/builder.js"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
+          "services/notifications-web/tests/builder-dashboard.test.mjs"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/forge/drafts",
       "domain": "Platform",
       "method": "POST",
@@ -62881,7 +63228,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 331
+        "line": 347
       },
       "handler": "inline",
       "controllerServices": [
@@ -62968,6 +63315,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -62991,7 +63339,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 342
+        "line": 369
       },
       "handler": "inline",
       "controllerServices": [
@@ -63074,6 +63422,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63097,7 +63446,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 352
+        "line": 379
       },
       "handler": "inline",
       "controllerServices": [
@@ -63187,6 +63536,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63210,7 +63560,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 362
+        "line": 389
       },
       "handler": "inline",
       "controllerServices": [
@@ -63303,6 +63653,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63326,7 +63677,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 408
+        "line": 435
       },
       "handler": "inline",
       "controllerServices": [
@@ -63417,6 +63768,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63440,7 +63792,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 468
+        "line": 495
       },
       "handler": "inline",
       "controllerServices": [
@@ -63538,6 +63890,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63561,7 +63914,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 478
+        "line": 505
       },
       "handler": "inline",
       "controllerServices": [
@@ -63644,6 +63997,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63667,7 +64021,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 428
+        "line": 455
       },
       "handler": "inline",
       "controllerServices": [
@@ -63759,6 +64113,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -63782,7 +64137,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/routes.ts",
-        "line": 418
+        "line": 445
       },
       "handler": "inline",
       "controllerServices": [
@@ -63874,6 +64229,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/forge-codegen-publish.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/notifications-web/tests/builder-dashboard.test.mjs"
         ]
       },
@@ -65655,7 +66011,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 235
+        "line": 237
       },
       "handler": "inline",
       "controllerServices": [
@@ -65760,7 +66116,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 217
+        "line": 219
       },
       "handler": "inline",
       "controllerServices": [
@@ -65867,7 +66223,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 208
+        "line": 210
       },
       "handler": "inline",
       "controllerServices": [
@@ -65974,7 +66330,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 253
+        "line": 255
       },
       "handler": "inline",
       "controllerServices": [
@@ -66183,7 +66539,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 271
+        "line": 273
       },
       "handler": "inline",
       "controllerServices": [
@@ -66295,7 +66651,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 284
+        "line": 286
       },
       "handler": "inline",
       "controllerServices": [
@@ -66749,7 +67105,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 262
+        "line": 264
       },
       "handler": "inline",
       "controllerServices": [
@@ -68027,7 +68383,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 303
+        "line": 305
       },
       "handler": "inline",
       "controllerServices": [
@@ -68138,7 +68494,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 226
+        "line": 228
       },
       "handler": "inline",
       "controllerServices": [
@@ -68245,7 +68601,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 244
+        "line": 246
       },
       "handler": "inline",
       "controllerServices": [
@@ -73556,7 +73912,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 88
+        "line": 90
       },
       "handler": "inline",
       "controllerServices": [
@@ -73662,7 +74018,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/developers/routes.ts",
-        "line": 87
+        "line": 89
       },
       "handler": "inline",
       "controllerServices": [
@@ -92832,7 +93188,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 534
+        "line": 551
       },
       "handler": "inline",
       "controllerServices": [
@@ -92947,7 +93303,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1796
+        "line": 1813
       },
       "handler": "inline",
       "controllerServices": [
@@ -93145,7 +93501,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -93170,6 +93527,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -93212,7 +93570,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1670
+        "line": 1687
       },
       "handler": "inline",
       "controllerServices": [
@@ -93310,7 +93668,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -93335,6 +93694,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -93480,7 +93840,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -93505,6 +93866,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -93651,7 +94013,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -93676,6 +94039,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -93823,7 +94187,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -93848,6 +94213,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -93890,7 +94256,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1834
+        "line": 1851
       },
       "handler": "inline",
       "controllerServices": [
@@ -93978,7 +94344,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94003,6 +94370,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94045,7 +94413,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1867
+        "line": 1884
       },
       "handler": "inline",
       "controllerServices": [
@@ -94136,7 +94504,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94161,6 +94530,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94203,7 +94573,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1845
+        "line": 1862
       },
       "handler": "inline",
       "controllerServices": [
@@ -94297,7 +94667,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94322,6 +94693,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94364,7 +94736,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1878
+        "line": 1895
       },
       "handler": "inline",
       "controllerServices": [
@@ -94448,7 +94820,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94473,6 +94846,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94515,7 +94889,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1856
+        "line": 1873
       },
       "handler": "inline",
       "controllerServices": [
@@ -94605,7 +94979,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94630,6 +95005,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94672,7 +95048,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1887
+        "line": 1904
       },
       "handler": "inline",
       "controllerServices": [
@@ -94756,7 +95132,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94781,6 +95158,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94823,7 +95201,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1218
+        "line": 1235
       },
       "handler": "inline",
       "controllerServices": [
@@ -94915,7 +95293,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -94940,6 +95319,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -94982,7 +95362,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1198
+        "line": 1215
       },
       "handler": "inline",
       "controllerServices": [
@@ -95074,7 +95454,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95099,6 +95480,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95141,7 +95523,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 683
+        "line": 700
       },
       "handler": "inline",
       "controllerServices": [
@@ -95233,7 +95615,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95258,6 +95641,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95300,7 +95684,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 698
+        "line": 715
       },
       "handler": "inline",
       "controllerServices": [
@@ -95396,7 +95780,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95421,6 +95806,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95463,7 +95849,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 713
+        "line": 730
       },
       "handler": "inline",
       "controllerServices": [
@@ -95554,7 +95940,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95579,6 +95966,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95621,7 +96009,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 727
+        "line": 744
       },
       "handler": "inline",
       "controllerServices": [
@@ -95722,7 +96110,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95747,6 +96136,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95789,7 +96179,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 743
+        "line": 760
       },
       "handler": "inline",
       "controllerServices": [
@@ -95887,7 +96277,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -95912,6 +96303,163 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
+          "services/greenfield-api/tests/module-platform-02.records.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
+          "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
+          "services/greenfield-api/tests/module-platform-02d.vault-notes-governed-functions.test.ts",
+          "services/greenfield-api/tests/module-settings-permissions.test.ts",
+          "services/greenfield-api/tests/module-update-feed.test.ts",
+          "services/greenfield-api/tests/module-version-switch.test.ts",
+          "services/greenfield-api/tests/permission-reconciliation.test.ts",
+          "services/greenfield-api/tests/phase7b.module-runtime.test.ts",
+          "services/greenfield-api/tests/phase7e.module-runtime-2.test.ts",
+          "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
+          "services/greenfield-api/tests/plugin-system.integration.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.extension-fabric.test.ts",
+          "services/greenfield-api/tests/pvp-platform-2.reference-products.test.ts",
+          "services/greenfield-api/tests/registry-trust.github-sync.test.ts",
+          "services/greenfield-api/tests/registry-trust.install-descriptor.test.ts",
+          "services/greenfield-api/tests/registry-trust.installed-state.test.ts",
+          "services/greenfield-api/tests/registry-trust.signing.test.ts",
+          "services/greenfield-api/tests/registry-trust.trust-block.test.ts",
+          "tests/konsta-web-presentation.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/modules/:moduleId/dependency-resolution",
+      "domain": "Modules",
+      "method": "GET",
+      "effectiveRoute": "/v1/modules/:moduleId/dependency-resolution",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/modules/:moduleId/dependency-resolution",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/modules/routes/index.ts",
+        "line": 329
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "dependencyResolution.resolveForAccount"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_extension_installations",
+          "greenfield_module_releases"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/modules/dependency-resolution-service.ts#accountInstallations",
+          "services/greenfield-api/src/modules/dependency-resolution-service.ts#resolveForAccount",
+          "services/greenfield-api/src/modules/dependency-resolution-service.ts#stateFor"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [
+        "PostgreSQL artifact/release metadata; artifact delivery route where present"
+      ],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [
+          "src/data/repositories/api/ApiModuleRepository.ts",
+          "src/data/repositories/api/ApiToolsRepository.ts"
+        ],
+        "server": [
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
+          "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
+          "services/greenfield-api/src/auth/step-up/policy.ts",
+          "services/greenfield-api/src/extensions/extension-router.ts",
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
+        ],
+        "tests": [
+          "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
+          "scripts/verify-greenfield-mps-v1.mjs",
+          "scripts/verify-phase7b-module-runtime.mjs",
+          "scripts/verify-phase7e-ai-product-actions.mjs",
+          "scripts/verify-phase7e-ai-provider-runtime.mjs",
+          "scripts/verify-phase7e-ai-security.mjs",
+          "scripts/verify-phase7e-module-backend-auth.mjs",
+          "scripts/verify-phase7e-module-backend-discovery.mjs",
+          "scripts/verify-phase7e-module-backend-health.mjs",
+          "scripts/verify-phase7e-vault-notes-ai-integration.mjs",
+          "scripts/verify-phase7e-vault-notes-host.mjs",
+          "scripts/verify-phase7e-vault-notes-lifecycle.mjs",
+          "scripts/verify-phase7i-f5-auth-foundation.mjs",
+          "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
+          "services/greenfield-api/tests/composer-panel-contributions.test.ts",
+          "services/greenfield-api/tests/developer-install-codes.test.ts",
+          "services/greenfield-api/tests/feeds-uninstall-pins.test.ts",
+          "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-mod-01.artifact-closure.test.ts",
+          "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
+          "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
+          "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -95954,7 +96502,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 963
+        "line": 980
       },
       "handler": "inline",
       "controllerServices": [
@@ -96051,7 +96599,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96076,6 +96625,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96118,7 +96668,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 950
+        "line": 967
       },
       "handler": "inline",
       "controllerServices": [
@@ -96226,7 +96776,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96251,6 +96802,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96293,7 +96845,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1813
+        "line": 1830
       },
       "handler": "inline",
       "controllerServices": [
@@ -96385,7 +96937,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96410,6 +96963,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96452,7 +97006,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1248
+        "line": 1265
       },
       "handler": "inline",
       "controllerServices": [
@@ -96537,7 +97091,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96562,6 +97117,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96604,7 +97160,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1691
+        "line": 1708
       },
       "handler": "inline",
       "controllerServices": [
@@ -96714,7 +97270,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96739,6 +97296,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96781,7 +97339,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1824
+        "line": 1841
       },
       "handler": "inline",
       "controllerServices": [
@@ -96875,7 +97433,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -96900,6 +97459,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -96942,7 +97502,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1710
+        "line": 1727
       },
       "handler": "inline",
       "controllerServices": [
@@ -97032,7 +97592,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97057,6 +97618,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97099,7 +97661,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1723
+        "line": 1740
       },
       "handler": "inline",
       "controllerServices": [
@@ -97192,7 +97754,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97217,6 +97780,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97259,7 +97823,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1734
+        "line": 1751
       },
       "handler": "inline",
       "controllerServices": [
@@ -97352,7 +97916,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97377,6 +97942,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97419,7 +97985,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1758
+        "line": 1775
       },
       "handler": "inline",
       "controllerServices": [
@@ -97513,7 +98079,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97538,6 +98105,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97580,7 +98148,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1745
+        "line": 1762
       },
       "handler": "inline",
       "controllerServices": [
@@ -97682,7 +98250,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97707,6 +98276,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97749,7 +98319,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1131
+        "line": 1148
       },
       "handler": "inline",
       "controllerServices": [
@@ -97841,7 +98411,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -97866,6 +98437,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -97908,7 +98480,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 827
+        "line": 844
       },
       "handler": "inline",
       "controllerServices": [
@@ -97990,7 +98562,8 @@
           "greenfield_publishers",
           "greenfield_release_artifacts",
           "greenfield_release_asset_blobs",
-          "greenfield_release_frontends"
+          "greenfield_release_frontends",
+          "the"
         ],
         "writes": [
           "greenfield_extension_installations",
@@ -98017,6 +98590,7 @@
           "services/greenfield-api/src/modules/installation-service.ts#getInstallDescriptor",
           "services/greenfield-api/src/modules/installation-service.ts#getInstalled",
           "services/greenfield-api/src/modules/installation-service.ts#install",
+          "services/greenfield-api/src/modules/installation-service.ts#installInternal",
           "services/greenfield-api/src/modules/installation-service.ts#installPreview",
           "services/greenfield-api/src/modules/installation-service.ts#listInstalled",
           "services/greenfield-api/src/modules/installation-service.ts#recordLifecycle"
@@ -98039,7 +98613,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98064,6 +98639,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98106,7 +98682,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 874
+        "line": 891
       },
       "handler": "inline",
       "controllerServices": [
@@ -98198,7 +98774,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98223,6 +98800,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98265,7 +98843,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 792
+        "line": 809
       },
       "handler": "inline",
       "controllerServices": [
@@ -98371,7 +98949,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98396,6 +98975,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98438,7 +99018,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 780
+        "line": 797
       },
       "handler": "inline",
       "controllerServices": [
@@ -98537,7 +99117,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98562,6 +99143,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98604,7 +99186,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 885
+        "line": 902
       },
       "handler": "inline",
       "controllerServices": [
@@ -98698,7 +99280,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98723,6 +99306,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98765,7 +99349,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 810
+        "line": 827
       },
       "handler": "inline",
       "controllerServices": [
@@ -98869,7 +99453,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -98894,6 +99479,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -98936,7 +99522,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1107
+        "line": 1124
       },
       "handler": "inline",
       "controllerServices": [
@@ -99034,7 +99620,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99059,6 +99646,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99101,7 +99689,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1335
+        "line": 1352
       },
       "handler": "inline",
       "controllerServices": [
@@ -99197,7 +99785,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99222,6 +99811,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99264,7 +99854,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1290
+        "line": 1307
       },
       "handler": "inline",
       "controllerServices": [
@@ -99352,7 +99942,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99377,6 +99968,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99419,7 +100011,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1324
+        "line": 1341
       },
       "handler": "inline",
       "controllerServices": [
@@ -99518,7 +100110,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99543,6 +100136,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99585,7 +100179,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1313
+        "line": 1330
       },
       "handler": "inline",
       "controllerServices": [
@@ -99678,7 +100272,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99703,6 +100298,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99745,7 +100341,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1301
+        "line": 1318
       },
       "handler": "inline",
       "controllerServices": [
@@ -99836,7 +100432,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -99861,6 +100458,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -99903,7 +100501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1361
+        "line": 1378
       },
       "handler": "inline",
       "controllerServices": [
@@ -99992,7 +100590,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100017,6 +100616,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100059,7 +100659,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1400
+        "line": 1417
       },
       "handler": "inline",
       "controllerServices": [
@@ -100174,7 +100774,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100199,6 +100800,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100241,7 +100843,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1621
+        "line": 1638
       },
       "handler": "inline",
       "controllerServices": [
@@ -100352,7 +100954,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100377,6 +100980,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100419,7 +101023,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1433
+        "line": 1450
       },
       "handler": "inline",
       "controllerServices": [
@@ -100507,7 +101111,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100532,6 +101137,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100574,7 +101180,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1587
+        "line": 1604
       },
       "handler": "inline",
       "controllerServices": [
@@ -100690,7 +101296,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100715,6 +101322,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100757,7 +101365,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1455
+        "line": 1472
       },
       "handler": "inline",
       "controllerServices": [
@@ -100847,7 +101455,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -100872,6 +101481,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -100914,7 +101524,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1466
+        "line": 1483
       },
       "handler": "inline",
       "controllerServices": [
@@ -101019,7 +101629,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101044,6 +101655,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101086,7 +101698,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1499
+        "line": 1516
       },
       "handler": "inline",
       "controllerServices": [
@@ -101186,7 +101798,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101211,6 +101824,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101253,7 +101867,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1488
+        "line": 1505
       },
       "handler": "inline",
       "controllerServices": [
@@ -101355,7 +101969,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101380,6 +101995,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101422,7 +102038,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1477
+        "line": 1494
       },
       "handler": "inline",
       "controllerServices": [
@@ -101524,7 +102140,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101549,6 +102166,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101591,7 +102209,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1659
+        "line": 1676
       },
       "handler": "inline",
       "controllerServices": [
@@ -101693,7 +102311,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101718,6 +102337,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101760,7 +102380,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1552
+        "line": 1569
       },
       "handler": "inline",
       "controllerServices": [
@@ -101853,7 +102473,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -101878,6 +102499,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -101920,7 +102542,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1640
+        "line": 1657
       },
       "handler": "inline",
       "controllerServices": [
@@ -102035,7 +102657,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102060,6 +102683,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102102,7 +102726,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1570
+        "line": 1587
       },
       "handler": "inline",
       "controllerServices": [
@@ -102195,7 +102819,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102220,6 +102845,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102262,7 +102888,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1510
+        "line": 1527
       },
       "handler": "inline",
       "controllerServices": [
@@ -102354,7 +102980,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102379,6 +103006,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102421,7 +103049,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1535
+        "line": 1552
       },
       "handler": "inline",
       "controllerServices": [
@@ -102511,7 +103139,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102536,6 +103165,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102578,7 +103208,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1524
+        "line": 1541
       },
       "handler": "inline",
       "controllerServices": [
@@ -102667,7 +103297,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102692,6 +103323,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102734,7 +103366,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1444
+        "line": 1461
       },
       "handler": "inline",
       "controllerServices": [
@@ -102834,7 +103466,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -102859,6 +103492,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -102901,7 +103535,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1279
+        "line": 1296
       },
       "handler": "inline",
       "controllerServices": [
@@ -102988,7 +103622,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103013,6 +103648,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103055,7 +103691,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1269
+        "line": 1286
       },
       "handler": "inline",
       "controllerServices": [
@@ -103140,7 +103776,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103165,6 +103802,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103207,7 +103845,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1346
+        "line": 1363
       },
       "handler": "inline",
       "controllerServices": [
@@ -103304,7 +103942,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103329,6 +103968,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103371,7 +104011,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1077
+        "line": 1094
       },
       "handler": "inline",
       "controllerServices": [
@@ -103492,7 +104132,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103517,6 +104158,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103559,7 +104201,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 673
+        "line": 690
       },
       "handler": "inline",
       "controllerServices": [
@@ -103654,7 +104296,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103679,6 +104322,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103721,7 +104365,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1769
+        "line": 1786
       },
       "handler": "inline",
       "controllerServices": [
@@ -103811,7 +104455,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103836,6 +104481,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -103878,7 +104524,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1783
+        "line": 1800
       },
       "handler": "inline",
       "controllerServices": [
@@ -103966,7 +104612,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -103991,6 +104638,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104033,7 +104681,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 759
+        "line": 776
       },
       "handler": "inline",
       "controllerServices": [
@@ -104136,7 +104784,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104161,6 +104810,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104203,7 +104853,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1168
+        "line": 1185
       },
       "handler": "inline",
       "controllerServices": [
@@ -104288,7 +104938,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104313,6 +104964,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104355,7 +105007,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1178
+        "line": 1195
       },
       "handler": "inline",
       "controllerServices": [
@@ -104449,7 +105101,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104474,6 +105127,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104516,7 +105170,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1158
+        "line": 1175
       },
       "handler": "inline",
       "controllerServices": [
@@ -104600,7 +105254,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104625,6 +105280,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104667,7 +105323,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1121
+        "line": 1138
       },
       "handler": "inline",
       "controllerServices": [
@@ -104756,7 +105412,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104781,6 +105438,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -104823,7 +105481,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1036
+        "line": 1053
       },
       "handler": "inline",
       "controllerServices": [
@@ -104942,7 +105600,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -104967,6 +105626,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105009,7 +105669,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1001
+        "line": 1018
       },
       "handler": "inline",
       "controllerServices": [
@@ -105112,7 +105772,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -105137,6 +105798,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105179,7 +105841,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 987
+        "line": 1004
       },
       "handler": "inline",
       "controllerServices": [
@@ -105268,7 +105930,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -105293,6 +105956,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105335,7 +105999,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 975
+        "line": 992
       },
       "handler": "inline",
       "controllerServices": [
@@ -105417,7 +106081,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -105442,6 +106107,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105484,7 +106150,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1238
+        "line": 1255
       },
       "handler": "inline",
       "controllerServices": [
@@ -105572,7 +106238,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -105597,6 +106264,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105639,7 +106307,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1258
+        "line": 1275
       },
       "handler": "inline",
       "controllerServices": [
@@ -105729,7 +106397,8 @@
           "services/greenfield-api/scripts/qa-vault-package-install-plan.ts",
           "services/greenfield-api/src/auth/step-up/policy.ts",
           "services/greenfield-api/src/extensions/extension-router.ts",
-          "services/greenfield-api/src/modules/install-descriptor-service.ts"
+          "services/greenfield-api/src/modules/install-descriptor-service.ts",
+          "services/greenfield-api/src/modules/registry-service.ts"
         ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-data-ledger.mjs",
@@ -105754,6 +106423,7 @@
           "services/greenfield-api/tests/greenfield-product-frontend-v1.runtime.test.ts",
           "services/greenfield-api/tests/gubic.moliboo-hop.test.ts",
           "services/greenfield-api/tests/h1-unsigned-releases.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -105796,7 +106466,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1188
+        "line": 1205
       },
       "handler": "inline",
       "controllerServices": [
@@ -105905,7 +106575,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 1018
+        "line": 1035
       },
       "handler": "inline",
       "controllerServices": [
@@ -106026,7 +106696,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 520
+        "line": 537
       },
       "handler": "inline",
       "controllerServices": [
@@ -106149,7 +106819,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 526
+        "line": 543
       },
       "handler": "inline",
       "controllerServices": [
@@ -106259,7 +106929,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 899
+        "line": 916
       },
       "handler": "inline",
       "controllerServices": [
@@ -106379,7 +107049,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 919
+        "line": 936
       },
       "handler": "inline",
       "controllerServices": [
@@ -106489,7 +107159,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 930
+        "line": 947
       },
       "handler": "inline",
       "controllerServices": [
@@ -106603,7 +107273,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 940
+        "line": 957
       },
       "handler": "inline",
       "controllerServices": [
@@ -117536,7 +118206,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 341
+        "line": 358
       },
       "handler": "inline",
       "controllerServices": [
@@ -117645,7 +118315,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 353
+        "line": 370
       },
       "handler": "inline",
       "controllerServices": [
@@ -127309,7 +127979,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 466
+        "line": 483
       },
       "handler": "inline",
       "controllerServices": [
@@ -127415,7 +128085,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 190
+        "line": 192
       },
       "handler": "inline",
       "controllerServices": [
@@ -127506,6 +128176,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -127551,7 +128222,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 314
+        "line": 316
       },
       "handler": "inline",
       "controllerServices": [
@@ -127642,6 +128313,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -127687,7 +128359,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 501
+        "line": 518
       },
       "handler": "inline",
       "controllerServices": [
@@ -127781,6 +128453,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -127909,6 +128582,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128040,6 +128714,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128165,6 +128840,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128295,6 +128971,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128326,7 +129003,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 411
+        "line": 428
       },
       "handler": "inline",
       "controllerServices": [
@@ -128411,6 +129088,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128456,7 +129134,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 420
+        "line": 437
       },
       "handler": "inline",
       "controllerServices": [
@@ -128547,6 +129225,7 @@
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
           "scripts/verify-phase7m-b10.mjs",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-review-moderation.test.ts",
           "services/greenfield-api/tests/module-reviews.test.ts",
           "services/greenfield-api/tests/phase7e.vault-notes-platform.test.ts",
@@ -128592,7 +129271,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 199
+        "line": 201
       },
       "handler": "inline",
       "controllerServices": [
@@ -128706,7 +129385,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 323
+        "line": 340
       },
       "handler": "inline",
       "controllerServices": [
@@ -128822,7 +129501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 332
+        "line": 349
       },
       "handler": "inline",
       "controllerServices": [
@@ -128931,7 +129610,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 513
+        "line": 530
       },
       "handler": "inline",
       "controllerServices": [
@@ -129031,7 +129710,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 430
+        "line": 447
       },
       "handler": "inline",
       "controllerServices": [
@@ -129132,7 +129811,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 440
+        "line": 457
       },
       "handler": "inline",
       "controllerServices": [
@@ -129259,7 +129938,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 479
+        "line": 496
       },
       "handler": "inline",
       "controllerServices": [
@@ -129383,7 +130062,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/modules/routes/index.ts",
-        "line": 454
+        "line": 471
       },
       "handler": "inline",
       "controllerServices": [
@@ -132111,6 +132790,7 @@
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -132327,6 +133007,7 @@
           "services/greenfield-api/tests/messaging-v3.integration.test.ts",
           "services/greenfield-api/tests/messaging.integration.test.ts",
           "services/greenfield-api/tests/miniapps-bots.test.ts",
+          "services/greenfield-api/tests/module-dependencies.test.ts",
           "services/greenfield-api/tests/module-platform-02.records.test.ts",
           "services/greenfield-api/tests/module-platform-02b.functions-actions.test.ts",
           "services/greenfield-api/tests/module-platform-02b.media-sharing.test.ts",
@@ -144004,6 +144685,7 @@
         "GET /v1/admin/forge/reviews",
         "POST /v1/admin/forge/reviews/:id/approve",
         "POST /v1/admin/forge/reviews/:id/reject",
+        "GET /v1/forge/drafts",
         "POST /v1/forge/drafts",
         "GET /v1/forge/drafts/:id",
         "PATCH /v1/forge/drafts/:id",
@@ -154275,6 +154957,7 @@
         "POST /v1/developer/products/:productId/reviews",
         "POST /v1/developer/products/:productId/sources",
         "POST /v1/developer/products/:productId/test-groups",
+        "GET /v1/developer/publishers",
         "POST /v1/developer/publishers",
         "POST /v1/developer/publishers/:publisherId/namespaces",
         "POST /v1/intelligence/missions",
@@ -159086,6 +159769,7 @@
         "services/greenfield-api/src/functions/service.ts",
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/contribution-service.ts",
+        "services/greenfield-api/src/modules/dependency-resolution-service.ts",
         "services/greenfield-api/src/modules/dependency-resolver.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
         "services/greenfield-api/src/modules/extension-fabric-service.ts",
@@ -159169,6 +159853,7 @@
         "POST /v1/modules/:moduleId/backend/health",
         "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
         "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
+        "GET /v1/modules/:moduleId/dependency-resolution",
         "POST /v1/modules/:moduleId/disable",
         "POST /v1/modules/:moduleId/enable",
         "POST /v1/modules/:moduleId/install",
@@ -165220,6 +165905,7 @@
       ],
       "migrationIntroduced": "009_phase7a_module_platform.sql",
       "sourceReads": [
+        "services/greenfield-api/src/modules/dependency-resolution-service.ts",
         "services/greenfield-api/src/modules/dependency-resolver.ts"
       ],
       "sourceWrites": [
@@ -169495,6 +170181,7 @@
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
         "services/greenfield-api/src/modules/contribution-service.ts",
+        "services/greenfield-api/src/modules/dependency-resolution-service.ts",
         "services/greenfield-api/src/modules/dependency-resolver.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
         "services/greenfield-api/src/modules/extension-fabric-service.ts",
@@ -169589,6 +170276,7 @@
         "POST /v1/modules/:moduleId/backend/health",
         "POST /v1/modules/:moduleId/contributions/:contributionKey/disable",
         "POST /v1/modules/:moduleId/contributions/:contributionKey/enable",
+        "GET /v1/modules/:moduleId/dependency-resolution",
         "POST /v1/modules/:moduleId/disable",
         "POST /v1/modules/:moduleId/enable",
         "DELETE /v1/modules/:moduleId/install",
@@ -175849,6 +176537,7 @@
       "routeReads": [
         "GET /v1/admin/developer/publishers",
         "POST /v1/developer/products",
+        "GET /v1/developer/publishers",
         "POST /v1/developer/publishers/:publisherId/namespaces"
       ],
       "routeWrites": [
@@ -176007,6 +176696,7 @@
         "POST /v1/developer/gubic/submissions",
         "POST /v1/developer/gubic/submissions/:submissionId/withdraw",
         "POST /v1/developer/products",
+        "GET /v1/developer/publishers",
         "POST /v1/developer/publishers/:publisherId/namespaces",
         "DELETE /v1/me/identities/:actorId/publishers",
         "POST /v1/me/identities/:actorId/publishers",
@@ -176183,12 +176873,15 @@
       "timestamps": [],
       "migrationIntroduced": "091_greenfield_online_signing_authority.sql",
       "sourceReads": [
+        "services/greenfield-api/src/developers/service.ts",
         "services/greenfield-api/src/publisher/signing-authority.ts"
       ],
       "sourceWrites": [],
       "jobReads": [],
       "jobWrites": [],
-      "routeReads": [],
+      "routeReads": [
+        "GET /v1/developer/signing-grants"
+      ],
       "routeWrites": [],
       "orphanCandidate": false,
       "writeOnlyCandidate": false,
@@ -176638,6 +177331,7 @@
         "POST /v1/admin/registry/publishers/:publisherId/verify",
         "POST /v1/developer/products",
         "POST /v1/developer/products/:productId/reviews",
+        "GET /v1/developer/publishers",
         "POST /v1/developer/publishers",
         "GET /v1/gubic/publishers/:publisherId",
         "POST /v1/modules/:moduleId/install",
