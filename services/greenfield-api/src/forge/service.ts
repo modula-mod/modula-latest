@@ -679,48 +679,52 @@ export class ForgeService {
       if (readiness) readiness.passed = false
       result.passed = false
     }
-    // DESIGN §6 (module dependencies): the dependencies check runs AFTER
-    // the pure validateGeneratedModule() result because it needs the
-    // published registry (this service has DB access; the pure function
-    // does not). It runs the real resolver over the generated manifest.
-    // A cycle (with path) or a required dependency with no published
-    // satisfying version fails the check — and therefore validation, so
-    // the draft cannot be submitted. Optional deps are listed, never
-    // failing. The details list every declared dependency; this is what
-    // reviewers see in validation_json.
-    const dependencyPlan = await new GreenfieldModuleDependencyResolver(this.db).resolve({
-      moduleId: input.moduleId,
-      manifest: generated.manifest,
-    })
-    const declaredDependencies = dependencyPlan.dependencies
-      .filter(dependency => (dependency.relation === 'requires' || dependency.relation === 'optional') && !dependency.provides && dependency.moduleId !== 'unknown')
-      .map(dependency => ({
-        id: dependency.resolvedModuleId ?? dependency.moduleId,
-        versionRange: dependency.requestedRange,
-        kind: dependency.optional ? 'optional' as const : 'required' as const,
-        resolvedVersion: dependency.resolvedVersion,
-      }))
-    const dependencyFailures: string[] = []
-    if (dependencyPlan.circular) {
-      dependencyFailures.push(`DEPENDENCY_CYCLE: ${dependencyPlan.cyclePath.join(' -> ')}`)
-    }
-    for (const dependency of declaredDependencies) {
-      if (dependency.kind === 'required' && dependency.resolvedVersion === null) {
-        dependencyFailures.push(`Required dependency ${dependency.id}@${dependency.versionRange} has no published version satisfying its range`)
+    if (input.contributionType === 'module') {
+      // DESIGN §6 (module dependencies): the dependencies check runs AFTER
+      // the pure validateGeneratedModule() result because it needs the
+      // published registry (this service has DB access; the pure function
+      // does not). It runs the real resolver over the generated manifest.
+      // A cycle (with path) or a required dependency with no published
+      // satisfying version fails the check — and therefore validation, so
+      // the draft cannot be submitted. Optional deps are listed, never
+      // failing. The details list every declared dependency; this is what
+      // reviewers see in validation_json. Module drafts only:
+      // dependencies are a module-only declaration (the parser fails
+      // closed on the field for every other contribution type).
+      const dependencyPlan = await new GreenfieldModuleDependencyResolver(this.db).resolve({
+        moduleId: input.moduleId,
+        manifest: generated.manifest as unknown as GreenfieldModuleManifest,
+      })
+      const declaredDependencies = dependencyPlan.dependencies
+        .filter(dependency => (dependency.relation === 'requires' || dependency.relation === 'optional') && !dependency.provides && dependency.moduleId !== 'unknown')
+        .map(dependency => ({
+          id: dependency.resolvedModuleId ?? dependency.moduleId,
+          versionRange: dependency.requestedRange,
+          kind: dependency.optional ? 'optional' as const : 'required' as const,
+          resolvedVersion: dependency.resolvedVersion,
+        }))
+      const dependencyFailures: string[] = []
+      if (dependencyPlan.circular) {
+        dependencyFailures.push(`DEPENDENCY_CYCLE: ${dependencyPlan.cyclePath.join(' -> ')}`)
       }
+      for (const dependency of declaredDependencies) {
+        if (dependency.kind === 'required' && dependency.resolvedVersion === null) {
+          dependencyFailures.push(`Required dependency ${dependency.id}@${dependency.versionRange} has no published version satisfying its range`)
+        }
+      }
+      for (const error of dependencyPlan.errors) {
+        if (error.startsWith('DEPENDENCY_CYCLE') || error.startsWith('Required dependency ')) continue
+        if (!dependencyFailures.includes(error)) dependencyFailures.push(error)
+      }
+      result.checks.push({
+        id: 'dependencies',
+        name: 'Declared dependencies resolve against the published registry',
+        passed: dependencyFailures.length === 0,
+        failures: dependencyFailures,
+        details: declaredDependencies,
+      })
+      if (dependencyFailures.length > 0) result.passed = false
     }
-    for (const error of dependencyPlan.errors) {
-      if (error.startsWith('DEPENDENCY_CYCLE') || error.startsWith('Required dependency ')) continue
-      if (!dependencyFailures.includes(error)) dependencyFailures.push(error)
-    }
-    result.checks.push({
-      id: 'dependencies',
-      name: 'Declared dependencies resolve against the published registry',
-      passed: dependencyFailures.length === 0,
-      failures: dependencyFailures,
-      details: declaredDependencies,
-    })
-    if (dependencyFailures.length > 0) result.passed = false
     const updated = result.passed
       ? await this.setStatus(draftId, 'validated', {validation_json: sql`${JSON.stringify(result)}::jsonb`})
       : await this.setStatus(draftId, 'generated', {validation_json: sql`${JSON.stringify(result)}::jsonb`})

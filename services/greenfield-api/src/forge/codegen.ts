@@ -580,7 +580,7 @@ const SHARED_DRAFT_FIELDS = [
   'moduleId', 'version', 'name', 'description', 'permissions',
   'contributionType', 'template', 'family', 'bindings', 'grants', 'links', 'sourceRepository',
 ]
-const MODULE_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'blocks', 'dashboard', 'scoring', 'extensionPoints']
+const MODULE_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'collections', 'functions', 'newsroom', 'browserExtensions', 'effects', 'opening', 'monetisation', 'dependencies', 'blocks', 'dashboard', 'scoring', 'extensionPoints']
 const PANEL_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'surface', 'systemImage', 'frameHeightPt', 'items', 'glance', 'composer', 'utility']
 const GAME_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'game', 'orientation', 'touchControls', 'graphics', 'scoring']
 const PLUGIN_DRAFT_FIELDS = [...SHARED_DRAFT_FIELDS, 'target', 'rules', 'hooks', 'keyFields', 'onDuplicate', 'audited', 'digest', 'archive']
@@ -1523,6 +1523,46 @@ function parseModuleFields(template: string, draft: Record<string, unknown>, mod
       fail('FORGE_UNGENERATABLE', `Draft monetisation ${first.code} at ${first.path}: ${first.message}`)
     }
     out.monetisation = draft.monetisation as GreenfieldModuleMonetisation
+  }
+  // Product dependencies (module-dependencies DESIGN §2/§6): strict
+  // per-entry validation, mirroring main's parser; duplicates refuse.
+  if (draft.dependencies !== undefined) {
+    if (!Array.isArray(draft.dependencies)) fail('FORGE_UNGENERATABLE', 'Draft dependencies must be an array')
+    const dependencies = draft.dependencies.map((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}] must be an object`)
+      }
+      const record = entry as Record<string, unknown>
+      for (const key of Object.keys(record)) {
+        if (!['moduleId', 'versionRange', 'optional', 'reason'].includes(key)) {
+          fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}] has unknown field: ${key}`)
+        }
+      }
+      if (typeof record.moduleId !== 'string' || !MODULE_ID.test(record.moduleId)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].moduleId must be a lowercase reverse-domain identifier`)
+      }
+      if (typeof record.versionRange !== 'string' || record.versionRange.length < 1 || record.versionRange.length > 100) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].versionRange must be 1..100 characters`)
+      }
+      if (record.optional !== undefined && typeof record.optional !== 'boolean') {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].optional must be a boolean`)
+      }
+      if (record.reason !== undefined && (typeof record.reason !== 'string' || record.reason.length > 300)) {
+        fail('FORGE_UNGENERATABLE', `Draft dependencies[${index}].reason must be at most 300 characters`)
+      }
+      return {
+        moduleId: record.moduleId as string,
+        versionRange: record.versionRange as string,
+        ...(record.optional !== undefined ? {optional: record.optional as boolean} : {}),
+        ...(record.reason !== undefined ? {reason: record.reason as string} : {}),
+      }
+    })
+    const seenDependencies = new Set<string>()
+    for (const dependency of dependencies) {
+      if (seenDependencies.has(dependency.moduleId)) fail('FORGE_UNGENERATABLE', `Duplicate dependency: ${dependency.moduleId}`)
+      seenDependencies.add(dependency.moduleId)
+    }
+    out.dependencies = dependencies
   }
   return out
 }
@@ -2912,10 +2952,6 @@ export function generateForgeModule(
     // carries, so the product record and the module manifest can never
     // disagree about what the contribution earns. Absent means free.
     ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
-    // Monetisation declaration (§2.1): the same block the adapter manifest
-    // carries, so the product record and the module manifest can never
-    // disagree about what the contribution earns. Absent means free.
-    ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
   }
   if (input.family) {
     productManifest.family = {
@@ -2970,10 +3006,6 @@ export function generateForgeModule(
     source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
     license: {status: 'firstParty', evidenceIds: ['forge-generated-first-party']},
     trust: {requestedLevel: 'firstParty'},
-    // Monetisation declaration (§2.1): emitted verbatim from the draft.
-    // Absent means free; the agreement check (check 7) proves codegen
-    // carried it unchanged into this manifest and the product manifest.
-    ...(input.monetisation ? {monetisation: structuredClone(input.monetisation)} : {}),
     // Monetisation declaration (§2.1): emitted verbatim from the draft.
     // Absent means free; the agreement check (check 7) proves codegen
     // carried it unchanged into this manifest and the product manifest.
@@ -3096,7 +3128,20 @@ export function generateForgeModule(
       : {}),
     ...(input.family ? {family: {...input.family}} : {}),
     ...(input.bindings?.length || input.grants?.length ? {familyBindings: familyBindingsFor(input)} : {}),
-    dependencyGraph: {version: '2.0.0', requires: [], optional: [], recommended: [], conflicts: [], replaces: [], provides: []},
+    dependencyGraph: {
+      version: '2.0.0',
+      requires: (input.dependencies ?? []).filter(dependency => !dependency.optional).map(dependency => ({
+        moduleId: dependency.moduleId,
+        versionRange: dependency.versionRange,
+        ...(dependency.reason !== undefined ? {reason: dependency.reason} : {}),
+      })),
+      optional: (input.dependencies ?? []).filter(dependency => dependency.optional).map(dependency => ({
+        moduleId: dependency.moduleId,
+        versionRange: dependency.versionRange,
+        ...(dependency.reason !== undefined ? {reason: dependency.reason} : {}),
+      })),
+      recommended: [], conflicts: [], replaces: [], provides: [],
+    },
     capabilityDiscovery: {version: '2.0.0'},
     serviceRegistry: {version: '2.0.0', items: []},
     apiRegistry: {version: '2.0.0', items: []},
