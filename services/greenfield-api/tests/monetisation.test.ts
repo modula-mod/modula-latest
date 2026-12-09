@@ -132,7 +132,7 @@ describeIfDb('Monetisation P2 creator monetisation', () => {
 
   it('applies migration 147 and seeds the gift catalogue', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('174')
+    expect(version.value).toBe('175')
     const gifts = await db.selectFrom('greenfield_creator_gift_catalogue').selectAll().execute()
     expect(gifts.map(gift => gift.code)).toEqual(['rose', 'heart', 'coffee', 'star', 'crown', 'diamond'])
     expect(gifts.find(gift => gift.code === 'rose')?.price_minor.toString()).toBe('100')
