@@ -11956,6 +11956,108 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#transferDto"
     ]
   },
+  "GET /v1/me/inmail/drafts": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#list",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "POST /v1/me/inmail/drafts": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [
+      "greenfield_inmail_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#assertIdempotentPayload",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#create",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "DELETE /v1/me/inmail/drafts/:draftId": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#remove",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/inmail/drafts/:draftId": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "PATCH /v1/me/inmail/drafts/:draftId": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [
+      "In",
+      "greenfield_inmail_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#update"
+    ]
+  },
+  "POST /v1/me/inmail/drafts/:draftId/send": {
+    "reads": [
+      "greenfield_inmail_draft_attachments",
+      "greenfield_inmail_drafts"
+    ],
+    "writes": [
+      "greenfield_inmail_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#send",
+      "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
   "GET /v1/me/mascot-progress": {
     "reads": [
       "greenfield_mascot_progress"
@@ -13001,6 +13103,101 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#sendNow",
       "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
+  "GET /v1/me/story-drafts": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#list",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
+    ]
+  },
+  "POST /v1/me/story-drafts": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [
+      "greenfield_story_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#assertIdempotentPayload",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#create",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
+    ]
+  },
+  "DELETE /v1/me/story-drafts/:draftId": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [
+      "greenfield_story_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#remove",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/story-drafts/:draftId": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
+    ]
+  },
+  "PATCH /v1/me/story-drafts/:draftId": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [
+      "greenfield_story_drafts",
+      "story"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#update"
+    ]
+  },
+  "POST /v1/me/story-drafts/:draftId/publish": {
+    "reads": [
+      "greenfield_story_drafts"
+    ],
+    "writes": [
+      "greenfield_story_drafts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#get",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#ownedDraft",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#publish",
+      "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
     ]
   },
   "GET /v1/me/verification": {

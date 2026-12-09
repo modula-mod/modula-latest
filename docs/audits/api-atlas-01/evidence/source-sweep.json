@@ -297,7 +297,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 180,
+      "line": 182,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
@@ -394,6 +394,27 @@
       "excerpt": "if (!parsed || typeof parsed.packId !== 'string' || !PACK_ID.test(parsed.packId)) throw new Error()"
     },
     {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 183,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!draft.sentMessageId) throw new Error('Sent draft is missing its message identity')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 244,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft send did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 247,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft send did not commit atomically')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
       "line": 154,
       "marker": "throw new Error",
@@ -403,6 +424,27 @@
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
       "line": 185,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 191,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!draft.publishedStoryId) throw new Error('Published draft is missing its story identity')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 229,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 232,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -4135,7 +4177,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 180,
+      "line": 182,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
@@ -4232,6 +4274,27 @@
       "excerpt": "if (!parsed || typeof parsed.packId !== 'string' || !PACK_ID.test(parsed.packId)) throw new Error()"
     },
     {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 183,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!draft.sentMessageId) throw new Error('Sent draft is missing its message identity')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 244,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft send did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/inmail-drafts.ts",
+      "line": 247,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft send did not commit atomically')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
       "line": 154,
       "marker": "throw new Error",
@@ -4241,6 +4304,27 @@
     {
       "file": "services/greenfield-api/src/domains/drafts/service.ts",
       "line": 185,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 191,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "if (!draft.publishedStoryId) throw new Error('Published draft is missing its story identity')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 229,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Draft publication did not commit atomically')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
+      "line": 232,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"

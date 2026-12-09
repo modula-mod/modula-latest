@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "0074ef95230a2b05467f87ff72123a36c4982f62",
-    "migrationTip": "172_forge_universal_codegen",
-    "migrationCount": 172,
+    "migrationsTreeSha": "eefe48d6f25e83f1156c3af4b47b6422ef3c4268",
+    "migrationTip": "173_inmail_story_drafts",
+    "migrationCount": 173,
     "counts": {
-      "tables": 553,
+      "tables": 556,
       "byPrivacy": {
         "public": 106,
-        "account-private": 257,
+        "account-private": 260,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
-        "replicable": 148,
+        "replicable": 151,
         "metadata-only": 94,
         "non-replicable": 311
       },
       "byWriter": {
-        "greenfield-api": 433,
+        "greenfield-api": 431,
         "greenfield-worker": 27,
-        "api+worker": 63,
+        "api+worker": 68,
         "system": 30
       },
       "byOwner": {
@@ -41,7 +41,7 @@
         "gubic": 9,
         "intelligence": 32,
         "live": 11,
-        "mail": 9,
+        "mail": 11,
         "media": 2,
         "messaging": 22,
         "modules": 96,
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 41,
         "search": 7,
-        "social": 104,
+        "social": 105,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -3181,6 +3181,32 @@
       "notes": "Identity transfer deeds (migration 168): the deed is a private record between the two accounts; only the parties can read it, via the /v1/me/identity-transfers routes."
     },
     {
+      "table": "greenfield_inmail_draft_attachments",
+      "introducedIn": "173_inmail_story_drafts.sql",
+      "source": "migration",
+      "owner": "mail",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-inmail-draft-attachments",
+      "classificationSource": "rule",
+      "notes": "In-Mail draft attachment bindings (migration 173): private to the draft owner; the attachment payloads themselves stay under the attachments classification."
+    },
+    {
+      "table": "greenfield_inmail_drafts",
+      "introducedIn": "173_inmail_story_drafts.sql",
+      "source": "migration",
+      "owner": "mail",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-inmail-drafts",
+      "classificationSource": "rule",
+      "notes": "In-Mail drafts (migration 173): unsent mail drafts move with the account; contents are private to the owner."
+    },
+    {
       "table": "greenfield_inmail_folders",
       "introducedIn": "106_inmail_folders.sql",
       "source": "migration",
@@ -4699,7 +4725,7 @@
       "introducedIn": "087_greenfield_collections_and_drafts.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "replicable",
@@ -4711,7 +4737,7 @@
       "introducedIn": "087_greenfield_collections_and_drafts.sql",
       "source": "migration",
       "owner": "social",
-      "writer": "greenfield-api",
+      "writer": "api+worker",
       "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "replicable",
@@ -5848,6 +5874,19 @@
       "replication": "replicable",
       "classificationRule": "R-stickers",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_story_drafts",
+      "introducedIn": "173_inmail_story_drafts.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-story-drafts",
+      "classificationSource": "rule",
+      "notes": "Story drafts (migration 173): unpublished story drafts move with the account; private until published."
     },
     {
       "table": "greenfield_story_groups",
