@@ -10948,6 +10948,147 @@
       "services/greenfield-api/src/domains/monetisation/service.ts#validateGiftInput"
     ]
   },
+  "GET /v1/me/affiliation-invites": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#listAffiliationInvites",
+      "services/greenfield-api/src/domains/company-pages/service.ts#listMyPages",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
+  "POST /v1/me/affiliations": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#insertAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requestAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#resolvePageByHandle"
+    ]
+  },
+  "PATCH /v1/me/affiliations/:id": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations",
+      "the"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#patchAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
+  "POST /v1/me/affiliations/:id/accept": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#assertDecider",
+      "services/greenfield-api/src/domains/company-pages/service.ts#decideAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
+  "POST /v1/me/affiliations/:id/decline": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#assertDecider",
+      "services/greenfield-api/src/domains/company-pages/service.ts#decideAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
+  "POST /v1/me/affiliations/:id/revoke": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#revokeAffiliation"
+    ]
+  },
   "GET /v1/me/algorithm/topics": {
     "reads": [
       "greenfield_algorithm_topic_controls"
@@ -11484,6 +11625,61 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#listIdentities"
     ]
   },
+  "DELETE /v1/me/identities/:actorId/page": {
+    "reads": [
+      "actors",
+      "greenfield_page_roles",
+      "greenfield_pages"
+    ],
+    "writes": [
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#deletePage",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
+    ]
+  },
+  "PATCH /v1/me/identities/:actorId/page": {
+    "reads": [
+      "actors",
+      "greenfield_page_roles",
+      "greenfield_pages"
+    ],
+    "writes": [
+      "greenfield_pages",
+      "the"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requireManager",
+      "services/greenfield-api/src/domains/company-pages/service.ts#updatePage"
+    ]
+  },
+  "POST /v1/me/identities/:actorId/page": {
+    "reads": [
+      "actors",
+      "greenfield_pages"
+    ],
+    "writes": [
+      "greenfield_pages"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#createPage"
+    ]
+  },
   "DELETE /v1/me/identities/:actorId/publishers": {
     "reads": [
       "actors",
@@ -11524,7 +11720,8 @@
       "greenfield_identity_transfers",
       "greenfield_publisher_owners",
       "posts",
-      "profiles"
+      "profiles",
+      "the"
     ],
     "writes": [
       "greenfield_identity_transfers"
@@ -11566,7 +11763,8 @@
       "greenfield_identity_transfers",
       "greenfield_publisher_owners",
       "posts",
-      "profiles"
+      "profiles",
+      "the"
     ],
     "writes": [
       "actors",
@@ -12101,6 +12299,22 @@
     "evidence": [
       "services/greenfield-api/src/domains/nodus-backup/service.ts#lockAccount",
       "services/greenfield-api/src/domains/nodus-backup/service.ts#upsertSnapshot"
+    ]
+  },
+  "GET /v1/me/pages": {
+    "reads": [
+      "actors",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#listMyPages",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId"
     ]
   },
   "GET /v1/me/profile-tabs": {
@@ -15795,6 +16009,109 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#markAllRead"
+    ]
+  },
+  "POST /v1/pages/:actorId/affiliations": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_affiliations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDtoById",
+      "services/greenfield-api/src/domains/company-pages/service.ts#insertAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#inviteAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadAffiliation",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requireManager",
+      "services/greenfield-api/src/domains/company-pages/service.ts#resolvePersonByHandle"
+    ]
+  },
+  "GET /v1/pages/:actorId/communities": {
+    "reads": [
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_pages"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#listPageCommunities"
+    ]
+  },
+  "POST /v1/pages/:actorId/roles": {
+    "reads": [
+      "Admin",
+      "actors",
+      "greenfield_accounts",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_page_roles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#assertNotTeenAccount",
+      "services/greenfield-api/src/domains/company-pages/service.ts#grantRole",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requireManager",
+      "services/greenfield-api/src/domains/company-pages/service.ts#resolvePersonByHandle"
+    ]
+  },
+  "DELETE /v1/pages/:actorId/roles/:personActorId": {
+    "reads": [
+      "actors",
+      "greenfield_page_roles",
+      "greenfield_pages"
+    ],
+    "writes": [
+      "greenfield_page_roles"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requireManager",
+      "services/greenfield-api/src/domains/company-pages/service.ts#revokeRole"
+    ]
+  },
+  "GET /v1/pages/:actorId/team": {
+    "reads": [
+      "actors",
+      "greenfield_page_affiliations",
+      "greenfield_page_roles",
+      "greenfield_pages",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/company-pages/service.ts#affiliationDto",
+      "services/greenfield-api/src/domains/company-pages/service.ts#getTeam",
+      "services/greenfield-api/src/domains/company-pages/service.ts#loadPageContext",
+      "services/greenfield-api/src/domains/company-pages/service.ts#primaryActorId",
+      "services/greenfield-api/src/domains/company-pages/service.ts#requireManager"
     ]
   },
   "GET /v1/plugins": {

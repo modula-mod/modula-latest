@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "cd714d1ae678d94c9bba1eb35550c83fb15a5511",
-    "migrationTip": "169_focus_quiet_manual_and_presence",
-    "migrationCount": 169,
+    "migrationsTreeSha": "4ab06c25b316e4f7b19fc8b0c1eecea5c18f8d6e",
+    "migrationTip": "170_company_pages",
+    "migrationCount": 170,
     "counts": {
-      "tables": 550,
+      "tables": 553,
       "byPrivacy": {
-        "public": 105,
-        "account-private": 255,
+        "public": 106,
+        "account-private": 257,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
         "replicable": 148,
         "metadata-only": 94,
-        "non-replicable": 308
+        "non-replicable": 311
       },
       "byWriter": {
-        "greenfield-api": 432,
+        "greenfield-api": 435,
         "greenfield-worker": 27,
         "api+worker": 61,
         "system": 30
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 41,
         "search": 7,
-        "social": 101,
+        "social": 104,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -4592,6 +4592,45 @@
       "classificationRule": "R-offers",
       "classificationSource": "rule",
       "notes": "Public offer catalogue."
+    },
+    {
+      "table": "greenfield_page_affiliations",
+      "introducedIn": "170_company_pages.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-page-affiliations",
+      "classificationSource": "rule",
+      "notes": "Page affiliation rows (migration 170): dual-consent display facts; only rows passing the full display rule (active, not hidden, owner organisation-verified) project onto profile DTOs and bylines."
+    },
+    {
+      "table": "greenfield_page_roles",
+      "introducedIn": "170_company_pages.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-page-roles",
+      "classificationSource": "rule",
+      "notes": "Page Admin/Editor role grants (migration 170): private permission rows held by a person's primary actor; never displayed publicly."
+    },
+    {
+      "table": "greenfield_pages",
+      "introducedIn": "170_company_pages.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-pages",
+      "classificationSource": "rule",
+      "notes": "Company Page records (migration 170): page-only fields of an organisation/team identity; the public fields project onto profile DTOs, ownership stays actors.account_id."
     },
     {
       "table": "greenfield_passkeys",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T00:01:43.976Z",
+  "capturedAt": "2026-12-09T01:00:07.066Z",
   "source": {
-    "branch": "settle/tab-bar-focus-atlas",
-    "headAtCapture": "6cdec2036c3df4f35d3ce71adbe8ed1554f3f9f5",
+    "branch": "settle/company-pages-atlas",
+    "headAtCapture": "c2468ad65bf4063592cda27148e81d4a0164628a",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "ce173781af314ee6443c0a0f9480a89b1e026dd51e0b5724b76e58218e294527"
+    "apiSourceSha256": "1f043d3765d95b55b7161576058e6e884c4a09c79db4e2ecd163e027b630e8ea"
   },
   "runtimeRoutes": [
     {
@@ -18966,6 +18966,177 @@
       "method": "POST",
       "url": "/v1/admin/badges/:badgeId/revoke",
       "path": "/v1/admin/badges/:badgeId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/identities/:actorId/page",
+      "path": "/v1/me/identities/:actorId/page",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/me/identities/:actorId/page",
+      "path": "/v1/me/identities/:actorId/page",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/identities/:actorId/page",
+      "path": "/v1/me/identities/:actorId/page",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/pages",
+      "path": "/v1/me/pages",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/pages",
+      "path": "/v1/me/pages",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/pages/:actorId/roles",
+      "path": "/v1/pages/:actorId/roles",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/pages/:actorId/roles/:personActorId",
+      "path": "/v1/pages/:actorId/roles/:personActorId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/pages/:actorId/team",
+      "path": "/v1/pages/:actorId/team",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/pages/:actorId/team",
+      "path": "/v1/pages/:actorId/team",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/pages/:actorId/communities",
+      "path": "/v1/pages/:actorId/communities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/pages/:actorId/communities",
+      "path": "/v1/pages/:actorId/communities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/pages/:actorId/affiliations",
+      "path": "/v1/pages/:actorId/affiliations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/affiliations",
+      "path": "/v1/me/affiliations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/affiliation-invites",
+      "path": "/v1/me/affiliation-invites",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/affiliation-invites",
+      "path": "/v1/me/affiliation-invites",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/affiliations/:id/accept",
+      "path": "/v1/me/affiliations/:id/accept",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/affiliations/:id/decline",
+      "path": "/v1/me/affiliations/:id/decline",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/affiliations/:id/revoke",
+      "path": "/v1/me/affiliations/:id/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/me/affiliations/:id",
+      "path": "/v1/me/affiliations/:id",
       "prefix": "",
       "schema": null,
       "config": null,
