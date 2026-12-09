@@ -102,6 +102,7 @@ import {LiveService} from '../domains/live/service.js'
 import {registerAudioRoomsRoutes} from './register-audio-rooms-routes.js'
 import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
+import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
@@ -3991,6 +3992,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMolibooGameRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooGenesisRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})
   await registerDailyDigestRoutes(app, db, config, {feedConfig})
   await registerRecapRoutes(app, db, config, {feedConfig, writeConfig, mutationsAllowed})
