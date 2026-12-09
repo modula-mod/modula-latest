@@ -329,6 +329,7 @@ describeIfDb('forge codegen + publish', () => {
       'signature-readiness',
       'monetisation',
       'ads-sdk',
+      'dependencies',
     ])
 
     const status = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/status`, headers: owner()})

@@ -241,6 +241,22 @@ const DRAFT_BODY_SCHEMA = {
       },
     },
     sourceRepository: {type: 'string', minLength: 1, maxLength: 160, pattern: '^modula-mod/[a-z0-9][a-z0-9-]*$'},
+    // Product dependencies (module-dependencies DESIGN §2/§6). Coarse gate
+    // only — the parser (codegen.ts) is the strict gate.
+    dependencies: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['moduleId', 'versionRange'],
+        properties: {
+          moduleId: {type: 'string', minLength: 3, maxLength: 160},
+          versionRange: {type: 'string', minLength: 1, maxLength: 100},
+          optional: {type: 'boolean'},
+          reason: {type: 'string', maxLength: 300},
+        },
+      },
+    },
   },
 }
 
@@ -336,6 +352,17 @@ export async function registerForgeRoutes(
       return reply.code(result.replayed ? 200 : 201).send(successEnvelope(result.draft, request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Forge draft creation failed')
+    }
+  })
+
+  // DESIGN §7 (module dependencies): the caller's Forge drafts + summary.
+  app.get('/v1/forge/drafts', {...routeConfig.profileConfig}, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await service.listOwnDrafts(auth.accountId), request.id))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Forge draft listing failed')
     }
   })
 

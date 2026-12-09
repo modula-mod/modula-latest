@@ -12,6 +12,8 @@ export type ModuleDomainErrorCode =
   | 'ARTIFACT_DIGEST_MISMATCH'
   | 'HOST_VERSION_TOO_OLD'
   | 'CONFLICT'
+  | 'DEPENDENCY_UNSATISFIED'
+  | 'DEPENDENCY_BLOCKED'
   | 'REVISION_CONFLICT'
   | 'MUTATION_REUSE_CONFLICT'
   | 'INVALID_CURSOR'
@@ -32,14 +34,16 @@ export type ModuleDomainErrorCode =
 
 export class ModuleDomainError extends Error {
   readonly code: ModuleDomainErrorCode
+  readonly details?: Record<string, unknown>
 
-  constructor(code: ModuleDomainErrorCode, message: string) {
+  constructor(code: ModuleDomainErrorCode, message: string, details?: Record<string, unknown>) {
     super(message)
     this.name = 'ModuleDomainError'
     this.code = code
+    this.details = details
   }
 }
 
-export function moduleError(code: ModuleDomainErrorCode, message: string): ModuleDomainError {
-  return new ModuleDomainError(code, message)
+export function moduleError(code: ModuleDomainErrorCode, message: string, details?: Record<string, unknown>): ModuleDomainError {
+  return new ModuleDomainError(code, message, details)
 }
