@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "atlas-settle-module-deps",
-      "sourceSha256": "1df66fe12dd8d1fea60721d96ed2d2296602bab13c16b9a15b5b72f27f89007d",
-      "capturedAt": "2026-12-09T07:14:03.388Z",
+      "branch": "atlas-settle-post-edit-cap",
+      "sourceSha256": "8c5eb5bac6ab597498471b285ff1c1cac229aa4dde9a1a93b9249829b36c7a06",
+      "capturedAt": "2026-12-09T07:37:44.780Z",
       "routeCount": 1648
     },
     "status": "PASS"

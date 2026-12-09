@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-09T07:14:03.388Z for branch `atlas-settle-module-deps`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-09T07:37:44.780Z for branch `atlas-settle-post-edit-cap`; this does not claim deployment.
 
 - Runtime method routes: 1648
 - Application routes: 1171

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T07:14:03.388Z",
+  "capturedAt": "2026-12-09T07:37:44.780Z",
   "source": {
-    "branch": "atlas-settle-module-deps",
-    "headAtCapture": "cfef6feec325f18c0d3c8d6948ca17399a50ff26",
+    "branch": "atlas-settle-post-edit-cap",
+    "headAtCapture": "1c06e18e1bcf2573dd638053ade7a2fa78dad260",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1df66fe12dd8d1fea60721d96ed2d2296602bab13c16b9a15b5b72f27f89007d"
+    "apiSourceSha256": "8c5eb5bac6ab597498471b285ff1c1cac229aa4dde9a1a93b9249829b36c7a06"
   },
   "runtimeRoutes": [
     {
