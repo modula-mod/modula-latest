@@ -332,6 +332,52 @@ describeIfDb('Moliboo Genesis integration', () => {
     expect(verify.json().data.verification.verified).toBe(false)
   })
 
+  it('stamps revealed_at once at reveal and never moves it on replay', async () => {
+    const account = await createVerifiedAccount('genesis-reveal-')
+    const headers = {authorization: `Bearer ${account.accessToken}`}
+    const before = await app.inject({method: 'GET', url: '/v1/me/moliboo/genesis', headers})
+    expect(before.statusCode).toBe(200)
+    expect(before.json().data.revealedAt).toBeNull()
+
+    const first = await app.inject({method: 'POST', url: '/v1/me/moliboo/genesis/reveal', headers})
+    expect(first.statusCode).toBe(200)
+    const firstStamp = first.json().data.revealedAt
+    expect(typeof firstStamp).toBe('string')
+    expect(first.json().data.reveal.isNew).toBe(true)
+    expect(first.json().data.reveal.revealedAt).toBe(firstStamp)
+
+    const row = await db
+      .selectFrom('greenfield_moliboo_genesis_instances')
+      .select(['revealed_at'])
+      .where('account_id', '=', account.accountId)
+      .executeTakeFirstOrThrow()
+    expect(row.revealed_at?.toISOString()).toBe(firstStamp)
+
+    const replay = await app.inject({method: 'POST', url: '/v1/me/moliboo/genesis/reveal', headers})
+    expect(replay.statusCode).toBe(200)
+    expect(replay.json().data.revealedAt).toBe(firstStamp)
+    expect(replay.json().data.reveal.isNew).toBe(false)
+
+    const after = await app.inject({method: 'GET', url: '/v1/me/moliboo/genesis', headers})
+    expect(after.json().data.revealedAt).toBe(firstStamp)
+  })
+
+  it('keeps revealed_at NULL until the reveal, and naming does not stamp it', async () => {
+    const account = await createVerifiedAccount('genesis-unrevealed-')
+    const headers = {authorization: `Bearer ${account.accessToken}`}
+    const named = await app.inject({
+      method: 'POST', url: '/v1/me/moliboo/genesis/name', headers, payload: {name: 'Unrevealed'},
+    })
+    expect(named.statusCode).toBe(200)
+    expect(named.json().data.revealedAt).toBeNull()
+    const row = await db
+      .selectFrom('greenfield_moliboo_genesis_instances')
+      .select(['revealed_at'])
+      .where('account_id', '=', account.accountId)
+      .executeTakeFirstOrThrow()
+    expect(row.revealed_at).toBeNull()
+  })
+
   it('rejects bad names', async () => {
     const account = await createVerifiedAccount('genesis-badname-')
     const headers = {authorization: `Bearer ${account.accessToken}`}
@@ -353,6 +399,7 @@ describeIfDb('Moliboo Genesis integration', () => {
     expect((await app.inject({method: 'GET', url: '/v1/me/moliboo/genesis'})).statusCode).toBe(401)
     expect((await app.inject({method: 'GET', url: '/v1/me/moliboo/certificates'})).statusCode).toBe(401)
     expect((await app.inject({method: 'POST', url: '/v1/me/moliboo/genesis/name', payload: {name: 'X'}})).statusCode).toBe(401)
+    expect((await app.inject({method: 'POST', url: '/v1/me/moliboo/genesis/reveal'})).statusCode).toBe(401)
   })
 
   it('lists my certificates', async () => {
