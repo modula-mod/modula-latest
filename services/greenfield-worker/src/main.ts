@@ -26,6 +26,7 @@ import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
 import {DRAFT_SWEEP_INTERVAL_MS, runDraftRetentionSweep} from './drafts/sweep.js'
+import {GOAL_SWEEP_INTERVAL_MS, runGoalRetentionSweep} from './goals/sweep.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
@@ -85,6 +86,7 @@ async function main() {
   let lastRulesSweep = 0
   let lastSessionExpiry = 0
   let lastDraftSweep = 0
+  let lastGoalSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -318,6 +320,19 @@ async function main() {
         } catch (error) {
           metrics.increment('draftSweepErrors')
           log.error({operation: 'drafts.retention', error}, 'draft retention sweep failed')
+        }
+      }
+      // Goal retention (Goals domain, migration 175): hard-purge goal
+      // tombstones older than 30 days. No abandoned-expiry for goals.
+      if (now - lastGoalSweep >= GOAL_SWEEP_INTERVAL_MS) {
+        lastGoalSweep = now
+        try {
+          const result = await runGoalRetentionSweep(db)
+          metrics.increment('goalSweepRuns')
+          if (result.purgedGoals > 0) log.info({operation: 'goals.retention', ...result}, 'goal retention sweep')
+        } catch (error) {
+          metrics.increment('goalSweepErrors')
+          log.error({operation: 'goals.retention', error}, 'goal retention sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {
