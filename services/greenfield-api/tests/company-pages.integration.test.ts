@@ -10,11 +10,11 @@ import {migrateUp} from '../src/database/migrate.js'
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
-// Company Pages (migration 169; design sections 1-6, decisions
+// Company Pages (migration 170; design sections 1-6, decisions
 // 2026-12-09 00:22 + 01:05). A page is a state of an organisation|team
 // identity; roles are permissions, affiliations are dual-consent display
 // facts gated on the page owner's derived organisation verification.
-describeIfDb('Company Pages (migration 169)', () => {
+describeIfDb('Company Pages (migration 170)', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let root: string
@@ -144,9 +144,9 @@ describeIfDb('Company Pages (migration 169)', () => {
       .execute()
   }
 
-  it('applies migration 169 with the three page tables', async () => {
+  it('applies migration 170 with the three page tables', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('169')
+    expect(version.value).toBe('170')
     const page = await db.selectFrom('greenfield_pages').selectAll().limit(1).execute()
     expect(Array.isArray(page)).toBe(true)
   })

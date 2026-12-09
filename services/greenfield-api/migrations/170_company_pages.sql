@@ -1,4 +1,4 @@
--- 169_company_pages: Company Pages (design ~/workspace/company-pages/DESIGN.md
+-- 170_company_pages: Company Pages (design ~/workspace/company-pages/DESIGN.md
 -- sections 1-6; decisions 2026-12-09 00:22 + 01:05).
 --
 -- A page is a state of an identity, not a new object: greenfield_pages is a
@@ -67,5 +67,5 @@ REVOKE ALL ON greenfield_pages, greenfield_page_roles, greenfield_page_affiliati
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_pages, greenfield_page_roles, greenfield_page_affiliations TO modula_api;
 GRANT SELECT ON greenfield_pages, greenfield_page_roles, greenfield_page_affiliations TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '169')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '170')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
