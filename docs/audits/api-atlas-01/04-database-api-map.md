@@ -7386,9 +7386,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `149_post_scheduling_drafts_edits.sql`
-- Routes reading: `POST /v1/posts`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `POST /v1/posts`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/posts/scheduling.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/posts/scheduling.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/posts/scheduling.ts`
 - Disposition: active read/write or ledger/schema table
 

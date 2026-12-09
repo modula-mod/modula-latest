@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/attachment-delete-draft-guard",
-      "sourceSha256": "938bdb02e0b85751d56f78affca2006c121b1e0c5f09b01bbec99dc5eb71dd48",
-      "capturedAt": "2026-12-09T10:52:45.796Z",
+      "branch": "server/attachment-delete-scheduled-guard",
+      "sourceSha256": "f25c648b41d2c5a46e435d8d45d924c58dfd923b2a132479f3c9c3375489e9d7",
+      "capturedAt": "2026-12-09T11:42:10.657Z",
       "routeCount": 1669
     },
     "status": "PASS"
@@ -25510,6 +25510,7 @@
           "attachments",
           "greenfield_inmail_draft_attachments",
           "greenfield_post_draft_content",
+          "greenfield_scheduled_post_content",
           "greenfield_story_drafts",
           "the"
         ],
@@ -182308,6 +182309,7 @@
       "timestamps": [],
       "migrationIntroduced": "149_post_scheduling_drafts_edits.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/attachments/service.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/service.ts",
         "services/greenfield-api/src/domains/posts/scheduling.ts",
@@ -182322,6 +182324,7 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "DELETE /v1/attachments/:attachmentId",
         "POST /v1/posts"
       ],
       "routeWrites": [],

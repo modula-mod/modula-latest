@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T10:52:45.796Z",
+  "capturedAt": "2026-12-09T11:42:10.657Z",
   "source": {
-    "branch": "server/attachment-delete-draft-guard",
-    "headAtCapture": "917a515ee8905d07c765ac9160147a209087d3be",
+    "branch": "server/attachment-delete-scheduled-guard",
+    "headAtCapture": "821a216704b3faf3299078ca089ffb7980bc7fbb",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "938bdb02e0b85751d56f78affca2006c121b1e0c5f09b01bbec99dc5eb71dd48"
+    "apiSourceSha256": "f25c648b41d2c5a46e435d8d45d924c58dfd923b2a132479f3c9c3375489e9d7"
   },
   "runtimeRoutes": [
     {
