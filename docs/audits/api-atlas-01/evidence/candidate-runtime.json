@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T07:37:44.780Z",
+  "capturedAt": "2026-12-09T07:46:49.408Z",
   "source": {
-    "branch": "atlas-settle-post-edit-cap",
-    "headAtCapture": "1c06e18e1bcf2573dd638053ade7a2fa78dad260",
+    "branch": "server/company-pages-contract-completion",
+    "headAtCapture": "205a96e6cc43f33dbc7fffc04b22fb9da2a08b36",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "8c5eb5bac6ab597498471b285ff1c1cac229aa4dde9a1a93b9249829b36c7a06"
+    "apiSourceSha256": "5e86ddd77162bfaff3744d33d79b9a30f8ce2500a7afe6afbf627af9fa0a289e"
   },
   "runtimeRoutes": [
     {
@@ -19119,6 +19119,24 @@
       "method": "HEAD",
       "url": "/v1/me/affiliation-invites",
       "path": "/v1/me/affiliation-invites",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/affiliations",
+      "path": "/v1/me/affiliations",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/affiliations",
+      "path": "/v1/me/affiliations",
       "prefix": "",
       "schema": null,
       "config": null,
