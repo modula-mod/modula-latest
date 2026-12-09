@@ -88,6 +88,13 @@ GRANT SELECT, UPDATE, DELETE ON
   greenfield_story_drafts
 TO modula_worker;
 
+-- The same sweep also expires 180-day-old post drafts (087 tables):
+-- it DELETEs their content rows and UPDATEs the draft row. Migration 087
+-- granted the worker only SELECT on those tables, so the post-draft leg
+-- needs its own grants here.
+GRANT UPDATE ON greenfield_post_drafts TO modula_worker;
+GRANT DELETE ON greenfield_post_draft_content TO modula_worker;
+
 GRANT SELECT ON
   greenfield_inmail_drafts,
   greenfield_inmail_draft_attachments,
