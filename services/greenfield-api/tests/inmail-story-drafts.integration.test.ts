@@ -287,6 +287,58 @@ describeIfDb('GreenField In-Mail and Story drafts (Drafts Sync S1+S2)', () => {
     expect(over.json().error.message).toContain('100')
   })
 
+  it('attachment delete: draft-referenced attachments conflict (409) in all three families; unreferenced delete cleanly', async () => {
+    const owner = await createVerifiedUser(`ad${runSuffix}`.slice(0, 20), 'Attachment Delete Owner')
+
+    // Unreferenced attachment deletes cleanly.
+    const freeId = await createReadyImage(owner.accessToken, `free-${runSuffix}.png`)
+    const freeDelete = await authed(owner.accessToken, 'DELETE', `/v1/attachments/${freeId}`)
+    expect(freeDelete.statusCode, freeDelete.body).toBe(200)
+    expect(freeDelete.json().data.deleted).toBe(true)
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', freeId).execute()).toHaveLength(0)
+
+    // Post draft reservation -> 409 CONFLICT (pre-existing guard, pinned here).
+    const postAttachmentId = await createReadyImage(owner.accessToken, `postref-${runSuffix}.png`)
+    const postDraft = await authed(owner.accessToken, 'POST', '/v1/me/drafts', {
+      text: 'Post draft holding media', content: [{type: 'image', attachmentId: postAttachmentId}],
+    })
+    expect(postDraft.statusCode, postDraft.body).toBe(201)
+    const postBlocked = await authed(owner.accessToken, 'DELETE', `/v1/attachments/${postAttachmentId}`)
+    expect(postBlocked.statusCode, postBlocked.body).toBe(409)
+    expect(postBlocked.json().error.code).toBe('CONFLICT')
+
+    // In-Mail draft reservation -> 409 CONFLICT (regression: was 500 via FK violation).
+    const inmailAttachmentId = await createReadyImage(owner.accessToken, `imailref-${runSuffix}.png`)
+    const inmailDraft = await authed(owner.accessToken, 'POST', '/v1/me/inmail/drafts', {
+      recipients: ['someone'], subject: 'Holding media', body: 'See attached',
+      attachments: [{attachmentId: inmailAttachmentId}],
+    })
+    expect(inmailDraft.statusCode, inmailDraft.body).toBe(201)
+    const inmailDraftId = inmailDraft.json().data.draft.id as string
+    const inmailBlocked = await authed(owner.accessToken, 'DELETE', `/v1/attachments/${inmailAttachmentId}`)
+    expect(inmailBlocked.statusCode, inmailBlocked.body).toBe(409)
+    expect(inmailBlocked.json().error.code).toBe('CONFLICT')
+    // Deleting the draft removes its binding rows, and the attachment delete then succeeds.
+    const inmailDraftDelete = await authed(owner.accessToken, 'DELETE', `/v1/me/inmail/drafts/${inmailDraftId}?expectedVersion=1`)
+    expect(inmailDraftDelete.statusCode, inmailDraftDelete.body).toBe(200)
+    const inmailFreed = await authed(owner.accessToken, 'DELETE', `/v1/attachments/${inmailAttachmentId}`)
+    expect(inmailFreed.statusCode, inmailFreed.body).toBe(200)
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', inmailAttachmentId).execute()).toHaveLength(0)
+
+    // Story draft reservation -> 409 CONFLICT (regression: was 500 via FK violation).
+    const storyAttachmentId = await createReadyImage(owner.accessToken, `storyref-${runSuffix}.png`)
+    const storyDraft = await authed(owner.accessToken, 'POST', '/v1/me/story-drafts', {
+      media: {attachmentId: storyAttachmentId, mediaKind: 'image'},
+      overlay: {schemaVersion: 1, document: {texts: []}},
+    })
+    expect(storyDraft.statusCode, storyDraft.body).toBe(201)
+    const storyBlocked = await authed(owner.accessToken, 'DELETE', `/v1/attachments/${storyAttachmentId}`)
+    expect(storyBlocked.statusCode, storyBlocked.body).toBe(409)
+    expect(storyBlocked.json().error.code).toBe('CONFLICT')
+    // The attachment row survives the blocked delete untouched.
+    expect(await db.selectFrom('attachments').selectAll().where('attachment_id', '=', storyAttachmentId).execute()).toHaveLength(1)
+  })
+
   it('retention sweeps: 30-day tombstone purge removes rows; 180-day expiry soft-deletes stale drafts in all three families only', async () => {
     const owner = await createVerifiedUser(`sw${runSuffix}`.slice(0, 20), 'Sweep Owner')
     const now = new Date()
