@@ -1,4 +1,4 @@
--- 171_forge_universal_codegen (down)
+-- 172_forge_universal_codegen (down)
 --
 -- Drops the universal-codegen mirrors. Drafts created under v6 keep
 -- their draft_json, which v5 code rejects as unknown fields — downgrade
@@ -35,5 +35,5 @@ ALTER TABLE forge_drafts
   DROP COLUMN IF EXISTS family_id,
   DROP COLUMN IF EXISTS contribution_type;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '170')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '171')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

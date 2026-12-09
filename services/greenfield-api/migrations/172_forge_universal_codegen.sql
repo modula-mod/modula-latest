@@ -1,4 +1,4 @@
--- 171_forge_universal_codegen
+-- 172_forge_universal_codegen
 --
 -- Forge universal codegen (Universal Generator programme, design §5.1):
 -- drafts gain a contribution type, a template, and a family. Additive
@@ -63,5 +63,5 @@ ALTER TABLE greenfield_developer_products
     'service','engine','game','integration','theme','panel','extension'
   ));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '171')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '172')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
