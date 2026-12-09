@@ -297,7 +297,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 182,
+      "line": 183,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
@@ -4177,7 +4177,7 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 182,
+      "line": 183,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"

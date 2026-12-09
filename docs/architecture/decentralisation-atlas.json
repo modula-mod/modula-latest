@@ -5,26 +5,26 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "e4453491b04e57413058653b70456a596f77dca0",
-    "migrationTip": "174_pqxdh_kem_prekey",
-    "migrationCount": 174,
+    "migrationsTreeSha": "43314d7d687aeae3882517d0cc1def5f73fd6cac",
+    "migrationTip": "175_goals",
+    "migrationCount": 175,
     "counts": {
-      "tables": 556,
+      "tables": 558,
       "byPrivacy": {
         "public": 106,
-        "account-private": 260,
+        "account-private": 262,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
-        "replicable": 151,
+        "replicable": 153,
         "metadata-only": 94,
         "non-replicable": 311
       },
       "byWriter": {
-        "greenfield-api": 431,
+        "greenfield-api": 432,
         "greenfield-worker": 27,
-        "api+worker": 68,
+        "api+worker": 69,
         "system": 30
       },
       "byOwner": {
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 22,
         "modules": 96,
-        "moliboo": 31,
+        "moliboo": 33,
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
@@ -3003,6 +3003,32 @@
       "replication": "replicable",
       "classificationRule": "R-game-catalogue",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_goal_progress_entries",
+      "introducedIn": "175_goals.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-goal-progress-entries",
+      "classificationSource": "rule",
+      "notes": "Goal progress entries (migration 175): append-only amount history from which percent and streaks derive; private to the goal owner."
+    },
+    {
+      "table": "greenfield_goals",
+      "introducedIn": "175_goals.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "api+worker",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-goals",
+      "classificationSource": "rule",
+      "notes": "Personal goals (migration 175): goals move with the account; titles and progress are private to the owner."
     },
     {
       "table": "greenfield_gubic_achievement_unlocks",

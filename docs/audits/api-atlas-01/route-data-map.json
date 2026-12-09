@@ -11716,6 +11716,143 @@
       "services/greenfield-api/src/domains/account-export/service.ts#readMoliboo"
     ]
   },
+  "GET /v1/me/goals": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#list",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "POST /v1/me/goals": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "greenfield_goals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#create",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "DELETE /v1/me/goals/:goalId": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "greenfield_goals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#remove",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "GET /v1/me/goals/:goalId": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#get",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "PATCH /v1/me/goals/:goalId": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "goal",
+      "greenfield_goals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto",
+      "services/greenfield-api/src/domains/goals/service.ts#update"
+    ]
+  },
+  "POST /v1/me/goals/:goalId/archive": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "greenfield_goals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#archive",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "POST /v1/me/goals/:goalId/progress": {
+    "reads": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals",
+      "push_notification_preferences"
+    ],
+    "writes": [
+      "greenfield_goal_progress_entries",
+      "greenfield_goals"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/goals/service.ts#actorTimeZone",
+      "services/greenfield-api/src/domains/goals/service.ts#aggregate",
+      "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
+      "services/greenfield-api/src/domains/goals/service.ts#recordProgress",
+      "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
   "GET /v1/me/identities": {
     "reads": [
       "actors",

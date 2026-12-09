@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 174 ordered up migrations, latest `174_pqxdh_kem_prekey.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 175 ordered up migrations, latest `175_goals.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 556
-- Tables with API/worker source references: 532
+- Production tables: 558
+- Tables with API/worker source references: 534
 - Orphan candidates requiring manual confirmation: 24
 - Write-only candidates: 45
 - Read-only candidates: 37
@@ -3753,6 +3753,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source reads: none observed
 - API/worker source writes: `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`
 - Disposition: WRITE-ONLY CANDIDATE
+
+### `greenfield_goal_progress_entries`
+
+- Purpose: application state for greenfield goal progress entries
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `175_goals.sql`
+- Routes reading: `GET /v1/me/goals`, `POST /v1/me/goals`, `DELETE /v1/me/goals/:goalId`, `GET /v1/me/goals/:goalId`, `PATCH /v1/me/goals/:goalId`, `POST /v1/me/goals/:goalId/archive`, `POST /v1/me/goals/:goalId/progress`
+- Routes writing: `POST /v1/me/goals/:goalId/progress`
+- API/worker source reads: `services/greenfield-api/src/domains/goals/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/goals/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_goals`
+
+- Purpose: application state for greenfield goals
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `175_goals.sql`
+- Routes reading: `GET /v1/me/goals`, `POST /v1/me/goals`, `DELETE /v1/me/goals/:goalId`, `GET /v1/me/goals/:goalId`, `PATCH /v1/me/goals/:goalId`, `POST /v1/me/goals/:goalId/archive`, `POST /v1/me/goals/:goalId/progress`
+- Routes writing: `POST /v1/me/goals`, `DELETE /v1/me/goals/:goalId`, `PATCH /v1/me/goals/:goalId`, `POST /v1/me/goals/:goalId/archive`, `POST /v1/me/goals/:goalId/progress`
+- API/worker source reads: `services/greenfield-api/src/domains/goals/service.ts`, `services/greenfield-api/src/domains/goals/sweeps.ts`, `services/greenfield-worker/src/goals/sweep.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/goals/service.ts`, `services/greenfield-api/src/domains/goals/sweeps.ts`, `services/greenfield-worker/src/goals/sweep.ts`
+- Disposition: active read/write or ledger/schema table
 
 ### `greenfield_gubic_achievement_unlocks`
 
@@ -9205,9 +9239,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `080_push_notifications.sql`
-- Routes reading: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/push/sends`, `GET /v1/me/export`, `POST /v1/newsroom/release-notes/:editionId/send`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
+- Routes reading: `GET /v1/accounts/me/notification-preferences`, `PATCH /v1/accounts/me/notification-preferences`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/push/sends`, `GET /v1/me/export`, `GET /v1/me/goals`, `POST /v1/me/goals`, `DELETE /v1/me/goals/:goalId`, `GET /v1/me/goals/:goalId`, `PATCH /v1/me/goals/:goalId`, `POST /v1/me/goals/:goalId/archive`, `POST /v1/me/goals/:goalId/progress`, `POST /v1/newsroom/release-notes/:editionId/send`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
 - Routes writing: `POST /v1/push/devices`, `GET /v1/push/preferences`, `PATCH /v1/push/preferences`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/preferences.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/goals/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/notifications/preferences.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/push/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/push/dispatch.ts`, `services/greenfield-worker/src/push/rules.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/push/service.ts`
 - Disposition: active read/write or ledger/schema table
 
