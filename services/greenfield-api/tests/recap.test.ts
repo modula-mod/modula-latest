@@ -132,7 +132,7 @@ describeIfDb('Year in Review P20 recap', () => {
 
   it('applies migration 159 and creates the recap table', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('174')
+    expect(version.value).toBe('175')
     const count = await db.selectFrom('greenfield_year_recaps').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(count.count)).toBeGreaterThanOrEqual(0)
   })

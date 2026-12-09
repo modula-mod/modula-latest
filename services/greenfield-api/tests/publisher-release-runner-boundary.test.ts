@@ -864,6 +864,14 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
+    // 175 is reversible (personal goals): the first migrateDown rolls it back to 174; 174 is reversible
+    // (PQXDH KEM prekey): the next migrateDown rolls it back to 173; 173 is reversible (In-Mail and Story
+    // drafts): the next migrateDown rolls it back to 172; 172 is reversible (Forge universal codegen):
+    // the next migrateDown rolls it back to 171; 171 is reversible (post edit text cap): the next
+    // migrateDown rolls it back to 170; 170 is reversible (company pages): the next migrateDown rolls it
+    // back to 169; 169 is reversible (Focus, quiet hours manual mode and presence): the next migrateDown
+    // rolls it back to 168; 168 is reversible (identity transfer badges): the next migrateDown rolls it
+    // back to 167;
     // 167 is reversible (P18 Mini Apps + Bots): the first migrateDown rolls it back to 166; 166 is reversible
     // (P9 Stage 2 AR effects): the next migrateDown rolls it back to 165; 165 is reversible
     // (P14 E2E DMs): the next migrateDown rolls it back to 164; 164 is reversible
@@ -896,9 +904,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     // (custom feeds): the twenty-fifth migrateDown rolls it back to 135; 135 is forward-only (Foundry
     // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
     // ledger stays at 135. 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151,
-    // 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166 and 167 are re-applied afterwards so the shared primary database is
+    // 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171,
+    // 172, 173, 174 and 175 are re-applied afterwards so the shared primary database is
     // left at the tip the later workflow steps expect.
 
+    expect(await migrateDown(adminUrl!)).toBe('175_goals')
     expect(await migrateDown(adminUrl!)).toBe('174_pqxdh_kem_prekey')
     expect(await migrateDown(adminUrl!)).toBe('173_inmail_story_drafts')
     expect(await migrateDown(adminUrl!)).toBe('172_forge_universal_codegen')
@@ -943,11 +953,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey'])
+    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals'])
     const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('174_pqxdh_kem_prekey')
+    expect(restoredTip.rows[0]?.id).toBe('175_goals')
     const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('174')
+    expect(restoredVersion.rows[0]?.value).toBe('175')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
