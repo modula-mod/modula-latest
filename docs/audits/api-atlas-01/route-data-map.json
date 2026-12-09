@@ -1079,6 +1079,8 @@
       "forge_drafts",
       "forge_reviews",
       "greenfield_accounts",
+      "greenfield_module_releases",
+      "greenfield_module_versions",
       "the"
     ],
     "writes": [
@@ -1095,6 +1097,7 @@
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
@@ -1102,7 +1105,9 @@
     "reads": [
       "forge_draft_assets",
       "forge_drafts",
-      "forge_reviews"
+      "forge_reviews",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
     ],
     "writes": [
       "forge_drafts",
@@ -1118,6 +1123,7 @@
       "services/greenfield-api/src/forge/service.ts#rederive",
       "services/greenfield-api/src/forge/service.ts#reject",
       "services/greenfield-api/src/forge/service.ts#requireAdminAccount",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
@@ -9309,7 +9315,9 @@
     "reads": [
       "forge_draft_assets",
       "forge_drafts",
-      "forge_reviews"
+      "forge_reviews",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
     ],
     "writes": [
       "forge_drafts"
@@ -9323,6 +9331,7 @@
       "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
@@ -9331,7 +9340,11 @@
       "forge_draft_assets",
       "forge_drafts",
       "forge_reviews",
-      "registry"
+      "greenfield_module_releases",
+      "greenfield_module_versions",
+      "raw",
+      "registry",
+      "the"
     ],
     "writes": [
       "forge_drafts",
@@ -9351,6 +9364,7 @@
       "services/greenfield-api/src/forge/service.ts#publish",
       "services/greenfield-api/src/forge/service.ts#publishResponse",
       "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus"
     ]
   },
@@ -9373,7 +9387,9 @@
     "reads": [
       "forge_draft_assets",
       "forge_drafts",
-      "forge_reviews"
+      "forge_reviews",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
     ],
     "writes": [
       "forge_drafts"
@@ -9387,6 +9403,7 @@
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus",
       "services/greenfield-api/src/forge/service.ts#submitForReview"
     ]
@@ -9395,7 +9412,10 @@
     "reads": [
       "forge_draft_assets",
       "forge_drafts",
-      "forge_reviews"
+      "forge_reviews",
+      "greenfield_module_releases",
+      "greenfield_module_versions",
+      "raw"
     ],
     "writes": [
       "forge_drafts"
@@ -9409,8 +9429,27 @@
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#loadReviews",
       "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus",
       "services/greenfield-api/src/forge/service.ts#validate"
+    ]
+  },
+  "POST /v1/forge/families/:id/validate": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_drafts",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
+      "services/greenfield-api/src/forge/service.ts#validateFamily"
     ]
   },
   "GET /v1/function-jobs/:jobId": {
@@ -14088,6 +14127,7 @@
   },
   "POST /v1/modules/:moduleId/install": {
     "reads": [
+      "either",
       "greenfield_entitlements",
       "greenfield_extension_installations",
       "greenfield_extension_runtime_projection",
@@ -14188,6 +14228,7 @@
   },
   "POST /v1/modules/:moduleId/install-preview": {
     "reads": [
+      "either",
       "greenfield_entitlements",
       "greenfield_game_catalogue_entries",
       "greenfield_module_releases",
