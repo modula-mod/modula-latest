@@ -14,6 +14,21 @@ export const RESERVED_DIMON_PERMISSIONS = [
   'dimon:ledger:audit',
 ] as const
 
+/**
+ * Browser-extension (MV3) permissions a generated extension may declare.
+ * These are the host browser's permission names, not Greenfield module
+ * permissions: isSupportedModulePermission deliberately does not accept
+ * them for module manifests. The Forge generator's closed allowlist
+ * (FORGE_EXTENSION_MV3_PERMISSIONS in the API's forge codegen) mirrors
+ * this list; the two must move together.
+ */
+export const BROWSER_EXTENSION_PERMISSIONS = [
+  'activeTab',
+  'storage',
+  'scripting',
+  'contextMenus',
+] as const
+
 export const RESTRICTED_SYSTEM_PERMISSIONS = [
   'schemas:register',
   'settings:register',

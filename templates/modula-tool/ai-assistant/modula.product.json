@@ -1,0 +1,125 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "digital.modula.tool.vault-notes-ai",
+    "kind": "tool",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "AI Power Up for Vault Notes"
+    },
+    "slug": "vault-notes-ai",
+    "description": "AI summaries, rewrites and tag suggestions for Vault Notes, powered by the host model."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-tool-vault-notes-ai",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "modula.product.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "b6fb48434a7e19d28df959177256ed764d203927ff821cfe87130794f455963f",
+      "frontendSha256": "8c68fc17b310bf7544a8bcf0583c6309736682c7379b63a493f7441ff039c4b8",
+      "files": [
+        {
+          "path": "src/index.ts",
+          "sha256": "c08373537cf92a3553b32f710be58c4226cecaf1020ac071c1f36fd56f04efd5"
+        },
+        {
+          "path": "src/operations.ts",
+          "sha256": "2a21930dbfc589c079e96a43ebcb1ac5e43d8b9a8472a2514b4f013a54378187"
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "frontend": {
+    "mode": "host-contribution",
+    "artifact": {
+      "path": "frontend/frontend.manifest.json",
+      "mediaType": "application/vnd.modula.frontend+json",
+      "sha256": "8c68fc17b310bf7544a8bcf0583c6309736682c7379b63a493f7441ff039c4b8",
+      "schemaVersion": "1.0.0",
+      "entryView": "view-summarize"
+    }
+  },
+  "permissions": [
+    {
+      "id": "records:module.digital.modula.vault-notes.note:read",
+      "reason": "Read notes to summarize, expand and tag them",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "records:module.digital.modula.vault-notes.note:write",
+      "reason": "Write summaries and rewrites back through host functions",
+      "category": "records",
+      "required": true,
+      "risk": "medium"
+    },
+    {
+      "id": "records:module.digital.modula.vault-notes.tag:read",
+      "reason": "Read tags to suggest new ones",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "notes.editor.contribute",
+      "reason": "Contribute AI actions to the note editor",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "notes.actions.contribute",
+      "reason": "Contribute AI actions to the note menu",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    }
+  ],
+  "capabilities": {
+    "provides": [],
+    "requires": [
+      "records:digital.modula.vault-notes.note:read",
+      "records:digital.modula.vault-notes.note:write",
+      "records:digital.modula.vault-notes.tag:read",
+      "ai.generate@1"
+    ],
+    "requests": [],
+    "providerRoles": []
+  }
+}

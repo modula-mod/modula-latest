@@ -107,10 +107,9 @@ export class GreenfieldModulePermissionReconciliationService {
       .orderBy('review_id', 'desc')
       .executeTakeFirst()
 
-    const declared = [...new Set([
-      ...currentRelease.manifest.permissions.map(item => item.permission),
-      ...allRuntimePermissionKeys(currentRelease.manifest),
-    ])].sort()
+    // allRuntimePermissionKeys already covers the module `permissions` list;
+    // reading `manifest.permissions` directly crashes on kind-aware manifests.
+    const declared = [...new Set(allRuntimePermissionKeys(currentRelease.manifest))].sort()
     const declaredByCanonical = new Map(declared.map(permission => [rewriteModuleIdentityAliases(permission), permission]))
     const currentGranted = arrayOfStrings(currentReview?.granted_permissions)
       .map(permission => declaredByCanonical.get(rewriteModuleIdentityAliases(permission)))

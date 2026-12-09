@@ -1981,7 +1981,9 @@ export async function registerModuleRoutes(
       const body = request.body as {signature: unknown; statementSha256: string}
       const release = await releases.getReleaseById(releaseId)
       if (!release) throw moduleError('NOT_FOUND', 'Release not found')
-      if (release.releaseState !== 'published' || !release.manifest.source.releaseTag) {
+      // D1: a kind-aware manifest carries no `source` block, so the missing
+      // release tag must surface as the intended CONFLICT, not a TypeError.
+      if (release.releaseState !== 'published' || !release.manifest.source?.releaseTag) {
         throw moduleError('CONFLICT', 'Published release provenance is required for signature attachment')
       }
       // Download and verify GitHub tag, package bytes and provenance before taking a database row lock.

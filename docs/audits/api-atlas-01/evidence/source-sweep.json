@@ -590,18 +590,508 @@
       "excerpt": "throw new Error("
     },
     {
+      "file": "services/greenfield-api/src/forge/codegen-extension.ts",
+      "line": 176,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "return `    <form id=\"popup-form\"><input id=\"popup-input\" type=\"text\" placeholder=\"${escaped}\" /><button type=\"submit\">Save</button></form>`"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 489,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "lines.push(`    if (!gl) throw new Error('WebGL is not available');`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 656,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Vendored Phaser hash mismatch: ${vendor.sha256} (expected ${FORGE_PHASER_421_SHA256})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 700,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Game artifact is ${gameTgz.length} bytes, over the 50 MiB limit`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 102,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 179,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 183,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 242,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 268,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 319,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 356,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Panels declare no permissions')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-shared.ts",
+      "line": 201,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-shared.ts",
+      "line": 231,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-tool.ts",
+      "line": 387,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 565,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 804,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// only {placeholder} references are allowed."
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 805,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 806,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3553,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (!PLACEHOLDER.test(value)) {"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3554,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3590,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 405,
+      "line": 573,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 412,
+      "line": 580,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
@@ -2201,7 +2691,7 @@
     },
     {
       "file": "packages/greenfield-product-standard/src/kinds.ts",
-      "line": 59,
+      "line": 67,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"
@@ -3938,18 +4428,508 @@
       "excerpt": "throw new Error("
     },
     {
+      "file": "services/greenfield-api/src/forge/codegen-extension.ts",
+      "line": 176,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "return `    <form id=\"popup-form\"><input id=\"popup-input\" type=\"text\" placeholder=\"${escaped}\" /><button type=\"submit\">Save</button></form>`"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 489,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "lines.push(`    if (!gl) throw new Error('WebGL is not available');`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 656,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Vendored Phaser hash mismatch: ${vendor.sha256} (expected ${FORGE_PHASER_421_SHA256})`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-game.ts",
+      "line": 700,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Game artifact is ${gameTgz.length} bytes, over the 50 MiB limit`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 102,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "return `${indent}<View style={styles.form}>\\n${indent}  <TextInput style={styles.input} placeholder={${JSON.stringify(label)}} value={formValue} onChangeText={setFormValue} />\\n${indent}</View>`"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 179,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"New note\" value={draft} onChangeText={setDraft} multiline />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 183,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field.name)}} keyboardType={${JSON.stringify(fieldTypeToInput(field))}} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 242,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder={${JSON.stringify(field)}} value={${field}Value} onChangeText={set${capitalize(field)}Value} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 268,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"2 + 2\" value={expression} onChangeText={setExpression} />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 319,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "lines.push(`      <TextInput style={styles.input} placeholder=\"Amount\" value={amount} onChangeText={setAmount} keyboardType=\"numeric\" />`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-panel.ts",
+      "line": 356,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Panels declare no permissions')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-shared.ts",
+      "line": 201,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* Context values are `{placeholder}` templates bound at runtime, never"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-shared.ts",
+      "line": 231,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "header.write('        ', 148, 'latin1') // checksum placeholder (spaces)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen-tool.ts",
+      "line": 387,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "lines.push('  if (prompt === undefined) throw new Error(`unknown ai operation: ${operationId}`)')"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 565,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 804,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// only {placeholder} references are allowed."
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 805,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 806,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3553,
+      "marker": "PLACEHOLDER",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "if (!PLACEHOLDER.test(value)) {"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3554,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/codegen.ts",
+      "line": 3590,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
+    },
+    {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 405,
+      "line": 573,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 412,
+      "line": 580,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "temp",
+      "classification": "source-marker-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
+    },
+    {
+      "file": "services/greenfield-api/src/forge/vendor/phaser-4.2.1.min.js",
+      "line": 1,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "!function(t,e){\"object\"==typeof exports&&\"object\"==typeof module?module.exports=e():\"function\"==typeof define&&define.amd?define(\"Phaser\",[],e):\"object\"==typeof exports?exports.Phaser=e():t.Phaser=e()}(this,()=>(()=>{var t={50792(t){\"use st"
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
@@ -5549,7 +6529,7 @@
     },
     {
       "file": "packages/greenfield-product-standard/src/kinds.ts",
-      "line": 59,
+      "line": 67,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported product kind: ${kind}`)"

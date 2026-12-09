@@ -23,6 +23,33 @@ import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
 const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 const ACTIVE_INSTALLATION_STATES = ['installedDisabled', 'enabling', 'enabled', 'disabling', 'disabled', 'updating'] as const
 
+/**
+ * D3 — whether a bare capability is covered by the permissions an install
+ * actually granted. Installs grant exactly the manifest's declared
+ * permissions, which for Forge plugins are scoped strings
+ * (`records:module.<host>.<collection>:read|write`) — a bare capability
+ * (`records.write`) can therefore never appear in `grantedPermissions`
+ * itself. A bare `records.read` / `records.write` capability is granted
+ * when the set contains the bare capability OR a scoped records permission
+ * for the scope (target/host) module with the matching operation. Any other
+ * bare capability is granted only when it is in the set, as before.
+ */
+export function isCapabilityGranted(grantedPermissions: Iterable<string>, capability: string, scopeModuleId?: string | null): boolean {
+  const granted = new Set(grantedPermissions)
+  if (granted.has(capability)) return true
+  const op = capability === 'records.read' ? 'read' : capability === 'records.write' ? 'write' : null
+  if (!op || !scopeModuleId) return false
+  const prefix = `records:module.${scopeModuleId}.`
+  for (const permission of granted) {
+    if (!permission.startsWith(prefix)) continue
+    const rest = permission.slice(prefix.length)
+    const colon = rest.lastIndexOf(':')
+    if (colon <= 0) continue
+    if (rest.slice(colon + 1) === op) return true
+  }
+  return false
+}
+
 type PersistInstallInput = {
   installationId: string
   accountId: string
@@ -185,7 +212,9 @@ export class GreenfieldExtensionFabricService {
       }
 
       for (const capability of [...capabilities].sort()) {
-        const granted = input.grantedPermissions.includes(capability)
+        // D3: a bare `records.write` is covered by the scoped
+        // `records:module.<target>.<collection>:write` the install granted.
+        const granted = isCapabilityGranted(input.grantedPermissions, capability, target.productId)
         await trx
           .insertInto('greenfield_extension_capability_grants')
           .values({
@@ -219,7 +248,8 @@ export class GreenfieldExtensionFabricService {
         if (declaration.direction !== 'subscribes') continue
         const requiredCapability = [...capabilities].find(capability => capability.endsWith('.events.subscribe')) ?? 'events:subscribe'
         const subscriptionId = `extension-subscription:${input.installationId}:${target.productId}:${declaration.eventType}`
-        const enabled = input.grantedPermissions.includes(requiredCapability)
+        // D3: same scoped-permission rule as the capability grant above.
+        const enabled = isCapabilityGranted(input.grantedPermissions, requiredCapability, target.productId)
         await trx
           .insertInto('greenfield_extension_event_subscriptions')
           .values({
@@ -279,7 +309,10 @@ export class GreenfieldExtensionFabricService {
             target.requiredCapabilities?.[0] ??
             'events:subscribe'
           const subscriptionId = `extension-subscription:${input.installationId}:${target.productId}:hook:${binding.hook}`
-          const enabled = input.grantedPermissions.includes(requiredCapability)
+          // D3: a bare `records.write` hook capability is covered by the
+          // scoped `records:module.<target>.<collection>:write` the install
+          // granted — without this the hook subscription can never register.
+          const enabled = isCapabilityGranted(input.grantedPermissions, requiredCapability, target.productId)
           await trx
             .insertInto('greenfield_extension_event_subscriptions')
             .values({

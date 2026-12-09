@@ -1,6 +1,6 @@
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {NOT_INSTALLED_STATUSES} from './installation-status.js'
-import type {GreenfieldModuleManifest} from '@modula/greenfield-module-manifest'
+import type {GreenfieldModuleManifest, GreenfieldModulePermission} from '@modula/greenfield-module-manifest'
 import {createCipheriv, createHash, randomBytes} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
@@ -552,7 +552,15 @@ export class GreenfieldModuleRuntime2Service {
 
 export function permissionEntries(manifest: GreenfieldModuleManifest): RuntimePermissionEntry[] {
   const byPermission = new Map<string, RuntimePermissionEntry>()
-  for (const permission of manifest.permissions ?? []) {
+  // Only object-shaped module permissions count here. The extension (MV3)
+  // manifest carries browser permissions as plain strings — those are not
+  // module permissions, so they are skipped rather than recorded under an
+  // undefined key.
+  const modulePermissions = (Array.isArray((manifest as {permissions?: unknown}).permissions)
+    ? (manifest.permissions as unknown[])
+    : []).filter((permission): permission is GreenfieldModulePermission =>
+    permission !== null && typeof permission === 'object' && typeof (permission as {permission?: unknown}).permission === 'string')
+  for (const permission of modulePermissions) {
     const permissionRecord = permission as unknown as Record<string, unknown>
     byPermission.set(permission.permission, {
       permission: permission.permission,

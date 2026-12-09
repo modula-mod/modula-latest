@@ -183,7 +183,18 @@ async function dispatchHook(db: ModulaWorkerDb, payload: ResolvedPluginHookPaylo
           request_id: eventId,
           failure_code: null,
           input_hash: createHash('sha256').update(JSON.stringify({eventId, hook: payload.hook})).digest('hex'),
-          redacted_metadata: {eventId, hook: payload.hook},
+          // D3: the event context the local plugin-action executor needs to
+          // find the record. Identifiers only — no record content; the
+          // executor reads the record itself under the plugin's scoped grant.
+          redacted_metadata: {
+            eventId,
+            hook: payload.hook,
+            moduleId: typeof event.moduleId === 'string' ? event.moduleId : null,
+            collection: typeof event.collection === 'string' ? event.collection : null,
+            recordId: typeof event.recordId === 'string' ? event.recordId : null,
+            revision: typeof event.revision === 'number' ? event.revision : null,
+            operation: typeof event.operation === 'string' ? event.operation : null,
+          },
           available_at: now,
           started_at: null,
           completed_at: null,

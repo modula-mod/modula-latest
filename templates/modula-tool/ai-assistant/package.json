@@ -1,0 +1,10 @@
+{
+  "name": "digital.modula.tool.vault-notes-ai",
+  "version": "1.0.0",
+  "description": "AI summaries, rewrites and tag suggestions for Vault Notes, powered by the host model.",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

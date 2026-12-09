@@ -9,11 +9,12 @@ import {
   satisfiesSemverRange,
   type GreenfieldModuleContributions,
   type GreenfieldModuleManifest,
+  type GreenfieldModuleMonetisation,
   type ModulaExtensionProduct,
 } from '@modula/greenfield-module-manifest'
-import {GreenfieldPublisherSigningKeyService, buildPublisherReleaseStatement, normalizeSignatureInput, signingManifestDigest, statementSha256, type PublisherReleaseStatement, type ReleaseSignatureInput, type SignatureVerificationResult} from './release-signing.js'
+import {GreenfieldPublisherSigningKeyService, buildContributionReleaseStatement, buildPublisherReleaseStatement, normalizeSignatureInput, signingManifestDigest, statementSha256, type PublisherReleaseStatement, type ReleaseSignatureInput, type SignatureVerificationResult} from './release-signing.js'
 import {sql} from 'kysely'
-import type {GreenfieldModuleReleaseState} from '../database/types.js'
+import type {GreenfieldExtensionProductKind, GreenfieldModuleReleaseState} from '../database/types.js'
 import type {ModulaDb} from '../database/client.js'
 import {AuditRepository} from '../domains/audit/repository.js'
 import {OutboxRepository} from '../domains/outbox/repository.js'
@@ -52,6 +53,11 @@ export type GreenfieldModuleReleaseEvidence = {
   releaseTag: string
   releaseCommit: string
   artifactSha256: string
+  /** Forge identity for manifests that do not carry it (the MV3 extension
+   * manifest has no moduleId/contributionType; the manifest stays pure). */
+  productId?: string
+  version?: string
+  contributionType?: string
   manifestSha256?: string
   /** sha256 of the exact modula.product.json bytes shipped in the release (bound by a publisher signature). */
   productManifestSha256?: string | null
@@ -405,6 +411,235 @@ export class GreenfieldModuleReleaseService {
     return this.getRelease(manifest.moduleId, manifest.version).then(row => row!)
   }
 
+  /**
+   * Kind-aware release import (R1, Universal Generator programme).
+   *
+   * Forge publish is module-shaped end-to-end today
+   * (importPendingReview takes a module manifest) and non-module types
+   * cannot publish without it. This method reuses the same signature
+   * verification + approval binding, writing the generic extension rows
+   * + release row, and skips the module-only child tables
+   * (contributions / permissions / license-evidence /
+   * backend-definitions / dependencies). Plugins still publish through
+   * the existing module-shaped import unchanged — a plugin manifest IS
+   * a Standard 2.1.0 module manifest with extensionProduct.kind
+   * "plugin" — so this method is for panel / game / extension only
+   * (and any future non-module kind). The MV3 manifest and the game
+   * product manifest carry no integrity section, so the checksum is
+   * the plain manifest checksum; verifyRelease branches on integrity
+   * presence for the same reason.
+   */
+  async importPendingReviewContribution(
+    manifest: Record<string, unknown>,
+    evidence?: GreenfieldModuleReleaseEvidence,
+  ): Promise<GreenfieldModuleReleaseRecord> {
+    // Games ship the MPS product manifest as their manifest: the
+    // identity lives under identity.id / identity.version.
+    const identity = manifest.identity as {id?: string; version?: string} | undefined
+    const productId = (manifest.moduleId as string | undefined) ?? identity?.id ?? evidence?.productId ?? ''
+    const version = (manifest.version as string | undefined) ?? identity?.version ?? evidence?.version ?? ''
+    const contributionType = (((manifest.contributionType as string | undefined) ?? evidence?.contributionType ?? 'module')) as GreenfieldExtensionProductKind
+    if (!productId || !version) throw moduleError('VALIDATION_FAILED', 'Contribution manifest requires moduleId and version')
+    if (!['panel', 'game', 'extension'].includes(contributionType)) {
+      throw moduleError('VALIDATION_FAILED', `importPendingReviewContribution does not accept kind '${contributionType}' (modules and module-shaped plugins use importPendingReview)`)
+    }
+    if (isModuleIdentityAlias(productId)) {
+      throw moduleError('CONFLICT', `${productId} is an identity alias; publish the release under the canonical id`)
+    }
+    const publisher = (manifest.publisher as {id?: string; displayName?: string; website?: string} | undefined) ?? {}
+    const publisherId = publisher.id ?? 'modula'
+    const source = (manifest.source as {repository?: string; commit?: string; manifestPath?: string; releaseTag?: string; releaseAssetName?: string} | undefined) ?? {}
+    const existing = await this.getRelease(productId, version)
+    if (existing) throw moduleError('CONFLICT', `Release ${productId}@${version} already exists`)
+    const publisherRow = await new GreenfieldModulePublisherService(this.db).getPublisher(publisherId)
+    if (!publisherRow) {
+      throw moduleError('FORBIDDEN', `Publisher ${publisherId} is not registered; first-party publishers must be pre-authorized by registry policy`)
+    }
+    // Panels/extensions carry no `source` block (the source lives on
+    // the product manifest); the evidence carries the resolved source
+    // facts the service derived from it. The manifest source, when
+    // present, still wins.
+    const evidenceSource = {
+      repository: evidence?.repository,
+      commit: evidence?.releaseCommit,
+      releaseTag: evidence?.releaseTag,
+    }
+    const integrity = manifest.integrity as Record<string, unknown> | undefined
+    const computedManifestSha =
+      integrity && typeof integrity === 'object'
+        ? manifestChecksum({...manifest, integrity: {...integrity, manifestSha256: ''}} as unknown as GreenfieldModuleManifest)
+        : manifestChecksum(manifest as unknown as GreenfieldModuleManifest)
+    const releaseSha = evidence?.artifactSha256 ?? (integrity?.releaseSha256 as string | undefined) ?? computedManifestSha
+    const sourceCommit = evidence?.releaseCommit ?? source.commit ?? ''
+    const sourceRepository = source.repository ?? evidenceSource.repository ?? ''
+    const sourceReleaseTag = source.releaseTag ?? evidenceSource.releaseTag ?? null
+    if (!/^[0-9a-f]{40}$/.test(sourceCommit)) throw moduleError('VALIDATION_FAILED', 'Release evidence requires an exact 40-character commit')
+    if (evidence) {
+      if (source.repository && evidence.repository !== source.repository) throw moduleError('VALIDATION_FAILED', 'Release evidence repository does not match manifest source')
+      if (source.releaseTag && evidence.releaseTag !== source.releaseTag) throw moduleError('VALIDATION_FAILED', 'Release evidence tag does not match manifest source')
+      if (!/^[0-9a-f]{64}$/.test(evidence.artifactSha256) || /^0+$/.test(evidence.artifactSha256)) throw moduleError('VALIDATION_FAILED', 'Release evidence requires a non-zero artifact SHA-256')
+      if (evidence.manifestSha256 && evidence.manifestSha256 !== computedManifestSha) throw moduleError('VALIDATION_FAILED', 'Release evidence manifest checksum does not match the imported manifest')
+    }
+    const signatureInput = evidence?.signature ? normalizeSignatureInput(evidence.signature) : null
+    const signing = new GreenfieldPublisherSigningKeyService(this.db)
+    const now = new Date()
+    const signatureCheck = signatureInput
+      ? await signing.verify(buildContributionReleaseStatement({
+          productId,
+          version,
+          publisherId,
+          sourceRepository,
+          sourceSha: sourceCommit,
+          releaseTag: sourceReleaseTag,
+          artifactSha256: releaseSha,
+          manifestSha256: computedManifestSha,
+          productManifestSha256: evidence?.productManifestSha256 ?? null,
+          frontendSha256: evidence?.frontendSha256 ?? null,
+          signingKeyId: signatureInput.keyId,
+        }), signatureInput, now)
+      : null
+    if (signatureCheck && signatureCheck.state !== 'verified') {
+      throw moduleError('VALIDATION_FAILED', `Release signature rejected (${signatureCheck.state}): ${signatureCheck.detail}`)
+    }
+    const extensionId = productId
+    const extensionVersionId = `${productId}@${version}`
+    const moduleVersionId = `module-version:${productId}:${version}`
+    const releaseId = `module-release:${productId}:${version}`
+    const sourceVersion = Math.floor(now.getTime() / 1000)
+    // Monetisation is a module-only declaration; a non-module manifest
+    // carries none, which monetisationModeOf reads as free — the same
+    // value the module path records for an undeclared module.
+    const monetisationMode = monetisationModeOf(manifest.monetisation as GreenfieldModuleMonetisation | undefined)
+    await this.db.transaction().execute(async trx => {
+      await trx
+        .insertInto('greenfield_extensions')
+        .values({extension_id: extensionId, slug: productId, publisher_account_id: null, status: 'pendingReview', created_at: now, updated_at: now})
+        .onConflict(oc => oc.column('extension_id').doUpdateSet({status: 'pendingReview', updated_at: now}))
+        .execute()
+      await trx
+        .insertInto('greenfield_extension_versions')
+        .values({extension_version_id: extensionVersionId, extension_id: extensionId, version, manifest, status: 'pendingReview', created_at: now})
+        .execute()
+      await trx
+        .insertInto('greenfield_module_versions')
+        .values({module_version_id: moduleVersionId, extension_version_id: extensionVersionId, module_id: productId, version, publisher_id: publisherId, manifest, status: 'pendingReview', created_at: now, updated_at: now})
+        .execute()
+      await trx
+        .insertInto('greenfield_module_releases')
+        .values({
+          release_id: releaseId,
+          module_version_id: moduleVersionId,
+          extension_id: extensionId,
+          extension_version_id: extensionVersionId,
+          module_id: productId,
+          version,
+          publisher_id: publisherId,
+          release_state: 'pendingReview',
+          source_repository: sourceRepository,
+          source_commit: sourceCommit,
+          manifest_path: source.manifestPath ?? '',
+          manifest_sha256: computedManifestSha,
+          release_sha256: releaseSha,
+          signature_key_id: signatureInput?.keyId ?? null,
+          signature: signatureInput?.value ?? null,
+          compatibility: (manifest.compatibility as Record<string, unknown> | undefined) ?? {},
+          license_status: 'firstParty',
+          trust_level: 'firstParty',
+          product_kind: contributionType,
+          monetisation_mode: monetisationMode,
+          extension_product: jsonb({}),
+          published_at: null,
+          quarantined_at: null,
+          revoked_at: null,
+          superseded_at: null,
+          created_at: now,
+          updated_at: now,
+        })
+        .execute()
+      await trx
+        .insertInto('greenfield_module_sources')
+        .values({
+          source_id: `module-source:${releaseId}`,
+          release_id: releaseId,
+          provider: 'github',
+          repository: sourceRepository,
+          repository_id: null,
+          default_branch: null,
+          commit: sourceCommit,
+          manifest_path: source.manifestPath ?? '',
+          release_tag: sourceReleaseTag,
+          release_asset_name: source.releaseAssetName ?? null,
+          fetched_at: now,
+          etag: null,
+        })
+        .execute()
+      await trx
+        .insertInto('greenfield_module_release_integrity')
+        .values({
+          integrity_id: `module-integrity:${releaseId}`,
+          release_id: releaseId,
+          manifest_sha256: computedManifestSha,
+          release_sha256: releaseSha,
+          schema_sha256: {},
+          settings_schema_sha256: null,
+          source_commit: sourceCommit,
+          verified_at: null,
+          mismatch_at: null,
+        })
+        .execute()
+      if (signatureInput && signatureCheck) {
+        await trx
+          .insertInto('greenfield_module_release_signatures')
+          .values({
+            signature_id: `module-signature:${releaseId}:${signatureInput.keyId}`,
+            release_id: releaseId,
+            signature_key_id: signatureInput.keyId,
+            signature: signatureInput.value,
+            algorithm: 'Ed25519',
+            verified_at: null,
+            revoked_at: null,
+            statement: jsonb(signatureCheck.statement),
+            statement_sha256: signatureCheck.statementSha256,
+            verification_state: 'pending',
+            verification_detail: 'Awaiting independent trust-verifier settlement',
+            public_key_fingerprint: null,
+            observed_at: now,
+          })
+          .execute()
+      }
+      await new AuditRepository(trx).append('module.release.imported', {moduleId: productId, version}, {type: 'moduleRelease', id: releaseId})
+      await new GreenfieldEventBus(trx).publish({
+        eventType: 'module.release.imported',
+        aggregateType: 'moduleRelease',
+        aggregateId: releaseId,
+        aggregateVersion: sourceVersion,
+        visibility: 'internal',
+        classification: 'internal',
+        payload: {releaseId, moduleId: productId, version, releaseState: 'pendingReview'},
+        metadata: {source: 'greenfield.modules'},
+        occurredAt: now,
+      })
+      await new GreenfieldEventBus(trx).publish({
+        eventType: 'module.discovered',
+        aggregateType: 'module',
+        aggregateId: productId,
+        aggregateVersion: sourceVersion,
+        visibility: 'internal',
+        classification: 'internal',
+        payload: {releaseId, moduleId: productId, version, releaseState: 'pendingReview'},
+        metadata: {source: 'greenfield.modules'},
+        occurredAt: now,
+      })
+      await new OutboxRepository(trx).enqueue(trx, {
+        eventType: 'module.release.verify' as any,
+        aggregateType: 'moduleRelease',
+        aggregateId: releaseId,
+        payload: {releaseId, moduleId: productId, version},
+      })
+    })
+    return this.getRelease(productId, version).then(row => row!)
+  }
+
   async getRelease(moduleId: string, version: string): Promise<GreenfieldModuleReleaseRecord | undefined> {
     const row = await this.db
       .selectFrom('greenfield_module_releases')
@@ -631,11 +866,24 @@ export class GreenfieldModuleReleaseService {
 
   async verifyRelease(moduleId: string, version: string): Promise<GreenfieldModuleReleaseRecord> {
     const release = await this.requireRelease(moduleId, version)
-    const declaredManifestSha = release.manifest.integrity.manifestSha256
-    const computedManifestSha = manifestChecksum({...release.manifest, integrity: {...release.manifest.integrity, manifestSha256: ''}})
-    if (!declaredManifestSha || declaredManifestSha !== release.manifestSha256 || computedManifestSha !== release.manifestSha256) {
-      await this.quarantineRelease(release.releaseId, 'checksum mismatch', 'block')
-      throw moduleError('VALIDATION_FAILED', 'Manifest checksum mismatch quarantined release')
+    // Manifests without an integrity section (the game product manifest
+    // and the MV3 manifest) verify against the plain manifest checksum
+    // instead: their digests ride in the product manifest's provenance,
+    // and the release row's manifest_sha256 is that plain checksum.
+    const integrity = (release.manifest as unknown as {integrity?: Record<string, unknown>}).integrity
+    if (integrity && typeof integrity === 'object') {
+      const declaredManifestSha = integrity.manifestSha256 as string | undefined
+      const computedManifestSha = manifestChecksum({...release.manifest, integrity: {...integrity, manifestSha256: ''}})
+      if (!declaredManifestSha || declaredManifestSha !== release.manifestSha256 || computedManifestSha !== release.manifestSha256) {
+        await this.quarantineRelease(release.releaseId, 'checksum mismatch', 'block')
+        throw moduleError('VALIDATION_FAILED', 'Manifest checksum mismatch quarantined release')
+      }
+    } else {
+      const computedManifestSha = manifestChecksum(release.manifest)
+      if (computedManifestSha !== release.manifestSha256) {
+        await this.quarantineRelease(release.releaseId, 'checksum mismatch', 'block')
+        throw moduleError('VALIDATION_FAILED', 'Manifest checksum mismatch quarantined release')
+      }
     }
     const recordedSignature = await this.db.selectFrom('greenfield_module_release_signatures')
       .select('signature_id')
@@ -677,16 +925,36 @@ export class GreenfieldModuleReleaseService {
     const frontend = await this.db.selectFrom('greenfield_release_frontends').select(['artifact_sha256']).where('release_id', '=', release.releaseId).executeTakeFirst()
     const signing = new GreenfieldPublisherSigningKeyService(this.db)
     const results: SignatureVerificationResult[] = []
+    const isModuleManifest = typeof (release.manifest as unknown as {publisher?: {publisherId?: unknown}}).publisher?.publisherId === 'string'
     for (const row of rows) {
       const signed = (row.statement ?? {}) as Partial<PublisherReleaseStatement>
-      const statement = buildPublisherReleaseStatement({
-        manifest: release.manifest,
-        sourceSha: release.sourceCommit,
-        artifactSha256: release.releaseSha256 ?? '',
-        productManifestSha256: ingestion?.manifest_sha256 ?? signed.productManifestSha256 ?? null,
-        frontendSha256: frontend?.artifact_sha256 ?? signed.frontendSha256 ?? null,
-        signingKeyId: row.signature_key_id,
-      })
+      const productManifestSha256 = ingestion?.manifest_sha256 ?? signed.productManifestSha256 ?? null
+      const frontendSha256 = frontend?.artifact_sha256 ?? signed.frontendSha256 ?? null
+      const statement = isModuleManifest
+        ? buildPublisherReleaseStatement({
+            manifest: release.manifest,
+            sourceSha: release.sourceCommit,
+            artifactSha256: release.releaseSha256 ?? '',
+            productManifestSha256,
+            frontendSha256,
+            signingKeyId: row.signature_key_id,
+          })
+        : buildContributionReleaseStatement({
+            productId: release.moduleId,
+            version: release.version,
+            publisherId: release.publisherId,
+            sourceRepository: release.sourceRepository,
+            sourceSha: release.sourceCommit,
+            // Panel/game/extension manifests carry no source block;
+            // the signed statement used `${productId}-v${version}`.
+            // The recorded statement is itself a registry fact.
+            releaseTag: (release.manifest as unknown as {source?: {releaseTag?: string}}).source?.releaseTag ?? signed.releaseTag ?? null,
+            artifactSha256: release.releaseSha256 ?? '',
+            manifestSha256: release.manifestSha256,
+            productManifestSha256,
+            frontendSha256,
+            signingKeyId: row.signature_key_id,
+          })
       const result = await signing.verify(statement, {algorithm: row.algorithm, keyId: row.signature_key_id, value: row.signature}, row.observed_at ?? new Date())
       results.push(result)
       const now = new Date()
@@ -729,6 +997,28 @@ export class GreenfieldModuleReleaseService {
     const now = new Date()
     const sourceVersion = Math.floor(now.getTime() / 1000)
     const productKind = productKindForManifest(release.manifest)
+    // Contribution manifests (panel/game/extension) carry no publisher
+    // block and no top-level name: the game product manifest keeps the
+    // display name under identity.displayName.default. Fall back to the
+    // MPS identity fields, then to the module id / 'Modula', so the
+    // catalogue insert works for every contribution type.
+    const catalogueName =
+      (release.manifest as Record<string, unknown>).name ??
+      ((release.manifest as Record<string, unknown>).identity as Record<string, unknown> | undefined)?.displayName ??
+      release.moduleId
+    const catalogueDisplayName =
+      typeof catalogueName === 'string'
+        ? catalogueName
+        : ((catalogueName as Record<string, unknown> | undefined)?.default as string | undefined) ?? release.moduleId
+    const catalogueDescription = String(
+      (release.manifest as Record<string, unknown>).description ??
+      ((release.manifest as Record<string, unknown>).identity as Record<string, unknown> | undefined)?.description ??
+      '',
+    )
+    const cataloguePublisher = String(
+      ((release.manifest as Record<string, unknown>).publisher as Record<string, unknown> | undefined)?.displayName ??
+      'Modula',
+    )
     await this.db.transaction().execute(async trx => {
       await trx
         .updateTable('greenfield_module_releases')
@@ -744,16 +1034,22 @@ export class GreenfieldModuleReleaseService {
           extension_id: release.moduleId,
           slug: release.moduleId,
           kind: productKind,
-          name: release.manifest.name,
-          description: release.manifest.description,
+          name: catalogueDisplayName,
+          description: catalogueDescription,
           version: release.version,
-          publisher: release.manifest.publisher.displayName,
+          publisher: cataloguePublisher,
           trust: release.trustLevel,
-          permissions: jsonb(release.manifest.permissions),
-          compatibility: jsonb(release.manifest.compatibility),
+          permissions: jsonb(release.manifest.permissions ?? []),
+          compatibility: jsonb(release.manifest.compatibility ?? {}),
           manifest: jsonb(release.manifest),
           catalogue_status: 'active',
-          executable: release.manifest.lifecycle?.executionMode !== 'declarative' && release.trustLevel === 'firstParty',
+          // The publication guard trigger (migration 093) derives the
+          // expected executable from the release facts: firstParty AND
+          // lifecycle.executionMode <> 'declarative'. Contribution
+          // manifests carry no lifecycle block, so they are executable
+          // when firstParty — the old 'false for non-modules' refused
+          // every panel/game/extension/tool insert.
+          executable: release.trustLevel === 'firstParty' && ((release.manifest.lifecycle as {executionMode?: string} | undefined)?.executionMode ?? '') !== 'declarative',
           distribution_model: 'free',
           entitlement_id: null,
           created_at: now,
@@ -761,16 +1057,16 @@ export class GreenfieldModuleReleaseService {
         })
         .onConflict(oc =>
           oc.column('slug').doUpdateSet({
-            name: release.manifest.name,
-            description: release.manifest.description,
+            name: catalogueDisplayName,
+            description: catalogueDescription,
             version: release.version,
-            publisher: release.manifest.publisher.displayName,
+            publisher: cataloguePublisher,
             trust: release.trustLevel,
-            permissions: jsonb(release.manifest.permissions),
-            compatibility: jsonb(release.manifest.compatibility),
+            permissions: jsonb(release.manifest.permissions ?? []),
+            compatibility: jsonb(release.manifest.compatibility ?? {}),
             manifest: jsonb(release.manifest),
             catalogue_status: 'active',
-            executable: release.manifest.lifecycle?.executionMode !== 'declarative' && release.trustLevel === 'firstParty',
+            executable: release.trustLevel === 'firstParty' && ((release.manifest.lifecycle as {executionMode?: string} | undefined)?.executionMode ?? '') !== 'declarative',
             distribution_model: 'free',
             entitlement_id: null,
             kind: productKindForManifest(release.manifest),
@@ -981,8 +1277,8 @@ function extensionProductForManifest(manifest: GreenfieldModuleManifest): Modula
   return value && typeof value === 'object' && !Array.isArray(value) ? value as ModulaExtensionProduct : null
 }
 
-function productKindForManifest(manifest: GreenfieldModuleManifest) {
-  return extensionProductForManifest(manifest)?.kind ?? 'module'
+function productKindForManifest(manifest: GreenfieldModuleManifest): GreenfieldExtensionProductKind {
+  return (extensionProductForManifest(manifest)?.kind ?? (manifest as unknown as {contributionType?: string}).contributionType ?? 'module') as GreenfieldExtensionProductKind
 }
 
 function validateReleaseEvidence(

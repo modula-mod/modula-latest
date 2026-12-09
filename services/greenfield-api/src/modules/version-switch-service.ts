@@ -263,10 +263,9 @@ export function compareVersions(left: string, right: string): number {
 }
 
 function targetDeclared(release: GreenfieldModuleReleaseRecord): string[] {
-  return [...new Set([
-    ...release.manifest.permissions.map(permission => permission.permission),
-    ...allRuntimePermissionKeys(release.manifest),
-  ])].sort()
+  // allRuntimePermissionKeys already covers the module `permissions` list;
+  // reading `manifest.permissions` directly crashes on kind-aware manifests.
+  return [...new Set(allRuntimePermissionKeys(release.manifest))].sort()
 }
 
 export function permissionDiff(current: GreenfieldModuleReleaseRecord, target: GreenfieldModuleReleaseRecord, granted: string[]) {

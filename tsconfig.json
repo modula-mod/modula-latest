@@ -23,6 +23,7 @@
     "packages/greenfield-contracts",
     "packages/greenfield-protocol",
     "packages/dimon-contracts",
-    "services"
+    "services",
+    "templates"
   ]
 }

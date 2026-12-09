@@ -1,0 +1,70 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "com.example.modula-panel",
+    "kind": "panel",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Quick Notes"
+    },
+    "slug": "modula-panel",
+    "description": "Example Forge panel — a scratchpad that lives in the composer media panel."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "panel.manifest.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "c4340e445327f8d2fc40018a8c236c7efa7538016fede71fb27d84f00a4fbffa",
+      "files": [
+        {
+          "path": "src/index.ts",
+          "sha256": "fa106d8d48eaad40c82c89bc2145ce2143ad383d230f45e53d8e49d7795a1b80",
+          "sizeBytes": 2782
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
+  },
+  "permissions": [],
+  "capabilities": {
+    "provides": [],
+    "requires": [],
+    "requests": [],
+    "providerRoles": []
+  }
+}

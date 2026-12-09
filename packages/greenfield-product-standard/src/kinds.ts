@@ -11,6 +11,12 @@ export const MPS_PRODUCT_KINDS = [
   'game',
   'integration',
   'theme',
+  // Forge universal codegen (v6): standalone panels and browser
+  // extensions are first-class MPS products. Additive: no existing kind
+  // changes meaning, and the MPS ingest validator accepts these kinds
+  // exactly like the others (no per-kind ingest branch exists).
+  'panel',
+  'extension',
 ] as const
 
 export type MpsProductKind = (typeof MPS_PRODUCT_KINDS)[number]
@@ -40,6 +46,8 @@ export const MPS_TO_DEVELOPER_KIND: Record<MpsProductKind, string> = {
   game: 'game-module',
   integration: 'integration',
   theme: 'theme',
+  panel: 'panel',
+  extension: 'extension',
 }
 
 export const MPS_TO_GREENFIELD_BACKEND_MODE = {

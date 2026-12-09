@@ -1,0 +1,63 @@
+{
+  "$comment": "Fixture host for the Forge tool tests and the formatter/automation templates. A small module manifest that declares inline note/tag schemas (so automation match.field can be checked), the note-update / note-add-tag functions, two extension points, and one emitted event. It is NOT a real product — it stands in for a host whose manifest declares both events and inline fields (Vault Notes declares events but schemaRef-only schemas).",
+  "manifestVersion": 2,
+  "moduleId": "digital.modula.fixture-notes",
+  "name": "Fixture Notes",
+  "description": "Fixture host module for Forge tool tests.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "publisher": {"publisherId": "modula", "displayName": "Modula", "website": "https://modula.digital"},
+  "source": {"provider": "github", "repository": "modula-mod/modula-latest", "commit": "0000000000000000000000000000000000000000", "manifestPath": "module.manifest.json"},
+  "license": {"status": "firstParty", "evidenceIds": ["forge-generated-first-party"]},
+  "trust": {"requestedLevel": "firstParty"},
+  "compatibility": {"minimumGreenfieldVersion": "0.1.0", "minimumModulaHostVersion": "0.1.0", "protocolVersions": ["greenfield.v1"], "platforms": ["web", "ios", "android"]},
+  "permissions": [
+    {"permission": "records:module.digital.modula.fixture-notes.note:read", "reason": "Read notes"},
+    {"permission": "records:module.digital.modula.fixture-notes.note:write", "reason": "Write notes"},
+    {"permission": "records:module.digital.modula.fixture-notes.tag:read", "reason": "Read tags"},
+    {"permission": "notes.events.subscribe", "reason": "Subscribe to note events"}
+  ],
+  "dependencies": [],
+  "contributions": {
+    "schemas": [
+      {
+        "id": "digital.modula.fixture-notes.schema.note",
+        "title": "Note",
+        "schemaRef": "digital.modula.fixture-notes.schema.note",
+        "collection": "note",
+        "defaultVisibility": "private",
+        "schema": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "body": {"type": "string"}, "tagIds": {"type": "array", "items": {"type": "string"}}}}},
+      {
+        "id": "digital.modula.fixture-notes.schema.tag",
+        "title": "Tag",
+        "schemaRef": "digital.modula.fixture-notes.schema.tag",
+        "collection": "tag",
+        "defaultVisibility": "private",
+        "schema": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}}}}
+    ],
+    "routes": [
+      {"id": "digital.modula.fixture-notes.route.home", "title": "Fixture Notes", "path": "/module/digital.modula.fixture-notes", "routeKind": "module"},
+      {"id": "digital.modula.fixture-notes.route.note", "title": "Note", "path": "/module/digital.modula.fixture-notes/note", "routeKind": "module"}
+    ],
+    "functions": [
+      {"id": "digital.modula.fixture-notes.function.note-update", "title": "Update note", "functionId": "note-update", "version": "1.0.0", "inputSchema": {"type": "object"}, "outputSchema": {"type": "object"}, "requiredCapabilities": [], "executionMode": "host", "mutating": true, "executionRequired": true},
+      {"id": "digital.modula.fixture-notes.function.note-add-tag", "title": "Add tag to note", "functionId": "note-add-tag", "version": "1.0.0", "inputSchema": {"type": "object"}, "outputSchema": {"type": "object"}, "requiredCapabilities": [], "executionMode": "host", "mutating": true, "executionRequired": true}
+    ],
+    "events": [
+      {"id": "digital.modula.fixture-notes.events.note-created", "title": "Note created", "eventType": "vault.note.created.v1", "direction": "emits"}
+    ]
+  },
+  "extensionProduct": {
+    "version": "2.0.0",
+    "kind": "module",
+    "targets": [],
+    "extensionPoints": [
+      {"id": "digital.modula.fixture-notes.editor.toolbar", "title": "Editor toolbar", "contributionKinds": ["toolbar.action"], "requiredCapability": "notes.editor.contribute", "maxContributions": 20},
+      {"id": "digital.modula.fixture-notes.note.after-save", "title": "After save", "contributionKinds": ["background.action"], "requiredCapability": "notes.events.subscribe", "maxContributions": 20}
+    ],
+    "contributions": [],
+    "retention": {"defaultMode": "KEEP_DATA", "supportsUserChoice": true},
+    "graphPolicy": {"maxDepth": 16, "maxNodes": 256}
+  },
+  "integrity": {"manifestSha256": "", "releaseSha256": ""}
+}

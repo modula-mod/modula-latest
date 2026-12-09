@@ -12,11 +12,21 @@ export class GreenfieldModulePermissionService {
   constructor(private readonly db: ModulaDb) {}
 
   review(manifest: GreenfieldModuleManifest) {
-    const firstParty = manifest.trust.requestedLevel === 'firstParty'
+    // Kind-aware manifests carry no module `trust` block and no module
+    // `permissions` list: the panel manifest has neither, and the extension
+    // (MV3) manifest carries browser permissions as plain strings, which
+    // are not module permissions and are not governed by this review. Only
+    // object-shaped module permissions are reviewed; anything else means
+    // there is nothing to review.
+    const permissions = (Array.isArray((manifest as {permissions?: unknown}).permissions)
+      ? (manifest.permissions as unknown[])
+      : []).filter((permission): permission is GreenfieldModulePermission =>
+      permission !== null && typeof permission === 'object' && typeof (permission as {permission?: unknown}).permission === 'string')
+    const firstParty = (manifest as {trust?: {requestedLevel?: string}}).trust?.requestedLevel === 'firstParty'
     const community = !firstParty
-    const errors = manifest.permissions.flatMap(permission => validatePermissionRequest(permission, {firstParty, community}))
+    const errors = permissions.flatMap(permission => validatePermissionRequest(permission, {firstParty, community}))
     if (errors.length) throw moduleError('VALIDATION_FAILED', errors.join('; '))
-    return manifest.permissions.map(permission => ({
+    return permissions.map(permission => ({
       permission: permission.permission,
       reason: permission.reason,
       risk: permission.risk ?? classifyPermissionRisk(permission.permission),

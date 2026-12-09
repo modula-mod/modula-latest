@@ -14,7 +14,7 @@ import {uuidv7} from '../lib/uuidv7.js'
 import {GreenfieldModuleCompatibilityService} from './compatibility-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
 import {GreenfieldModuleDependencyResolutionService} from './dependency-resolution-service.js'
-import {GreenfieldModuleLicenseService} from './license-service.js'
+import {GreenfieldModuleLicenseService, normalizeModuleLicense} from './license-service.js'
 import {INSTALLED_MODULE_STATES, type GreenfieldModuleInstallationRow, type GreenfieldModuleReleaseRecord} from './module-domain.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModulePermissionService} from './permission-service.js'
@@ -174,7 +174,9 @@ export class GreenfieldModuleInstallationService {
     })
     const permissions = this.permissions.review(release.manifest)
     const license = new GreenfieldModuleLicenseService().summarize(release.manifest)
-    const counts = contributionCounts(release.manifest.contributions)
+    // Kind-aware manifests (panel, extension, game) carry no `contributions`
+    // block; a missing block is zero contributions, not a crash.
+    const counts = contributionCounts(release.manifest.contributions ?? {})
     return {
       moduleId,
       version: release.version,
@@ -188,7 +190,9 @@ export class GreenfieldModuleInstallationService {
       },
       license: {
         status: license.status,
-        spdx: release.manifest.license.spdx,
+        // D2: the SPDX id comes from either the module `license` or the MPS
+        // `licence` shape (or is absent for a panel/extension manifest).
+        spdx: normalizeModuleLicense(release.manifest).spdx ?? undefined,
         evidenceSummary: license.evidenceSummary,
       },
       permissions,
@@ -451,10 +455,11 @@ export class GreenfieldModuleInstallationService {
         if (JSON.stringify(descriptorGranted) === JSON.stringify(effectiveGranted)) return descriptor
       }
     }
-    const declared = Array.from(new Set([
-      ...release.manifest.permissions.map(permission => permission.permission),
-      ...allRuntimePermissionKeys(release.manifest),
-    ])).sort()
+    // allRuntimePermissionKeys already covers the module `permissions` list
+    // (plus the permission-model categories); reading `manifest.permissions`
+    // directly crashes on kind-aware manifests that carry no module
+    // permissions (panel) or browser permissions as plain strings (extension).
+    const declared = Array.from(new Set(allRuntimePermissionKeys(release.manifest))).sort()
     const granted = (installed.grantedPermissions ?? []).filter(permission => declared.includes(permission)).sort()
     return this.descriptors.build(release, {
       installationId: installed.installationId,
@@ -536,10 +541,9 @@ export class GreenfieldModuleInstallationService {
     const installed = await this.getInstalled(accountId, moduleId)
     if (!installed) throw moduleError('NOT_FOUND', 'Module installation not found')
     const release = await this.registry.getVersion(moduleId, installed.version)
-    const declared = Array.from(new Set([
-      ...release.manifest.permissions.map(permission => permission.permission),
-      ...allRuntimePermissionKeys(release.manifest),
-    ])).sort()
+    // allRuntimePermissionKeys already covers the module `permissions` list;
+    // reading `manifest.permissions` directly crashes on kind-aware manifests.
+    const declared = Array.from(new Set(allRuntimePermissionKeys(release.manifest))).sort()
     const grantedPermissions = Array.from(new Set(input.approvedPermissions ?? []))
       .filter(permission => declared.includes(permission))
       .sort()

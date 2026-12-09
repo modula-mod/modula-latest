@@ -1,0 +1,255 @@
+{
+  "manifestVersion": 2,
+  "moduleId": "digital.modula.tool.fixture-notes-format",
+  "name": "Fixture Notes Formatter",
+  "description": "Local formatting transforms for Fixture Notes — no model, no network.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.0.0",
+    "lifecycle": "2.0.0",
+    "backend": "2.0.0",
+    "engines": "2.0.0",
+    "ai": "2.0.0",
+    "permissions": "2.0.0",
+    "settings": "2.0.0",
+    "routes": "2.0.0",
+    "views": "2.0.0",
+    "records": "2.0.0",
+    "actions": "2.0.0",
+    "functions": "2.0.0",
+    "jobs": "2.0.0",
+    "events": "2.0.0",
+    "notifications": "2.0.0",
+    "search": "2.0.0",
+    "exports": "2.0.0",
+    "imports": "2.0.0",
+    "synchronization": "2.0.0",
+    "dependencies": "2.0.0",
+    "optionalDependencies": "2.0.0",
+    "integrations": "2.0.0",
+    "billing": "2.0.0",
+    "telemetry": "2.0.0",
+    "diagnostics": "2.0.0",
+    "accessibility": "2.0.0",
+    "localization": "2.0.0",
+    "appearance": "2.0.0",
+    "onboarding": "2.0.0",
+    "migrations": "2.0.0",
+    "capabilities": "2.0.0",
+    "services": "2.0.0",
+    "apis": "2.0.0",
+    "hooks": "2.0.0",
+    "metrics": "2.0.0",
+    "storage": "2.0.0",
+    "widgets": "2.0.0",
+    "navigation": "2.0.0",
+    "ui": "2.0.0",
+    "automation": "2.0.0",
+    "offline": "2.0.0",
+    "realtime": "2.0.0",
+    "versioning": "2.0.0",
+    "compatibilityMatrix": "2.0.0",
+    "marketplace": "2.0.0"
+  },
+  "publisher": {
+    "publisherId": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "tool.manifest.json",
+    "releaseTag": "digital.modula.tool.fixture-notes-format-v1.0.0",
+    "releaseAssetName": "digital.modula.tool.fixture-notes-format-1.0.0.tgz"
+  },
+  "license": {
+    "status": "firstParty",
+    "evidenceIds": [
+      "forge-generated-first-party"
+    ]
+  },
+  "trust": {
+    "requestedLevel": "firstParty"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "0.1.0",
+    "protocolVersions": [
+      "greenfield.v1"
+    ],
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "records:module.digital.modula.fixture-notes.note:read",
+      "reason": "Read notes to format them",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.fixture-notes.note:write",
+      "reason": "Write formatted notes back through the host function",
+      "risk": "medium"
+    }
+  ],
+  "dependencies": [],
+  "contributions": {
+    "schemas": [],
+    "routes": [],
+    "functions": []
+  },
+  "familyBindings": [
+    {
+      "target": "digital.modula.fixture-notes",
+      "collection": "digital.modula.fixture-notes.note",
+      "mode": "read",
+      "via": "records",
+      "capabilities": [
+        "records.read"
+      ]
+    },
+    {
+      "target": "digital.modula.fixture-notes",
+      "collection": "digital.modula.fixture-notes.note",
+      "mode": "write",
+      "via": "function",
+      "functionId": "note-update",
+      "capabilities": [
+        "records.write"
+      ]
+    }
+  ],
+  "dependencyGraph": {
+    "version": "2.0.0",
+    "requires": [],
+    "optional": [],
+    "recommended": [],
+    "conflicts": [],
+    "replaces": [],
+    "provides": []
+  },
+  "capabilityDiscovery": {
+    "version": "2.0.0"
+  },
+  "serviceRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "apiRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "hookRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "permissionModel": {
+    "version": "2.0.0",
+    "categories": {}
+  },
+  "jobRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "storageModel": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "widgetRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "navigationRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "uiContributions": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "eventBus": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "extensionProduct": {
+    "version": "2.0.0",
+    "kind": "tool",
+    "targets": [
+      {
+        "productId": "digital.modula.fixture-notes",
+        "versionRange": "^1.0.0",
+        "requiredCapabilities": [
+          "records.read",
+          "records.write"
+        ],
+        "requiredExtensionPoints": [
+          "digital.modula.fixture-notes.editor.toolbar"
+        ]
+      }
+    ],
+    "extensionPoints": [],
+    "contributions": [
+      {
+        "id": "digital.modula.tool.fixture-notes-format.contrib.title-case",
+        "title": "Title Case",
+        "kind": "toolbar.action",
+        "extensionPoint": "digital.modula.fixture-notes.editor.toolbar",
+        "actionId": "digital.modula.tool.fixture-notes-format.action.format-title-case",
+        "requiredCapability": "notes.editor.contribute"
+      },
+      {
+        "id": "digital.modula.tool.fixture-notes-format.contrib.markdown-cleanup",
+        "title": "Clean Up Markdown",
+        "kind": "toolbar.action",
+        "extensionPoint": "digital.modula.fixture-notes.editor.toolbar",
+        "actionId": "digital.modula.tool.fixture-notes-format.action.format-markdown-cleanup",
+        "requiredCapability": "notes.editor.contribute"
+      }
+    ],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true,
+      "metadataNamespace": "digital.modula.tool.fixture-notes-format"
+    },
+    "graphPolicy": {
+      "maxDepth": 16,
+      "maxNodes": 256
+    }
+  },
+  "tool": {
+    "host": {
+      "moduleId": "digital.modula.fixture-notes",
+      "versionRange": "^1.0.0"
+    },
+    "hostCapabilities": [],
+    "operations": [
+      {
+        "id": "title-case",
+        "kind": "title-case",
+        "contributionId": "digital.modula.tool.fixture-notes-format.contrib.title-case",
+        "input": "selection",
+        "output": "preview"
+      },
+      {
+        "id": "markdown-cleanup",
+        "kind": "markdown-cleanup",
+        "contributionId": "digital.modula.tool.fixture-notes-format.contrib.markdown-cleanup",
+        "input": "selection",
+        "output": "preview"
+      }
+    ],
+    "hostFunctions": [
+      "note-update"
+    ]
+  },
+  "integrity": {
+    "manifestSha256": "5937d1278a9efabe08d19f545735aba22e0466997eb612e47d48b0380dc08529",
+    "releaseSha256": "c8fcbaf5990411ae0cacb5b8618dd8d074f00683065cd40e3a7c86ae2a6b82b5"
+  }
+}

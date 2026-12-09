@@ -1,0 +1,109 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "identity": {
+    "id": "digital.modula.tool.fixture-notes-auto-tag",
+    "kind": "tool",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Fixture Notes Auto Tag"
+    },
+    "slug": "fixture-notes-auto-tag",
+    "description": "Tags new notes automatically when they are created."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "modula.product.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "896fb226c68203a3ea84f3129819200d4307356ff99d2225954c4a319d902db4",
+      "frontendSha256": "0a45c79447ddddeabad4aeebec41dfe79f7b1437163b370246036b0456098089",
+      "files": [
+        {
+          "path": "src/index.ts",
+          "sha256": "21fb67c4dc2679e0a9c876a6c0a8129e290cf063fa5d085cb8b1c95e1e7db5b9"
+        },
+        {
+          "path": "src/operations.ts",
+          "sha256": "c331acc8726dbf9278aba5a41243d6c729eb7a867ed080df08a18863dfe4c889"
+        }
+      ]
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "frontend": {
+    "mode": "host-contribution",
+    "artifact": {
+      "path": "frontend/frontend.manifest.json",
+      "mediaType": "application/vnd.modula.frontend+json",
+      "sha256": "0a45c79447ddddeabad4aeebec41dfe79f7b1437163b370246036b0456098089",
+      "schemaVersion": "1.0.0",
+      "entryView": "view-auto-tag"
+    }
+  },
+  "permissions": [
+    {
+      "id": "records:module.digital.modula.fixture-notes.note:write",
+      "reason": "Add tags to new notes through the host function",
+      "category": "records",
+      "required": true,
+      "risk": "medium"
+    },
+    {
+      "id": "records:module.digital.modula.fixture-notes.tag:read",
+      "reason": "Read tags",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    },
+    {
+      "id": "notes.events.subscribe",
+      "reason": "Subscribe to note creation events",
+      "category": "records",
+      "required": true,
+      "risk": "low"
+    }
+  ],
+  "capabilities": {
+    "provides": [],
+    "requires": [
+      "records:digital.modula.fixture-notes.note:write",
+      "records:digital.modula.fixture-notes.tag:read"
+    ],
+    "requests": [],
+    "providerRoles": []
+  }
+}

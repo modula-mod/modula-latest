@@ -1,0 +1,94 @@
+{
+  "$schema": "https://modula.digital/schemas/product-standard/1.0-rc/product.schema.json",
+  "schema": "modula.product.1.0",
+  "productStandard": "1.0-RC",
+  "name": "Example Arcade",
+  "description": "Example Forge game — a deterministic arcade game on the pinned Phaser engine.",
+  "contributionType": "game",
+  "identity": {
+    "id": "com.example.modula-game",
+    "kind": "game",
+    "version": "1.0.0",
+    "displayName": {
+      "default": "Example Arcade"
+    },
+    "slug": "modula-game",
+    "description": "Example Forge game — a deterministic arcade game on the pinned Phaser engine."
+  },
+  "publisher": {
+    "id": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "modula.product.json"
+  },
+  "licence": {
+    "spdx": "MIT",
+    "evidence": [
+      "LICENSE"
+    ],
+    "declaredByPublisher": true
+  },
+  "release": {
+    "channel": "development",
+    "builder": "forge-codegen",
+    "provenance": {
+      "manifestSha256": "d7163a0d94384db364ee0422fa793a430d23239abfc1e1c9e5fc768c37996800",
+      "gameSha256": "fda68a5dfbfa8baefa494edb98aa2ccf58cc785ea6e4df2a99d44c246488c6c8",
+      "gameSizeBytes": 357499
+    }
+  },
+  "security": {
+    "baseline": "mps-1.0",
+    "rawUserBearerForwarding": "forbidden",
+    "crossProductDatabaseAccess": "forbidden",
+    "arbitraryRemoteCode": "forbidden-by-default"
+  },
+  "compatibility": {
+    "productStandard": "^1.0.0-rc",
+    "greenfieldProtocol": "greenfield.v1",
+    "host": ">=1.0.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
+  },
+  "permissions": [],
+  "capabilities": {
+    "provides": [],
+    "requires": [],
+    "requests": [],
+    "providerRoles": []
+  },
+  "game": {
+    "engine": "phaser",
+    "orientation": "portrait",
+    "touchControls": "swipe",
+    "graphics": "2d"
+  },
+  "gameRuntime": {
+    "engine": "phaser",
+    "engineVersion": "4.2.1",
+    "entryPath": "index.html",
+    "network": "none",
+    "offline": true,
+    "type": "web-mini-game",
+    "orientation": "portrait",
+    "touchControls": "swipe",
+    "graphics": "webgl2",
+    "contractVersion": "1.0.0",
+    "compressedSizeLimitBytes": 52428800,
+    "minimumHostVersion": ">=1.1.0",
+    "assetInventory": "game.files.json",
+    "artifact": {
+      "mediaType": "application/vnd.modula.game-web+tgz",
+      "path": "game/game.tgz",
+      "sha256": "fda68a5dfbfa8baefa494edb98aa2ccf58cc785ea6e4df2a99d44c246488c6c8"
+    }
+  }
+}

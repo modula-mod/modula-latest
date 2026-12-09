@@ -83,7 +83,7 @@ describeIfDb('Composer panel contributions (Standard 2.1)', () => {
 
   it('applies migration 139 (tip 160) and admits composerPanel contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('171')
+    expect(version.value).toBe('172')
     const check = await sql<{definition: string}>`SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'greenfield_module_contributions_contribution_type_check'`.execute(db)
     expect(check.rows[0]?.definition).toContain("'composerPanel'")
     expect(check.rows[0]?.definition).toContain("'newsroom'")

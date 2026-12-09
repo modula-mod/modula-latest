@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 1,
+  "moduleId": "com.example.modula-panel",
+  "name": "Quick Notes",
+  "description": "Example Forge panel — a scratchpad that lives in the composer media panel.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "template": "scratchpad",
+  "surface": "composer.media-panel",
+  "systemImage": "note.text",
+  "frameHeightPt": 420,
+  "entry": "src/index.ts",
+  "entryPoint": "src/index.ts",
+  "contributionType": "panel",
+  "integrity": {
+    "manifestSha256": "01a56a66c3a8ec33188f98796f4197f30ba16fb81d7c25b12929d8e0d5bf2ff6",
+    "releaseSha256": "83dd06844cc43a561b5dc52c27ea796f5898c1716f9f4502fe73273f12cbd044"
+  },
+  "panel": {
+    "surface": "composer.media-panel",
+    "frameHeightPt": 420,
+    "title": "Quick Notes"
+  },
+  "bindings": [],
+  "links": [],
+  "items": {
+    "fields": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "body",
+        "type": "string"
+      }
+    ]
+  }
+}
