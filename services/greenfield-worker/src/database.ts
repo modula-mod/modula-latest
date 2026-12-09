@@ -129,6 +129,35 @@ export interface Database {
     position: number
     created_at: Date
   }
+  // Drafts Sync (migration 173): minimal projections for the draft
+  // retention sweep (src/drafts/sweep.ts). The full row shapes live in
+  // the API's services/greenfield-api/src/database/types.ts.
+  greenfield_post_drafts: {
+    draft_id: string
+    state: 'editing' | 'published'
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_post_draft_content: {
+    draft_id: string
+    attachment_id: string
+  }
+  greenfield_inmail_drafts: {
+    draft_id: string
+    state: 'editing' | 'sent'
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_inmail_draft_attachments: {
+    draft_id: string
+    attachment_id: string
+  }
+  greenfield_story_drafts: {
+    draft_id: string
+    state: 'editing' | 'published'
+    updated_at: Date
+    deleted_at: Date | null
+  }
   greenfield_post_edits: {
     edit_id: string
     post_id: string

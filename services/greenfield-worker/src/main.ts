@@ -25,6 +25,7 @@ import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
+import {DRAFT_SWEEP_INTERVAL_MS, runDraftRetentionSweep} from './drafts/sweep.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
@@ -83,6 +84,7 @@ async function main() {
   let lastPush = 0
   let lastRulesSweep = 0
   let lastSessionExpiry = 0
+  let lastDraftSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -299,6 +301,23 @@ async function main() {
         } catch (error) {
           metrics.increment('sessionExpiryErrors')
           log.error({operation: 'sessions.expiry', error}, 'session expiry sweep failed')
+        }
+      }
+      // Draft retention (Drafts Sync, migration 173): hard-purge draft
+      // tombstones older than 30 days and soft-delete drafts abandoned
+      // for 180 days across all three draft families. Slow-moving
+      // horizons, so a few passes a day is plenty.
+      if (now - lastDraftSweep >= DRAFT_SWEEP_INTERVAL_MS) {
+        lastDraftSweep = now
+        try {
+          const result = await runDraftRetentionSweep(db)
+          metrics.increment('draftSweepRuns')
+          const changed = result.purgedInMailDrafts + result.purgedStoryDrafts
+            + result.expiredInMailDrafts + result.expiredStoryDrafts + result.expiredPostDrafts
+          if (changed > 0) log.info({operation: 'drafts.retention', ...result}, 'draft retention sweep')
+        } catch (error) {
+          metrics.increment('draftSweepErrors')
+          log.error({operation: 'drafts.retention', error}, 'draft retention sweep failed')
         }
       }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {
