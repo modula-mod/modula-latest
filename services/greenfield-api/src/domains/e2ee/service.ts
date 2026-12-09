@@ -67,7 +67,7 @@ function kemPrekey(input: {kemPublicKey?: string | null; kemKeyId?: number | nul
   const hasSignature = input?.kemSignature !== undefined && input?.kemSignature !== null
   if (!hasPublic && !hasId && !hasSignature) return null
   if (!hasPublic || !hasId || !hasSignature) fail('VALIDATION_FAILED', 'Invalid kemPrekey: kemPublicKey, kemKeyId and kemSignature must be supplied together')
-  if (!Number.isInteger(input!.kemKeyId) || (input!.kemKeyId as number) < 0) fail('VALIDATION_FAILED', 'Invalid kemKeyId')
+  if (!Number.isInteger(input!.kemKeyId) || (input!.kemKeyId as number) < 0 || (input!.kemKeyId as number) > 2_147_483_647) fail('VALIDATION_FAILED', 'Invalid kemKeyId')
   if (!isBase64Exact(input!.kemPublicKey, ML_KEM_1024_PUBLIC_KEY_BYTES)) fail('VALIDATION_FAILED', 'Invalid kemPublicKey')
   if (!isBase64Exact(input!.kemSignature, KEM_SIGNATURE_BYTES)) fail('VALIDATION_FAILED', 'Invalid kemSignature')
   return {keyId: input!.kemKeyId as number, publicKey: input!.kemPublicKey as string, signature: input!.kemSignature as string}
@@ -173,6 +173,14 @@ export class E2eeService {
       .where('device_id', '=', deviceId)
       .executeTakeFirst()
     if (!row) fail('NOT_FOUND', 'Device keys not found')
+    // A pre-S1 row can hold a lone legacy kem_public with no id/signature.
+    // That material was never usable (no shipped client reads it), so the
+    // carry-forward treats an incomplete stored triple as no triple
+    // instead of failing the whole rotation on a partial carry.
+    const storedKem: KemPrekey | null =
+      row.kem_public !== null && row.kem_key_id !== null && row.kem_signature !== null
+        ? {keyId: row.kem_key_id, publicKey: row.kem_public, signature: row.kem_signature}
+        : null
     return this.uploadBundle(actorId, {
       deviceId,
       identityKeyPublic: row.identity_key_public,
@@ -182,9 +190,9 @@ export class E2eeService {
       // No KEM field supplied at all: carry the stored triple forward
       // whole. Any KEM field supplied: the new triple replaces the old
       // one, and uploadBundle validates that it is complete.
-      kemPublicKey: input.kemPublicKey ?? (input.kemKeyId === undefined && input.kemSignature === undefined ? row.kem_public : undefined),
-      kemKeyId: input.kemKeyId ?? (input.kemPublicKey === undefined && input.kemSignature === undefined ? row.kem_key_id : undefined),
-      kemSignature: input.kemSignature ?? (input.kemPublicKey === undefined && input.kemKeyId === undefined ? row.kem_signature : undefined),
+      kemPublicKey: input.kemPublicKey ?? (input.kemKeyId === undefined && input.kemSignature === undefined ? storedKem?.publicKey : undefined),
+      kemKeyId: input.kemKeyId ?? (input.kemPublicKey === undefined && input.kemSignature === undefined ? storedKem?.keyId : undefined),
+      kemSignature: input.kemSignature ?? (input.kemPublicKey === undefined && input.kemKeyId === undefined ? storedKem?.signature : undefined),
     })
   }
 

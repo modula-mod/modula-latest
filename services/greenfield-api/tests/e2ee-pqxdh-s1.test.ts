@@ -188,6 +188,7 @@ describeIfDb('PQXDH S1 server: signed structured KEM prekey', () => {
       ['kem public key is a 32-byte X25519 key (key-type confusion)', {...base, kemPublicKey: fixtureKey(9)}],
       ['signature wrong length (63 bytes)', {...base, kemSignature: Buffer.alloc(63, 3).toString('base64')}],
       ['negative key id', {...base, kemKeyId: -1}],
+      ['key id above the INTEGER range', {...base, kemKeyId: 2_147_483_648}],
       ['non-integer key id', {...base, kemKeyId: 1.5}],
       ['partial triple: public key only', {...base, kemKeyId: undefined, kemSignature: undefined}],
       ['partial triple: public key + id, no signature', {...base, kemSignature: undefined}],
