@@ -146,6 +146,7 @@ import {registerComposerRoutes} from './register-composer-routes.js'
 import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
+import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
 import {registerPostComposerRoutes} from './register-post-composer-routes.js'
@@ -385,6 +386,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCommunitiesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})

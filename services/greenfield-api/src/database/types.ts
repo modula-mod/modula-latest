@@ -16,6 +16,7 @@ export type CommunityRole = 'owner' | 'admin' | 'moderator' | 'member' | 'restri
 export type CommunityMembershipStatus = 'active' | 'pending' | 'banned' | 'left'
 export type PostDraftState = 'editing' | 'published'
 export type InMailDraftState = 'editing' | 'sent'
+export type GoalStatus = 'active' | 'completed' | 'archived'
 export type StoryDraftState = 'editing' | 'published'
 
 export type SessionStatus = 'active' | 'expired' | 'revoked' | 'suspended'
@@ -2420,6 +2421,29 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  greenfield_goals: {
+    goal_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    title: string
+    unit: string
+    target_amount: string
+    deadline_at: Date | null
+    status: GoalStatus
+    completed_at: Date | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_goal_progress_entries: {
+    entry_id: string
+    goal_id: string
+    idempotency_key: string | null
+    amount_delta: string
+    note: string | null
+    recorded_at: Date
   }
   greenfield_scheduled_posts: {
     scheduled_post_id: string

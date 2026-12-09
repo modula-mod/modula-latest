@@ -158,6 +158,10 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
   }
+  greenfield_goals: {
+    goal_id: string
+    deleted_at: Date | null
+  }
   greenfield_post_edits: {
     edit_id: string
     post_id: string
