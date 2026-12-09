@@ -108,6 +108,8 @@ export async function registerMessagingRoutes(
     messagingFeatures?: Partial<MessagingFeaturesConfig>
     /** P17 teen-safety policy (age thresholds, defaults). Defaults apply when omitted. */
     teenSafety?: TeenSafetyConfig
+    /** PQXDH capability block (design section 5.2). Absent means PQ is off. */
+    e2eePqCapabilities?: {enabled: boolean; kem: string}
   },
 ): Promise<{hub: MessagingRealtimeHub; messaging: MessagingService; featureHooks: MessagingFeaturesHooks}> {
   const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl, teenSafety: options.teenSafety})
@@ -407,6 +409,7 @@ export async function registerMessagingRoutes(
       idempotentSend: true,
       notificationActions: ['reply', 'markRead'],
       calls: options.callsCapabilities ?? {enabled: false, audio: false, video: false, voipPush: false},
+      e2eePq: options.e2eePqCapabilities ?? {enabled: false, kem: 'ML-KEM-1024'},
       markUnread: features.markUnread,
       liveComments: features.liveComments
         ? {enabled: true, subscribeFrame: 'post.subscribe', unsubscribeFrame: 'post.unsubscribe', maxPostsPerSocket: POST_TOPICS_MAX_PER_SOCKET}
