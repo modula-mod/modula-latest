@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/company-pages-contract-completion",
+      "branch": "settle/company-pages-contract-atlas",
       "sourceSha256": "5e86ddd77162bfaff3744d33d79b9a30f8ce2500a7afe6afbf627af9fa0a289e",
-      "capturedAt": "2026-12-09T07:46:49.408Z",
+      "capturedAt": "2026-12-09T08:05:04.277Z",
       "routeCount": 1650
     },
     "status": "PASS"

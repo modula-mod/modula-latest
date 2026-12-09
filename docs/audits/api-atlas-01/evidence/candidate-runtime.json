@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T07:46:49.408Z",
+  "capturedAt": "2026-12-09T08:05:04.277Z",
   "source": {
-    "branch": "server/company-pages-contract-completion",
-    "headAtCapture": "205a96e6cc43f33dbc7fffc04b22fb9da2a08b36",
+    "branch": "settle/company-pages-contract-atlas",
+    "headAtCapture": "5740bbcc0aea9d89d0f21941044581fc378e87ce",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "5e86ddd77162bfaff3744d33d79b9a30f8ce2500a7afe6afbf627af9fa0a289e"
   },
