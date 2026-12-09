@@ -64,6 +64,7 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
     process.env.MODULA_MEDIA_ROOT = root
     process.env.MODULA_E2EE_DMS_ENABLED = 'true'
+    process.env.MODULA_MESSAGING_SCHEDULED_MESSAGES_ENABLED = 'true'
     await migrateUp(databaseUrl!)
     const config = loadConfig()
     const created = await createServer(config)
@@ -326,5 +327,176 @@ describeIfDb('P14 E2E encrypted DMs', () => {
     expect([200, 201]).toContain(started.statusCode)
     const list = await authed(alice, 'GET', '/v1/conversations')
     expect(list.statusCode, list.body).toBe(200)
+  })
+
+  it('R1: surfaces encryption in conversation DTOs and refuses plaintext writes into an e2ee conversation', async () => {
+    const alice = await createVerifiedUser(`mia${suffix}`)
+    const bob = await createVerifiedUser(`noah${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+
+    // Before enablement the DTOs report plaintext and plaintext sends work.
+    const started = await authed(alice, 'POST', '/v1/conversations', {handle: bob.handle})
+    expect(started.json().data.conversation.encryption).toBe('plaintext')
+    const plain = await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'before encryption'})
+    expect(plain.statusCode, plain.body).toBe(201)
+    const plainMessageId = plain.json().data.message.id
+
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+
+    // The detail builder and the list builder both surface the server-side
+    // encryption state as an additive field. The detail builder is
+    // exercised on the canonical conversation POST /v1/conversations
+    // returns (the helper-inserted conversation above has a synthetic
+    // direct_key, so it is a different row): accept bob's request in the
+    // DB, enable encryption on it, and read the DTO back.
+    const canonicalId = started.json().data.conversation.id
+    await db.updateTable('greenfield_conversation_members').set({state: 'active'} as never)
+      .where('conversation_id', '=', canonicalId).where('actor_id', '=', bob.actorId).execute()
+    const enableCanonical = await authed(alice, 'POST', `/v1/conversations/${canonicalId}/e2ee/enable`)
+    expect(enableCanonical.statusCode, enableCanonical.body).toBe(200)
+    const detail = await authed(alice, 'POST', '/v1/conversations', {handle: bob.handle})
+    expect(detail.json().data.conversation.id).toBe(canonicalId)
+    expect(detail.json().data.conversation.encryption).toBe('e2ee')
+    const list = await authed(alice, 'GET', '/v1/conversations')
+    const listed = list.json().data.items.find((c: any) => c.id === conversationId)
+    expect(listed.encryption).toBe('e2ee')
+
+    // Plaintext send is refused with the typed error and stores nothing.
+    const refused = await authed(bob, 'POST', `/v1/conversations/${conversationId}/messages`, {text: 'must not be stored'})
+    expect(refused.statusCode, refused.body).toBe(409)
+    expect(refused.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+    const stored = await db.selectFrom('greenfield_conversation_messages').selectAll()
+      .where('conversation_id', '=', conversationId).where('body', '=', 'must not be stored').execute()
+    expect(stored).toHaveLength(0)
+
+    // A voice note rides the same send path and is refused the same way.
+    const voice = await authed(alice, 'POST', `/v1/conversations/${conversationId}/messages`, {kind: 'voice', text: ''})
+    expect(voice.statusCode, voice.body).toBe(409)
+    expect(voice.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+
+    // Editing the pre-upgrade plaintext message would store new plaintext.
+    const edit = await authed(alice, 'PATCH', `/v1/conversations/${conversationId}/messages/${plainMessageId}`, {text: 'edited after upgrade'})
+    expect(edit.statusCode, edit.body).toBe(409)
+    expect(edit.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+    const afterEdit = await db.selectFrom('greenfield_conversation_messages').selectAll()
+      .where('message_id', '=', plainMessageId).executeTakeFirstOrThrow()
+    expect(afterEdit.body).toBe('before encryption')
+
+    // Adding a reaction stores a plaintext emoji server-side: refused too.
+    const reaction = await authed(bob, 'PUT', `/v1/conversations/${conversationId}/messages/${plainMessageId}/reactions`, {emoji: '👍'})
+    expect(reaction.statusCode, reaction.body).toBe(409)
+    expect(reaction.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+    const reactions = await db.selectFrom('greenfield_message_reactions').selectAll()
+      .where('message_id', '=', plainMessageId).execute()
+    expect(reactions).toHaveLength(0)
+
+    // Scheduling stores the plaintext body server-side until delivery.
+    const scheduled = await authed(alice, 'POST', `/v1/conversations/${conversationId}/scheduled`, {
+      text: 'scheduled plaintext', sendAt: new Date(Date.now() + 3600_000).toISOString(),
+    })
+    expect(scheduled.statusCode, scheduled.body).toBe(409)
+    expect(scheduled.json().error.code).toBe('CONVERSATION_ENCRYPTED')
+    const scheduledRows = await db.selectFrom('greenfield_scheduled_messages').selectAll()
+      .where('conversation_id', '=', conversationId).execute()
+    expect(scheduledRows).toHaveLength(0)
+  })
+
+  it('R3: non-consuming bundle read leaves the one-time prekey count unchanged; consuming fetch decrements by exactly one; replenishment raises it', async () => {
+    const alice = await createVerifiedUser(`olga${suffix}`)
+    const bob = await createVerifiedUser(`pavel${suffix}`)
+    const upload = await authed(bob, 'POST', '/v1/e2ee/keys', bundle(5, 25))
+    expect(upload.statusCode, upload.body).toBe(201)
+    expect(upload.json().data.oneTimePrekeysRemaining).toBe(25)
+
+    // Non-consuming read: identity material and stock, no OPK handed out,
+    // and the count does not move — even on a second read.
+    for (let i = 0; i < 2; i++) {
+      const peek = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}?consume=false`)
+      expect(peek.statusCode, peek.body).toBe(200)
+      const device = peek.json().data.devices[0]
+      expect(device.oneTimePrekey).toBeNull()
+      expect(device.identityKeyPublic).toBe(fixtureKey(5))
+      expect(device.identityFingerprint).toBe(identityFingerprint(fixtureKey(5)))
+      expect(device.signedPrekey.publicKey).toBe(fixtureKey(15))
+      expect(device.oneTimePrekeysRemaining).toBe(25)
+      expect(device.oneTimePrekeysLow).toBe(false)
+    }
+    const countAfterPeeks = await authed(bob, 'GET', '/v1/e2ee/keys/count?deviceId=device-5')
+    expect(countAfterPeeks.json().data.oneTimePrekeysRemaining).toBe(25)
+
+    // Consuming fetch: exactly one OPK is handed out and the count drops by one.
+    const consuming = await authed(alice, 'GET', `/v1/e2ee/keys/${bob.actorId}`)
+    expect(consuming.statusCode, consuming.body).toBe(200)
+    expect(consuming.json().data.devices[0].oneTimePrekey).not.toBeNull()
+    expect(consuming.json().data.devices[0].oneTimePrekeysRemaining).toBe(24)
+    const countAfterConsume = await authed(bob, 'GET', '/v1/e2ee/keys/count?deviceId=device-5')
+    expect(countAfterConsume.json().data.oneTimePrekeysRemaining).toBe(24)
+
+    // Replenishment through the existing rotate/top-up upload path raises it.
+    const topUp = await authed(bob, 'POST', '/v1/e2ee/keys/rotate', {
+      deviceId: 'device-5',
+      oneTimePrekeys: [{keyId: 50, publicKey: fixtureKey(80)}, {keyId: 51, publicKey: fixtureKey(81)}],
+    })
+    expect(topUp.statusCode, topUp.body).toBe(200)
+    expect(topUp.json().data.oneTimePrekeysRemaining).toBe(26)
+  })
+
+  it('R6: envelope listing pages with a cursor, returns every envelope exactly once, and marks only returned envelopes delivered', async () => {
+    const alice = await createVerifiedUser(`quinn${suffix}`)
+    const bob = await createVerifiedUser(`rosa${suffix}`)
+    const conversationId = await directConversation(alice, bob)
+    const enable = await authed(alice, 'POST', `/v1/conversations/${conversationId}/e2ee/enable`)
+    expect(enable.statusCode, enable.body).toBe(200)
+
+    const base = Date.now() - 60_000
+    const ids: string[] = []
+    for (let i = 0; i < 60; i++) {
+      const envelopeId = randomUUID()
+      ids.push(envelopeId)
+      await db.insertInto('e2ee_envelopes').values({
+        envelope_id: envelopeId, conversation_id: conversationId,
+        sender_actor_id: alice.actorId, sender_device_id: 'device-1',
+        recipient_actor_id: bob.actorId, content_type: 'message',
+        ciphertext: fixtureCiphertext(`page-${i}`), ephemeral_public: null,
+        target_envelope_id: null, disappearing_seconds: null,
+        created_at: new Date(base + i * 1000), delivered_at: null, read_at: null, expires_at: null,
+      } as never).execute()
+    }
+
+    const seen: string[] = []
+    let cursor: string | null = null
+    let pages = 0
+    do {
+      const url = `/v1/conversations/${conversationId}/e2ee/envelopes?limit=25${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+      const pageRes = await authed(bob, 'GET', url)
+      expect(pageRes.statusCode, pageRes.body).toBe(200)
+      const data = pageRes.json().data
+      pages += 1
+      if (pages < 3) expect(data.hasMore).toBe(true)
+      for (const item of data.items) {
+        expect(seen).not.toContain(item.envelopeId)
+        seen.push(item.envelopeId)
+      }
+      // Honest marking: after each page, exactly the envelopes returned so
+      // far are marked delivered — unreturned ones are not.
+      const delivered = await db.selectFrom('e2ee_envelopes').select('envelope_id')
+        .where('conversation_id', '=', conversationId).where('delivered_at', 'is not', null).execute()
+      expect(delivered.map(r => r.envelope_id).sort()).toEqual([...seen].sort())
+      cursor = data.nextCursor
+    } while (cursor)
+    expect(pages).toBe(3)
+    expect(seen).toHaveLength(60)
+    expect([...seen].sort()).toEqual([...ids].sort())
+
+    // Backwards compatible: no cursor returns the first page as before.
+    const firstPage = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes`)
+    expect(firstPage.statusCode, firstPage.body).toBe(200)
+    expect(firstPage.json().data.items).toHaveLength(50)
+
+    // A malformed cursor is a typed 400, not a 500.
+    const bad = await authed(bob, 'GET', `/v1/conversations/${conversationId}/e2ee/envelopes?cursor=not-a-cursor`)
+    expect(bad.statusCode, bad.body).toBe(400)
+    expect(bad.json().error.code).toBe('INVALID_CURSOR')
   })
 })

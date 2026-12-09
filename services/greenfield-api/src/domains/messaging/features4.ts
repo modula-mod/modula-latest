@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
 import type {TeenSafetyConfig} from '../../config/index.js'
-import {MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
+import {assertConversationAcceptsPlaintext, MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
 
 /**
  * Messaging features 4 (migration 097): pinned messages, saved messages,
@@ -249,7 +249,8 @@ export class MessagingFeaturesService extends MessagingService {
   }
 
   async schedule(viewer: string, conversationId: string, input: {text?: unknown; sendAt?: unknown; replyToMessageId?: unknown}) {
-    await this.activeChat(viewer, conversationId)
+    const member = await this.activeChat(viewer, conversationId)
+    assertConversationAcceptsPlaintext(member.encryption)
     const body = text(input.text, MESSAGE_MAX, 'Message')
     const sendAt = this.parseSendAt(input.sendAt)
     const replyTo = await this.replyTarget(conversationId, input.replyToMessageId)

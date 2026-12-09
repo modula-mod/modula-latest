@@ -14,6 +14,7 @@ import {runNewsIngestPass} from './news/rss-ingest.js'
 import {NO_VIEW_SOURCE, runTrendingPass} from './trending/compute.js'
 import {runLiveSweepPass} from './live/sweep.js'
 import {publishDueScheduledPosts} from './scheduled-posts/publish.js'
+import {runE2eeEnvelopeSweepPass} from './e2ee/sweep.js'
 import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
@@ -209,6 +210,29 @@ async function main() {
     {runImmediately: true},
   )
 
+  // P14 E2EE (audit R7): disappearing-message enforcement at rest. The
+  // API's sweepExpired existed with no caller, so expired ciphertext was
+  // filtered from list responses but never physically deleted. This pass
+  // (GF-OPS-01(c) shape, like the live sweep) deletes the rows outright.
+  // A failed pass is logged and counted, never fatal.
+  const e2eeSweep = startPeriodic(
+    async () => {
+      try {
+        const result = await runE2eeEnvelopeSweepPass(db)
+        metrics.increment('e2eeSweepRuns')
+        metrics.increment('e2eeSweepDeleted', result.deleted)
+        if (result.deleted > 0) {
+          log.info({operation: 'e2ee.sweep', ...result}, 'e2ee envelope sweep pass')
+        }
+      } catch (error) {
+        metrics.increment('e2eeSweepErrors')
+        log.error({operation: 'e2ee.sweep', error}, 'e2ee envelope sweep pass failed')
+      }
+    },
+    config.e2eeSweepIntervalMs,
+    {runImmediately: true},
+  )
+
   while (!stopping) {
     try {
       const now = Date.now()
@@ -349,6 +373,7 @@ async function main() {
   await trending.stop()
   await liveSweep.stop()
   await scheduledPosts.stop()
+  await e2eeSweep.stop()
   await heartbeat.stop()
   apns?.close()
   webpush?.close()

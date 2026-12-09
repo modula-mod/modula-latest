@@ -160,8 +160,19 @@ export class E2eeService {
     return Number(row.count)
   }
 
-  /** Fetch public bundles for an actor, consuming one OPK per device (section 5.2/5.3). */
-  async fetchBundles(requesterActorId: string, targetActorId: string) {
+  /**
+   * Fetch public bundles for an actor (section 5.2/5.3).
+   *
+   * By default each device hands out (consumes) one one-time prekey, which
+   * is what session establishment needs. Audit R3: a caller that only wants
+   * to re-verify identity passes consumeOneTimePrekey: false and gets the
+   * identity keys, signed prekey, fingerprint and remaining one-time-prekey
+   * count WITHOUT consuming one, so cheap re-verification no longer drains
+   * the pool. A non-consuming read never changes the count; a consuming
+   * fetch decrements it by exactly one per device.
+   */
+  async fetchBundles(requesterActorId: string, targetActorId: string, options: {consumeOneTimePrekey?: boolean} = {}) {
+    const consumeOneTimePrekey = options.consumeOneTimePrekey !== false
     const devices = await this.db
       .selectFrom('e2ee_device_keys')
       .selectAll()
@@ -172,7 +183,7 @@ export class E2eeService {
     const bundles = []
     for (const device of devices) {
       let oneTimePrekey: {keyId: number; publicKey: string} | null = null
-      if (requesterActorId !== targetActorId) {
+      if (consumeOneTimePrekey && requesterActorId !== targetActorId) {
         oneTimePrekey = await this.db.transaction().execute(async trx => {
           const next = await trx
             .selectFrom('e2ee_one_time_prekeys')
@@ -354,32 +365,56 @@ export class E2eeService {
     return mapEnvelope(row)
   }
 
-  async listEnvelopes(actorId: string, conversationId: string, limitRaw?: string) {
+  async listEnvelopes(actorId: string, conversationId: string, limitRaw?: string, cursorRaw?: string) {
     await this.directConversation(conversationId, actorId)
     const limit = Math.max(1, Math.min(Number(limitRaw ?? 50) || 50, 100))
-    const rows = await this.db
+    const cursor = decodeEnvelopeCursor(cursorRaw)
+    let query = this.db
       .selectFrom('e2ee_envelopes')
       .selectAll()
       .where('conversation_id', '=', conversationId)
+    if (cursor) {
+      query = query.where(eb => eb.or([
+        eb('created_at', '>', cursor.at),
+        eb.and([eb('created_at', '=', cursor.at), eb('envelope_id', '>', cursor.id)]),
+      ]))
+    }
+    const rows = await query
       .orderBy('created_at', 'asc')
       .orderBy('envelope_id', 'asc')
-      .limit(limit)
+      .limit(limit + 1)
       .execute()
+    const hasMore = rows.length > limit
+    const page = rows.slice(0, limit)
     const now = new Date()
-    const visible = rows.filter(row => !row.expires_at || new Date(row.expires_at) > now)
-    await this.db
-      .updateTable('e2ee_envelopes')
-      .set({delivered_at: now})
-      .where('conversation_id', '=', conversationId)
-      .where('recipient_actor_id', '=', actorId)
-      .where('delivered_at', 'is', null)
-      .execute()
+    const visible = page.filter(row => !row.expires_at || new Date(row.expires_at) > now)
+    // Delivered marking is honest (audit R6): only envelopes actually
+    // returned in this page are marked delivered, and only for the
+    // recipient they were addressed to. Envelopes beyond the returned page
+    // stay undelivered until a later page returns them. A request with no
+    // cursor returns the first page, exactly as before this change.
+    const returnedIds = visible
+      .filter(row => row.recipient_actor_id === actorId && !row.delivered_at)
+      .map(row => row.envelope_id)
+    if (returnedIds.length > 0) {
+      await this.db
+        .updateTable('e2ee_envelopes')
+        .set({delivered_at: now})
+        .where('envelope_id', 'in', returnedIds)
+        .execute()
+    }
     const tombstones = await this.db
       .selectFrom('e2ee_tombstones')
       .select(['envelope_id', 'deleted_at'])
       .where('conversation_id', '=', conversationId)
       .execute()
-    return {items: visible.map(mapEnvelope), tombstones: tombstones.map(t => ({envelopeId: t.envelope_id, deletedAt: t.deleted_at}))}
+    const lastRow = page.at(-1)
+    return {
+      items: visible.map(mapEnvelope),
+      tombstones: tombstones.map(t => ({envelopeId: t.envelope_id, deletedAt: t.deleted_at})),
+      nextCursor: hasMore && lastRow ? encodeEnvelopeCursor(new Date(lastRow.created_at), lastRow.envelope_id) : null,
+      hasMore,
+    }
   }
 
   /** Read starts the disappearing timer (section 7: after reading, not after sending). */
@@ -437,6 +472,26 @@ export class E2eeService {
       .execute()
     return {disclosureId, reportedActorId: input.reportedActorId, conversationId: input.conversationId, disclosedCount: input.disclosedMessages.length}
   }
+}
+
+/** Opaque envelope page cursor: base64url of createdAt|envelopeId, the same shape the messaging service uses for its message pages. */
+function encodeEnvelopeCursor(at: Date, id: string): string {
+  return Buffer.from(`${at.toISOString()}|${id}`, 'utf8').toString('base64url')
+}
+
+function decodeEnvelopeCursor(cursorRaw?: string): {at: Date; id: string} | null {
+  if (!cursorRaw) return null
+  let decoded: string
+  try {
+    decoded = Buffer.from(cursorRaw, 'base64url').toString('utf8')
+  } catch {
+    fail('INVALID_CURSOR', 'Invalid cursor')
+  }
+  const sep = decoded!.indexOf('|')
+  const at = sep > 0 ? new Date(decoded!.slice(0, sep)) : new Date(Number.NaN)
+  const id = sep > 0 ? decoded!.slice(sep + 1) : ''
+  if (Number.isNaN(at.getTime()) || !id) fail('INVALID_CURSOR', 'Invalid cursor')
+  return {at, id}
 }
 
 function mapEnvelope(row: any) {

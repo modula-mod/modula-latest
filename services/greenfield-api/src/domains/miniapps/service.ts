@@ -370,11 +370,25 @@ export class MiniAppsBotsService {
     if (!member) throw domainError('FORBIDDEN', 'This bot is not a member of that conversation')
   }
 
+  /**
+   * P14 audit R1: bot plaintext writes follow the same rule as user
+   * writes — a conversation whose server-side encryption state is e2ee
+   * never gains a server-stored plaintext message.
+   */
+  private async assertConversationAcceptsPlaintext(conversationId: string) {
+    const conversation = await this.db.selectFrom('greenfield_conversations').select('encryption')
+      .where('conversation_id', '=', conversationId).executeTakeFirst()
+    if (conversation?.encryption === 'e2ee') {
+      throw domainError('CONVERSATION_ENCRYPTED', 'This conversation is end-to-end encrypted, so plaintext messages cannot be sent to it')
+    }
+  }
+
   async botSendMessage(bot: BotRow, input: {conversationId: string; text: string; inlineKeyboard?: unknown}) {
     if (typeof input.conversationId !== 'string' || typeof input.text !== 'string' || input.text.trim() === '') {
       throw domainError('VALIDATION_FAILED', 'sendMessage needs a conversationId and text')
     }
     await this.requireBotMembership(bot, input.conversationId)
+    await this.assertConversationAcceptsPlaintext(input.conversationId)
     const keyboard = input.inlineKeyboard === undefined ? null : parseInlineKeyboard(input.inlineKeyboard)
     const since = new Date(Date.now() - 60_000)
     const recent = await this.db.selectFrom('greenfield_conversation_messages')
@@ -398,10 +412,11 @@ export class MiniAppsBotsService {
 
   async botEditMessage(bot: BotRow, messageId: string, text: string) {
     if (typeof text !== 'string' || text.trim() === '') throw domainError('VALIDATION_FAILED', 'editMessage needs text')
-    const message = await this.db.selectFrom('greenfield_conversation_messages').select(['body', 'sender_actor_id', 'deleted_at'])
+    const message = await this.db.selectFrom('greenfield_conversation_messages').select(['body', 'sender_actor_id', 'deleted_at', 'conversation_id'])
       .where('message_id', '=', messageId).executeTakeFirst()
     if (!message || message.deleted_at) throw domainError('NOT_FOUND', 'Message not found')
     if (message.sender_actor_id !== bot.actor_id) throw domainError('FORBIDDEN', 'A bot can only edit its own messages')
+    await this.assertConversationAcceptsPlaintext(message.conversation_id)
     await this.db.insertInto('greenfield_message_edits').values({
       edit_id: randomUUID(), message_id: messageId, previous_body: message.body, edited_at: new Date(),
     } as never).execute()
@@ -531,6 +546,7 @@ export class MiniAppsBotsService {
 
   async launchMiniApp(bot: BotRow, input: {conversationId: string; miniAppId: string}) {
     await this.requireBotMembership(bot, input.conversationId)
+    await this.assertConversationAcceptsPlaintext(input.conversationId)
     const linked = Array.isArray(bot.linked_mini_app_ids) ? (bot.linked_mini_app_ids as string[]) : []
     const appRow = (await this.db.selectFrom('greenfield_mini_apps').selectAll()
       .where('mini_app_id', '=', input.miniAppId).where('status', '=', 'published')
