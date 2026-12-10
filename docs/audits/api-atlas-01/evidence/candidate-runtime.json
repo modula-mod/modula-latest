@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T18:50:25.169Z",
+  "capturedAt": "2026-12-10T18:56:58.807Z",
   "source": {
     "branch": "feat/intelligence-governance-tiers",
-    "headAtCapture": "336c0433c143306a4b4e88876563afb3300e6b8e",
+    "headAtCapture": "4183293384088158cb02fbe193e99ba25794ab83",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "6b46cd81ba6603d1901993d268bfc771996407dc4a2b0e22f73d0c7c1237beaa"
+    "apiSourceSha256": "73ac8badf03b558234a9f99a7305fbda44764ee1041205d753abdc1fd8a09eef"
   },
   "runtimeRoutes": [
     {

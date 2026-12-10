@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T18:50:25.169Z for branch `feat/intelligence-governance-tiers`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T18:56:58.807Z for branch `feat/intelligence-governance-tiers`; this does not claim deployment.
 
 - Runtime method routes: 1722
 - Application routes: 1227
@@ -31864,8 +31864,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`
-- Database writes: `intelligence_circuit_events`, `intelligence_circuits`
+- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`, `taking`
+- Database writes: `intelligence_circuit_events`, `intelligence_circuits`, `or`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32060,8 +32060,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`
-- Database writes: `intelligence_circuit_events`, `intelligence_circuit_reuses`
+- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`, `taking`
+- Database writes: `and`, `intelligence_circuit_events`, `intelligence_circuit_reuses`, `or`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32109,7 +32109,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`
+- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`, `the`
 - Database writes: `intelligence_circuit_events`, `intelligence_circuit_provenance`, `intelligence_circuit_revisions`, `intelligence_circuits`
 - Storage: none observed
 - Events produced: none observed
@@ -32158,8 +32158,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`
-- Database writes: `intelligence_circuit_events`, `intelligence_circuits`
+- Database reads: `greenfield_developer_organisation_memberships`, `intelligence_circuit_provenance`, `intelligence_circuit_reuses`, `intelligence_circuit_revisions`, `intelligence_circuits`, `intelligence_claims`, `intelligence_missions`, `taking`
+- Database writes: `intelligence_circuit_events`, `intelligence_circuits`, `or`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed

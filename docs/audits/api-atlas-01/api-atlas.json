@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/intelligence-governance-tiers",
-      "sourceSha256": "6b46cd81ba6603d1901993d268bfc771996407dc4a2b0e22f73d0c7c1237beaa",
-      "capturedAt": "2026-12-10T18:50:25.169Z",
+      "sourceSha256": "73ac8badf03b558234a9f99a7305fbda44764ee1041205d753abdc1fd8a09eef",
+      "capturedAt": "2026-12-10T18:56:58.807Z",
       "routeCount": 1722
     },
     "status": "PASS"
@@ -72138,7 +72138,7 @@
           "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/circuits/service.ts#insertRevision",
-          "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwnedMissions",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#requireCitedMissions",
           "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
         ],
@@ -72459,19 +72459,22 @@
           "intelligence_circuit_revisions",
           "intelligence_circuits",
           "intelligence_claims",
-          "intelligence_missions"
+          "intelligence_missions",
+          "taking"
         ],
         "writes": [
           "intelligence_circuit_events",
-          "intelligence_circuits"
+          "intelligence_circuits",
+          "or"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/circuits/service.ts#activate",
           "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#checkedCircuitUpdate",
           "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
-          "services/greenfield-api/src/intelligence/circuits/service.ts#freshCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#lockedOwnerCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
           "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
@@ -72913,15 +72916,19 @@
           "intelligence_circuit_revisions",
           "intelligence_circuits",
           "intelligence_claims",
-          "intelligence_missions"
+          "intelligence_missions",
+          "taking"
         ],
         "writes": [
+          "and",
           "intelligence_circuit_events",
-          "intelligence_circuit_reuses"
+          "intelligence_circuit_reuses",
+          "or"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
           "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#lockedOwnerCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
           "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/circuits/service.ts#reuse",
@@ -73029,7 +73036,8 @@
           "intelligence_circuit_revisions",
           "intelligence_circuits",
           "intelligence_claims",
-          "intelligence_missions"
+          "intelligence_missions",
+          "the"
         ],
         "writes": [
           "intelligence_circuit_events",
@@ -73039,11 +73047,13 @@
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/circuits/service.ts#addRevision",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#checkedCircuitUpdate",
           "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
           "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/circuits/service.ts#insertRevision",
-          "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwnedMissions",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#lockedOwnerCircuit",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#requireCitedMissions",
           "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
@@ -73149,18 +73159,21 @@
           "intelligence_circuit_revisions",
           "intelligence_circuits",
           "intelligence_claims",
-          "intelligence_missions"
+          "intelligence_missions",
+          "taking"
         ],
         "writes": [
           "intelligence_circuit_events",
-          "intelligence_circuits"
+          "intelligence_circuits",
+          "or"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#checkedCircuitUpdate",
           "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
-          "services/greenfield-api/src/intelligence/circuits/service.ts#freshCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+          "services/greenfield-api/src/intelligence/circuits/service.ts#lockedOwnerCircuit",
           "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
           "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/circuits/service.ts#setState",
@@ -74896,6 +74909,7 @@
         "evidence": [
           "services/greenfield-api/src/intelligence/service.ts#createMission",
           "services/greenfield-api/src/intelligence/service.ts#hasWorkspaceAccess",
+          "services/greenfield-api/src/intelligence/service.ts#prepareMission",
           "services/greenfield-api/src/intelligence/service.ts#requireCitations"
         ],
         "confidence": "method-level-static"
