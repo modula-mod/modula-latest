@@ -38,6 +38,22 @@ call, no deliberation, no source-quality scoring, no free-text semantic
 contradiction, and no change to the mission evidence path or the live AKI
 action verdicts.
 
+Trusted state never survives contradicting evidence on the claim itself:
+recording such evidence against a validated or canonical claim keeps the
+evidence and reopens the claim to incubating in the same transaction, and
+assessment reopens any trusted claim it finds carrying contradicting
+evidence. Every lifecycle mutation re-reads the claim row under a row lock
+inside its transaction, so evidence and promotion serialise rather than
+race. A merely contradictory live claim is surfaced in the assessment but
+does not by itself demote the incumbent; challenge or supersession is the
+deliberate act. Lazy expiry runs before list filtering, counting and
+pagination. Source identifiers and hashes are unverified recorded references
+(URLs are never fetched and there is no source scoring), so corroboration
+means distinct recorded references, nothing stronger. Quarantine has no
+release act in v1: a quarantined claim exits only to rejected, expired or
+deleted, and the quarantined-to-incubating transition in the code and
+PostgreSQL guard is reserved for a later, deliberate release act.
+
 Assessment alone never validates and nothing auto-promotes. `insufficient` is
 abstention: the claim cannot be established, and promotion is refused, not
 guessed. A model inference is never eligible on intake or derived evidence

@@ -132,7 +132,10 @@ export function assessKnowledgeClaim(input: KnowledgeAssessmentInput): Knowledge
   if (claim.expiresAt && new Date(claim.expiresAt).getTime() <= now.getTime()) {
     return {...base, outcome: 'rejected', reasonCodes: ['CLAIM_EXPIRED']}
   }
-  if (evidence.length === 0) {
+  // Provenance is the server-written intake row, explicitly. Corroboration
+  // without it proves nothing about where the claim came from, so any
+  // evidence at all is not provenance.
+  if (!evidence.some(row => row.provenance)) {
     return {...base, outcome: 'insufficient', reasonCodes: ['NO_PROVENANCE']}
   }
   // Conflicts are surfaced, never averaged away, and block eligibility

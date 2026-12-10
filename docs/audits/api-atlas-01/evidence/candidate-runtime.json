@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T17:20:30.889Z",
+  "capturedAt": "2026-12-10T18:07:11.263Z",
   "source": {
     "branch": "feat/intelligence-knowledge",
-    "headAtCapture": "028b832da0424db3abfdf6d830747d8cefd3c8d4",
+    "headAtCapture": "d43b09064f9443307a7487839de67f1ed5785ea5",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "70da1cd91497196929867014f6ec14bf1939426b6b4c6111514f6eb70be18470"
+    "apiSourceSha256": "6616054567074af234680fbfdc7a5b4977495ef237138fda76eae8e80502a6a1"
   },
   "runtimeRoutes": [
     {

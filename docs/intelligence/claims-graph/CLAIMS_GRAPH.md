@@ -39,6 +39,22 @@ delete are owner acts. Related fragments that remain separate: AKI v0 evidence
 references on action proposals, Circuit contracts, Kaizen memory mirrors, and
 Foundry provenance. See [../IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
 
+Trusted state never survives contradicting evidence on the claim itself:
+recording such evidence against a validated or canonical claim keeps the
+evidence and reopens the claim to incubating in the same transaction, and
+assessment reopens any trusted claim it finds carrying contradicting
+evidence. Every lifecycle mutation re-reads the claim row under a row lock
+inside its transaction, so evidence and promotion serialise rather than
+race. A merely contradictory live claim is surfaced in the assessment but
+does not by itself demote the incumbent; challenge or supersession is the
+deliberate act. Lazy expiry runs before list filtering, counting and
+pagination. Source identifiers and hashes are unverified recorded references
+(URLs are never fetched and there is no source scoring), so corroboration
+means distinct recorded references, nothing stronger. Quarantine has no
+release act in v1: a quarantined claim exits only to rejected, expired or
+deleted, and the quarantined-to-incubating transition in the code and
+PostgreSQL guard is reserved for a later, deliberate release act.
+
 ## Future work
 
 Still future work: platform and public scope (no authority model for who may
