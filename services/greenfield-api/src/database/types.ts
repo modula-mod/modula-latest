@@ -2445,6 +2445,96 @@ export interface Database {
     note: string | null
     recorded_at: Date
   }
+  // Finance bookkeeping (migration 180). DATE columns are date-only
+  // strings on the wire; the driver may hand back local-midnight Dates,
+  // which domains/finance/service.ts dateText() normalises.
+  greenfield_finance_settings: {
+    account_id: string
+    default_currency: string | null
+    business_name: string | null
+    business_email: string | null
+    business_address: string | null
+    tax_id: string | null
+    invoice_prefix: string
+    next_invoice_number: number
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_finance_entries: {
+    entry_id: string
+    account_id: string
+    idempotency_key: string | null
+    idempotency_payload_hash: string | null
+    kind: 'income' | 'expense'
+    amount_minor: string | number
+    currency: string
+    occurred_on: string
+    title: string
+    counterparty: string | null
+    category: string | null
+    note: string | null
+    receipt_attachment_id: string | null
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_finance_invoices: {
+    invoice_id: string
+    account_id: string
+    idempotency_key: string | null
+    idempotency_payload_hash: string | null
+    state: 'draft' | 'sent' | 'void'
+    invoice_number: string | null
+    currency: string
+    client_name: string
+    client_email: string | null
+    client_address: string | null
+    issue_date: string | null
+    due_date: string | null
+    tax_rate_bps: number
+    discount_minor: string | number
+    notes: string | null
+    internal_note: string | null
+    issuer_json: unknown
+    sent_at: Date | null
+    voided_at: Date | null
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_finance_invoice_lines: {
+    line_id: string
+    invoice_id: string
+    sort_order: number
+    description: string
+    quantity_thousandths: number
+    unit_price_minor: string | number
+  }
+  greenfield_finance_invoice_payments: {
+    payment_id: string
+    invoice_id: string
+    account_id: string
+    idempotency_key: string | null
+    idempotency_payload_hash: string | null
+    amount_minor: string | number
+    paid_on: string
+    method: 'bank_transfer' | 'cash' | 'card' | 'other'
+    reference: string | null
+    voided_at: Date | null
+    created_at: Date
+  }
+  greenfield_finance_invoice_shares: {
+    share_id: string
+    invoice_id: string
+    account_id: string
+    token_hash: string
+    expires_at: Date
+    revoked_at: Date | null
+    last_viewed_at: Date | null
+    created_at: Date
+  }
   greenfield_scheduled_posts: {
     scheduled_post_id: string
     owner_actor_id: string

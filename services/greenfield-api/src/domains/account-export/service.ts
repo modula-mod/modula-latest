@@ -38,6 +38,13 @@ function iso(value: Date | null | undefined): string | null {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
 }
 
+function dateOnly(value: string | Date | null | undefined): string | null {
+  if (!value) return null
+  if (typeof value === 'string') return value.slice(0, 10)
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
+}
+
 function notFound(message: string): Error {
   return Object.assign(new Error(message), {code: 'NOT_FOUND'})
 }
@@ -119,6 +126,13 @@ export type AccountExport = {
   repositories: Record<string, unknown>[]
   records: Record<string, unknown>[]
   creatorLedger: Record<string, unknown>[]
+  finance: {
+    settings: Record<string, unknown> | null
+    entries: Record<string, unknown>[]
+    invoices: Record<string, unknown>[]
+    invoiceLines: Record<string, unknown>[]
+    invoicePayments: Record<string, unknown>[]
+  }
   invoices: Record<string, unknown>[]
   supportCases: Record<string, unknown>[]
   securityEvents: Record<string, unknown>[]
@@ -520,6 +534,31 @@ export class AccountExportService {
         .execute(),
     ])
 
+    // Finance bookkeeping (migration 180). Share token hashes and
+    // idempotency material are never exported; receipts are attachment
+    // ids only (the attachments section carries their metadata).
+    const [financeSettings, financeEntries, financeInvoices, financePayments] = await Promise.all([
+      this.db.selectFrom('greenfield_finance_settings')
+        .select(['default_currency', 'business_name', 'business_email', 'business_address', 'tax_id', 'invoice_prefix', 'next_invoice_number', 'created_at', 'updated_at'])
+        .where('account_id', '=', accountId).executeTakeFirst(),
+      this.db.selectFrom('greenfield_finance_entries')
+        .select(['entry_id', 'kind', 'amount_minor', 'currency', 'occurred_on', 'title', 'counterparty', 'category', 'note', 'receipt_attachment_id', 'version', 'created_at', 'updated_at'])
+        .where('account_id', '=', accountId).where('deleted_at', 'is', null)
+        .orderBy('occurred_on', 'desc').execute(),
+      this.db.selectFrom('greenfield_finance_invoices')
+        .select(['invoice_id', 'state', 'invoice_number', 'currency', 'client_name', 'client_email', 'client_address', 'issue_date', 'due_date', 'tax_rate_bps', 'discount_minor', 'notes', 'internal_note', 'issuer_json', 'sent_at', 'voided_at', 'version', 'created_at', 'updated_at'])
+        .where('account_id', '=', accountId).where('deleted_at', 'is', null)
+        .orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_finance_invoice_payments')
+        .select(['payment_id', 'invoice_id', 'amount_minor', 'paid_on', 'method', 'reference', 'voided_at', 'created_at'])
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+    ])
+    const financeInvoiceIds = financeInvoices.map(row => row.invoice_id)
+    const financeLines = financeInvoiceIds.length === 0 ? [] : await this.db
+      .selectFrom('greenfield_finance_invoice_lines')
+      .select(['line_id', 'invoice_id', 'sort_order', 'description', 'quantity_thousandths', 'unit_price_minor'])
+      .where('invoice_id', 'in', financeInvoiceIds).orderBy('sort_order', 'asc').execute()
+
     const [nodusConsent, nodusSnapshots] = await Promise.all([
       this.db
         .selectFrom('greenfield_nodus_backup_consents')
@@ -554,6 +593,8 @@ export class AccountExportService {
       postDrafts: postDrafts.length,
       records: recordRows.length,
       creatorLedger: creatorLedger.length,
+      financeEntries: financeEntries.length,
+      financeInvoices: financeInvoices.length,
       invoices: invoices.length,
       supportCases: supportCases.length,
       securityEvents: securityEvents.length,
@@ -941,6 +982,47 @@ export class AccountExportService {
         paidAt: iso(row.paid_at),
         createdAt: iso(row.created_at),
       })),
+      finance: {
+        settings: financeSettings ? {
+          defaultCurrency: financeSettings.default_currency,
+          businessName: financeSettings.business_name,
+          businessEmail: financeSettings.business_email,
+          businessAddress: financeSettings.business_address,
+          taxId: financeSettings.tax_id,
+          invoicePrefix: financeSettings.invoice_prefix,
+          nextInvoiceNumber: financeSettings.next_invoice_number,
+          createdAt: iso(financeSettings.created_at),
+          updatedAt: iso(financeSettings.updated_at),
+        } : null,
+        entries: (await take(financeEntries, 'financeEntries')).map(row => ({
+          entryId: row.entry_id, kind: row.kind, amountMinor: String(row.amount_minor),
+          currency: row.currency, occurredOn: dateOnly(row.occurred_on), title: row.title,
+          counterparty: row.counterparty, category: row.category, note: row.note,
+          receiptAttachmentId: row.receipt_attachment_id, version: row.version,
+          createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
+        })),
+        invoices: (await take(financeInvoices, 'financeInvoices')).map(row => ({
+          invoiceId: row.invoice_id, state: row.state, number: row.invoice_number,
+          currency: row.currency, clientName: row.client_name, clientEmail: row.client_email,
+          clientAddress: row.client_address, issueDate: dateOnly(row.issue_date),
+          dueDate: dateOnly(row.due_date), taxRateBps: row.tax_rate_bps,
+          discountMinor: String(row.discount_minor), notes: row.notes,
+          internalNote: row.internal_note, issuer: row.issuer_json,
+          sentAt: iso(row.sent_at), voidedAt: iso(row.voided_at), version: row.version,
+          createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
+        })),
+        invoiceLines: (await take(financeLines, 'financeInvoiceLines')).map(row => ({
+          lineId: row.line_id, invoiceId: row.invoice_id, sortOrder: row.sort_order,
+          description: row.description, quantityThousandths: row.quantity_thousandths,
+          unitPriceMinor: String(row.unit_price_minor),
+        })),
+        invoicePayments: (await take(financePayments, 'financeInvoicePayments')).map(row => ({
+          paymentId: row.payment_id, invoiceId: row.invoice_id,
+          amountMinor: String(row.amount_minor), paidOn: dateOnly(row.paid_on),
+          method: row.method, reference: row.reference,
+          voidedAt: iso(row.voided_at), createdAt: iso(row.created_at),
+        })),
+      },
       supportCases: supportCases.map(row => ({
         caseId: row.case_id,
         reference: row.reference,

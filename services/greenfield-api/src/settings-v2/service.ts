@@ -4,6 +4,7 @@ import type {ModulaDb} from '../database/client.js'
 import {verifyPassword} from '../lib/password.js'
 import {CredentialRegistryService} from '../auth/credentials/service.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
+import {minor} from '../domains/finance/money.js'
 import {resolveAppPreferences, validateAppPreferencePatch, type AppPreferences} from './preferences.js'
 
 export const INSIGHT_WINDOWS = [7, 28, 90] as const
@@ -325,8 +326,17 @@ export class SettingsV2Service {
     const entries = await this.db.selectFrom('greenfield_creator_ledger_entries')
       .select(['entry_id', 'entry_kind', 'amount_minor', 'currency', 'description', 'occurred_at'])
       .where('account_id', '=', accountId).orderBy('occurred_at', 'desc').limit(200).execute()
-    const balances = new Map<string, number>()
-    for (const entry of entries) balances.set(entry.currency, (balances.get(entry.currency) ?? 0) + Number(entry.amount_minor))
+    // Balances sum ALL ledger rows in SQL. Summing the 200-row display
+    // page above was wrong the moment an account passed 200 entries
+    // (fixed with Finance, migration 180, which reads the same ledger).
+    // @atlas-reads greenfield_creator_ledger_entries
+    const balanceRows = await sql<{currency: string; total: string}>`
+      SELECT currency, SUM(amount_minor) AS total
+      FROM greenfield_creator_ledger_entries
+      WHERE account_id = ${accountId}
+      GROUP BY currency ORDER BY currency
+    `.execute(this.db)
+    const balances = new Map(balanceRows.rows.map(row => [row.currency, minor(row.total)]))
     const payoutRequests = await this.db.selectFrom('greenfield_creator_payouts')
       .select(['payout_id', 'amount_minor', 'currency', 'state', 'provider_reference', 'requested_at', 'completed_at'])
       .where('account_id', '=', accountId).orderBy('requested_at', 'desc').limit(200).execute()
