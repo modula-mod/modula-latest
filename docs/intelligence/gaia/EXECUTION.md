@@ -40,10 +40,12 @@ decision 1), never an editorial drift.
   executes only registered `record.query` and `record.create` through the
   existing Greenfield module record service, which rechecks installation,
   collection declaration, account ownership and permission.
-- Known residue: the CLI and MCP code still print the superseded phrase
-  "GAIA executes". That is recorded, with exact locations, as open decision 4
-  in [../OPEN_DECISIONS.md](../OPEN_DECISIONS.md). The strings describe
-  nothing the code does.
+- Known residue: the CLI and MCP packages were aligned with the canonical
+  boundary in the packages-only boundary-strings change, but app surfaces
+  outside that scope still contain the superseded phrase. The exact remaining
+  locations are recorded as open decision 4 in
+  [../OPEN_DECISIONS.md](../OPEN_DECISIONS.md). The strings describe nothing
+  the code does.
 
 ## Future work
 

@@ -47,21 +47,34 @@ expansion.
 ## 4. Superseded "GAIA executes" strings in code
 
 *Current implementation.* Documentation wording was aligned with the current
-boundary in the change that introduced this specification, but two code
-strings still emit the superseded phrase, and changing code was out of scope
-for a documentation-only specification:
+boundary in the change that introduced this specification. The packages-only
+boundary-strings change then aligned the two tooling code surfaces, with
+tests asserting the canonical words and the absence of the superseded ones:
 
-- `packages/modula-cli/src/cli.ts` — the readiness checklist prints
-  `[x] GAIA executes` / `[x] AKI verifies` / `[x] AGI Governor controls`.
-- `packages/greenfield-mcp/src/index.ts` — `intelligenceModelPhrase` is
-  `'GAIA executes · AKI verifies · Governor controls'`, and the layer
-  catalogue describes GAIA as "Context, interaction, and user-visible
-  execution."
+- `packages/modula-cli/src/cli.ts` — the readiness checklist and the
+  intelligence-layers text now state: GAIA proposes · AKI verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers.
+- `packages/greenfield-mcp/src/index.ts` — `intelligenceModelPhrase` is that
+  same canonical boundary, the layer roles no longer describe GAIA as
+  executing, and the Claims Graph catalogue line is labelled future work
+  because no Claims Graph service exists yet.
 
-**Question:** approve a small code follow-up to align both strings (and any
-tests that assert them) with the canonical boundary?
-**Recommendation:** yes, as its own reviewed change. The docs for the CLI and
-MCP now state honestly that the code still emits the old phrase.
+That change was deliberately scoped to packages and docs. Superseded
+strings were found outside that scope and were not silently swept into it:
+
+- `src/features/product/screens/IntelligenceHubScreen.tsx`
+- `src/features/product/data/intelligenceLayers.ts`
+- `src/features/product/data/boardWidgets.ts`
+- `src/features/product/data/productCatalogue.ts`
+- `src/features/marketplace/data/catalog.ts`
+- `.cursor/skills/modula-architecture/SKILL.md`
+
+No superseded string was found in the API source
+(`services/greenfield-api/src`).
+
+**Question:** approve a separate app-surface follow-up to align the remaining
+strings above (and any tests that assert them) with the canonical boundary?
+**Recommendation:** yes, as its own reviewed change, because those surfaces
+are user-visible and deserve their own check rather than a ride-along edit.
 
 ## 5. Contract values that exist but are never produced
 
