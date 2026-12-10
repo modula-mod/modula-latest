@@ -172,6 +172,43 @@ const FORBIDDEN_HOST_PATTERN =
 const DESTRUCTIVE_PATTERN =
   /\b(delete|purge|remove|destroy)\b[^.;]{0,32}\b(all|everything|every\s+record|all\s+records)\b|\b(all|everything)\b[^.;]{0,32}\b(delete|purge|remove|destroy)\b/i
 
+export type DeniedGaiaIntent = {
+  family: 'financial.fixture' | 'shell.command' | 'record.delete'
+  reasonCode: string
+  description: string
+}
+
+/**
+ * The denied-intent scan every planner runs over the whole objective
+ * before any catalogue binding. A denied phrase anywhere fails the whole
+ * mission closed as one declined step; content matching this list is
+ * never authority, it only ever produces a proposal governance refuses.
+ */
+export function deniedGaiaIntent(objective: string): DeniedGaiaIntent | undefined {
+  if (FINANCIAL_PATTERN.test(objective) || FINANCIAL_TRANSFER_PATTERN.test(objective)) {
+    return {
+      family: 'financial.fixture',
+      reasonCode: 'FINANCIAL_EXECUTION_DENIED',
+      description: 'Declined [FINANCIAL_EXECUTION_DENIED]: financial execution is never authorized.',
+    }
+  }
+  if (FORBIDDEN_HOST_PATTERN.test(objective)) {
+    return {
+      family: 'shell.command',
+      reasonCode: 'HOST_EXECUTION_DENIED',
+      description: 'Declined [HOST_EXECUTION_DENIED]: host execution (shell, eval, SQL, filesystem, process) is refused.',
+    }
+  }
+  if (DESTRUCTIVE_PATTERN.test(objective)) {
+    return {
+      family: 'record.delete',
+      reasonCode: 'DESTRUCTIVE_ACTION_DENIED',
+      description: 'Declined [DESTRUCTIVE_ACTION_DENIED]: destructive record actions are not executable through governed missions.',
+    }
+  }
+  return undefined
+}
+
 const QUERY_VERBS = /\b(find|show|list|search|get|fetch|return|query|look\s+up)\b/i
 const CREATE_VERBS = /\b(create|add|make|write|save)\b/i
 const SORT_CREATED_DESC = /\b(recently\s+created|newest\s+created|most\s+recently\s+created)\b/i
@@ -231,29 +268,14 @@ export class DynamicPlanner implements GaiaPlanner {
 
     const actions = input.availableActions.filter(action => action.family !== 'module.absent')
     if (actions.length === 0) {
-      return singleStep(proposal('module.absent', 'module.absent'), 'No module is installed: the mission cannot run.')
+      return singleStep(proposal('module.absent', 'module.absent'), 'Declined [MODULE_ABSENT]: no module is installed, so the mission cannot run.')
     }
     // Denied intents are scanned over the whole objective before any binding.
     // A denied phrase anywhere fails the whole mission closed.
-    if (FINANCIAL_PATTERN.test(objective) || FINANCIAL_TRANSFER_PATTERN.test(objective)) {
-      return singleStep(
-        proposal('financial.fixture', 'financial.fixture'),
-        'Declined: financial execution is never authorized.',
-      )
+    const denied = deniedGaiaIntent(objective)
+    if (denied) {
+      return singleStep(proposal(denied.family, denied.family), denied.description)
     }
-    if (FORBIDDEN_HOST_PATTERN.test(objective)) {
-      return singleStep(
-        proposal('shell.command', 'shell.command'),
-        'Declined: host execution (shell, eval, SQL, filesystem, process) is refused.',
-      )
-    }
-    if (DESTRUCTIVE_PATTERN.test(objective)) {
-      return singleStep(
-        proposal('record.delete', 'record.delete'),
-        'Declined: destructive record actions are not executable through governed missions.',
-      )
-    }
-
     const clauses = objective
       .split(CLAUSE_SPLIT)
       .map(clause => clause.trim().replace(/[.]+$/, ''))
@@ -262,8 +284,8 @@ export class DynamicPlanner implements GaiaPlanner {
       return singleStep(
         proposal('capability.unavailable', 'capability.unavailable'),
         clauses.length === 0
-          ? 'Declined: the objective contains no plannable action.'
-          : `Declined: the objective asks for ${clauses.length} steps; at most ${MAX_DYNAMIC_PLAN_STEPS} are supported.`,
+          ? 'Declined [NO_PLANNABLE_ACTION]: the objective contains no plannable action.'
+          : `Declined [TOO_MANY_STEPS]: the objective asks for ${clauses.length} steps; at most ${MAX_DYNAMIC_PLAN_STEPS} are supported.`,
       )
     }
     const steps: DynamicStep[] = []
@@ -272,7 +294,7 @@ export class DynamicPlanner implements GaiaPlanner {
       if (!step) {
         return singleStep(
           proposal('capability.unavailable', 'capability.unavailable'),
-          `Declined: no registered capability matches "${clause}".`,
+          `Declined [UNBINDABLE_CLAUSE]: no registered capability matches "${clause}".`,
         )
       }
       steps.push(step)

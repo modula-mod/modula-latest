@@ -17,7 +17,8 @@ evidence (see [../aki/EVIDENCE.md](../aki/EVIDENCE.md)).
 
 ## Current implementation
 
-Honestly: the governed path contains no model reasoning at all.
+Honestly: the governed path contains no model reasoning at all, and
+model-backed planning remains **not wired**.
 
 - The GAI-01/GAI-02 planners are deterministic code
   (`packages/intelligence-governance/src/gaia.ts`). Clause splitting,
@@ -33,7 +34,16 @@ Honestly: the governed path contains no model reasoning at all.
 
 What the deterministic planner does prove is the shape reasoning must fit:
 bounded steps, advertised capabilities, declared fields only, no invented
-content, and fail-closed behaviour when an objective cannot be bound.
+content, and fail-closed behaviour when an objective cannot be bound. That
+shape is now enforced rather than hoped for: `validateGaiaPlan`
+(`packages/intelligence-governance/src/plan-validation.ts`) checks every
+planner's output in MAR's planning phase before persistence, and
+`ModelGaiaPlanner` (`packages/intelligence-governance/src/model-planner.ts`)
+is a strict structured-proposal parser for a future model planner —
+injected completion port, descriptors only, closed JSON schema, denied
+intents scanned first, no invented content, decline on any failure. It is
+a parser, not a reasoning runtime, and it is **not wired** to any provider
+or to the server.
 
 ## Future work
 
