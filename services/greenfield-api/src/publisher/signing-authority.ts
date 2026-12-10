@@ -13,6 +13,9 @@ export type SigningAuthorization = {
   publisherId: string
   moduleId: string
   firstParty: boolean
+  grantId: string
+  productEpoch: number
+  grantorAccountId: string
   identities: PublisherSigningIdentity[]
 }
 
@@ -31,12 +34,14 @@ export class PublisherOnlineSigningAuthority {
     const now = new Date()
     const [profile, programme, publisher, product, namespace, grant] = await Promise.all([
       this.db.selectFrom('greenfield_developer_profiles').select(['status']).where('account_id', '=', input.accountId).executeTakeFirst(),
-      this.db.selectFrom('greenfield_developer_programme_memberships').select(['state']).where('account_id', '=', input.accountId).executeTakeFirst(),
+      this.db.selectFrom('greenfield_developer_programme_memberships').select(['state'])
+        .where('account_id', '=', input.accountId).where('organisation_id', 'is', null).executeTakeFirst(),
       this.db.selectFrom('greenfield_publishers').select(['status', 'trust_level', 'revoked_at']).where('publisher_id', '=', input.publisherId).executeTakeFirst(),
       this.db.selectFrom('greenfield_developer_products').selectAll().where('product_id', '=', input.moduleId).executeTakeFirst(),
       this.db.selectFrom('greenfield_publisher_namespaces').select(['publisher_id', 'verified_at', 'revoked_at']).where('namespace', '=', getNamespacePrefix(input.moduleId)).executeTakeFirst(),
-      this.db.selectFrom('greenfield_publisher_signing_authorizations').selectAll()
-        .where('publisher_id', '=', input.publisherId).where('product_id', '=', input.moduleId).where('account_id', '=', input.accountId).executeTakeFirst(),
+      this.db.selectFrom('greenfield_publisher_signing_grants').selectAll()
+        .where('publisher_id', '=', input.publisherId).where('account_id', '=', input.accountId)
+        .where('closed_at', 'is', null).executeTakeFirst(),
     ])
     if (profile?.status !== 'ACTIVE' || programme?.state !== 'ACTIVE') {
       consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'An active Builder Programme membership and developer profile are required')
@@ -52,18 +57,23 @@ export class PublisherOnlineSigningAuthority {
       consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Module namespace ownership is not verified')
     }
     const repository = githubOwnerName(input.sourceRepository)
-    const sources = await this.db.selectFrom('greenfield_developer_source_connections').select(['repository'])
-      .where('product_id', '=', input.moduleId).where('provider', '=', 'github').where('state', '=', 'ACTIVE').execute()
+    const sources = await this.db.selectFrom('greenfield_developer_source_connections').select(['repository', 'signing_verified_at'])
+      .where('product_id', '=', input.moduleId).where('provider', '=', 'github').where('state', '=', 'ACTIVE')
+      .where('signing_verified_at', 'is not', null).execute()
     if (!repository || !sources.some(source => githubOwnerName(source.repository)?.toLowerCase() === repository.toLowerCase())) {
       consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The source repository is not an active verified association for this module')
     }
-    if (!grant || grant.state !== 'ACTIVE' || grant.valid_from > now || (grant.valid_until && grant.valid_until <= now)) {
-      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'No active signing grant exists for this builder and module')
+    if (!grant || grant.state !== 'ACTIVE' || grant.valid_from > now || grant.valid_until <= now) {
+      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'No active signing grant exists for this publisher and builder')
     }
 
-    const firstParty = publisher.trust_level === 'firstParty' || usesReservedNamespace(input.moduleId)
-    if (firstParty && !grant.first_party_authorized) {
-      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'First-party signing requires a separately verified elevated grant')
+    const firstParty = publisher.trust_level === 'firstParty'
+    if ((firstParty && getNamespacePrefix(input.moduleId) !== 'digital.modula')
+      || (!firstParty && usesReservedNamespace(input.moduleId))) {
+      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The publisher does not own the required signing namespace')
+    }
+    if (firstParty !== grant.first_party_authorized) {
+      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Signing grant elevation does not match publisher trust')
     }
     const rows = await this.db.selectFrom('greenfield_publisher_online_signing_identities as i')
       .innerJoin('greenfield_publisher_signing_keys as k', 'k.key_id', 'i.signing_key_id')
@@ -96,7 +106,9 @@ export class PublisherOnlineSigningAuthority {
       validUntil: row.valid_until,
     }))
     if (!identities.length) consoleError('SIGNING_IDENTITY_UNAVAILABLE', 'No active publisher-scoped online signing identity is available')
-    return {publisherId: input.publisherId, moduleId: input.moduleId, firstParty, identities}
+    return {publisherId: input.publisherId, moduleId: input.moduleId, firstParty,
+      grantId: grant.grant_id, productEpoch: Number(product.signing_epoch),
+      grantorAccountId: grant.granted_by_account_id, identities}
   }
 
   async listPermittedIdentities(input: {accountId: string; publisherId: string; moduleId: string; sourceRepository: string}): Promise<PublisherOnlineSigningIdentityPublicView[]> {

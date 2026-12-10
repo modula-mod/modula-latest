@@ -45,6 +45,8 @@ import {
 } from '@modula/greenfield-module-manifest'
 import type {ModulaDb} from '../database/client.js'
 import type {AppConfig} from '../config/index.js'
+import {GreenfieldGithubReleaseSyncService, HttpGithubReleaseSource, type GithubReleaseSource} from '../modules/github-release-sync-service.js'
+import {PublisherReleaseConsoleService} from '../publisher/release-job-service.js'
 import {
   FORGE_TEMPLATE_PIN,
   ForgeCodegenError,
@@ -194,7 +196,7 @@ export class ForgeService {
   private readonly signingKeys: GreenfieldPublisherSigningKeyService
   private readonly manifests = new GreenfieldModuleManifestService()
 
-  constructor(db: ModulaDb, config?: AppConfig) {
+  constructor(db: ModulaDb, config?: AppConfig, private readonly githubSource: GithubReleaseSource = new HttpGithubReleaseSource({token: process.env.GREENFIELD_MODULE_GITHUB_TOKEN ?? null})) {
     this.db = db
     this.config = config
     this.publishers = new GreenfieldModulePublisherService(db, config)
@@ -252,6 +254,66 @@ export class ForgeService {
       templateSourceCommit: row.template_source_commit ?? undefined,
     })
     return {input, generated}
+  }
+
+  /** Submit approved Forge bytes to the governed release job. This never signs or publishes. */
+  async submitReleaseJob(ownerAccountId: string, draftId: string, releasePackageSha256: string) {
+    if (!this.config?.moduleGithubSyncEnabled) {
+      throw new ForgeCodegenError('FORGE_RELEASE_SOURCE_UNAVAILABLE', 'GitHub release verification is disabled')
+    }
+    if (!/^[0-9a-f]{64}$/.test(releasePackageSha256)) {
+      throw new ForgeCodegenError('FORGE_RELEASE_DIGEST_REQUIRED', 'The exact GitHub archive SHA-256 is required')
+    }
+    const row = await this.loadDraftForOwner(draftId, ownerAccountId)
+    if (row.status !== 'approved' || row.template_pin !== FORGE_TEMPLATE_PIN) {
+      throw new ForgeCodegenError('FORGE_NOT_APPROVED', 'An approved draft on the current template is required')
+    }
+    const approval = (await this.loadReviews(draftId)).find(review => review.decision === 'approved' && review.package_sha256 === row.package_sha256)
+    if (!approval) throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Forge review does not cover the current candidate')
+    const {input, generated} = await this.rederive(row)
+    if (generated.packageSha256 !== row.package_sha256 || monetisationAgreementFailures(input, generated).length) {
+      throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Generated candidate changed after Forge review')
+    }
+    const {repository, releaseTag, commit} = generated.manifest.source
+    if (!releaseTag || !commit) throw new ForgeCodegenError('FORGE_RELEASE_SOURCE_UNAVAILABLE', 'Forge candidate has no pinned source tag and commit')
+    const verified = await new GreenfieldGithubReleaseSyncService(this.db, this.githubSource)
+      .fetchVerified({repository, releaseTag})
+    if (verified.packageSha256 !== releasePackageSha256
+      || verified.productId !== generated.manifest.moduleId
+      || verified.version !== generated.manifest.version
+      || verified.releaseCommit !== commit
+      || verified.manifest.publisher.publisherId !== generated.manifest.publisher.publisherId
+      || verified.evidence.manifestSha256 !== generated.manifest.integrity.manifestSha256
+      || !verified.mpsBytes.equals(generated.productManifestBytes)
+      || !verified.frontend?.bytes.equals(generated.frontendBytes)) {
+      throw new ForgeCodegenError('FORGE_RELEASE_BYTES_MISMATCH', 'The GitHub release does not match the reviewed Forge candidate and declared archive digest')
+    }
+    const console = new PublisherReleaseConsoleService(this.db, this.config, this.githubSource, {
+      githubEnabled: true, onlineSigningEnabled: process.env.MODULA_ONLINE_SIGNING_ENABLED === 'true',
+    })
+    const existing = await this.db.selectFrom('greenfield_forge_release_job_links').selectAll()
+      .where('draft_id', '=', draftId).where('release_package_sha256', '=', releasePackageSha256).executeTakeFirst()
+    if (existing) {
+      if (existing.owner_account_id !== ownerAccountId || existing.forge_review_id !== approval.review_id) {
+        throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'The existing submission has different review evidence')
+      }
+      return {job: await console.validate(ownerAccountId, existing.job_id), replayed: true}
+    }
+    const created = await console.createJob(ownerAccountId, generated.manifest.moduleId, {
+      sourceRepository: repository, releaseTag,
+    }, `forge:${draftId}:${releasePackageSha256}`)
+    if (created.replayed) {
+      throw new ForgeCodegenError('FORGE_RELEASE_JOB_CONFLICT', 'A release job already owns this tag; it cannot be claimed by Forge')
+    }
+    await this.db.insertInto('greenfield_forge_release_job_links').values({
+      job_id: created.job.jobId, draft_id: draftId, forge_review_id: approval.review_id,
+      owner_account_id: ownerAccountId, forge_package_sha256: generated.packageSha256,
+      release_package_sha256: verified.packageSha256,
+      product_manifest_sha256: generated.productManifestSha256,
+      frontend_sha256: generated.frontendSha256, source_commit: verified.releaseCommit,
+      submitted_at: new Date(),
+    }).execute()
+    return {job: await console.validate(ownerAccountId, created.job.jobId), replayed: false}
   }
 
   /** Stored opening-media uploads for a draft, keyed by opening slot. */
@@ -577,6 +639,9 @@ export class ForgeService {
   async approve(adminAccountId: string, draftId: string, reason?: unknown) {
     await this.requireAdminAccount(adminAccountId)
     const row = await this.loadDraft(draftId)
+    if (row.owner_account_id === adminAccountId) {
+      throw moduleError('FORBIDDEN', 'A Forge draft owner cannot approve their own candidate')
+    }
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }

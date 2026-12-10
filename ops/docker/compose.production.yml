@@ -82,7 +82,6 @@ services:
       NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
-      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
     ports:
       - '127.0.0.1:4020:4020'
@@ -93,7 +92,6 @@ services:
         condition: service_healthy
     networks:
       - greenfield_internal
-      - modula-production-signing-vault_signing_private
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4020/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -144,7 +142,6 @@ services:
       MODULA_WORKER_ID: greenfield-worker-${SOURCE_RELEASE_SHA:?SOURCE_RELEASE_SHA must be set to the exact 40-hex release SHA}
     volumes:
       - /var/lib/modula/greenfield-media:/var/lib/modula/greenfield-media
-      - /dev/shm/modula-production-signing-vault/token:/run/signing-token:ro
       - /root/modula-production/greenfield-signing-vault/secrets/tls/ca.crt:/run/tls/ca.crt:ro
       - ./greenfield-worker-heartbeat-healthcheck.cjs:/opt/modula/healthcheck/worker-heartbeat.cjs:ro
     extra_hosts:
@@ -158,7 +155,6 @@ services:
         condition: service_healthy
     networks:
       - greenfield_internal
-      - modula-production-signing-vault_signing_private
     # G033: heartbeat freshness from greenfield_worker_heartbeats (the same
     # source /v1/status uses); no new port and no worker code change.
     healthcheck:
@@ -177,8 +173,8 @@ services:
   # the database; they never serve HTTP, so the image HEALTHCHECK (which
   # probes :4020/v1/health/live) is disabled here — without the override
   # they report (unhealthy) forever. Everything else mirrors the manual
-  # provisioning line by line: same env file, same internal network, same
-  # role labels, same entrypoints. The only deliberate deviations are the
+  # provisioning line by line: same internal network, same role labels, same
+  # entrypoints. Each process now has its own credential file. The only other deviations are the
   # 45s stop grace period (matching api/worker, so the SIGTERM handler can
   # finish the current poll iteration instead of being SIGKILLed mid-step)
   # and the modula.managed-by label, which now says compose.
@@ -188,7 +184,7 @@ services:
     init: true
     stop_grace_period: 45s
     env_file:
-      - /etc/modula/greenfield-api.env
+      - /etc/modula/greenfield-release-preparer.env
     command: ['node', 'dist/publisher/release-job-preparer-main.js']
     depends_on:
       greenfield-postgres:
@@ -207,7 +203,7 @@ services:
     init: true
     stop_grace_period: 45s
     env_file:
-      - /etc/modula/greenfield-api.env
+      - /etc/modula/greenfield-trust-verifier.env
     command: ['node', 'dist/publisher/trust-verifier-main.js']
     depends_on:
       greenfield-postgres:
@@ -226,7 +222,7 @@ services:
     init: true
     stop_grace_period: 45s
     env_file:
-      - /etc/modula/greenfield-api.env
+      - /etc/modula/greenfield-publication-authority.env
     command: ['node', 'dist/publisher/publication-authority-main.js']
     depends_on:
       greenfield-postgres:
@@ -245,7 +241,7 @@ services:
     init: true
     stop_grace_period: 45s
     env_file:
-      - /etc/modula/greenfield-api.env
+      - /etc/modula/greenfield-signing-runner.env
     environment:
       NODE_EXTRA_CA_CERTS: /run/tls/ca.crt
     command: ['node', 'dist/publisher/release-job-runner-main.js']

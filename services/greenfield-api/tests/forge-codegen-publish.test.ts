@@ -25,6 +25,7 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import Fastify, {type FastifyInstance} from 'fastify'
 import {sql} from 'kysely'
 import {Client} from 'pg'
+import {gzipSync} from 'node:zlib'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {buildPublisherReleaseStatement, parsePublisherPublicKey, statementBytes} from '../src/modules/release-signing.js'
@@ -46,6 +47,45 @@ import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service
 import {registerForgeRoutes} from '../src/forge/routes.js'
 import {adapterManifest, evidenceFor} from './helpers/registry-fixtures.js'
 import {authorizeFirstPartyPublisherFixture} from './helpers/first-party-publisher.js'
+import type {GithubRelease, GithubReleaseAsset, GithubReleaseSource} from '../src/modules/github-release-sync-service.js'
+
+function forgeTarEntry(path: string, bytes: Buffer): Buffer {
+  const header = Buffer.alloc(512)
+  header.write(path, 0, 100, 'utf8')
+  header.write('0000644\0', 100)
+  header.write('0000000\0', 108)
+  header.write('0000000\0', 116)
+  header.write(`${bytes.length.toString(8).padStart(11, '0')}\0`, 124)
+  header.write('00000000000\0', 136)
+  header.write('        ', 148)
+  header.write('0', 156)
+  header.write('ustar\0', 257)
+  header.write('00', 263)
+  let sum = 0
+  for (const byte of header) sum += byte
+  header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148)
+  return Buffer.concat([header, bytes, Buffer.alloc(Math.ceil(bytes.length / 512) * 512 - bytes.length)])
+}
+
+class ForgeGithubFixture implements GithubReleaseSource {
+  repository = ''
+  tag = ''
+  commit = ''
+  assets = new Map<string, Buffer>()
+  async getRelease(repository: string, tag: string): Promise<GithubRelease> {
+    if (repository !== this.repository || tag !== this.tag) throw new Error('unregistered fixture release')
+    return {tagName: tag, draft: false, prerelease: false, assets: [...this.assets].map(([name, bytes]) => ({
+      name, size: bytes.length, apiUrl: `https://api.github.com/assets/${name}`,
+      digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+    }))}
+  }
+  async resolveTagCommit() { return this.commit }
+  async downloadAsset(asset: GithubReleaseAsset) {
+    const bytes = this.assets.get(asset.name)
+    if (!bytes) throw new Error('missing fixture asset')
+    return bytes
+  }
+}
 
 async function registerTestSigningKey(db: ModulaDb, publisherId: string, keyId: string, publicKeyPem: string, actorAccountId: string): Promise<string> {
   const {fingerprint} = parsePublisherPublicKey(publicKeyPem)
@@ -138,6 +178,7 @@ function draftInput(overrides: Record<string, unknown> = {}) {
 describeIfDb('forge codegen + publish', () => {
   let app: FastifyInstance
   let db: ModulaDb
+  const forgeGithub = new ForgeGithubFixture()
   let keys: {privateKey: KeyObject; publicKeyPem: string}
   let n = 0
   const nextModuleId = () => `digital.modula.forge-${suffix}-${++n}`
@@ -273,10 +314,23 @@ describeIfDb('forge codegen + publish', () => {
         .values({account_id: accountId, primary_handle: handle, status: 'active', created_at: new Date(), updated_at: new Date()})
         .execute()
     }
+    // Migration 147 reserves namespace verification to publisher governance.
+    // This isolated disposable suite uses its test administrator for that
+    // authority before the historical Forge fixtures are prepared.
+    await sql`INSERT INTO greenfield_publisher_release_authority_principals
+      (database_role, authority, account_id, active, revoked_at)
+      VALUES (SESSION_USER::NAME, 'PUBLISHER_TRUST_AUTHORITY', ${adminId}, TRUE, NULL)
+      ON CONFLICT (database_role, authority) DO UPDATE
+        SET account_id = EXCLUDED.account_id, active = TRUE, revoked_at = NULL`.execute(db)
     await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'digital.modula')
     // The reference browser-extension draft lives under modula.reference
     // (test 14 below); authorise that namespace for publisher `modula` too.
-    await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'modula.reference')
+    await db.insertInto('greenfield_publisher_namespaces').values({namespace: 'modula.reference', publisher_id: 'modula',
+      verification_method: 'testFixturePolicy', verification_evidence: {fixture: 'forge-codegen-publish'},
+      verified_at: null, revoked_at: null, created_at: new Date(),
+    }).onConflict(oc => oc.column('namespace').doNothing()).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(${adminId}, 'modula.reference',
+      'Disposable Forge reference namespace review')`.execute(db)
     await grantTestReleaseAuthorities(db, adminId)
     keys = (() => {
       const pair = generateKeyPairSync('ed25519')
@@ -287,9 +341,9 @@ describeIfDb('forge codegen + publish', () => {
     await registerForgeRoutes(
       app,
       db,
-      {adminHandles: ['andrei']} as never,
+      {adminHandles: ['andrei'], moduleGithubSyncEnabled: true} as never,
       {resolveAccess: async (token: string) => (token === 'token-owner' ? {accountId: ownerId} : token === 'token-admin' ? {accountId: adminId} : token === 'token-other' ? {accountId: otherId} : null)} as never,
-      {profileConfig: {}, writeConfig: {}},
+      {profileConfig: {}, writeConfig: {}, githubReleaseSource: forgeGithub},
     )
     await app.ready()
   })
@@ -334,6 +388,70 @@ describeIfDb('forge codegen + publish', () => {
     const status = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/status`, headers: owner()})
     expect(status.json().data.status).toBe('validated')
     expect(status.json().data.validationPassed).toBe(true)
+  })
+
+  it('submits reviewed Forge bytes to a fresh governed release job without signing or publishing', async () => {
+    const input = draftInput({moduleId: nextModuleId(), sourceRepository: 'modula-mod/forge-reviewed-release',
+      sourceCommit: 'c'.repeat(40)})
+    const created = await createDraft(input)
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    await driveToApproved(draftId, input)
+    const generated = generateForgeModule(parseForgeDraftInput(input))
+    const frontendPath = (generated.productManifest.frontend as {artifact: {path: string}}).artifact.path
+    const packageFile = generated.manifest.source.releaseAssetName!
+    const tag = generated.manifest.source.releaseTag!
+    const archive = gzipSync(Buffer.concat([
+      forgeTarEntry('package/modula.product.json', generated.productManifestBytes),
+      forgeTarEntry('package/module.manifest.json', Buffer.from(JSON.stringify(generated.manifest))),
+      forgeTarEntry(`package/${frontendPath}`, generated.frontendBytes),
+      Buffer.alloc(1024),
+    ]))
+    const archiveSha = createHash('sha256').update(archive).digest('hex')
+    const provenance = Buffer.from(JSON.stringify({
+      productId: generated.manifest.moduleId, version: generated.manifest.version,
+      repository: generated.manifest.source.repository, releaseTag: tag,
+      releaseCommit: generated.manifest.source.commit, packageFile, packageChecksum: archiveSha,
+      productManifestChecksum: generated.productManifestSha256,
+      greenfieldManifestChecksum: generated.manifest.integrity.manifestSha256,
+      frontendArtifact: frontendPath, frontendChecksum: generated.frontendSha256,
+    }))
+    forgeGithub.repository = generated.manifest.source.repository
+    forgeGithub.tag = tag
+    forgeGithub.commit = generated.manifest.source.commit
+    forgeGithub.assets = new Map([[packageFile, archive], [`${tag}.provenance.json`, provenance]])
+    await sql`SELECT public.greenfield_publisher_owner_authority_link(${adminId}, 'modula', ${ownerId},
+      'Disposable Forge release owner review')`.execute(db)
+    const now = new Date()
+    await db.insertInto('greenfield_developer_products').values({product_id: generated.manifest.moduleId,
+      publisher_id: 'modula', owner_account_id: ownerId, owner_organisation_id: null,
+      extension_id: null, kind: 'module', display_name: generated.manifest.name,
+      description: '', visibility: 'PRIVATE', state: 'DRAFT', created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_developer_source_connections').values({
+      source_connection_id: randomUUID(), product_id: generated.manifest.moduleId, provider: 'github',
+      repository: forgeGithub.repository, repository_id: null, default_branch: 'main',
+      credential_ref: null, state: 'ACTIVE', created_by_account_id: ownerId,
+      created_at: now, updated_at: now, revoked_at: null,
+    }).execute()
+    const endpoint = `/v1/forge/drafts/${draftId}/submit-release-job`
+    const rejected = await app.inject({method: 'POST', url: endpoint, headers: owner(),
+      payload: {releasePackageSha256: 'f'.repeat(64)}})
+    expect(rejected.statusCode, rejected.body).toBe(400)
+    expect(rejected.json().error.details.forgeCode).toBe('FORGE_RELEASE_BYTES_MISMATCH')
+    const submitted = await app.inject({method: 'POST', url: endpoint, headers: owner(),
+      payload: {releasePackageSha256: archiveSha}})
+    expect(submitted.statusCode, submitted.body).toBe(200)
+    const jobId = submitted.json().data.job.jobId as string
+    const job = await db.selectFrom('greenfield_publisher_release_jobs').selectAll()
+      .where('job_id', '=', jobId).executeTakeFirstOrThrow()
+    expect(job).toMatchObject({state: 'fetching', approved_by_account_id: null,
+      signing_request_id: null, source_repository: forgeGithub.repository, release_tag: tag})
+    const link = await db.selectFrom('greenfield_forge_release_job_links').selectAll()
+      .where('job_id', '=', jobId).executeTakeFirstOrThrow()
+    expect(link).toMatchObject({draft_id: draftId, release_package_sha256: archiveSha,
+      forge_package_sha256: generated.packageSha256})
+    await expect(db.updateTable('greenfield_forge_release_job_links').set({release_package_sha256: 'f'.repeat(64)})
+      .where('job_id', '=', jobId).execute()).rejects.toMatchObject({code: '42501'})
   })
 
   it('ungeneratable drafts fail closed, and id collisions with existing releases are refused', async () => {
@@ -837,10 +955,12 @@ describeIfDb('forge codegen + publish', () => {
       publisher_id: publisherId,
       verification_method: 'testFixturePolicy',
       verification_evidence: {fixture: 'browser-extension-verified-publisher'},
-      verified_at: now,
+      verified_at: null,
       revoked_at: null,
       created_at: now,
     }).onConflict(oc => oc.column('namespace').doNothing()).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(${adminId}, ${namespace},
+      'Disposable verified publisher namespace review')`.execute(db)
     await registerTestSigningKey(db, publisherId, keyId, publicKeyPem, adminId)
 
     const manifest = browserExtensionManifest(moduleId, version)

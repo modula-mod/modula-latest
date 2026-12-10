@@ -210,6 +210,8 @@ export type ForgeDraftInput = {
   monetisation?: GreenfieldModuleMonetisation
   /** Optional first-party module repo (modula-mod/<name>); defaults to FORGE_SOURCE_REPOSITORY. */
   sourceRepository?: string
+  /** Immutable commit of that repository; the release tag must resolve to it. */
+  sourceCommit?: string
 }
 
 /**
@@ -275,7 +277,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
   }
   const draft = value as Record<string, unknown>
   for (const key of Object.keys(draft)) {
-    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'opening', 'monetisation', 'sourceRepository'].includes(key)) {
+    if (!['moduleId', 'version', 'name', 'description', 'permissions', 'collections', 'functions', 'newsroom', 'browserExtensions', 'opening', 'monetisation', 'sourceRepository', 'sourceCommit'].includes(key)) {
       fail('FORGE_UNGENERATABLE', `Unknown draft field: ${key}`)
     }
   }
@@ -567,6 +569,13 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     sourceRepository = draft.sourceRepository
   }
+  let sourceCommit: string | undefined
+  if (draft.sourceCommit !== undefined) {
+    if (typeof draft.sourceCommit !== 'string' || !/^[0-9a-f]{40}$/.test(draft.sourceCommit)) {
+      fail('FORGE_UNGENERATABLE', 'Draft sourceCommit must be an exact lowercase 40-character Git commit')
+    }
+    sourceCommit = draft.sourceCommit
+  }
   // Monetisation declaration (§2.1): the field rules live in the manifest
   // package (single source of truth, shared with the manifest validator
   // and MPS ingest); the parser is the strict gate, mirroring the
@@ -583,7 +592,7 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
     }
     monetisation = draft.monetisation as GreenfieldModuleMonetisation
   }
-  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, opening, monetisation, sourceRepository}
+  return {moduleId, version, name, description, permissions, collections, functions, newsroom, browserExtensions, opening, monetisation, sourceRepository, sourceCommit}
 }
 
 /** Slot of a declared opening asset: the collectOpeningAssets path minus the `$.opening.` prefix. */
@@ -670,6 +679,7 @@ export function generateForgeModule(
   const templateSourceCommit = opts.templateSourceCommit ?? FORGE_TEMPLATE_SOURCE_COMMIT
   const {moduleId, version, name, description} = input
   const sourceRepository = input.sourceRepository ?? FORGE_SOURCE_REPOSITORY
+  const sourceCommit = input.sourceCommit ?? templateSourceCommit
   const releaseTag = `${moduleId}-v${version}`
 
   // MPS 1.0 frontend shape (packages/greenfield-product-standard/src/
@@ -714,7 +724,7 @@ export function generateForgeModule(
     productStandard: FORGE_PRODUCT_STANDARD,
     identity: {id: moduleId, kind: 'module', version, displayName: {default: name}, slug: moduleId.split('.').at(-1), description},
     publisher: {id: FORGE_PUBLISHER_ID, displayName: FORGE_PUBLISHER_DISPLAY_NAME, website: FORGE_PUBLISHER_WEBSITE},
-    source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: 'modula.product.json'},
+    source: {provider: 'github', repository: sourceRepository, commit: sourceCommit, manifestPath: 'modula.product.json'},
     licence: {spdx: 'MIT', evidence: ['LICENSE'], declaredByPublisher: true},
     release: {channel: 'development', builder: 'forge-codegen', provenance: {frontendSha256}},
     security: {baseline: 'mps-1.0', rawUserBearerForwarding: 'forbidden', crossProductDatabaseAccess: 'forbidden', arbitraryRemoteCode: 'forbidden-by-default'},
@@ -757,7 +767,7 @@ export function generateForgeModule(
       ...(input.opening ? {onboarding: OPENING_SECTION_VERSION} : {}),
     },
     publisher: {publisherId: FORGE_PUBLISHER_ID, displayName: FORGE_PUBLISHER_DISPLAY_NAME, website: FORGE_PUBLISHER_WEBSITE},
-    source: {provider: 'github', repository: sourceRepository, commit: templateSourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
+    source: {provider: 'github', repository: sourceRepository, commit: sourceCommit, manifestPath: FORGE_MANIFEST_PATH, releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
     license: {status: 'firstParty', evidenceIds: ['forge-generated-first-party']},
     trust: {requestedLevel: 'firstParty'},
     // Monetisation declaration (§2.1): emitted verbatim from the draft.

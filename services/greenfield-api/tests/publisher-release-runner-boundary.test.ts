@@ -20,6 +20,7 @@ import {RestrictedPublisherPublicationAuthority} from '../src/publisher/restrict
 import {RestrictedPublisherSigningRunner} from '../src/publisher/restricted-signing-runner.js'
 import {RestrictedPublisherTrustVerifier} from '../src/publisher/restricted-trust-verifier.js'
 import {DisposableEd25519SigningProvider} from '../src/publisher/signing-provider.js'
+import {GreenfieldEntitlementService} from '../src/entitlements/service.js'
 import {adapterManifest} from './helpers/registry-fixtures.js'
 
 const adminUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -30,12 +31,13 @@ const verifierUrl = process.env.MODULA_TRUST_VERIFIER_DATABASE_URL
 const publicationUrl = process.env.MODULA_PUBLICATION_AUTHORITY_DATABASE_URL
 const publisherTrustUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
 const signingIdentityUrl = process.env.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL
+const grantorUrl = process.env.MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL
 const quarantineAuthorityUrl = process.env.MODULA_QUARANTINE_AUTHORITY_DATABASE_URL
 const revocationAuthorityUrl = process.env.MODULA_REVOCATION_AUTHORITY_DATABASE_URL
 const apiUrl = process.env.MODULA_API_DATABASE_URL
 const workerUrl = process.env.MODULA_WORKER_DATABASE_URL
 const describeDb = adminUrl && superuserUrl && runnerUrl && approverUrl && verifierUrl && publicationUrl && publisherTrustUrl
-  && signingIdentityUrl && quarantineAuthorityUrl && revocationAuthorityUrl && apiUrl && workerUrl ? describe : describe.skip
+  && signingIdentityUrl && grantorUrl && quarantineAuthorityUrl && revocationAuthorityUrl && apiUrl && workerUrl ? describe : describe.skip
 
 describe('publisher signing governance static security boundary', () => {
   it('contains no backend, statistics, or session-variable authorization', async () => {
@@ -90,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 139 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 147 (forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -100,6 +102,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   let publication: ModulaDb
   let publisherTrust: ModulaDb
   let signingIdentity: ModulaDb
+  let grantor: ModulaDb
   let quarantineAuthority: ModulaDb
   let revocationAuthority: ModulaDb
   let revocationAuthorityPeer: ModulaDb
@@ -119,7 +122,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   const keyId = `r2-key-${suffix}`
   const providerKeyRef = `test/${suffix}`
   let identityId: string
-  const authorizationId = `psa_${randomUUID()}`
+  let grantId: string
   const jobId = `prj_${randomUUID()}`
   const signingRequestId = `psr_${randomUUID()}`
   let releaseId: string
@@ -140,6 +143,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     publication = createDb(publicationUrl!, undefined, {max: 1, applicationName: 'r2-boundary-publication'})
     publisherTrust = createDb(publisherTrustUrl!, undefined, {max: 1, applicationName: 'r3a-publisher-trust'})
     signingIdentity = createDb(signingIdentityUrl!, undefined, {max: 1, applicationName: 'r3a2-signing-identity'})
+    grantor = createDb(grantorUrl!, undefined, {max: 1, applicationName: 'r3a2-signing-grantor'})
     quarantineAuthority = createDb(quarantineAuthorityUrl!, undefined, {max: 1, applicationName: 'r3a2-quarantine-authority'})
     revocationAuthority = createDb(revocationAuthorityUrl!, undefined, {max: 1, applicationName: 'r3a3-revocation-authority'})
     revocationAuthorityPeer = createDb(revocationAuthorityUrl!, undefined, {max: 1, applicationName: 'r4a3-revocation-authority-peer'})
@@ -147,16 +151,48 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     worker = createDb(workerUrl!, undefined, {max: 1, applicationName: 'r3a-worker-role'})
     const now = new Date()
     await admin.insertInto('greenfield_accounts').values({account_id: builderId, primary_handle: `r2${suffix}`, status: 'active', created_at: now, updated_at: now}).execute()
+    // Test-only verified billing evidence for this third-party fixture. The
+    // online publication boundary requires a current paid annual entitlement.
+    const annualOfferId = 'modula.builder.publish.annual'
+    const billingReceiptId = `disposable-builder-payment-${randomUUID()}`
+    await admin.insertInto('greenfield_offers').values({offer_id: annualOfferId,
+      product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
+      capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
+      commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
+      trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: builderId,
+      created_at: now, updated_at: now,
+    }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
+    await admin.updateTable('greenfield_billing_adapter_registrations')
+      .set({state: 'ACTIVE', service_id: 'disposable-billing-verifier', updated_at: now})
+      .where('adapter', '=', 'WEB').execute()
+    await admin.insertInto('greenfield_external_billing_receipts').values({
+      receipt_id: billingReceiptId, adapter: 'WEB', external_transaction_id: billingReceiptId,
+      owner_account_id: builderId, owner_organisation_id: null,
+      product_id: 'modula.builder-programme', offer_id: annualOfferId,
+      state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
+      verified_by_service_id: 'disposable-billing-verifier', observed_at: now, created_at: now,
+    }).execute()
+    await new GreenfieldEntitlementService(admin).grant(builderId, {
+      offerId: annualOfferId, accountId: builderId, source: 'WEB',
+      externalReceiptId: billingReceiptId, provenanceReference: billingReceiptId,
+      expiresAt: new Date(now.getTime() + 365 * 24 * 60 * 60_000).toISOString(),
+    })
     await admin.insertInto('greenfield_publishers').values({
       publisher_id: publisherId, display_name: 'R2 boundary publisher', website: null,
       status: 'verified', trust_level: 'verifiedPublisher', created_at: now, updated_at: now,
       verified_at: now, suspended_at: null, revoked_at: null,
     }).execute()
+    const trustActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(publisherTrustUrl!).username} AND authority = 'PUBLISHER_TRUST_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
     await admin.insertInto('greenfield_publisher_namespaces').values({
       namespace, publisher_id: publisherId, verification_method: 'disposable-test',
-      verification_evidence: {fixture: 'GF-SIGNER-08A-R2'}, verified_at: now,
+      verification_evidence: {fixture: 'GF-SIGNER-08A-R2'}, verified_at: null,
       revoked_at: null, created_at: now,
     }).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(${trustActor}, ${namespace},
+      'Disposable canonical signing boundary namespace review')`.execute(publisherTrust)
     const manifest = adapterManifest(moduleId, version, {
       publisher: {publisherId, displayName: 'R2 boundary publisher'},
       source: {provider: 'github', repository, commit: sourceCommit, manifestPath: 'module.manifest.json', releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
@@ -167,11 +203,37 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       repository, releaseTag, releaseCommit: sourceCommit, artifactSha256,
     })
     releaseId = release.releaseId
-    await admin.insertInto('greenfield_developer_products').values({
+    await api.insertInto('greenfield_developer_profiles').values({
+      account_id: builderId, display_name: 'Disposable builder', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await api.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: builderId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null,
+      created_at: now, updated_at: now,
+    }).execute()
+    await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${builderId}, 'ACTIVE', 'Disposable canonical signing boundary membership')`.execute(publisherTrust)
+    await sql`SELECT public.greenfield_publisher_owner_authority_link(${trustActor}, ${publisherId}, ${builderId}, 'Disposable canonical signing boundary owner')`.execute(publisherTrust)
+    await api.insertInto('greenfield_developer_products').values({
       product_id: moduleId, publisher_id: publisherId, owner_account_id: builderId,
       owner_organisation_id: null, extension_id: moduleId, kind: 'module', display_name: moduleId,
-      description: 'R2 boundary fixture', visibility: 'PRIVATE', state: 'ACTIVE', created_at: now, updated_at: now,
+      description: 'R2 boundary fixture', visibility: 'PRIVATE', state: 'DRAFT', created_at: now, updated_at: now,
     }).execute()
+    const sourceId = randomUUID()
+    const source = await api.insertInto('greenfield_developer_source_connections').values({
+      source_connection_id: sourceId, product_id: moduleId, provider: 'github', repository,
+      repository_id: null, default_branch: 'main', credential_ref: null, state: 'ACTIVE',
+      created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
+    }).returning(['signing_challenge']).executeTakeFirstOrThrow()
+    await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${sourceId},
+      ${JSON.stringify({repository, repositoryId: 'disposable-repository', commit: sourceCommit, challenge: source.signing_challenge})}::jsonb,
+      'Disposable canonical signing boundary source proof')`.execute(publisherTrust)
+    const activation = await sql<{request_id: string}>`
+      SELECT public.greenfield_product_governance_request(${moduleId}, ${builderId}, 'ACTIVATE', NULL,
+        'Disposable canonical signing boundary activation') AS request_id
+    `.execute(api)
+    await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
+      'Disposable canonical signing boundary approval')`.execute(publisherTrust)
     const publicKey = provider.createIdentity({providerKeyRef})
     const registration = await sql<{identity_id: string}>`
       SELECT greenfield_signing_identity_authority_register(
@@ -181,12 +243,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       ) AS identity_id
     `.execute(signingIdentity)
     identityId = registration.rows[0]!.identity_id
-    await admin.insertInto('greenfield_publisher_signing_authorizations').values({
-      authorization_id: authorizationId, publisher_id: publisherId, product_id: moduleId, account_id: builderId,
-      state: 'ACTIVE', first_party_authorized: false, valid_from: new Date(now.getTime() - 60_000),
-      valid_until: new Date(now.getTime() + 3_600_000), granted_by_account_id: builderId,
-      suspended_at: null, revoked_at: null, reason: 'disposable boundary test', created_at: now, updated_at: now,
-    }).execute()
+    const grantorActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(grantorUrl!).username} AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
+    const probationaryGrantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, TRUE,
+        'Disposable canonical signing boundary probation') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
+    // Test-only clock travel completes probation after the real authority issued its first episode.
+    await admin.updateTable('greenfield_publisher_signing_grants').set({
+      valid_from: new Date(now.getTime() - 31 * 86400_000), valid_until: new Date(now.getTime() - 86400_000),
+    }).where('grant_id', '=', probationaryGrantId).execute()
+    grantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, FALSE,
+        'Disposable canonical signing boundary authorization') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
     const approvalFacts = buildPublisherReleaseApprovalFacts({manifest, sourceSha: sourceCommit, artifactSha256})
     approvalSha256 = approvalFactsSha256(approvalFacts)
     await admin.insertInto('greenfield_publisher_release_jobs').values({
@@ -223,6 +295,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     })
     await admin.updateTable('greenfield_publisher_release_jobs').set({
       state: 'signing', signing_request_id: signingRequestId, sign_requested_by_account_id: builderId,
+      signing_grant_id: grantId, signing_product_epoch: 1,
     } as never).where('job_id', '=', jobId).execute()
     queueJobId = await enqueueReleaseJobWork(admin, {jobId, workType: RELEASE_JOB_SIGN, accountId: builderId, moduleId})
   }, 60_000)
@@ -230,7 +303,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   afterAll(async () => {
     await Promise.all([
       admin, runner, runnerPeer, approver, verifierDb, publication, publisherTrust,
-      signingIdentity, quarantineAuthority, revocationAuthority, revocationAuthorityPeer, api, worker, superuser,
+      signingIdentity, grantor, quarantineAuthority, revocationAuthority, revocationAuthorityPeer, api, worker, superuser,
     ].filter(Boolean).map(db => db.destroy()))
   })
 
@@ -506,10 +579,13 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       publisher_id: trustPublisherId,
       verification_method: 'disposable-test',
       verification_evidence: {fixture: 'GF-SIGNER-R3A'},
-      verified_at: startedAt,
+      verified_at: null,
       revoked_at: null,
       created_at: startedAt,
     }).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(
+      'r3a-publisher-trust-account', ${trustNamespace}, 'Disposable publisher trust namespace review'
+    )`.execute(publisherTrust)
 
     const assigned = await sql<{greenfield_publisher_trust_authority_set: string}>`
       SELECT greenfield_publisher_trust_authority_set(
@@ -686,6 +762,19 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .set({reason: 'rewritten reason'})
       .where('quarantine_id', '=', signingQuarantineId).execute())
 
+    const grantorActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(grantorUrl!).username}
+        AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'SUSPEND',
+      'Disposable pause before runner claim')`.execute(grantor)
+    expect(await signingRunner.runOnce()).toBe(false)
+    expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_job_authorized(${jobId}) AS allowed`
+      .execute(admin)).rows[0]?.allowed).toBe(false)
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'RESUME',
+      'Disposable resume after runner denial')`.execute(grantor)
+
     expect(await signingRunner.runOnce()).toBe(true)
     const pending = await sql<{
       job_id: string; signature_id: string; statement: PublisherReleaseStatement; statement_sha256: string;
@@ -730,6 +819,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       ) AS state
     `.execute(quarantineAuthority)
     expect(publicationLift.rows[0]).toEqual({state: 'verified'})
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'SUSPEND',
+      'Disposable pause before independent publication')`.execute(grantor)
+    await expect(sql`SELECT public.greenfield_publication_authority_publish(${jobId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    await expect(sql`SELECT public.greenfield_registry_publication_authority_publish(${releaseId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    expect((await admin.selectFrom('greenfield_module_releases').select('release_state')
+      .where('release_id', '=', releaseId).executeTakeFirstOrThrow()).release_state).toBe('verified')
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'RESUME',
+      'Disposable resume after publication denial')`.execute(grantor)
+    await admin.updateTable('greenfield_billing_adapter_registrations').set({state: 'DISABLED'})
+      .where('adapter', '=', 'WEB').execute()
+    await expect(sql`SELECT public.greenfield_publication_authority_publish(${jobId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    await admin.updateTable('greenfield_billing_adapter_registrations').set({state: 'ACTIVE'})
+      .where('adapter', '=', 'WEB').execute()
     await admin.updateTable('background_jobs').set({available_at: new Date()})
       .where('id', '=', publicationQueueId).execute()
     expect(await publicationRunner.runOnce()).toBe(true)
@@ -863,40 +968,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .where('identity_id', '=', rotatedIdentityId).execute())
   }, 60_000)
 
-  it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
-    // 146 is reversible (ads reporting + settlement): the first migrateDown rolls
-    // it back to 145; 145 is reversible (registry product monetisation): the second
-    // migrateDown rolls it back to 141; 141 is reversible (Forge draft assets): the
-    // third migrateDown rolls it back to 140; 140 is reversible (GBA retro-emulation
-    // runtime category): the fourth migrateDown rolls it back to 139; 139 is
-    // reversible (composer panels): the fifth migrateDown rolls it back to
-    // 138; 138 is reversible (browser-extension contribution type), so the
-    // sixth migrateDown rolls it back to 137; 137 is reversible (post
-    // polls), so the seventh migrateDown rolls it back to 136; 136 is
-    // reversible (custom feeds), so the eighth migrateDown rolls it back to
-    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
-    // never be auto-discarded), so the next migrateDown refuses and the
-    // ledger stays at 135. 136, 137, 138, 139, 140, 141, 145 and 146 are re-applied
-    // afterwards so the shared primary database is left at the tip the
-    // later workflow steps expect.
-    expect(await migrateDown(adminUrl!)).toBe('146_ads_reporting_settlement')
-    expect(await migrateDown(adminUrl!)).toBe('145_registry_product_monetisation')
-    expect(await migrateDown(adminUrl!)).toBe('141_forge_draft_assets')
-    expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
-    expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
-    expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
-    expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
-    expect(await migrateDown(adminUrl!)).toBe('136_custom_feeds')
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+  it('refuses to roll back the forward-only signing issuance boundary', async () => {
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 147 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
+    expect(sharedTip.rows[0]?.id).toBe('147_publisher_signing_issuance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '145_registry_product_monetisation', '146_ads_reporting_settlement'])
-    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('146_ads_reporting_settlement')
-    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('146')
+    expect(sharedVersion.rows[0]?.value).toBe('147')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

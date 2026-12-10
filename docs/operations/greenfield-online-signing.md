@@ -2,6 +2,105 @@
 
 Status: local implementation and rollout design only. Nothing in this document authorizes production deployment, key creation, database writes, release publication or feature enablement.
 
+## Issuance lifecycle candidate (migration 147)
+
+Migration `147_publisher_signing_issuance` is a forward-only cutover from the
+historical per-product authorization rows in 091 to publisher-scoped grant
+episodes. It preserves 091 for history; API checks, the restricted runner claim,
+execution-time checks and publication use only the new episode. A grant covers
+one publisher and account, while each job must still have an ACTIVE product
+owned by its requester, a verified namespace and a challenged GitHub source.
+The job binds the episode ID and product signing epoch. Grant suspension,
+revocation, expiry, ownership transfer and product suspension close every
+unpublished job at the next database transition. A publication transaction
+locks its grant episode and checks it again before the catalogue write.
+
+Normal episodes last 365 days; a first third-party probationary episode lasts
+30 days; a standard third-party episode cannot start until that first 30-day
+period has elapsed. Both require an end date. A revoked episode is terminal. Renewal
+closes the old row and creates a new ID and append-only event in one locked
+transaction. The normal annual grant does not itself prove payment. For a
+third-party online release, publication also requires an ACTIVE annual
+`modula.builder.publish.annual` entitlement with capability `builder.publish`,
+€10 commercial terms, a current verified external billing receipt and an
+ACTIVE payment adapter. Probationary grants permit preview but cannot publish.
+The existing billing receipt writer is not independently restricted by this
+migration; third-party financial readiness requires a separate billing review.
+Builder payout accounting and its dual operator/builder switch are not in this
+signing change.
+
+A read-only container inspection on 2026-12-06 found the production Vault
+token file readable in the API and generic worker containers as well as the
+signing runner. The candidate Compose change removes that mount and the Vault
+private network from API and generic worker. The signing runner alone retains
+the signing token mount and Vault private network. Deployment must verify the
+resulting mount and network isolation before enabling a pilot; the source
+change does not alter running containers.
+
+Compose also requires separate production environment files for the release
+preparer, trust verifier, publication authority and signing runner. Provision
+`/etc/modula/greenfield-release-preparer.env`,
+`/etc/modula/greenfield-trust-verifier.env`,
+`/etc/modula/greenfield-publication-authority.env` and
+`/etc/modula/greenfield-signing-runner.env` before a deployment. Each must
+contain only its own database role credential and required non-privileged
+configuration; the signing-runner file alone carries the Vault provider
+settings. The preparer still requires its ordinary API database URL and
+release-source settings. Check the effective container environment by
+variable presence and role identity without printing values. Missing files
+are a deployment blocker.
+
+Two distinct grantor database logins are required:
+`MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL` and
+`MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL`. The operator API uses the
+authenticated handle to select the matching credential. Each login is bound
+to its own account by `publisher-signing-authorization-grants.sql`, with only
+the fixed grant functions executable and no table DML. The separate
+`MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL` must be the existing restricted
+publisher-trust principal. Ordinary API and worker credentials cannot write
+grants, audit events, product state or verified source evidence. All values
+must be supplied from the environment's secret source; report presence and
+database role identity only.
+
+The `sign.modula.digital` grant page is a separate frontend deliverable. This
+backend exposes authenticated admin list, issue, suspend, resume and revoke
+routes under `/v1/admin/signing/grants`; do not infer a deployed admin UI from
+those routes. Product owners can request activation, suspension and transfer;
+the recipient accepts a transfer; an independent operator decides it. A
+transfer suspends the product, invalidates jobs, rotates its source challenge
+and requires new source verification before reactivation. Source verification
+fetches the repository and a matching `.well-known/modula-signing-source.json`
+challenge from GitHub before the publisher-trust principal records evidence.
+The Forge `/v1/forge/drafts/:id/submit-release-job` route accepts an exact
+GitHub archive digest, re-derives the approved Forge candidate, verifies the
+archive, MPS, frontend, repository, tag and commit, then queues the normal
+release job. The archive must already be packaged and uploaded; this route
+does not upload it, sign it or approve it. A fresh release-job approval is
+required for the verified archive bytes.
+
+The grantor and release approver must differ. This is enforced by the database
+job gate as well as the API. For Vault Notes rc.6, if Andrei grants Muse, his
+existing approval cannot be used for online signing; an independent authorized
+approver must reapprove the exact candidate. An agent operating a grantor
+account does not count as a second human. Identity/key enrollment remains a
+separate two-human procedure: record a proposed publisher, purpose, Vault key
+public fingerprint and validity window; obtain independent human approval;
+read the Vault public key again at execution; register only its public half;
+record the authority event and independently verify the fingerprint. No
+private key or Vault token belongs in this evidence.
+
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 147,
+the eight original authority roles and the two new grantor logins. Seed the
+test actor accounts and apply both role installers. Run the lifecycle and
+canonical runner suites with zero skips, then the Forge suite in its separate
+disposable database. Local test completion is distinct from independent
+security review, human governance, merge/CI, deployment and production pilot.
+Before a pilot, verify the signing worker has the provider configuration and
+restricted credentials by presence and role identity, confirm Vault policy
+and run the first grant through the authenticated operator route. After a
+governed first-party publication, verify Product Hub retrieval and installation
+on a physical device. No production readiness follows from this local code.
+
 ## Reused security boundaries
 
 GREENFIELD-SIGNER-01 extends, rather than replaces, the existing publisher release system:
@@ -26,7 +125,8 @@ Each publisher has a separate provider key and active registry identity. Modula 
 
 - a verified, active `firstParty` publisher;
 - authoritative verified ownership of the reserved namespace;
-- a first-party-authorized builder grant for the exact product;
+- a first-party-authorized publisher-scoped grant for the requesting builder,
+  plus active product ownership and verified source for the exact job;
 - a first-party-authorized online identity backed by the distinct Modula key.
 
 Publisher ownership alone is never first-party authority.
@@ -46,7 +146,8 @@ Supported configuration is disabled by default:
 - `MODULA_SIGNING_VAULT_MOUNT=transit` (optional)
 - `MODULA_SIGNING_VAULT_NAMESPACE=...` (optional)
 
-The PostgreSQL authorization boundary uses eight mutually isolated login roles.
+The original PostgreSQL authorization boundary uses eight mutually isolated
+login roles; migration 147 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal
 credential in this document, source control, an image, or a shared process
 environment:
@@ -113,15 +214,26 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
 ## Feature-flagged rollout
 
 1. Deploy Vault and networking with signing disabled; test HA, snapshot restore, token renewal and emergency policy removal.
-2. Apply migrations `091_greenfield_online_signing_authority`, `092_publisher_release_runner_boundary`, `093_publisher_release_governance_integrity`, `094_publisher_signing_governance_hardening` and `095_publisher_signing_integration_completion`, then verify API, worker, backup, migrator and authority-role privileges.
-3. Provision eight distinct, membership-isolated database logins for the signing runner, release approver, trust verifier, publication authority, publisher-trust authority, signing-identity authority, quarantine authority and revocation authority. Apply `ops/security/publisher-release-runner-grants.sql` with separate operator accounts for approval, publication, publisher trust, signing-key lifecycle, quarantine lifecycle and revocation creation.
+2. Apply the normal forward migration lineage through
+   `147_publisher_signing_issuance`; do not edit or replay migration 091.
+   Verify API, worker, backup, migrator and authority-role privileges.
+3. Provision the eight original distinct, membership-isolated database logins.
+   On an existing database, create the two new grantor logins with
+   `ops/security/provision-publisher-signing-grantor-roles.sql`, taking their
+   passwords from the protected secret source through `psql`'s `\getenv`.
+   Supply distinct Andrei and Muse account IDs and apply
+   `ops/security/publisher-release-runner-grants.sql` and
+   `ops/security/publisher-signing-authorization-grants.sql` with distinct
+   actor accounts. Verify the authority-role closure and fixed-function grants.
 4. Create a new, distinct Modula online Ed25519 key; register its public half and first-party policy through two-person operator review.
 5. Enable a Modula-only pilot for one non-public release candidate. Keep offline verification compatibility and do not replace the offline key.
 6. Review receipts, alerts, latency, retry behavior, revocation drills and audit completeness.
-7. Expand to selected third-party publishers with separate Vault keys, exact product grants and expiration dates.
+7. Expand to selected third-party publishers with separate Vault keys,
+   publisher-scoped expiring grant episodes, per-job product/source checks and
+   verified annual payment. Keep the 30-day probationary episode preview-only.
 8. Expand generally only after security review, operational acceptance and an emergency shutdown exercise.
 
-Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
+Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 147 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
 
 ## Local verification
 

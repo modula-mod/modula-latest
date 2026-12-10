@@ -21,6 +21,9 @@ const envSchema = z.object({
   MODULA_PUBLIC_WEB_URL: z.string().url().optional(),
   MODULA_DATABASE_URL: z.string().min(1),
   MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: z.string().min(1).optional(),
   MODULA_TRUST_VERIFIER_DATABASE_URL: z.string().min(1).optional(),
   MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
   MODULA_QUARANTINE_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
@@ -346,6 +349,9 @@ export type AppConfig = {
   databaseUrl: string
   /** Dedicated fixed-operation credential; never shared with the ordinary API pool. */
   signingIdentityAuthorityDatabaseUrl: string | null
+  signingGrantorAndreiDatabaseUrl: string | null
+  signingGrantorMuseDatabaseUrl: string | null
+  publisherGovernanceDatabaseUrl: string | null
   /** Dedicated fixed-operation credential for independent external-signature settlement. */
   trustVerifierDatabaseUrl: string | null
   /** Dedicated fixed-operation credential for registry publication transitions. */
@@ -702,6 +708,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     publicWebUrl,
     databaseUrl: raw.MODULA_DATABASE_URL,
     signingIdentityAuthorityDatabaseUrl: raw.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL ?? null,
+    signingGrantorAndreiDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL ?? null,
+    signingGrantorMuseDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL ?? null,
+    publisherGovernanceDatabaseUrl: raw.MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL ?? null,
     trustVerifierDatabaseUrl: raw.MODULA_TRUST_VERIFIER_DATABASE_URL ?? null,
     publicationAuthorityDatabaseUrl: raw.MODULA_PUBLICATION_AUTHORITY_DATABASE_URL ?? null,
     quarantineAuthorityDatabaseUrl: raw.MODULA_QUARANTINE_AUTHORITY_DATABASE_URL ?? null,

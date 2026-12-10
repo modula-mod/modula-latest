@@ -13,6 +13,8 @@ set -euo pipefail
 : "${MODULA_SIGNING_IDENTITY_AUTHORITY_PASSWORD:?}"
 : "${MODULA_QUARANTINE_AUTHORITY_PASSWORD:?}"
 : "${MODULA_REVOCATION_AUTHORITY_PASSWORD:?}"
+: "${MODULA_SIGNING_GRANTOR_ANDREI_PASSWORD:?}"
+: "${MODULA_SIGNING_GRANTOR_MUSE_PASSWORD:?}"
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<SQL
 DO \$\$
@@ -56,6 +58,12 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r3a3_revocation_authority') THEN
     CREATE ROLE r3a3_revocation_authority LOGIN PASSWORD '${MODULA_REVOCATION_AUTHORITY_PASSWORD}';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r3a2_signing_authorization_authority_andrei') THEN
+    CREATE ROLE r3a2_signing_authorization_authority_andrei LOGIN PASSWORD '${MODULA_SIGNING_GRANTOR_ANDREI_PASSWORD}';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r3a2_signing_authorization_authority_muse') THEN
+    CREATE ROLE r3a2_signing_authorization_authority_muse LOGIN PASSWORD '${MODULA_SIGNING_GRANTOR_MUSE_PASSWORD}';
+  END IF;
 END
 \$\$;
 
@@ -73,11 +81,14 @@ ALTER ROLE r3a_publisher_trust_authority NOSUPERUSER NOCREATEDB NOCREATEROLE NOR
 ALTER ROLE r3a2_signing_identity_authority NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE r3a2_quarantine_authority NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE r3a3_revocation_authority NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE r3a2_signing_authorization_authority_andrei NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE r3a2_signing_authorization_authority_muse NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT CONNECT ON DATABASE ${POSTGRES_DB} TO
   modula_migrator, modula_api, modula_readonly, modula_backup, modula_worker,
   r2_signing_runner, r2_release_approver, r2_trust_verifier, r2_publication_authority,
   r3a_publisher_trust_authority, r3a2_signing_identity_authority,
-  r3a2_quarantine_authority, r3a3_revocation_authority;
+  r3a2_quarantine_authority, r3a3_revocation_authority,
+  r3a2_signing_authorization_authority_andrei, r3a2_signing_authorization_authority_muse;
 GRANT ALL ON SCHEMA public TO modula_migrator;
 GRANT CREATE ON SCHEMA public TO modula_migrator;
 ALTER DATABASE ${POSTGRES_DB} OWNER TO modula_migrator;

@@ -240,6 +240,12 @@ REVOKE CREATE ON SCHEMA public FROM :"publisher_trust_authority_role";
 GRANT USAGE ON SCHEMA public TO :"publisher_trust_authority_role";
 GRANT EXECUTE ON FUNCTION greenfield_publisher_trust_authority_set(TEXT, TEXT, TEXT, TEXT)
   TO :"publisher_trust_authority_role";
+GRANT EXECUTE ON FUNCTION greenfield_programme_authority_set(TEXT, TEXT, TEXT, TEXT),
+  greenfield_publisher_owner_authority_link(TEXT, TEXT, TEXT, TEXT),
+  greenfield_namespace_authority_verify(TEXT, TEXT, TEXT),
+  greenfield_product_governance_decide(TEXT, TEXT, BOOLEAN, TEXT),
+  greenfield_source_authority_verify(TEXT, TEXT, JSONB, TEXT)
+  TO :"publisher_trust_authority_role";
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"signing_identity_authority_role";
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM :"signing_identity_authority_role";
