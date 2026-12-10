@@ -57,7 +57,10 @@ export type StoryDraftMediaDto = {
  * The draft's overlay state (text/stickers/mentions/drawing) as one
  * versioned JSON document. The server stores and returns it opaquely; it
  * validates only the serialised size (32 KiB cap) and that
- * `schemaVersion` is a positive integer.
+ * `schemaVersion` is a positive integer. Two well-known keys are read at
+ * publish only: `caption` (text, carried into the story item — the draft
+ * has no caption column) and `visibility` (public / followers / close,
+ * the audience fallback when the top-level visibility is null).
  */
 export type StoryDraftOverlayDto = {
   schemaVersion: number
@@ -69,7 +72,11 @@ export type StoryDraftDto = {
   idempotencyKey: string | null
   media: StoryDraftMediaDto
   overlay: StoryDraftOverlayDto
-  /** Audience chosen in the editor; null defers to the story service default at publish. */
+  /**
+   * Audience chosen in the editor, authoritative at publish. Null falls
+   * back to the overlay document's well-known visibility; a draft with
+   * neither is rejected at publish — there is no default audience.
+   */
   visibility: StoryDraftVisibility | null
   state: StoryDraftState
   publishedStoryId: string | null

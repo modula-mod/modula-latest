@@ -245,6 +245,7 @@ describeIfDb('GreenField In-Mail and Story drafts (Drafts Sync S1+S2)', () => {
     const created = await authed(owner.accessToken, 'POST', '/v1/me/story-drafts', {
       media: {attachmentId, mediaKind: 'image'},
       overlay: {schemaVersion: 2, document: {stickers: []}},
+      visibility: 'followers',
     })
     expect(created.statusCode, created.body).toBe(201)
     const draftId = created.json().data.draft.id as string

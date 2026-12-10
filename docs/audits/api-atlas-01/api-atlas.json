@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/goals-domain",
-      "sourceSha256": "ea899dbad3162ab6a274acc3c9f0141a8a37c6455158bd09a0700a2adf87a5e8",
-      "capturedAt": "2026-12-09T21:59:00.052Z",
+      "branch": "fix/story-group-visibility",
+      "sourceSha256": "c4c7ca4e4524ccf80c87824bbde9cfd24f3f4fe4da8297ffb398db6b0d22c7ed",
+      "capturedAt": "2026-12-10T18:09:23.042Z",
       "routeCount": 1682
     },
     "status": "PASS"
@@ -3652,6 +3652,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -4145,6 +4146,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -4338,6 +4340,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -6918,6 +6921,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -7374,6 +7378,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
@@ -79276,7 +79281,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -79387,7 +79393,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -79493,7 +79500,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91410,7 +91418,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91522,7 +91531,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91633,7 +91643,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91739,7 +91750,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91853,7 +91865,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -91966,7 +91979,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts"
+          "services/greenfield-api/tests/inmail-story-drafts.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -121497,6 +121511,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -121664,6 +121679,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -121826,6 +121842,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -121988,6 +122005,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122151,6 +122169,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122305,6 +122324,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122469,6 +122489,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122627,6 +122648,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122783,6 +122805,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -122939,6 +122962,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -123099,6 +123123,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -123268,6 +123293,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -123437,6 +123463,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -123593,6 +123620,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -123750,6 +123778,7 @@
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts",
@@ -135786,6 +135815,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -136007,6 +136037,7 @@
           "services/greenfield-api/tests/starter-packs.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
           "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts",
           "services/greenfield-api/tests/teen-safety.test.ts",
           "tests/konsta-web-presentation.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
@@ -138331,7 +138362,8 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -138458,7 +138490,8 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -138586,7 +138619,8 @@
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
           "services/greenfield-api/tests/social-gaps-v1.integration.test.ts",
           "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
-          "services/greenfield-api/tests/story-dm-replies.integration.test.ts"
+          "services/greenfield-api/tests/story-dm-replies.integration.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -140932,7 +140966,8 @@
           "scripts/verify-phase7h-live-contracts.mjs",
           "scripts/verify-phase7i-live-api-parity.mjs",
           "services/greenfield-api/tests/phase7i.f5-stories.test.ts",
-          "services/greenfield-api/tests/stories-interactivity-p8.test.ts"
+          "services/greenfield-api/tests/stories-interactivity-p8.test.ts",
+          "services/greenfield-api/tests/story-group-visibility.integration.test.ts"
         ]
       },
       "automatedTest": true,

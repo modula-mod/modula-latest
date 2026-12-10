@@ -716,6 +716,7 @@ jobs:
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
+          tests/story-group-visibility.integration.test.ts
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts
@@ -737,6 +738,7 @@ jobs:
           tests/story-dm-replies.integration.test.ts
           tests/sticker-packs.integration.test.ts
           tests/phase7i.f5-stories.test.ts
+          tests/story-group-visibility.integration.test.ts
           tests/phase7l.profile-update.test.ts
           tests/profile-not-visible.test.ts
           tests/post04.attachments.test.ts

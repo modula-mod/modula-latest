@@ -437,14 +437,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
@@ -4373,14 +4373,14 @@
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 229,
+      "line": 233,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
     },
     {
       "file": "services/greenfield-api/src/domains/drafts/story-drafts.ts",
-      "line": 232,
+      "line": 236,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('Draft publication did not commit atomically')"
