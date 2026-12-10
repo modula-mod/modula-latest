@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T21:35:16.012Z for branch `feat/finance-bookkeeping`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T21:38:43.474Z for branch `feat/finance-bookkeeping`; this does not claim deployment.
 
 - Runtime method routes: 1755
 - Application routes: 1250

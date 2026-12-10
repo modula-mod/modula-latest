@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feat/finance-bookkeeping",
       "sourceSha256": "2ff71557ec14277fc60684a7b24135d71f107bfdc6d0fed0b41f5beeab7bbe42",
-      "capturedAt": "2026-12-10T21:35:16.012Z",
+      "capturedAt": "2026-12-10T21:38:43.474Z",
       "routeCount": 1755
     },
     "status": "PASS"

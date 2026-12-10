@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T21:35:16.012Z",
+  "capturedAt": "2026-12-10T21:38:43.474Z",
   "source": {
     "branch": "feat/finance-bookkeeping",
-    "headAtCapture": "9a6490b5e25f6186ff38fb87f9f2d697f6380ae7",
-    "worktreeDirtyAtCapture": true,
+    "headAtCapture": "0fdbadc9b86b6e64581e97b556cd82b70dbdc100",
+    "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "2ff71557ec14277fc60684a7b24135d71f107bfdc6d0fed0b41f5beeab7bbe42"
   },
   "runtimeRoutes": [
