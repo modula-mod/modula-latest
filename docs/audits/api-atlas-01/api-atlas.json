@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feat/intelligence-circuits",
       "sourceSha256": "8f564acf287c0f42faa21f70984a85ff7a7715fc253620eaf73a28d795b105fa",
-      "capturedAt": "2026-12-10T18:44:06.176Z",
+      "capturedAt": "2026-12-10T20:14:33.078Z",
       "routeCount": 1712
     },
     "status": "PASS"
