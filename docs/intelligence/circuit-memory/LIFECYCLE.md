@@ -14,24 +14,41 @@ and migration 177 adds a PostgreSQL transition guard identical to
 `active → deprecated|quarantined`; `quarantined → draft|deprecated`;
 `deprecated` terminal.
 
-1. **Draft** — created by a person, with provenance: cited missions they own,
-   cited claims, and the creating act itself. A denied or unjustified
-   objective may sit in draft, visibly.
+1. **Draft** — created by a person, with provenance: cited missions they own
+   in the same scope (a workspace Circuit never names a personal mission,
+   nor the reverse), cited claims, and the creating act itself. A denied or
+   unjustified objective may sit in draft, visibly. Adding a revision
+   decides from the Circuit row locked in its transaction, so a Circuit
+   activated, deprecated or deleted first accepts no revision, and
+   concurrent adds serialise instead of colliding on a version.
 2. **Validating** — deterministic validation of the definition (closed shape,
    the planner denied-intent scan, known non-financial non-destructive
    families) plus live checks: cited claims exist in the same scope and are
-   `validated` or `canonical` and unexpired, cited missions are still owned.
+   `validated` or `canonical` and unexpired, cited missions are still owned
+   and in scope.
    Failure returns the Circuit to draft with reason codes in the content-free
    event audit — visible, not silent.
 3. **Active** — only by an explicit human act by the owner, naming the exact
-   revision, re-running validation inside the transaction. Activation
-   without validation is refused; success or frequency never activates.
-4. **Reuse** — active only, re-checking the definition and cited claims, then
-   an ordinary draft mission through the normal mission service. It is not
-   started. Every use passes GAIA, AKI, the Governor, permission, approval
-   and Command checks against the live catalogue. A Circuit whose
-   justification is no longer validated or canonical is refused with reason
-   codes; no automatic quarantine is pretended in v1.
+   revision, re-running validation inside the transaction. Validating is a
+   Circuit state, not a binding to one revision, so that re-check is the
+   validation that counts for the revision named, and its `circuit.validated`
+   event is written for that exact revision before the activation event.
+   Activation without validation is refused; success or frequency never
+   activates.
+4. **Reuse** — active only, in one transaction: the Circuit row is locked and
+   its state and active revision re-read under the lock, the definition and
+   the cited claims and missions are re-checked under shared locks held to
+   commit, and the ordinary draft mission, the reuse reference and the audit
+   event are written together. A quarantine, deprecate, delete or claim
+   withdrawal either committed first and refuses the reuse, or waits for it;
+   a failure after the mission insert rolls the mission back too, so there
+   is no unrecorded mission and no event claiming a state that no longer
+   held. The mission comes through the normal mission service, with the same
+   objective limits and workspace rule, and it is not started. Every use
+   passes GAIA, AKI, the Governor, permission, approval and Command checks
+   against the live catalogue. A Circuit whose justification is no longer
+   validated or canonical is refused with reason codes; no automatic
+   quarantine is pretended in v1.
 5. **Deprecated** — withdrawn by the owner, terminal, without rewriting the
    history of what it did.
 6. **Quarantined** — immediate and owner-triggered. Active Circuits are not

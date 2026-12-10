@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T18:16:27.406Z",
+  "capturedAt": "2026-12-10T18:44:06.176Z",
   "source": {
     "branch": "feat/intelligence-circuits",
-    "headAtCapture": "64b321e6c57ae9daad14993120df362a14a5773b",
+    "headAtCapture": "73973eea30cccf5b6aacc6b65042126aac57c1fc",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "61a1487ac6b3abfc26dc5aa739454855b2ae77610162ff00a7ce1a7cf1c03a89"
+    "apiSourceSha256": "8f564acf287c0f42faa21f70984a85ff7a7715fc253620eaf73a28d795b105fa"
   },
   "runtimeRoutes": [
     {
