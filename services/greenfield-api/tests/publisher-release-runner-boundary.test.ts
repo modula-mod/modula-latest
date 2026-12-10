@@ -1027,4 +1027,45 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     }
   }, 180_000)
 
+  it('retains the reversible main migration chain below signing issuance', async () => {
+    const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+    const databaseName = `modula_r2_rollback179_${suffix}`
+    const pool = new pg.Pool({connectionString: superuserUrl!})
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-179-'))
+    try {
+      await pool.query(`CREATE DATABASE "${databaseName}" OWNER modula_migrator`)
+      const target = new URL(adminUrl!)
+      target.pathname = `/${databaseName}`
+      const url = target.toString()
+      const migrations = (await listMigrationFiles()).filter(migration => Number(migration.id.slice(0, 3)) <= 179)
+      for (const migration of migrations) {
+        await fs.copyFile(migration.file, path.join(directory, migration.name))
+        await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
+          path.join(directory, migration.name.replace(/\.sql$/, '.down.sql')))
+      }
+      expect((await migrateUp(url, directory)).at(-1)).toBe('179_intelligence_ledger_privacy')
+      const reversible = migrations.filter(migration => Number(migration.id.slice(0, 3)) > 135).map(migration => migration.id)
+      for (const migrationId of [...reversible].reverse()) {
+        expect(await migrateDown(url, directory)).toBe(migrationId)
+      }
+      await expect(migrateDown(url, directory)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+      const client = new pg.Client({connectionString: url})
+      await client.connect()
+      try {
+        const atBoundary = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+        expect(atBoundary.rows[0]?.value).toBe('135')
+        expect(await migrateUp(url, directory)).toEqual(reversible)
+        const restored = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+        expect(restored.rows[0]?.value).toBe('179')
+      } finally {
+        await client.end()
+      }
+    } finally {
+      await pool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [databaseName])
+      await pool.query(`DROP DATABASE IF EXISTS "${databaseName}"`)
+      await pool.end()
+      await fs.rm(directory, {recursive: true, force: true})
+    }
+  }, 180_000)
+
 })

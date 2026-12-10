@@ -369,7 +369,7 @@ jobs:
             --set=grantor_andrei_account_id=ci-signing-grantor-andrei \
             --set=grantor_muse_account_id=ci-signing-grantor-muse \
             --file ops/security/publisher-signing-authorization-grants.sql
-      - name: Publisher signing canonical boundary (17 tests, zero skips)
+      - name: Publisher signing canonical boundary (18 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -394,8 +394,8 @@ jobs:
           /tmp/publisher-signing-boundary-vitest.json
           tests/publisher-release-runner-boundary.test.ts
           && node -e "const report=require('/tmp/publisher-signing-boundary-vitest.json');
-          if(report.numTotalTests!==17||report.numPassedTests!==17||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected canonical publisher boundary result 17 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected canonical publisher boundary result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Publisher grant lifecycle on restricted roles (6 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
