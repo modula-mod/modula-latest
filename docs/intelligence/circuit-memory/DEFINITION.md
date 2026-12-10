@@ -17,20 +17,31 @@ correct or withdraw is not their memory in any sense Modula should claim.
 
 ## Current implementation
 
-Schema and contracts only. There is no Circuit Memory service.
+Implemented in this change, not deployed by it, and flag-gated off by
+default (`MODULA_INTELLIGENCE_CIRCUITS_ENABLED`): the Circuit Memory service
+over the 056 tables, migration 177, routes under `/v1/intelligence/circuits`
+(`services/greenfield-api/src/intelligence/circuits/`).
 
-- `CircuitCard`, `CircuitRevision`, `CircuitExecutionReference` and
-  `CircuitState` (`draft | validating | active | deprecated | quarantined`) in
-  `packages/intelligence-contracts/src/domain.ts`.
-- Tables `intelligence_circuits` and `intelligence_circuit_revisions` in
-  migration 056: versioned, scoped by owner and optional workspace, with an
-  optional active revision.
-- The one behavioural rule already enforced by absence and stated in
-  `docs/architecture/intelligence.md`: a successful mission never automatically
-  activates a Circuit, and Circuits remain subject to AKI, Governor,
-  permission, approval and Command checks.
-- No server service, route, promotion path or reuse path was found in the
-  checked packages; the contracts are referenced by schema/types and tests.
+The honest v1 definition of a Circuit: a revision is a **retained governed
+objective template** — `{version: 1, objective, description?,
+expectedFamilies?, claimIds?}`, closed shape, validated in code
+(`packages/intelligence-governance/src/circuits.ts`). No inputs, no capability
+grants, no record contents, no credentials. Expected families are
+informational only, from the known family vocabulary, never financial and
+never destructive; the objective passes the same denied-intent scan every
+planner runs. Provenance names the creating person, cited missions (owned,
+checked at intake and again at validation) and cited claims (hashed only when
+in scope; claims stay hard-deletable). Personal Circuits belong to their
+owner; workspace Circuits require ACTIVE membership to read, and every write,
+reuse included, is an owner act in v1.
+
+Reuse creates an ordinary draft mission from the objective through the normal
+mission service and does not start it. GAIA plans against the live catalogue,
+AKI verifies, the Governor authorises, and approval and Command revalidation
+apply exactly as for any mission. Retained never means trusted forever, and a
+Circuit can never carry a permission its owner no longer has, because it
+carries none. A successful mission never creates, validates or activates a
+Circuit: there is no code path from mission completion into this service.
 
 Do not confuse Circuit Memory with Nodus memory (on-device personal memory,
 with consent-gated Kaizen mirrors and encrypted backup) or with the Ledger
@@ -38,5 +49,7 @@ with consent-gated Kaizen mirrors and encrypted backup) or with the Ledger
 
 ## Future work
 
-The service itself: capture, validation, promotion, retrieval, deprecation and
-quarantine, with user controls. Requirements are in [LIFECYCLE.md](LIFECYCLE.md).
+Automatic capture from missions, Kaizen-proposed Circuits (a new consent
+surface), measured improvement, automatic quarantine when a cited claim is
+challenged, export, and native or web interfaces. Requirements are in
+[LIFECYCLE.md](LIFECYCLE.md).

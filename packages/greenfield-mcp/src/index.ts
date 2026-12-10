@@ -80,7 +80,7 @@ const layerCatalogue = [
   },
   {
     name: 'Circuit Memory',
-    role: 'Private structured long-term memory with user controls.',
+    role: 'Retained governed objective templates with provenance and user controls; server routes are flag-gated off by default, and reuse creates an ordinary draft mission.',
   },
   {name: 'Kaizen', role: 'Continuous product and intelligence improvement.'},
   {name: 'Foundry', role: 'Data preparation, evaluation, and gated model promotion.'},

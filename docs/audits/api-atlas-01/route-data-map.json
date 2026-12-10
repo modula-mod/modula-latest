@@ -10420,6 +10420,279 @@
       "services/greenfield-api/src/intelligence/service.ts#approvalsQueue"
     ]
   },
+  "GET /v1/intelligence/circuits": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#activeWorkspaceIds",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#listCircuits"
+    ]
+  },
+  "POST /v1/intelligence/circuits": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits",
+      "intelligence_claims",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#createCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#insertRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwnedMissions",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "DELETE /v1/intelligence/circuits/:circuitId": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#deleteCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "GET /v1/intelligence/circuits/:circuitId": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/activate": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits",
+      "intelligence_claims",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#activate",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#freshCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/deprecate": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#deprecate",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#ownerTransition",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#setState",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "GET /v1/intelligence/circuits/:circuitId/events": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_events",
+      "intelligence_circuits",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#events",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/quarantine": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#ownerTransition",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#quarantine",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#setState",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/reuse": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits",
+      "intelligence_claims",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuit_reuses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#reuse",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/revisions": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits",
+      "intelligence_claims",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#addRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#insertRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwnedMissions",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/circuits/:circuitId/validate": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_circuit_provenance",
+      "intelligence_circuit_reuses",
+      "intelligence_circuit_revisions",
+      "intelligence_circuits",
+      "intelligence_claims",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_circuit_events",
+      "intelligence_circuits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/circuits/service.ts#checkRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#detail",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#freshCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#getCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#namedRevision",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#setState",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#validate",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#visibleCircuit",
+      "services/greenfield-api/src/intelligence/circuits/service.ts#writeEvent"
+    ]
+  },
   "GET /v1/intelligence/knowledge/claims": {
     "reads": [
       "greenfield_developer_organisation_memberships",
