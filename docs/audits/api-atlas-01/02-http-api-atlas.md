@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T19:39:37.830Z for branch `feat/intelligence-governance-tiers`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T20:34:21.012Z for branch `feat/intelligence-governance-tiers`; this does not claim deployment.
 
 - Runtime method routes: 1722
 - Application routes: 1227
