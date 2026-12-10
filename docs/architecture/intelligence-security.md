@@ -2,6 +2,7 @@
 
 **Scope:** GAI-01 Greenfield control plane
 **Primary invariant:** Content and model output are not authority.
+**Canonical specification:** [`docs/intelligence/security/TRUST_BOUNDARIES.md`](../intelligence/security/TRUST_BOUNDARIES.md) and the pages beside it. This page is the GAI-01 detail.
 
 ## Trust boundaries
 

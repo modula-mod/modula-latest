@@ -116,11 +116,21 @@ the app database.
 
 ## Intelligence model
 
-The CLI uses the canonical intelligence wording:
+The canonical intelligence wording (see
+[`docs/intelligence/README.md`](../intelligence/README.md)) is:
 
-- GAIA executes
-- AKI verifies
-- AGI Governor controls
+- GAIA proposes
+- AKI (Artificial Knowledge Incubator) verifies
+- Governor authorises
+- MAR/Modula Runtime executes through the revalidating Command Layer
+- Ledger remembers
+
+Honesty: the CLI code (`packages/modula-cli/src/cli.ts`) still prints the
+superseded checklist lines "GAIA executes / AKI verifies / AGI Governor
+controls". Those strings describe nothing the code does. Aligning them is a
+code follow-up recorded as open decision 4 in
+`docs/intelligence/OPEN_DECISIONS.md`; a documentation change must not pretend
+the code already says the canonical words.
 
 These commands are informational previews only. They do not run unrestricted
 agents or silently access private module data.

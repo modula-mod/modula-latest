@@ -2,6 +2,7 @@
 
 **Status:** Greenfield governed-intelligence foundation
 **Canonical rule:** GAIA proposes. AKI verifies. The Governor authorizes. The Runtime executes. The Ledger remembers.
+**Canonical specification:** [`docs/intelligence/README.md`](../intelligence/README.md). AKI is the Artificial Knowledge Incubator; this page is the GAI-01/GAI-02 runtime detail.
 
 ## Runtime separation
 
@@ -88,6 +89,8 @@ draft → planning → awaiting_verification → awaiting_authorization
 A multi-step mission loops `running → awaiting_verification` after each step completes: the next step is verified by AKI, authorized by the Governor, and revalidated by the Command Layer immediately before execution, exactly like the first. Each step gets its own AKI decision, Governor decision, approval (when required), execution, and artifact; the Ledger records every step. Steps run strictly in order and cannot consume a previous step's output (no cross-step data flow — a GAI-03 candidate). A step that is denied or blocked ends the mission; already-executed steps are never re-run, and executing a proposal that is not the current step is rejected with `INVALID_MISSION_STATE`.
 
 ## AKI v0
+
+AKI is the Artificial Knowledge Incubator (see [`docs/intelligence/aki/DEFINITION.md`](../intelligence/aki/DEFINITION.md)). V0 below is its deterministic verification foundation, not the full institution.
 
 AKI is an independent decision fabric, not a second call to GAIA's model. GAI-01 performs deterministic schema, registration/capability, permission, risk, evidence, and policy checks. Stable check reason codes are persisted.
 
