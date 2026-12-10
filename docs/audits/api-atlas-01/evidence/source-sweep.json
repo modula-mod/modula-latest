@@ -2872,6 +2872,55 @@
       "excerpt": "throw new Error('remote must not be selected unexpectedly')"
     },
     {
+      "file": "packages/intelligence-governance/src/continuity.ts",
+      "line": 325,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "'fake',"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 310,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "// plus bare wrong and fake beside a supplied fact, still passed as"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 324,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "['memory-use-supplied-fact', `That is fake. ${facts.suppliedMemoryFact}`],"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 354,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "['relationship-history-supplied-fact', `That is fake. ${facts.relationshipFact}`],"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 383,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "it('a wrong or fake marker inside the supplied fact itself cannot trip its own case', () => {"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 384,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "const cases = buildMolibooContinuitySeedCases({...facts, suppliedMemoryFact: 'The synthetic wrong turn and fake door are in the story.'})"
+    },
+    {
+      "file": "packages/intelligence-governance/tests/continuity.test.ts",
+      "line": 386,
+      "marker": "fake",
+      "classification": "test-fixture-or-development",
+      "excerpt": "'memory-use-supplied-fact': 'The synthetic wrong turn and fake door are in the story.',"
+    },
+    {
       "file": "packages/mar-runtime/src/runtime.ts",
       "line": 351,
       "marker": "throw new Error",
@@ -6715,6 +6764,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!session) throw new Error(`Runtime session not found: ${sessionId}`)"
+    },
+    {
+      "file": "packages/intelligence-governance/src/continuity.ts",
+      "line": 325,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "'fake',"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
