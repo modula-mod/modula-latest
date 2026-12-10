@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T18:16:27.406Z",
+  "capturedAt": "2026-12-10T18:50:25.169Z",
   "source": {
-    "branch": "feat/intelligence-circuits",
-    "headAtCapture": "64b321e6c57ae9daad14993120df362a14a5773b",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "61a1487ac6b3abfc26dc5aa739454855b2ae77610162ff00a7ce1a7cf1c03a89"
+    "branch": "feat/intelligence-governance-tiers",
+    "headAtCapture": "336c0433c143306a4b4e88876563afb3300e6b8e",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "6b46cd81ba6603d1901993d268bfc771996407dc4a2b0e22f73d0c7c1237beaa"
   },
   "runtimeRoutes": [
     {
@@ -8100,6 +8100,152 @@
           ],
           "properties": {
             "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/objectives",
+      "path": "/v1/intelligence/objectives",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/objectives",
+      "path": "/v1/intelligence/objectives",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/objectives",
+      "path": "/v1/intelligence/objectives",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/objectives/:objectiveId",
+      "path": "/v1/intelligence/objectives/:objectiveId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objectiveId"
+          ],
+          "properties": {
+            "objectiveId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/objectives/:objectiveId",
+      "path": "/v1/intelligence/objectives/:objectiveId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objectiveId"
+          ],
+          "properties": {
+            "objectiveId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PATCH",
+      "url": "/v1/intelligence/objectives/:objectiveId",
+      "path": "/v1/intelligence/objectives/:objectiveId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objectiveId"
+          ],
+          "properties": {
+            "objectiveId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/autonomy-grants",
+      "path": "/v1/intelligence/autonomy-grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/autonomy-grants",
+      "path": "/v1/intelligence/autonomy-grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/autonomy-grants",
+      "path": "/v1/intelligence/autonomy-grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/autonomy-grants/:grantId/revoke",
+      "path": "/v1/intelligence/autonomy-grants/:grantId/revoke",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "grantId"
+          ],
+          "properties": {
+            "grantId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }
