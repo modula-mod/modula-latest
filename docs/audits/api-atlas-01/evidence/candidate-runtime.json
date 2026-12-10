@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T19:44:04.814Z",
+  "capturedAt": "2026-12-10T21:02:12.051Z",
   "source": {
     "branch": "feat/intelligence-ledger-privacy",
-    "headAtCapture": "c6174241fbf916edab77613b4bf6d9dbd8bdc722",
+    "headAtCapture": "34fdedec50d8307dba73e42ad4a3f5eef0b941cf",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34"
   },

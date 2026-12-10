@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feat/intelligence-ledger-privacy",
       "sourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34",
-      "capturedAt": "2026-12-10T19:44:04.814Z",
+      "capturedAt": "2026-12-10T21:02:12.051Z",
       "routeCount": 1725
     },
     "status": "PASS"
