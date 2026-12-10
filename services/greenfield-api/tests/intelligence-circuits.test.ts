@@ -108,6 +108,37 @@ describeIfDb('Circuit Memory integration', () => {
     return activated.json().data
   }
 
+  /**
+   * Run one act against a change that is already in flight: the change is
+   * written in an open transaction on another connection, the act is started
+   * and proven to be waiting on a row lock (pg_stat_activity, not a sleep),
+   * and only then does the change commit. What the act answers is therefore
+   * what it decided from the locked rows, never from a stale unlocked read.
+   */
+  async function interleaved(change: (client: pg.Client) => Promise<unknown>, act: () => Promise<any>) {
+    const client = new pg.Client({connectionString: databaseUrl!})
+    await client.connect()
+    try {
+      await client.query('BEGIN')
+      await change(client)
+      const pending = act()
+      let waiting = 0
+      for (let attempt = 0; attempt < 200 && !waiting; attempt += 1) {
+        const {rows} = await client.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()`)
+        waiting = rows[0].n as number
+        if (!waiting) await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      expect(waiting).toBeGreaterThan(0)
+      await client.query('COMMIT')
+      return await pending
+    } finally { await client.end() }
+  }
+
+  const missionCount = async (accountId: string) =>
+    (await db.selectFrom('intelligence_missions').select(['mission_id']).where('owner_account_id', '=', accountId).execute()).length
+
   beforeAll(async () => {
     Object.assign(process.env, configEnv())
     await migrateUp(databaseUrl!)
@@ -348,6 +379,21 @@ describeIfDb('Circuit Memory integration', () => {
     })
     const check = await post(owner.accessToken, `${base}/${mismatched.circuit.id}/validate`)
     expect(check.json().data.validation.reasonCodes).toEqual(['CLAIM_NOT_FOUND'])
+
+    // Cited missions are same-scope, not merely owned: provenance a member
+    // can read never names a personal mission, and the reverse holds too.
+    const personalMission = await post(owner.accessToken, '/v1/intelligence/missions', {objective})
+    expect(personalMission.statusCode).toBe(201)
+    expect((await post(owner.accessToken, base, {
+      name: 'x', workspaceId, definition: {version: 1, objective}, missionIds: [personalMission.json().data.id],
+    })).statusCode).toBe(404)
+    const workspaceMission = await post(owner.accessToken, '/v1/intelligence/missions', {objective, workspaceId})
+    expect(workspaceMission.statusCode).toBe(201)
+    expect((await post(owner.accessToken, base, {
+      name: 'x', definition: {version: 1, objective}, missionIds: [workspaceMission.json().data.id],
+    })).statusCode).toBe(404)
+    const citing = await createCircuit(owner.accessToken, {workspaceId, missionIds: [workspaceMission.json().data.id]})
+    expect(citing.provenance.find((p: any) => p.kind === 'mission').missionId).toBe(workspaceMission.json().data.id)
   })
 
   it('hard-deletes content, leaves a content-free audit, and PostgreSQL guards transitions', async () => {
@@ -383,5 +429,149 @@ describeIfDb('Circuit Memory integration', () => {
     expect(JSON.stringify(events.json().data)).not.toContain('Private review')
     expect(JSON.stringify(events.json().data)).not.toContain('private description')
     expect(JSON.stringify(events.json().data)).not.toContain('notes collection')
+  })
+
+  it('reuse decides from locked rows: quarantine, claim withdrawal and deletion in flight all refuse it', async () => {
+    const {accessToken, accountId} = await createVerifiedAccount('reuselock')
+
+    // Quarantined first. The unlocked read still saw active; the row lock
+    // is what the act waits on, and the state it re-reads refuses the reuse.
+    const quarantined = await createCircuit(accessToken)
+    await toActive(accessToken, quarantined)
+    const before = await missionCount(accountId)
+    const refused = await interleaved(
+      client => client.query(`UPDATE intelligence_circuits SET state = 'quarantined' WHERE circuit_id = $1`, [quarantined.circuit.id]),
+      () => post(accessToken, `${base}/${quarantined.circuit.id}/reuse`))
+    expect(refused.statusCode).toBe(409)
+    expect(reason(refused)).toBe('INVALID_STATE')
+    expect(await missionCount(accountId)).toBe(before)
+    expect((await get(accessToken, `${base}/${quarantined.circuit.id}`)).json().data.reuses).toEqual([])
+    expect((await get(accessToken, `${base}/${quarantined.circuit.id}/events`)).json().data.items
+      .map((e: any) => e.eventType)).not.toContain('circuit.reused')
+
+    // The cited claim withdrawn first: reuse holds the Circuit, then waits
+    // on the claim shared lock, and the justification it re-reads is gone.
+    const claimId = await validatedClaim(accessToken, {subject: 'locked', statement: 'I review under lock weekly'})
+    const cited = await createCircuit(accessToken, {definition: {version: 1, objective, claimIds: [claimId]}})
+    await toActive(accessToken, cited)
+    const unjustified = await interleaved(
+      client => client.query(`UPDATE intelligence_claims SET state = 'quarantined' WHERE claim_id = $1`, [claimId]),
+      () => post(accessToken, `${base}/${cited.circuit.id}/reuse`))
+    expect(unjustified.statusCode).toBe(409)
+    expect(reason(unjustified)).toBe('VALIDATION_FAILED')
+    expect(unjustified.json().error.details.validation.reasonCodes).toEqual(['CLAIM_NOT_VALIDATED'])
+    expect(await missionCount(accountId)).toBe(before)
+    expect((await get(accessToken, `${base}/${cited.circuit.id}`)).json().data.reuses).toEqual([])
+
+    // Deleted first: not found, and no mission created on the way.
+    const deleted = await createCircuit(accessToken)
+    await toActive(accessToken, deleted)
+    const gone = await interleaved(
+      client => client.query(`DELETE FROM intelligence_circuits WHERE circuit_id = $1`, [deleted.circuit.id]),
+      () => post(accessToken, `${base}/${deleted.circuit.id}/reuse`))
+    expect(gone.statusCode).toBe(404)
+    expect(await missionCount(accountId)).toBe(before)
+  }, 60_000)
+
+  it('a forced failure after the mission insert leaves no orphan mission, Ledger event or audit', async () => {
+    const {accessToken, accountId} = await createVerifiedAccount('orphan')
+    const created = await createCircuit(accessToken)
+    await toActive(accessToken, created)
+    const id = created.circuit.id
+    const ledgerCount = async () =>
+      (await db.selectFrom('intelligence_ledger_events').select(['event_id']).where('owner_account_id', '=', accountId).execute()).length
+    const missions = await missionCount(accountId)
+    const ledger = await ledgerCount()
+    // The reuse insert is the statement after the mission insert. Making it
+    // fail in PostgreSQL is the orphan case exactly: one transaction means
+    // the mission and its Ledger event roll back with it.
+    const client = new pg.Client({connectionString: databaseUrl!})
+    await client.connect()
+    try {
+      await client.query(`CREATE FUNCTION intelligence_circuit_reuse_test_failure() RETURNS trigger
+        LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced reuse failure'; END $$`)
+      await client.query(`CREATE TRIGGER intelligence_circuit_reuse_test_failure
+        BEFORE INSERT ON intelligence_circuit_reuses
+        FOR EACH ROW EXECUTE FUNCTION intelligence_circuit_reuse_test_failure()`)
+      expect((await post(accessToken, `${base}/${id}/reuse`)).statusCode).toBe(500)
+    } finally {
+      await client.query(`DROP TRIGGER IF EXISTS intelligence_circuit_reuse_test_failure ON intelligence_circuit_reuses`)
+      await client.query(`DROP FUNCTION IF EXISTS intelligence_circuit_reuse_test_failure()`)
+      await client.end()
+    }
+    expect(await missionCount(accountId)).toBe(missions)
+    expect(await ledgerCount()).toBe(ledger)
+    const detail = await get(accessToken, `${base}/${id}`)
+    expect(detail.json().data.circuit.state).toBe('active')
+    expect(detail.json().data.reuses).toEqual([])
+    expect((await get(accessToken, `${base}/${id}/events`)).json().data.items
+      .map((e: any) => e.eventType)).not.toContain('circuit.reused')
+    // With the forced failure gone the same reuse is the ordinary one.
+    const reused = await post(accessToken, `${base}/${id}/reuse`)
+    expect(reused.statusCode).toBe(200)
+    expect(await missionCount(accountId)).toBe(missions + 1)
+  }, 60_000)
+
+  it('a revision decides from the locked row, and concurrent adds serialise', async () => {
+    const {accessToken} = await createVerifiedAccount('revlock')
+    const revision = {definition: {version: 1, objective: 'Query the notes collection for the oldest records.'}}
+
+    // Deprecated out of quarantine first: no revision, and no event claiming
+    // a return to draft that never landed.
+    const quarantined = await createCircuit(accessToken)
+    expect((await post(accessToken, `${base}/${quarantined.circuit.id}/quarantine`)).statusCode).toBe(200)
+    const refused = await interleaved(
+      client => client.query(`UPDATE intelligence_circuits SET state = 'deprecated' WHERE circuit_id = $1`, [quarantined.circuit.id]),
+      () => post(accessToken, `${base}/${quarantined.circuit.id}/revisions`, revision))
+    expect(refused.statusCode).toBe(409)
+    expect(reason(refused)).toBe('INVALID_STATE')
+    const detail = await get(accessToken, `${base}/${quarantined.circuit.id}`)
+    expect(detail.json().data.circuit.state).toBe('deprecated')
+    expect(detail.json().data.revisions).toHaveLength(1)
+    expect((await get(accessToken, `${base}/${quarantined.circuit.id}/events`)).json().data.items
+      .map((e: any) => e.eventType)).not.toContain('circuit.revision_added')
+
+    // Validated and activated first, through the transitions PostgreSQL
+    // allows: an active Circuit is still not edited in place.
+    const racing = await createCircuit(accessToken)
+    const activeRefused = await interleaved(async client => {
+      await client.query(`UPDATE intelligence_circuits SET state = 'validating' WHERE circuit_id = $1`, [racing.circuit.id])
+      await client.query(
+        `UPDATE intelligence_circuits SET state = 'active', active_revision_id = $2 WHERE circuit_id = $1`,
+        [racing.circuit.id, racing.revisions[0].id])
+    }, () => post(accessToken, `${base}/${racing.circuit.id}/revisions`, revision))
+    expect(activeRefused.statusCode).toBe(409)
+    expect((await get(accessToken, `${base}/${racing.circuit.id}`)).json().data.revisions).toHaveLength(1)
+
+    // Two adds at once take the lock in turn and derive distinct versions.
+    const shared = await createCircuit(accessToken)
+    const adds = await Promise.all([
+      post(accessToken, `${base}/${shared.circuit.id}/revisions`, revision),
+      post(accessToken, `${base}/${shared.circuit.id}/revisions`,
+        {definition: {version: 1, objective: 'Query the notes collection for pinned records.'}}),
+    ])
+    expect(adds.map(res => res.statusCode)).toEqual([200, 200])
+    expect((await get(accessToken, `${base}/${shared.circuit.id}`)).json().data.revisions
+      .map((r: any) => r.version)).toEqual([1, 2, 3])
+  }, 60_000)
+
+  it('activation records the validated event for the exact revision it activates', async () => {
+    const {accessToken} = await createVerifiedAccount('actevent')
+    const created = await createCircuit(accessToken)
+    const id = created.circuit.id
+    const revised = await post(accessToken, `${base}/${id}/revisions`,
+      {definition: {version: 1, objective: 'Query the notes collection for the oldest records.'}})
+    expect(revised.statusCode).toBe(200)
+    const [first, second] = revised.json().data.revisions
+    // Validating names the first revision; activation names the second and
+    // re-runs the whole check for it, so the audit must say that revision
+    // was validated, immediately before it was activated.
+    expect((await post(accessToken, `${base}/${id}/validate`, {revisionId: first.id})).statusCode).toBe(200)
+    const activated = await post(accessToken, `${base}/${id}/activate`, {revisionId: second.id})
+    expect(activated.statusCode).toBe(200)
+    expect(activated.json().data.circuit.activeRevisionId).toBe(second.id)
+    const items = (await get(accessToken, `${base}/${id}/events`)).json().data.items
+    expect(items.slice(-2).map((e: any) => [e.eventType, e.revisionId]))
+      .toEqual([['circuit.validated', second.id], ['circuit.activated', second.id]])
   })
 })

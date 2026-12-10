@@ -5,8 +5,10 @@
  *
  * A Circuit revision is a retained governed objective template, not
  * executable code and not a stored permission. Reuse creates an ordinary
- * draft mission through GovernedIntelligenceService.createMission and does
- * not start it: GAIA plans against the live catalogue, AKI verifies, the
+ * draft mission through the transaction-aware GovernedIntelligenceService
+ * mission insert, in the one transaction that holds the Circuit row lock and
+ * the cited claim and mission shared locks, and does not start it: GAIA
+ * plans against the live catalogue, AKI verifies, the
  * Governor authorises, and approval and Command revalidation apply exactly
  * as for any mission. A Circuit carries no permission, so it can never
  * carry one its owner no longer has.
@@ -106,7 +108,6 @@ export class IntelligenceCircuitService {
   async createCircuit(accountId: string, body: unknown): Promise<CircuitDetail> {
     const input = parseCreateCircuit(body)
     if (input.workspaceId && !(await this.hasWorkspaceAccess(this.db, accountId, input.workspaceId))) throw notFound()
-    await this.requireOwnedMissions(this.db, accountId, input.missionIds)
     const now = new Date()
     const row: CircuitRow = {
       circuit_id: uuidv7(),
@@ -119,6 +120,7 @@ export class IntelligenceCircuitService {
       updated_at: now,
     }
     await this.db.transaction().execute(async trx => {
+      await this.requireCitedMissions(trx, accountId, row.workspace_id, input.missionIds)
       await trx.insertInto('intelligence_circuits').values(row).execute()
       const revision = await this.insertRevision(trx, row, accountId, 1, input.definition, input.missionIds, input.note, now)
       await this.writeEvent(trx, row, 'circuit.created', 'user', accountId, null, 'draft', [], revision)
@@ -156,26 +158,31 @@ export class IntelligenceCircuitService {
 
   async addRevision(accountId: string, circuitId: string, body: unknown): Promise<CircuitDetail> {
     const input = parseAddRevision(body)
-    const row = await this.visibleCircuit(this.db, accountId, circuitId)
-    this.requireOwner(row, accountId)
-    // Active Circuits are not edited in place: quarantine first, and adding
-    // a revision to a quarantined Circuit returns it to draft with no active
-    // revision, so the new definition earns validation and activation again.
-    if (row.state !== 'draft' && row.state !== 'quarantined') {
-      throw conflict('INVALID_STATE', `A ${row.state} Circuit accepts no revision`)
-    }
-    await this.requireOwnedMissions(this.db, accountId, input.missionIds)
+    this.requireOwner(await this.visibleCircuit(this.db, accountId, circuitId), accountId)
     await this.db.transaction().execute(async trx => {
+      // Everything below decides from the row locked FOR UPDATE, never the
+      // unlocked read above: a validate and activate, a deprecate or a
+      // delete that committed first is seen here and refused, one still in
+      // flight waits for this transaction, and concurrent revision adds
+      // serialise on the lock instead of colliding on circuit plus version.
+      const fresh = await this.lockedOwnerCircuit(trx, accountId, circuitId)
+      // Active Circuits are not edited in place: quarantine first, and
+      // adding a revision to a quarantined Circuit returns it to draft with
+      // no active revision, so the new definition earns validation and
+      // activation again.
+      if (fresh.state !== 'draft' && fresh.state !== 'quarantined') {
+        throw conflict('INVALID_STATE', `A ${fresh.state} Circuit accepts no revision`)
+      }
+      await this.requireCitedMissions(trx, accountId, fresh.workspace_id, input.missionIds)
       const latest = await trx.selectFrom('intelligence_circuit_revisions').selectAll()
         .where('circuit_id', '=', circuitId).orderBy('version', 'desc').executeTakeFirst()
       const revision = await this.insertRevision(
-        trx, row, accountId, (latest?.version ?? 0) + 1, input.definition, input.missionIds, input.note, new Date())
-      if (row.state === 'quarantined') {
-        await trx.updateTable('intelligence_circuits')
-          .set({state: 'draft', active_revision_id: null, updated_at: new Date()})
-          .where('circuit_id', '=', circuitId).where('state', '=', 'quarantined').execute()
+        trx, fresh, accountId, (latest?.version ?? 0) + 1, input.definition, input.missionIds, input.note, new Date())
+      if (fresh.state === 'quarantined') {
+        await this.checkedCircuitUpdate(trx, circuitId, 'quarantined',
+          {state: 'draft', active_revision_id: null, updated_at: new Date()})
       }
-      await this.writeEvent(trx, row, 'circuit.revision_added', 'user', accountId, row.state, 'draft', [], revision)
+      await this.writeEvent(trx, fresh, 'circuit.revision_added', 'user', accountId, fresh.state, 'draft', [], revision)
     })
     return this.getCircuit(accountId, circuitId)
   }
@@ -188,7 +195,7 @@ export class IntelligenceCircuitService {
       throw conflict('INVALID_STATE', `A ${row.state} Circuit cannot be validated`)
     }
     const validation = await this.db.transaction().execute(async trx => {
-      const fresh = await this.freshCircuit(trx, circuitId)
+      const fresh = await this.lockedOwnerCircuit(trx, accountId, circuitId)
       if (fresh.state !== 'draft' && fresh.state !== 'validating') {
         throw conflict('INVALID_STATE', `A ${fresh.state} Circuit cannot be validated`)
       }
@@ -200,8 +207,7 @@ export class IntelligenceCircuitService {
         await this.writeEvent(trx, fresh, 'circuit.validated', 'aki', null, 'validating', 'validating', [], revision)
       } else {
         // Failure is visible, not silent: back to draft, reason codes kept.
-        await trx.updateTable('intelligence_circuits').set({state: 'draft', updated_at: new Date()})
-          .where('circuit_id', '=', circuitId).where('state', '=', 'validating').execute()
+        await this.checkedCircuitUpdate(trx, circuitId, 'validating', {state: 'draft', updated_at: new Date()})
         await this.writeEvent(trx, fresh, 'circuit.validation_failed', 'aki', null, 'validating', 'draft', outcome.reasonCodes, revision)
       }
       return outcome
@@ -217,21 +223,23 @@ export class IntelligenceCircuitService {
       throw conflict('INVALID_STATE', 'Only a validated Circuit in validating can be activated')
     }
     const validation = await this.db.transaction().execute(async trx => {
-      const fresh = await this.freshCircuit(trx, circuitId)
+      const fresh = await this.lockedOwnerCircuit(trx, accountId, circuitId)
       if (fresh.state !== 'validating') throw conflict('INVALID_STATE', 'Only a validated Circuit in validating can be activated')
       const revision = await this.namedRevision(trx, fresh, input.revisionId)
       // Re-run validation inside the transaction: a claim challenged since
-      // validation blocks activation, visibly, back in draft.
+      // validation blocks activation, visibly, back in draft. Validating is
+      // a Circuit state, not a binding to one revision, so this re-check is
+      // the validation that counts for the exact revision named here, and
+      // its circuit.validated event says so before the activation event.
       const outcome = await this.checkRevision(trx, fresh, revision)
       if (!outcome.eligible) {
-        await trx.updateTable('intelligence_circuits').set({state: 'draft', updated_at: new Date()})
-          .where('circuit_id', '=', circuitId).where('state', '=', 'validating').execute()
+        await this.checkedCircuitUpdate(trx, circuitId, 'validating', {state: 'draft', updated_at: new Date()})
         await this.writeEvent(trx, fresh, 'circuit.validation_failed', 'aki', null, 'validating', 'draft', outcome.reasonCodes, revision)
         return outcome
       }
-      await trx.updateTable('intelligence_circuits')
-        .set({state: 'active', active_revision_id: revision.revision_id, updated_at: new Date()})
-        .where('circuit_id', '=', circuitId).where('state', '=', 'validating').execute()
+      await this.writeEvent(trx, fresh, 'circuit.validated', 'aki', null, 'validating', 'validating', [], revision)
+      await this.checkedCircuitUpdate(trx, circuitId, 'validating',
+        {state: 'active', active_revision_id: revision.revision_id, updated_at: new Date()})
       await this.writeEvent(trx, fresh, 'circuit.activated', 'governor', accountId, 'validating', 'active', [], revision)
       return outcome
     })
@@ -253,40 +261,50 @@ export class IntelligenceCircuitService {
     accountId: string, circuitId: string, body: unknown,
   ): Promise<{mission: IntelligenceMission; reuse: CircuitReuse}> {
     parseEmptyBody(body)
-    const row = await this.visibleCircuit(this.db, accountId, circuitId)
-    this.requireOwner(row, accountId)
-    if (row.state !== 'active' || !row.active_revision_id) {
-      throw conflict('INVALID_STATE', 'Only an active Circuit can be reused')
-    }
-    const revision = await this.namedRevision(this.db, row, row.active_revision_id)
-    const validation = await this.checkRevision(this.db, row, revision)
-    if (!validation.eligible) {
-      // No automatic quarantine in v1, and no silent reuse either: the
-      // refusal carries the reason codes and the state is left to the owner.
-      throw new CircuitError('CONFLICT', 'VALIDATION_FAILED', 'Circuit justification no longer holds', {validation})
-    }
-    const definition = parseCircuitDefinition(revision.definition).definition!
-    // The ordinary mission path, same objective limits and workspace rules.
-    // It is not started: starting stays the ordinary, visible mission act,
-    // and GAIA, AKI, the Governor, approval and Command revalidation all
-    // apply then, against the live catalogue and live permissions.
-    const mission = await this.missions.createMission(accountId, {
-      objective: definition.objective,
-      workspaceId: row.workspace_id ?? undefined,
-    })
-    const reuseRow = {
-      reuse_id: uuidv7(),
-      circuit_id: circuitId,
-      revision_id: revision.revision_id,
-      mission_id: mission.id,
-      account_id: accountId,
-      created_at: new Date(),
-    }
-    await this.db.transaction().execute(async trx => {
+    this.requireOwner(await this.visibleCircuit(this.db, accountId, circuitId), accountId)
+    // One transaction for the whole act. The Circuit row is locked FOR
+    // UPDATE and its state and active revision re-read under that lock, the
+    // cited claims and missions are locked FOR SHARE by checkRevision, and
+    // those locks are still held while the mission, the reuse reference and
+    // the audit event are written. So a quarantine, deprecate, delete or
+    // claim withdrawal either committed first and is seen and refused here,
+    // or waits until this reuse commits; and any failure after the mission
+    // insert rolls the mission back with the rest, never leaving an
+    // unrecorded orphan or an event claiming a state that no longer held.
+    return this.db.transaction().execute(async trx => {
+      const fresh = await this.lockedOwnerCircuit(trx, accountId, circuitId)
+      if (fresh.state !== 'active' || !fresh.active_revision_id) {
+        throw conflict('INVALID_STATE', 'Only an active Circuit can be reused')
+      }
+      const revision = await this.namedRevision(trx, fresh, fresh.active_revision_id)
+      const validation = await this.checkRevision(trx, fresh, revision)
+      if (!validation.eligible) {
+        // No automatic quarantine in v1, and no silent reuse either: the
+        // refusal carries the reason codes and the state is left to the owner.
+        throw new CircuitError('CONFLICT', 'VALIDATION_FAILED', 'Circuit justification no longer holds', {validation})
+      }
+      const definition = parseCircuitDefinition(revision.definition).definition!
+      // The ordinary mission path, same objective limits and workspace
+      // rules, on this transaction. It is not started: starting stays the
+      // ordinary, visible mission act, and GAIA, AKI, the Governor,
+      // approval and Command revalidation all apply then, against the live
+      // catalogue and live permissions.
+      const mission = await this.missions.createMissionInTransaction(trx, accountId, {
+        objective: definition.objective,
+        workspaceId: fresh.workspace_id ?? undefined,
+      })
+      const reuseRow = {
+        reuse_id: uuidv7(),
+        circuit_id: circuitId,
+        revision_id: revision.revision_id,
+        mission_id: mission.id,
+        account_id: accountId,
+        created_at: new Date(),
+      }
       await trx.insertInto('intelligence_circuit_reuses').values(reuseRow).execute()
-      await this.writeEvent(trx, row, 'circuit.reused', 'user', accountId, 'active', 'active', [], revision)
+      await this.writeEvent(trx, fresh, 'circuit.reused', 'user', accountId, 'active', 'active', [], revision)
+      return {mission, reuse: toReuse(reuseRow)}
     })
-    return {mission, reuse: toReuse(reuseRow)}
   }
 
   async deleteCircuit(accountId: string, circuitId: string): Promise<{deleted: true; circuitId: string}> {
@@ -359,9 +377,11 @@ export class IntelligenceCircuitService {
     const reasonCodes = [...outcome.reasonCodes]
     const add = (code: string) => { if (!reasonCodes.includes(code)) reasonCodes.push(code) }
     const definition = parseCircuitDefinition(revision.definition).definition
-    // Claim-id order, shared locks: a claim cannot be quarantined between
-    // the check and the transaction commit, and two Circuits citing the
-    // same claims serialise instead of deadlocking.
+    // Claim-id order, shared locks, always inside the caller's transaction:
+    // FOR SHARE does not conflict with another FOR SHARE, so readers do not
+    // serialise, but it blocks a claim update or delete until commit, which
+    // is the property that matters. The fixed order keeps two transactions
+    // that go on to write from taking the same rows in opposite orders.
     for (const claimId of [...(definition?.claimIds ?? [])].sort()) {
       const claim = await db.selectFrom('intelligence_claims').selectAll().where('claim_id', '=', claimId).forShare().executeTakeFirst()
       // Foreign and other-scope claims are simply not found: no existence leak.
@@ -372,11 +392,15 @@ export class IntelligenceCircuitService {
     const cited = await db.selectFrom('intelligence_circuit_provenance').selectAll()
       .where('circuit_id', '=', row.circuit_id).where('revision_id', '=', revision.revision_id)
       .where('kind', '=', 'mission').execute()
-    for (const provenance of cited) {
+    // Mission-id order, for the same reason as the claims above.
+    for (const provenance of [...cited].sort((a, b) => String(a.mission_id).localeCompare(String(b.mission_id)))) {
       if (!provenance.mission_id) { add('CITED_MISSION_UNAVAILABLE'); continue }
       const mission = await db.selectFrom('intelligence_missions').selectAll()
         .where('mission_id', '=', provenance.mission_id).forShare().executeTakeFirst()
       if (!mission || mission.owner_account_id !== row.owner_account_id) add('CITED_MISSION_NOT_OWNED')
+      // Same scope too, as at intake: a workspace Circuit never exposes a
+      // personal mission id in provenance, nor the reverse.
+      else if (mission.workspace_id !== row.workspace_id) add('CITED_MISSION_NOT_IN_SCOPE')
     }
     return {eligible: reasonCodes.length === 0, reasonCodes}
   }
@@ -413,11 +437,24 @@ export class IntelligenceCircuitService {
     return {...revision, definition}
   }
 
-  private async requireOwnedMissions(db: DbExecutor, accountId: string, missionIds: string[]): Promise<void> {
-    for (const missionId of missionIds) {
-      const mission = await db.selectFrom('intelligence_missions').select(['mission_id'])
-        .where('mission_id', '=', missionId).where('owner_account_id', '=', accountId).executeTakeFirst()
-      if (!mission) throw new CircuitError('NOT_FOUND', 'MISSION_NOT_FOUND', 'Cited mission not found')
+  /**
+   * Cited missions must be owned and in the Circuit scope: personal for a
+   * personal Circuit, the same workspace for a workspace one, so provenance
+   * readable by workspace members never names a personal mission. Locked
+   * FOR SHARE in mission-id order inside the caller's transaction, so a
+   * cited mission cannot be deleted between the check and the provenance
+   * insert. Foreign, other-scope and missing are one 404.
+   */
+  private async requireCitedMissions(
+    db: DbExecutor, accountId: string, workspaceId: string | null, missionIds: string[],
+  ): Promise<void> {
+    for (const missionId of [...missionIds].sort()) {
+      let query = db.selectFrom('intelligence_missions').select(['mission_id'])
+        .where('mission_id', '=', missionId).where('owner_account_id', '=', accountId)
+      query = workspaceId ? query.where('workspace_id', '=', workspaceId) : query.where('workspace_id', 'is', null)
+      if (!(await query.forShare().executeTakeFirst())) {
+        throw new CircuitError('NOT_FOUND', 'MISSION_NOT_FOUND', 'Cited mission not found')
+      }
     }
   }
 
@@ -429,12 +466,34 @@ export class IntelligenceCircuitService {
     return revision
   }
 
-  /** Re-read under the row lock inside a transaction, so validation and
-   * activation decide from the locked row and serialise against each other. */
-  private async freshCircuit(db: DbExecutor, circuitId: string): Promise<CircuitRow> {
+  /**
+   * Re-read under the row lock inside a transaction and re-check visibility
+   * and ownership from that locked row, so revision adds, validation,
+   * activation and reuse all decide from state nobody else can change until
+   * they commit. A Circuit deleted first is simply not found; a workspace
+   * membership lost since the unlocked read is the same 404 as any foreign
+   * Circuit.
+   */
+  private async lockedOwnerCircuit(db: DbExecutor, accountId: string, circuitId: string): Promise<CircuitRow> {
     const row = await db.selectFrom('intelligence_circuits').selectAll().where('circuit_id', '=', circuitId).forUpdate().executeTakeFirst()
     if (!row) throw notFound()
+    if (row.workspace_id) {
+      if (!(await this.hasWorkspaceAccess(db, accountId, row.workspace_id))) throw notFound()
+    } else if (row.owner_account_id !== accountId) throw notFound()
+    this.requireOwner(row, accountId)
     return row
+  }
+
+  /** A state-conditional update whose result is checked: under the row lock
+   * it cannot miss, and if that ever stops being true the act fails instead
+   * of writing an event for a transition that never landed. */
+  private async checkedCircuitUpdate(
+    db: DbExecutor, circuitId: string, from: CircuitState, set: Partial<CircuitRow>,
+  ): Promise<void> {
+    const updated = await db.updateTable('intelligence_circuits').set(set)
+      .where('circuit_id', '=', circuitId).where('state', '=', from)
+      .returning('circuit_id').executeTakeFirst()
+    if (!updated) throw conflict('INVALID_STATE', 'Circuit state changed underneath this act')
   }
 
   private requireOwner(row: CircuitRow, accountId: string): void {

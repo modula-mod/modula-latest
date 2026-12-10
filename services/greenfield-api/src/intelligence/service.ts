@@ -1,6 +1,8 @@
 import {IntelligenceError, isTerminalMissionStatus, type ApprovalStatus, type IntelligenceApprovalQueueItem, type IntelligenceLedgerEvent, type IntelligenceListPage, type IntelligenceMission, type IntelligenceMissionStatus} from '@modula/intelligence-contracts'
 import type {IntelligenceProviderRegistry, IntelligenceRouter} from '@modula/intelligence-core'
+import type {Transaction} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
+import type {Database} from '../database/types.js'
 import type {AppConfig} from '../config/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {getOrCreateGreenfieldMissionRuntime} from './mission-runtime-binding.js'
@@ -19,6 +21,8 @@ const BLOCKED_WITHOUT_THROW = new Set([
   'AKI_ABSTAINED',
 ])
 
+type MissionCreateInput = {objective?: unknown; workspaceId?: unknown; objectiveId?: unknown; grantId?: unknown; correlationId?: string}
+
 export class GovernedIntelligenceService {
   private readonly repository: IntelligenceRepository
   private readonly router: IntelligenceRouter
@@ -36,15 +40,30 @@ export class GovernedIntelligenceService {
     this.store = bound.store
   }
 
-  async createMission(accountId: string, input: {objective?: unknown; workspaceId?: unknown; objectiveId?: unknown; grantId?: unknown; correlationId?: string}) {
+  async createMission(accountId: string, input: MissionCreateInput) {
+    return this.repository.createMission(await this.prepareMission(this.db, accountId, input))
+  }
+
+  /**
+   * createMission in the caller's transaction, with exactly the same
+   * objective limits and workspace rule, checked on the transaction
+   * connection. Circuit reuse is the caller: it holds the Circuit and cited
+   * row locks across this insert, so the mission it records is the mission
+   * its checks actually authorised. Nothing is started either way.
+   */
+  async createMissionInTransaction(trx: Transaction<Database>, accountId: string, input: MissionCreateInput) {
+    return this.repository.createMissionInTransaction(trx, await this.prepareMission(trx, accountId, input))
+  }
+
+  private async prepareMission(db: ModulaDb | Transaction<Database>, accountId: string, input: MissionCreateInput) {
     const objective = typeof input.objective === 'string' ? input.objective.trim() : ''
     if (!objective || objective.length > 8000) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'Objective must contain 1 to 8000 characters')
     const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId ? input.workspaceId : undefined
-    if (workspaceId && !(await this.hasWorkspaceAccess(accountId, workspaceId))) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Workspace access is required')
+    if (workspaceId && !(await this.hasWorkspaceAccess(db, accountId, workspaceId))) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Workspace access is required')
     const objectiveId = citationId(input.objectiveId, 'objectiveId')
     const grantId = citationId(input.grantId, 'grantId')
-    if (objectiveId || grantId) await this.requireCitations(accountId, workspaceId, objectiveId, grantId)
-    return this.repository.createMission({accountId, workspaceId, objectiveId, grantId, objective, correlationId: input.correlationId ?? uuidv7()})
+    if (objectiveId || grantId) await this.requireCitations(db, accountId, workspaceId, objectiveId, grantId)
+    return {accountId, workspaceId, objectiveId, grantId, objective, correlationId: input.correlationId ?? uuidv7()}
   }
 
   /**
@@ -54,12 +73,12 @@ export class GovernedIntelligenceService {
    * authorisation and at Command revalidation, and an objective is
    * attribution only, so no race here can widen autonomy.
    */
-  private async requireCitations(accountId: string, workspaceId: string | undefined, objectiveId?: string, grantId?: string): Promise<void> {
+  private async requireCitations(db: ModulaDb | Transaction<Database>, accountId: string, workspaceId: string | undefined, objectiveId?: string, grantId?: string): Promise<void> {
     if (!this.governanceEnabled) {
       throw new IntelligenceError('CAPABILITY_DENIED', 'Intelligence governance is disabled', {reasonCode: 'GOVERNANCE_DISABLED'})
     }
     if (objectiveId) {
-      const row = await this.db.selectFrom('intelligence_objectives').selectAll()
+      const row = await db.selectFrom('intelligence_objectives').selectAll()
         .where('objective_id', '=', objectiveId).where('owner_account_id', '=', accountId).executeTakeFirst()
       if (!row || (row.workspace_id ?? undefined) !== workspaceId) throw new IntelligenceError('MISSION_NOT_FOUND', 'Objective not found')
       if (row.status !== 'active') {
@@ -67,7 +86,7 @@ export class GovernedIntelligenceService {
       }
     }
     if (grantId) {
-      const row = await this.db.selectFrom('intelligence_autonomy_grants').selectAll()
+      const row = await db.selectFrom('intelligence_autonomy_grants').selectAll()
         .where('grant_id', '=', grantId).where('owner_account_id', '=', accountId).executeTakeFirst()
       if (!row || (row.workspace_id ?? undefined) !== workspaceId) throw new IntelligenceError('MISSION_NOT_FOUND', 'Autonomy grant not found')
       if (row.revoked_at) throw new IntelligenceError('INVALID_MISSION_STATE', 'Autonomy grant is revoked', {reasonCode: 'GRANT_REVOKED'})
@@ -200,8 +219,8 @@ export class GovernedIntelligenceService {
     throw new IntelligenceError('EXECUTION_FAILED', 'Governed intelligence request failed', {causeCode: intelligenceCode(error)})
   }
 
-  private async hasWorkspaceAccess(accountId: string, workspaceId: string): Promise<boolean> {
-    const row = await this.db.selectFrom('greenfield_developer_organisation_memberships').select('membership_id').where('organisation_id', '=', workspaceId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
+  private async hasWorkspaceAccess(db: ModulaDb | Transaction<Database>, accountId: string, workspaceId: string): Promise<boolean> {
+    const row = await db.selectFrom('greenfield_developer_organisation_memberships').select('membership_id').where('organisation_id', '=', workspaceId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
     return Boolean(row)
   }
 }

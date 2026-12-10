@@ -29,12 +29,21 @@ export class IntelligenceRepository {
   constructor(private readonly db: ModulaDb) {}
 
   async createMission(input: {accountId: string; workspaceId?: string; objectiveId?: string; grantId?: string; objective: string; correlationId: string}): Promise<IntelligenceMission> {
+    return this.db.transaction().execute(trx => this.createMissionInTransaction(trx, input))
+  }
+
+  /**
+   * The same mission row plus mission.created Ledger event, written in the
+   * caller's transaction. Circuit reuse uses this so the mission, the reuse
+   * reference and the Circuit audit event commit or roll back together, and
+   * no failure after the mission insert can leave an unrecorded mission.
+   * The caller owns the transaction; this never commits or rolls back.
+   */
+  async createMissionInTransaction(trx: Transaction<Database>, input: {accountId: string; workspaceId?: string; objectiveId?: string; grantId?: string; objective: string; correlationId: string}): Promise<IntelligenceMission> {
     const now = new Date()
     const mission: IntelligenceMission = {id: uuidv7(), userId: input.accountId, workspaceId: input.workspaceId, objectiveId: input.objectiveId, grantId: input.grantId, objective: input.objective, status: 'draft', correlationId: input.correlationId, createdAt: now.toISOString(), updatedAt: now.toISOString()}
-    await this.db.transaction().execute(async trx => {
-      await trx.insertInto('intelligence_missions').values({mission_id: mission.id, owner_account_id: input.accountId, workspace_id: input.workspaceId ?? null, objective_id: input.objectiveId ?? null, grant_id: input.grantId ?? null, objective: input.objective, status: 'draft', correlation_id: input.correlationId, created_at: now, updated_at: now, completed_at: null}).execute()
-      await this.append(trx, mission, 'mission.created', {type: 'user', id: input.accountId}, {objective: input.objective, ...(input.objectiveId ? {objectiveId: input.objectiveId} : {}), ...(input.grantId ? {grantId: input.grantId} : {})})
-    })
+    await trx.insertInto('intelligence_missions').values({mission_id: mission.id, owner_account_id: input.accountId, workspace_id: input.workspaceId ?? null, objective_id: input.objectiveId ?? null, grant_id: input.grantId ?? null, objective: input.objective, status: 'draft', correlation_id: input.correlationId, created_at: now, updated_at: now, completed_at: null}).execute()
+    await this.append(trx, mission, 'mission.created', {type: 'user', id: input.accountId}, {objective: input.objective, ...(input.objectiveId ? {objectiveId: input.objectiveId} : {}), ...(input.grantId ? {grantId: input.grantId} : {})})
     return mission
   }
 
