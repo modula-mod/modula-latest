@@ -414,6 +414,74 @@ describeIfDb('GreenField Finance domain (migration 180)', () => {
     expect(audit).toHaveLength(1)
   })
 
+  it('invoice sharing: token once, hash at rest, allowlist DTO, constant 404', async () => {
+    const owner = await createVerifiedUser(`fj${runSuffix}`.slice(0, 20), 'Finance J')
+    const outsider = await createVerifiedUser(`fk${runSuffix}`.slice(0, 20), 'Finance K')
+    const invoice = (await authed(owner.accessToken, 'POST', '/v1/me/finance/invoices',
+      {currency: 'GBP', clientName: 'Shared Client', clientEmail: 'client@example.com',
+        clientAddress: '1 Hidden Street', issueDate: '2026-12-01', dueDate: '2099-12-20',
+        notes: 'Thank you', internalNote: 'never shared',
+        lines: [{description: 'Work', quantityThousandths: 1000, unitPriceMinor: 10_000}]})).json().data.invoice
+    // Drafts are unshareable.
+    expect((await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).statusCode).toBe(409)
+    await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/send`, {expectedVersion: 1})
+    expect((await authed(outsider.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).statusCode).toBe(404)
+
+    const created = await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {expiresInDays: 7})
+    expect(created.statusCode, created.body).toBe(201)
+    const share = created.json().data
+    expect(share.url).toContain('/v1/finance/invoices/share/')
+    expect(share.token.length).toBeGreaterThanOrEqual(40)
+    const stored = await db.selectFrom('greenfield_finance_invoice_shares').selectAll()
+      .where('invoice_id', '=', invoice.id).execute()
+    expect(stored).toHaveLength(1)
+    expect(stored[0]!.token_hash).toMatch(/^[0-9a-f]{64}$/)
+    expect(stored[0]!.token_hash).not.toContain(share.token)
+    // The owner DTO says a link is live and never echoes it.
+    const owned = await authed(owner.accessToken, 'GET', `/v1/me/finance/invoices/${invoice.id}`)
+    expect(owned.json().data.invoice.share.active).toBe(true)
+    expect(owned.body).not.toContain(share.token)
+    expect(owned.body).not.toContain(stored[0]!.token_hash)
+
+    const publicRead = await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${share.token}`})
+    expect(publicRead.statusCode, publicRead.body).toBe(200)
+    expect(publicRead.headers['cache-control']).toBe('no-store')
+    expect(publicRead.headers['x-robots-tag']).toBe('noindex')
+    const dto = publicRead.json().data
+    expect(Object.keys(dto).sort()).toEqual(['clientName', 'currency', 'discountMinor', 'dueDate',
+      'issueDate', 'issuer', 'lines', 'notes', 'number', 'paidMinor', 'remainingMinor', 'status',
+      'subtotalMinor', 'taxMinor', 'taxRateBps', 'totalMinor'])
+    expect(dto).toMatchObject({number: 'INV-0001', status: 'sent', totalMinor: 10_000, notes: 'Thank you'})
+    expect(Object.keys(dto.lines[0]).sort()).toEqual(
+      ['description', 'lineTotalMinor', 'quantityThousandths', 'unitPriceMinor'])
+    for (const hidden of ['client@example.com', 'Hidden Street', 'never shared', invoice.id, owner.accountId, share.token]) {
+      expect(publicRead.body).not.toContain(hidden)
+    }
+
+    // Rotation kills the old link; unknown and rotated are the same 404.
+    const rotated = (await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).json().data
+    expect(rotated.token).not.toBe(share.token)
+    const oldRead = await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${share.token}`})
+    const unknownRead = await app.inject({method: 'GET', url: '/v1/finance/invoices/share/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'})
+    expect(oldRead.statusCode).toBe(404)
+    expect(unknownRead.statusCode).toBe(404)
+    expect(oldRead.json().error.message).toBe(unknownRead.json().error.message)
+    expect((await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${rotated.token}`})).statusCode).toBe(200)
+
+    // Expiry, then revoke, then void: every end is the same 404.
+    await db.updateTable('greenfield_finance_invoice_shares').set({expires_at: new Date(Date.now() - 1000)})
+      .where('invoice_id', '=', invoice.id).where('revoked_at', 'is', null).execute()
+    expect((await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${rotated.token}`})).statusCode).toBe(404)
+    const third = (await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).json().data
+    await authed(owner.accessToken, 'DELETE', `/v1/me/finance/invoices/${invoice.id}/share`)
+    expect((await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${third.token}`})).statusCode).toBe(404)
+    const fourth = (await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).json().data
+    const current = (await authed(owner.accessToken, 'GET', `/v1/me/finance/invoices/${invoice.id}`)).json().data.invoice
+    await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/void`, {expectedVersion: current.version})
+    expect((await app.inject({method: 'GET', url: `/v1/finance/invoices/share/${fourth.token}`})).statusCode).toBe(404)
+    expect((await authed(owner.accessToken, 'POST', `/v1/me/finance/invoices/${invoice.id}/share`, {})).statusCode).toBe(409)
+  })
+
   async function createVerifiedUser(handle: string, displayName: string) {
     const password = 'secure-pass-word-1'
     const email = `${handle}@example.com`

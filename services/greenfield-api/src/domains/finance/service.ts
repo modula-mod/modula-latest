@@ -1,4 +1,4 @@
-import {createHash, randomUUID} from 'node:crypto'
+import {createHash, randomBytes, randomUUID} from 'node:crypto'
 import {sql, type Kysely, type Transaction} from 'kysely'
 import type {
   CreateFinanceEntryInput,
@@ -16,6 +16,8 @@ import type {
   FinancePayoutDto,
   FinanceReceiptDto,
   FinanceSettingsDto,
+  FinanceInvoiceShareCreatedDto,
+  FinanceSharedInvoiceDto,
   RecordFinancePaymentInput,
   UpdateFinanceEntryInput,
   UpdateFinanceInvoiceInput,
@@ -1154,5 +1156,97 @@ export class FinanceService {
       await this.audit(trx, accountId, 'finance.data-deleted', {invoiceCount: invoices.length},
         {type: 'financeData', id: accountId}, context)
     })
+  }
+
+  // MARK: Invoice sharing (the one public Finance surface)
+
+  /**
+   * Create or rotate the share link for a sent invoice. A 32-byte token
+   * is returned exactly once; only its SHA-256 is stored, so a database
+   * read can never reconstruct a live link. Rotating revokes the old
+   * link in the same transaction. Drafts and void invoices are
+   * unshareable.
+   */
+  async createShare(accountId: string, invoiceId: string, expiresInDays: unknown,
+    context: FinanceRequestContext = {}): Promise<FinanceInvoiceShareCreatedDto> {
+    const days = expiresInDays === undefined || expiresInDays === null
+      ? 30 : assertInteger(expiresInDays, 'expiresInDays', 1, 90)
+    const token = randomBytes(32).toString('base64url')
+    const expiresAt = new Date(Date.now() + days * 86_400_000)
+    await this.db.transaction().execute(async trx => {
+      const row = await this.ownedInvoice(trx, accountId, invoiceId, true)
+      if (row.state !== 'sent') throw financeError('Only a sent invoice can be shared', 'CONFLICT')
+      const now = new Date()
+      await trx.updateTable('greenfield_finance_invoice_shares').set({revoked_at: now})
+        .where('invoice_id', '=', invoiceId).where('account_id', '=', accountId)
+        .where('revoked_at', 'is', null).execute()
+      const id = `ins_${randomUUID()}`
+      await trx.insertInto('greenfield_finance_invoice_shares').values({
+        share_id: id, invoice_id: invoiceId, account_id: accountId,
+        token_hash: createHash('sha256').update(token).digest('hex'),
+        expires_at: expiresAt, revoked_at: null, last_viewed_at: null, created_at: now,
+      }).execute()
+      await this.audit(trx, accountId, 'finance.share-created', {invoiceId, expiresInDays: days},
+        {type: 'financeInvoiceShare', id}, context)
+    })
+    const base = this.options.publicApiUrl.replace(/\/+$/, '')
+    return {url: `${base}/v1/finance/invoices/share/${token}`, token, expiresAt: expiresAt.toISOString()}
+  }
+
+  async revokeShare(accountId: string, invoiceId: string, today: string,
+    context: FinanceRequestContext = {}): Promise<FinanceInvoiceDto> {
+    await this.db.transaction().execute(async trx => {
+      await this.ownedInvoice(trx, accountId, invoiceId, true)
+      await trx.updateTable('greenfield_finance_invoice_shares').set({revoked_at: new Date()})
+        .where('invoice_id', '=', invoiceId).where('account_id', '=', accountId)
+        .where('revoked_at', 'is', null).execute()
+      await this.audit(trx, accountId, 'finance.share-revoked', {invoiceId},
+        {type: 'financeInvoice', id: invoiceId}, context)
+    })
+    return this.getInvoice(accountId, invoiceId, today)
+  }
+
+  /**
+   * Public read by token. Unknown, expired, revoked and no-longer-sent
+   * are one constant-shape 404; the response is an allowlist built field
+   * by field, never a filtered owner DTO. Status derives against the
+   * server UTC date: a public caller does not choose what overdue means.
+   * No audit row per view; last_viewed_at is best-effort.
+   */
+  async sharedInvoice(token: string): Promise<FinanceSharedInvoiceDto> {
+    const notFound = () => financeError('Shared invoice not found', 'NOT_FOUND')
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) throw notFound()
+    const share = await this.db.selectFrom('greenfield_finance_invoice_shares').selectAll()
+      .where('token_hash', '=', createHash('sha256').update(token).digest('hex')).executeTakeFirst()
+    if (!share || share.revoked_at || share.expires_at <= new Date()) throw notFound()
+    const row = await this.db.selectFrom('greenfield_finance_invoices').selectAll()
+      .where('invoice_id', '=', share.invoice_id).where('account_id', '=', share.account_id)
+      .where('state', '=', 'sent').where('deleted_at', 'is', null).executeTakeFirst()
+    if (!row) throw notFound()
+    const dto = (await this.invoiceDtos(this.db, share.account_id, [row],
+      new Date().toISOString().slice(0, 10)))[0]!
+    await this.db.updateTable('greenfield_finance_invoice_shares').set({last_viewed_at: new Date()})
+      .where('share_id', '=', share.share_id).execute().catch(() => undefined)
+    return {
+      number: dto.number!,
+      status: dto.status,
+      currency: dto.currency,
+      clientName: dto.clientName,
+      issueDate: dto.issueDate,
+      dueDate: dto.dueDate,
+      lines: dto.lines.map(line => ({
+        description: line.description, quantityThousandths: line.quantityThousandths,
+        unitPriceMinor: line.unitPriceMinor, lineTotalMinor: line.lineTotalMinor,
+      })),
+      subtotalMinor: dto.subtotalMinor,
+      discountMinor: dto.discountMinor,
+      taxRateBps: dto.taxRateBps,
+      taxMinor: dto.taxMinor,
+      totalMinor: dto.totalMinor,
+      paidMinor: dto.paidMinor,
+      remainingMinor: dto.remainingMinor,
+      notes: dto.notes,
+      issuer: dto.issuer,
+    }
   }
 }
