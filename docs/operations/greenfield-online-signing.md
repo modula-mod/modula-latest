@@ -164,7 +164,7 @@ environment:
 - `MODULA_REVOCATION_AUTHORITY_DATABASE_URL` (`r3a3_revocation_authority`)
 
 The API, generic worker, migrator, backup and readonly URLs remain separate from
-all eight authority URLs. The release approver, signing runner, trust verifier
+all authority URLs. The release approver, signing runner, trust verifier
 and publication authority run with only their corresponding connection. The
 publisher-trust, signing-identity, quarantine and revocation connections are
 operator/control-plane credentials and must not be inherited by the API or
@@ -176,9 +176,11 @@ inputs `MODULA_SIGNING_RUNNER_PASSWORD`, `MODULA_RELEASE_APPROVER_PASSWORD`,
 `MODULA_TRUST_VERIFIER_PASSWORD`, `MODULA_PUBLICATION_AUTHORITY_PASSWORD`,
 `MODULA_PUBLISHER_TRUST_AUTHORITY_PASSWORD`,
 `MODULA_SIGNING_IDENTITY_AUTHORITY_PASSWORD`,
-`MODULA_QUARANTINE_AUTHORITY_PASSWORD` and
-`MODULA_REVOCATION_AUTHORITY_PASSWORD` to
-`ops/docker/postgres/init-roles.sh`. They must be eight distinct generated
+`MODULA_QUARANTINE_AUTHORITY_PASSWORD`,
+`MODULA_REVOCATION_AUTHORITY_PASSWORD`,
+`MODULA_SIGNING_GRANTOR_ANDREI_PASSWORD` and
+`MODULA_SIGNING_GRANTOR_MUSE_PASSWORD` to
+`ops/docker/postgres/init-roles.sh`. They must be ten distinct generated
 values outside disposable CI. The bootstrap creates restricted logins only;
 after migrations, an operator seeds the authority actor accounts and applies
 `ops/security/publisher-release-runner-grants.sql`. Do not place production
@@ -235,7 +237,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
    verified annual payment. Keep the 30-day probationary episode preview-only.
 8. Expand generally only after security review, operational acceptance and an emergency shutdown exercise.
 
-Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 147 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
+Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 176 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
 
 ## Local verification
 

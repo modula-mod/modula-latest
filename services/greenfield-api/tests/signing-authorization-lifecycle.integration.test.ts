@@ -21,7 +21,9 @@ const required = (key: string) => {
   return value
 }
 
-describe('publisher-scoped signing authorization lifecycle on restricted PostgreSQL', () => {
+const describeIfDb = process.env.MODULA_TEST_DATABASE_URL ? describe : describe.skip
+
+describeIfDb('publisher-scoped signing authorization lifecycle on restricted PostgreSQL', () => {
   let admin: ModulaDb
   let api: ModulaDb
   let worker: ModulaDb
