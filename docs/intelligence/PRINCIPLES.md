@@ -25,7 +25,8 @@ not a quiet workaround.
 
 ## Current implementation
 
-Each principle below is enforced in code today, not merely intended:
+Items 1–8 below are enforced in code today, not merely intended. Item 9 is
+current documentation and product-language discipline, not code enforcement:
 
 1. **Content and model output are data, not authority.** Capabilities,
    permissions, policy, approval and authorisation are never derived from
@@ -54,9 +55,10 @@ Each principle below is enforced in code today, not merely intended:
    models until provenance, review packs and evaluation gates exist.
 8. **`local-only` means local-only.** No silent network fallback; failure is
    explicit. See [nodus/LOCAL_INTELLIGENCE.md](nodus/LOCAL_INTELLIGENCE.md).
-9. **Identity, not profile.** Product language for a person or identity is
-   "identity". Code identifiers and routes are preserved verbatim until a
-   code change, not a document, renames them.
+9. **Identity, not profile (language discipline, not code enforcement).**
+   Product language for a person or identity is "identity". Code identifiers
+   and routes are preserved verbatim until a code change, not a document,
+   renames them.
 
 ## Proposal: constitutional principles
 

@@ -21,11 +21,20 @@ rests on being able to show its evidence — or to say plainly that it has none.
   without an id or a `derived` reference with neither source nor hash, and
   otherwise `EVIDENCE_PRESENT`. It never returns `CONFLICTING_EVIDENCE`;
   that value is reserved.
-- GAI-02 supplies real evidence for registered capabilities: the Command
-  Layer revalidation returns the live catalogue descriptor plus its SHA-256,
-  recorded as a `derived` reference (`catalog:<capability>`), so registered
-  actions record `EVIDENCE_PRESENT` instead of `NO_EVIDENCE`
-  (`services/greenfield-api/src/intelligence/action-boundary.ts`).
+- GAI-02 supplies real evidence for registered capabilities: in MAR
+  `verifyPhase` (`packages/mar-runtime/src/runtime.ts`), the tool gateway
+  revalidation call (`tools.revalidate`, implemented for the governed server
+  boundary in
+  `services/greenfield-api/src/intelligence/action-boundary.ts`) returns the
+  live catalogue descriptor plus its SHA-256 before AKI evaluates.
+  `verifyPhase` records that descriptor as a `derived` reference
+  (`catalog:<capability>`), so registered actions record `EVIDENCE_PRESENT`
+  instead of `NO_EVIDENCE`. This gateway revalidation is not the Command
+  Layer check: `assertCommandBoundary` is the later pre-execution
+  revalidation immediately before execution. The canonical boundary is
+  unchanged — GAIA proposes, AKI verifies, Governor authorises,
+  MAR/Modula Runtime executes through the revalidating Command Layer, and
+  Ledger remembers.
 - Evidence is supplied, never required, in the current governed path: gateways
   that cannot provide a descriptor keep verifying exactly as before, and AKI
   must not abstain a valid read for lack of it.

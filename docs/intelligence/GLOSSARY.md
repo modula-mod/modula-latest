@@ -44,10 +44,12 @@ for a person or identity.
   `validating`, `active`, `deprecated` or `quarantined`.
 - **Kaizen** — *Historical intent; consent-gated Nodus loop today.* Continuous,
   measurable and controlled improvement. See [kaizen/DEFINITION.md](kaizen/DEFINITION.md).
-- **Nodus** — *Current implementation (separate system).* Personal,
-  organisational and local intelligence infrastructure, including on-device
-  inference owned by the native app and server-side release, backup, Kaizen
-  and Foundry surfaces. See [nodus/DEFINITION.md](nodus/DEFINITION.md).
+- **Nodus** — *Current implementation (separate system); organisational
+  Nodus is future work.* Personal and local intelligence infrastructure
+  today, including on-device inference owned by the native app and
+  server-side release, backup, Kaizen and Foundry surfaces. Organisational
+  Nodus is future work, not a current implementation. See
+  [nodus/DEFINITION.md](nodus/DEFINITION.md).
 - **Moliboo** — *Current implementation (separate system).* A person's
   personal AI agent, identity and user-facing companion; its identity is not
   tied permanently to any single model. See [moliboo/DEFINITION.md](moliboo/DEFINITION.md).

@@ -1,6 +1,6 @@
 # AKI — knowledge incubation
 
-**Status labels used on this page:** Historical intent · Current implementation · Future work
+**Status labels used on this page:** Historical intent · Current implementation · Proposal · Future work
 
 ## Historical intent
 
