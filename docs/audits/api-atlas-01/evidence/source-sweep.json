@@ -248,21 +248,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 624,
+      "line": 630,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 652,
+      "line": 658,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 654,
+      "line": 660,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -731,63 +731,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 565,
+      "line": 567,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 804,
+      "line": 806,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 805,
+      "line": 807,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3553,
+      "line": 3564,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3554,
+      "line": 3565,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3590,
+      "line": 3601,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 573,
+      "line": 575,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 580,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -4128,21 +4128,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 624,
+      "line": 630,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 652,
+      "line": 658,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 654,
+      "line": 660,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -4611,63 +4611,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 565,
+      "line": 567,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 804,
+      "line": 806,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 805,
+      "line": 807,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3553,
+      "line": 3564,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3554,
+      "line": 3565,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3590,
+      "line": 3601,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 573,
+      "line": 575,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 580,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"

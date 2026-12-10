@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T21:59:00.052Z",
+  "capturedAt": "2026-12-10T10:59:55.311Z",
   "source": {
-    "branch": "server/goals-domain",
-    "headAtCapture": "19b7c7fc6e58f4d97bc4829b9a250f2d3bce4d47",
+    "branch": "feature/greenfield-online-signing-issuance-20261205",
+    "headAtCapture": "959aa2be5d371929857d0c6464e15bc137b0e760",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ea899dbad3162ab6a274acc3c9f0141a8a37c6455158bd09a0700a2adf87a5e8"
+    "apiSourceSha256": "f78ff7520427d2c31873ae8fa70d6b5a023a6b3f0c1b002705375f43f2c8fc0e"
   },
   "runtimeRoutes": [
     {
@@ -23511,6 +23511,42 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/admin/developer/product-governance",
+      "path": "/v1/admin/developer/product-governance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/product-governance",
+      "path": "/v1/admin/developer/product-governance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/product-governance/:requestId/decide",
+      "path": "/v1/admin/developer/product-governance/:requestId/decide",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/products/:productId/sources/:sourceId/verify-signing",
+      "path": "/v1/admin/developer/products/:productId/sources/:sourceId/verify-signing",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "PUT",
       "url": "/v1/admin/developer/build-services/:serviceId",
       "path": "/v1/admin/developer/build-services/:serviceId",
@@ -23595,6 +23631,24 @@
       "method": "POST",
       "url": "/v1/developer/products/:productId/sources",
       "path": "/v1/developer/products/:productId/sources",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/products/:productId/governance-requests",
+      "path": "/v1/developer/products/:productId/governance-requests",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/product-transfers/:requestId/accept",
+      "path": "/v1/developer/product-transfers/:requestId/accept",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -23703,6 +23757,60 @@
       "method": "POST",
       "url": "/v1/internal/build-service/builds/:buildId/result",
       "path": "/v1/internal/build-service/builds/:buildId/result",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/suspend",
+      "path": "/v1/admin/signing/grants/:grantId/suspend",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/resume",
+      "path": "/v1/admin/signing/grants/:grantId/resume",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/revoke",
+      "path": "/v1/admin/signing/grants/:grantId/revoke",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -25048,6 +25156,10 @@
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             },
+            "sourceCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
             "dependencies": {
               "type": "array",
               "items": {
@@ -26278,6 +26390,10 @@
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             },
+            "sourceCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
             "dependencies": {
               "type": "array",
               "items": {
@@ -26555,6 +26671,42 @@
                   "pattern": "^[A-Za-z0-9_-]+$"
                 }
               }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/forge/drafts/:id/submit-release-job",
+      "path": "/v1/forge/drafts/:id/submit-release-job",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "releasePackageSha256"
+          ],
+          "properties": {
+            "releasePackageSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             }
           }
         }
