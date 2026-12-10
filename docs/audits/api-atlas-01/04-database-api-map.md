@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 179 ordered up migrations, latest `179_publisher_signing_issuance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 180 ordered up migrations, latest `180_publisher_signing_issuance.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 575
-- Tables with API/worker source references: 550
+- Production tables: 576
+- Tables with API/worker source references: 551
 - Orphan candidates requiring manual confirmation: 25
 - Write-only candidates: 46
 - Read-only candidates: 40
@@ -3645,7 +3645,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: `POST /v1/forge/drafts/:id/submit-release-job`
 - Routes writing: `POST /v1/forge/drafts/:id/submit-release-job`
 - API/worker source reads: `services/greenfield-api/src/forge/service.ts`
@@ -6467,7 +6467,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6484,7 +6484,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`, `POST /v1/admin/developer/product-governance/:requestId/decide`, `POST /v1/developer/product-transfers/:requestId/accept`, `POST /v1/developer/products/:productId/governance-requests`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6586,7 +6586,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6620,7 +6620,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6824,7 +6824,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/publisher/signing-grant-service.ts`
@@ -6841,7 +6841,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `179_publisher_signing_issuance.sql`
+- Migration introduced: `180_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `GET /v1/developer/signing-grants`, `POST /v1/publisher/release-jobs/:jobId/sign`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`
@@ -8565,6 +8565,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `intelligence_ledger_tombstones`
+
+- Purpose: application state for intelligence ledger tombstones
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `179_intelligence_ledger_privacy.sql`
+- Routes reading: `GET /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/missions/:missionId/erasure`
+- Routes writing: `POST /v1/intelligence/missions/:missionId/erasure`
+- API/worker source reads: `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `intelligence_missions`
 
 - Purpose: application state for intelligence missions
@@ -8576,9 +8593,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`, `completed_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `POST /v1/intelligence/nodus/kaizen/friction`
+- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `GET /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/nodus/kaizen/friction`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
