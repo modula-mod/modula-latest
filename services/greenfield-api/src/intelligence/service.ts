@@ -11,6 +11,7 @@ import {createGovernedIntelligenceRouter, selectGovernedIntelligenceProvider} fr
 import {IntelligenceRepository} from './repository.js'
 import type {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 import type {MissionRuntime} from '@modula/mar-runtime'
+import {redactedPayload, redactMission} from './ledger-privacy/redact.js'
 
 const BLOCKED_WITHOUT_THROW = new Set([
   'AKI_DENIED',
@@ -162,6 +163,15 @@ export class GovernedIntelligenceService {
     return this.repository.detail(accountId, missionId)
   }
 
+  /**
+   * Redact a mission the runtime has just returned: cancelling an already
+   * cancelled mission returns it, and a tombstoned mission must not serve
+   * its objective again through that idempotent path.
+   */
+  async redactIfErased(mission: IntelligenceMission): Promise<IntelligenceMission> {
+    return (await this.repository.tombstone(mission.id)) ? redactMission(mission) : mission
+  }
+
   async approve(accountId: string, missionId: string, approvalId: string) {
     const mission = await this.repository.ownedMission(accountId, missionId)
     await this.runtime.decideApproval(this.principal(accountId, mission), missionId, approvalId, 'approved')
@@ -171,7 +181,8 @@ export class GovernedIntelligenceService {
   async reject(accountId: string, missionId: string, approvalId: string) {
     const mission = await this.repository.ownedMission(accountId, missionId)
     const blocked = await this.runtime.decideApproval(this.principal(accountId, mission), missionId, approvalId, 'rejected')
-    return {...blocked, status: 'blocked' as const}
+    const settled = {...blocked, status: 'blocked' as const}
+    return (await this.repository.tombstone(missionId)) ? redactMission(settled) : settled
   }
 
   async execute(accountId: string, missionId: string, proposalId: string) {
@@ -181,6 +192,16 @@ export class GovernedIntelligenceService {
       throw new IntelligenceError('INVALID_MISSION_STATE', 'Mission cannot execute from cancelled')
     }
     const existing = await this.repository.getExecution(proposalId)
+    // A tombstoned mission is terminal and never runs again; its completed
+    // execution stays idempotent, with the result redacted rather than
+    // served a second time through this path.
+    const tombstone = await this.repository.tombstone(missionId)
+    if (tombstone) {
+      if (existing?.status === 'completed' && existing.mission_id === missionId) {
+        return {idempotent: true, executionId: existing.execution_id, result: redactedPayload(tombstone)}
+      }
+      throw new IntelligenceError('INVALID_MISSION_STATE', 'Mission content has been erased', {reasonCode: 'MISSION_ERASED'})
+    }
     if (existing?.status === 'completed' && existing.mission_id === missionId) {
       return {idempotent: true, executionId: existing.execution_id, result: existing.result}
     }
@@ -192,7 +213,8 @@ export class GovernedIntelligenceService {
     }
     const row = await this.repository.getExecution(proposalId)
     if (row?.status === 'completed' && row.mission_id === missionId) {
-      return {idempotent: false, executionId: row.execution_id, result: row.result}
+      const erased = await this.repository.tombstone(missionId)
+      return {idempotent: false, executionId: row.execution_id, result: erased ? redactedPayload(erased) : row.result}
     }
     if (row?.status === 'failed' && row.mission_id === missionId) {
       throw new IntelligenceError('EXECUTION_FAILED', 'Governed runtime execution failed', {causeCode: row.error_code ?? 'EXECUTION_FAILED'})

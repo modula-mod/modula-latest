@@ -2,9 +2,9 @@
 
 Status: local implementation and rollout design only. Nothing in this document authorizes production deployment, key creation, database writes, release publication or feature enablement.
 
-## Issuance lifecycle candidate (migration 179)
+## Issuance lifecycle candidate (migration 180)
 
-Migration `179_publisher_signing_issuance` is a forward-only cutover from the
+Migration `180_publisher_signing_issuance` is a forward-only cutover from the
 historical per-product authorization rows in 091 to publisher-scoped grant
 episodes. It preserves 091 for history; API checks, the restricted runner claim,
 execution-time checks and publication use only the new episode. A grant covers
@@ -91,13 +91,13 @@ read the Vault public key again at execution; register only its public half;
 record the authority event and independently verify the fingerprint. No
 private key or Vault token belongs in this evidence.
 
-Migration 179 reserves `modula-approver-01` through `modula-approver-15` as
+Migration 180 reserves `modula-approver-01` through `modula-approver-15` as
 inactive handle slots only. It creates no accounts, mailboxes, credentials or
 approval authority. Each slot needs a separately identified human, their own
 verified email and strong authentication, and a reviewed claim and authority
 assignment before it can approve a release.
 
-Disposable acceptance uses a fresh PostgreSQL instance migrated through 179,
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 180,
 the eight original authority roles and the two new grantor logins. Seed the
 test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
@@ -155,7 +155,7 @@ Supported configuration is disabled by default:
 - `MODULA_SIGNING_VAULT_NAMESPACE=...` (optional)
 
 The original PostgreSQL authorization boundary uses eight mutually isolated
-login roles; migration 179 adds two individually bound grantor logins.
+login roles; migration 180 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal
 credential in this document, source control, an image, or a shared process
 environment:
@@ -225,7 +225,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
 
 1. Deploy Vault and networking with signing disabled; test HA, snapshot restore, token renewal and emergency policy removal.
 2. Apply the normal forward migration lineage through
-   `179_publisher_signing_issuance`; do not edit or replay migration 091.
+   `180_publisher_signing_issuance`; do not edit or replay migration 091.
    Verify API, worker, backup, migrator and authority-role privileges.
 3. Provision the eight original distinct, membership-isolated database logins.
    On an existing database, create the two new grantor logins with
@@ -243,7 +243,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
    verified annual payment. Keep the 30-day probationary episode preview-only.
 8. Expand generally only after security review, operational acceptance and an emergency shutdown exercise.
 
-Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 179 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
+Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 180 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
 
 ## Local verification
 

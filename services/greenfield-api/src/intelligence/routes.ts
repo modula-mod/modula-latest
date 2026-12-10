@@ -67,7 +67,7 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
   app.post('/v1/intelligence/missions/:missionId/cancel', routeConfig.writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply, sessions)
     if (!auth) return
-    try { return reply.send(successEnvelope(await cancelRuntime.cancel(sessionPrincipal(auth.accountId), param(request, 'missionId')), request.id)) }
+    try { return reply.send(successEnvelope(await intelligence.redactIfErased(await cancelRuntime.cancel(sessionPrincipal(auth.accountId), param(request, 'missionId'))), request.id)) }
     catch (error) { return sendIntelligenceError(reply, error, request.id) }
   })
 
