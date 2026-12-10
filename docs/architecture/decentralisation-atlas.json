@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "4bf63c42c68eed623c62a040901f6d09c77eeb2e",
-    "migrationTip": "178_intelligence_governance_tiers",
-    "migrationCount": 178,
+    "migrationTip": "179_intelligence_ledger_privacy",
+    "migrationCount": 179,
     "counts": {
-      "tables": 568,
+      "tables": 569,
       "byPrivacy": {
         "public": 106,
-        "account-private": 272,
+        "account-private": 273,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
         "replicable": 153,
         "metadata-only": 94,
-        "non-replicable": 321
+        "non-replicable": 322
       },
       "byWriter": {
-        "greenfield-api": 442,
+        "greenfield-api": 443,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -39,7 +39,7 @@
         "developer": 16,
         "discovery": 7,
         "gubic": 9,
-        "intelligence": 42,
+        "intelligence": 43,
         "live": 11,
         "mail": 11,
         "media": 2,
@@ -6486,6 +6486,18 @@
       "classificationRule": "R-intelligence",
       "classificationSource": "override",
       "notes": "Node-local audit ledger; never replicated."
+    },
+    {
+      "table": "intelligence_ledger_tombstones",
+      "introducedIn": "179_intelligence_ledger_privacy.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
     },
     {
       "table": "intelligence_missions",

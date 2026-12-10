@@ -21,7 +21,7 @@ not a representation of the current production topology — institutions here ar
 responsibilities and jurisdictions, not necessarily separate services. And it
 is not verified implementation: the knowledge lifecycle, the T0–T4 governance
 tiers, the proposed MCIA name, full epistemic governance, continuity testing
-and erasure-aware Ledger design are proposal or future work unless current
+and physical Ledger erasure are proposal or future work unless current
 code proves otherwise. [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)
 remains the single status table.
 
@@ -140,14 +140,19 @@ language nor the lifecycle states may be substituted for them.
 trigger, with secrets-shaped keys redacted before persistence
 ([runtime/LEDGER.md](runtime/LEDGER.md)).
 
-*Proposal / required design work.* Simple immutability is not sufficient.
-The Ledger must not silently rewrite history, but user sovereignty requires
-deletion or erasure of private content where applicable. An erasure-aware
-design must specify tombstones, retention rules, redaction and possibly
-cryptographic erasure, so that accountability for the fact and authority of an
-action can survive the erasure of its private content. Until that design
-exists, no claim should present immutability and sovereignty as already
-reconciled.
+*Implemented in this change, not deployed by it.* Tombstones and read
+redaction (migration 179, flag-gated off by default): the owner of a terminal
+mission can stop its private content being served at every API read path,
+while accountability for the fact and authority of the action — identifiers,
+verdicts, risks, tiers, checks and reason codes — survives, and no history is
+rewritten.
+
+*Proposal / required design work.* Simple immutability is still not sufficient,
+and logical redaction is not erasure: the stored rows remain,
+access-controlled and append-only. Retention rules, physical or cryptographic
+erasure, backup interaction and legal-hold rules are undecided design work.
+Until they exist, no claim should present immutability and sovereignty as
+already reconciled.
 
 ## Amendment
 

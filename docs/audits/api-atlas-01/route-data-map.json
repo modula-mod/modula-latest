@@ -11166,8 +11166,10 @@
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "unresolved",
-    "evidence": []
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/service.ts#redactIfErased"
+    ]
   },
   "GET /v1/intelligence/missions/:missionId/decisions": {
     "reads": [],
@@ -11177,6 +11179,34 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/intelligence/service.ts#decisions"
+    ]
+  },
+  "GET /v1/intelligence/missions/:missionId/erasure": {
+    "reads": [
+      "intelligence_ledger_tombstones",
+      "intelligence_missions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/ledger-privacy/service.ts#erasure"
+    ]
+  },
+  "POST /v1/intelligence/missions/:missionId/erasure": {
+    "reads": [
+      "intelligence_ledger_tombstones",
+      "intelligence_missions"
+    ],
+    "writes": [
+      "intelligence_ledger_tombstones"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/ledger-privacy/service.ts#erase"
     ]
   },
   "GET /v1/intelligence/missions/:missionId/evidence": {

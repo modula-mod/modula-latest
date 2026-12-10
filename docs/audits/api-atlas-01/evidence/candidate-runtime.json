@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T18:56:58.807Z",
+  "capturedAt": "2026-12-10T19:39:58.746Z",
   "source": {
-    "branch": "feat/intelligence-governance-tiers",
-    "headAtCapture": "4183293384088158cb02fbe193e99ba25794ab83",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "73ac8badf03b558234a9f99a7305fbda44764ee1041205d753abdc1fd8a09eef"
+    "branch": "feat/intelligence-ledger-privacy",
+    "headAtCapture": "7b89e673cf7d71a3f327cf33ebff843e40f54b9c",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "db7774a72f8ed89b319576b30c4c5cc57292ea992e5a0d928fd18bd0ab1dd585"
   },
   "runtimeRoutes": [
     {
@@ -8248,6 +8248,78 @@
             "grantId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/missions/:missionId/erasure",
+      "path": "/v1/intelligence/missions/:missionId/erasure",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "missionId"
+          ],
+          "properties": {
+            "missionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/missions/:missionId/erasure",
+      "path": "/v1/intelligence/missions/:missionId/erasure",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "missionId"
+          ],
+          "properties": {
+            "missionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/missions/:missionId/erasure",
+      "path": "/v1/intelligence/missions/:missionId/erasure",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "missionId"
+          ],
+          "properties": {
+            "missionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
             }
           }
         }

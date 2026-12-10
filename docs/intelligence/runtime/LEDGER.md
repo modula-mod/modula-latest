@@ -42,9 +42,39 @@ work. Rules that travel: append-only means append-only, redaction before
 persistence, owner-scoped reads, and no retrospective editing to make a
 decision look better than it was. Corrections are new events.
 
-**Erasure-aware design is required work.** The Ledger must not silently rewrite
-history, but user sovereignty requires deletion or erasure of private content
-where applicable. Simple immutability is not sufficient: tombstones, retention
-rules, redaction and possibly cryptographic erasure must let accountability for
-the fact and authority of an action survive erasure of its private content.
-See [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).
+**Physical erasure is still required design work.** V1 tombstones (below) are
+logical redaction; retention rules, physical or cryptographic erasure,
+backup interaction and legal-hold rules remain undecided. See
+[../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).
+
+## Tombstones and read redaction, implemented in this change
+
+*Implemented in this change, not deployed by it* (migration 179,
+`MODULA_INTELLIGENCE_LEDGER_PRIVACY_ENABLED` default off). The owner of a
+terminal mission can record one tombstone
+(`POST /v1/intelligence/missions/:missionId/erasure`, idempotent;
+`GET .../erasure` for status). Scope is `mission_payloads` and reason is
+`user_erasure`; neither is client-set. The schema also names a `retention`
+reason, but **no sweep runs and no retention period exists** — retention
+periods are a legal and founder decision.
+
+The append-only trigger and grants are untouched and no history is rewritten.
+When a tombstone exists, every API read path for that mission — mission lists
+and pages, detail, Ledger and Ledger page, decisions, approvals, evidence,
+the cross-mission approvals queue, and the idempotent cancel and execute
+paths — serves accountability without private content: event identity, type,
+timestamps, actor, correlation and linked decision, approval and execution
+identifiers with `payload: {redacted: true, reason}`; verdicts, risks, tiers,
+checks and reason codes; evidence kinds and hashes, not notes, source
+identifiers or URIs. Objective, plan and step text, proposal input, approval
+reason, execution result and artefact metadata stop being served. Read
+redaction is never behind the flag: turning the feature off must not un-redact
+an existing tombstone. Separate records a mission merely cites — a persistent
+objective, a Circuit, a claim — are not mission payloads and keep their own
+lifecycles.
+
+Honest limit, in these words: **the stored rows remain, access-controlled and
+append-only; physical erasure is required design work.** V1 is not deletion,
+not cryptographic erasure, and says nothing about backups or legal hold. If
+physical erasure is wanted, it needs its own design with the trigger, grants,
+backups and audit proof considered together.
