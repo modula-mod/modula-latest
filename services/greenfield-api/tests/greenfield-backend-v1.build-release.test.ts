@@ -1,6 +1,7 @@
 import {generateKeyPairSync, randomUUID, sign} from 'node:crypto'
 import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {sql} from 'kysely'
 import {loadConfig} from '../src/config/env.js'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -12,6 +13,7 @@ const describeIfDb = databaseUrl ? describe : describe.skip
 
 describeIfDb('Greenfield Backend V1 build and release pipeline', () => {
   let db: ModulaDb
+  let trustDb: ModulaDb
   let developers: DeveloperService
   let coordinator: DeveloperBuildCoordinator
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10)
@@ -31,21 +33,31 @@ describeIfDb('Greenfield Backend V1 build and release pipeline', () => {
   beforeAll(async () => {
     await migrateUp(databaseUrl!)
     db = createDb(databaseUrl!)
+    const trustUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
+    if (!trustUrl) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required')
+    trustDb = createDb(trustUrl)
+    const trustActor = await db.selectFrom('greenfield_publisher_release_authority_principals')
+      .select('account_id').where('database_role', '=', new URL(trustUrl).username)
+      .where('authority', '=', 'PUBLISHER_TRUST_AUTHORITY').where('active', '=', true).executeTakeFirstOrThrow()
     await Promise.all([seedAccount(db, owner), seedAccount(db, attacker), seedAccount(db, admin)])
     developers = new DeveloperService(db, loadConfig({...process.env, NODE_ENV: 'test', MODULA_ENVIRONMENT: 'development', MODULA_DATABASE_URL: databaseUrl!, MODULA_DATABASE_MIGRATOR_URL: databaseUrl!, MODULA_API_HOST: '127.0.0.1', MODULA_API_PORT: '4091', MODULA_PUBLIC_API_URL: 'https://api.test.modula.digital', MODULA_ALLOWED_ORIGINS: 'https://modula.digital', MODULA_ADMIN_HANDLES: admin.handle}))
     coordinator = new DeveloperBuildCoordinator(db)
     const now = new Date()
     await db.insertInto('greenfield_publishers').values({publisher_id: publisherId, display_name: 'Build Publisher', website: null, status: 'verified', trust_level: 'verifiedPublisher', created_at: now, updated_at: now, verified_at: now, suspended_at: null, revoked_at: null}).execute()
     await db.insertInto('greenfield_publisher_owners').values({publisher_owner_id: randomUUID(), publisher_id: publisherId, owner_type: 'ACCOUNT', account_id: owner.accountId, organisation_id: null, created_at: now}).execute()
-    await db.insertInto('greenfield_publisher_namespaces').values({namespace, publisher_id: publisherId, verification_method: 'fixture', verification_evidence: {}, verified_at: now, revoked_at: null, created_at: now}).execute()
-    await db.insertInto('greenfield_developer_programme_memberships').values({programme_membership_id: randomUUID(), account_id: owner.accountId, organisation_id: null, state: 'ACTIVE', state_reason: null, started_at: now, ended_at: null, created_at: now, updated_at: now}).execute()
+    await db.insertInto('greenfield_publisher_namespaces').values({namespace, publisher_id: publisherId, verification_method: 'developerClaim', verification_evidence: {}, verified_at: null, revoked_at: null, created_at: now}).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(${trustActor.account_id}, ${namespace},
+      'Independent disposable build namespace review')`.execute(trustDb)
+    await db.insertInto('greenfield_developer_programme_memberships').values({programme_membership_id: randomUUID(), account_id: owner.accountId, organisation_id: null, state: 'PENDING', state_reason: null, started_at: null, ended_at: null, created_at: now, updated_at: now}).execute()
+    await sql`SELECT public.greenfield_programme_authority_set(${trustActor.account_id}, ${owner.accountId},
+      'ACTIVE', 'Independent disposable build programme review')`.execute(trustDb)
     await developers.createProduct(owner.accountId, {productId, publisherId, kind: 'module', displayName: 'Build Module', visibility: 'PUBLIC'})
     const source = await developers.connectSource(owner.accountId, productId, {provider: 'github', repository: 'https://github.com/example/build-module.git'})
     sourceConnectionId = source.source_connection_id
     await developers.registerBuildService(admin.accountId, {serviceId, displayName: 'Modula Build Service', publicKeyPem: publicKey, signingKeyId, runnerImage: `registry.modula.digital/build-runner@sha256:${'a'.repeat(64)}`})
   })
 
-  afterAll(async () => db?.destroy())
+  afterAll(async () => { await db?.destroy(); await trustDb?.destroy() })
 
   it('accepts only signed exact-SHA results and quarantines tampered provenance', async () => {
     const build = await developers.requestBuild(owner.accountId, productId, {sourceConnectionId, sourceSha: 'b'.repeat(40), idempotencyKey: `build-${suffix}`})
