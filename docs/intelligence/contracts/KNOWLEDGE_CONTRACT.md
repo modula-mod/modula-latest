@@ -4,7 +4,32 @@
 
 ## Current implementation
 
-There is no general knowledge contract in code. The verified fragments:
+`packages/intelligence-contracts/src/knowledge.ts`, implemented in this
+change: `KnowledgeKind` (including `permission_delegation`, named so the API
+can reject it as an authority record), `KnowledgeScope`, `KnowledgeState`,
+`KnowledgeClaim`, `KnowledgeEvidence`, `ClaimRelation` and
+`KnowledgeAssessment`, whose outcome vocabulary is deliberately not the AKI
+action verdict contract. Implemented in this change (migration 176, routes under
+`/v1/intelligence/knowledge/claims`, `MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED`
+default off, so every route answers `CAPABILITY_DISABLED` until enabled; not
+deployed by this change): personal and workspace claims as first-class scoped
+records with structured subject, predicate, value and polarity; server-written
+intake provenance plus evidence for and against; deterministic AKI assessment
+(`packages/intelligence-governance/src/knowledge.ts`) over normalised
+subject and predicate within one scope; the lifecycle observed or hypothesised,
+incubating, validated, canonical, quarantined, rejected, superseded, expired,
+guarded identically in code and PostgreSQL; canonical promotion only as an
+explicit human act by the owner, re-assessed inside the transaction; challenge,
+supersession relations, lazy expiry on first touch (no worker sweep), and hard
+deletion leaving a content-free append-only event carrying the claim hash.
+Confidence is `null`: no calibrated method exists. Platform and public scope,
+`local-only` intake and permission delegations are rejected; delegations are
+authority records, not knowledge. URLs are recorded, never fetched. No model
+call, no deliberation, no source-quality scoring, no free-text semantic
+contradiction, and no change to the mission evidence path or the live AKI
+action verdicts.
+
+The older fragments remain separate:
 
 - Evidence references on action proposals (`EvidenceReference`,
   `packages/intelligence-contracts/src/domain.ts`; `intelligence_evidence`,
@@ -14,11 +39,13 @@ There is no general knowledge contract in code. The verified fragments:
 - Consent-gated, user-approved Nodus Kaizen memory mirrors (migration 104).
 - Foundry dataset/run provenance with approval states (migration 135).
 
-None of these is a knowledge lifecycle, and none may be described as one.
+Those fragments are not the knowledge lifecycle above, and none may be
+described as one.
 
-## Proposal: epistemic states
+## Epistemic states
 
-Proposed AKI knowledge-lifecycle states — **not** the live AKI verdict contract
+The AKI knowledge-lifecycle states, implemented in this change for personal
+and workspace claims — **not** the live AKI verdict contract
 (`allow | allow_with_conditions | require_approval | deny | abstain`), and not
 the proposed verdict language either:
 

@@ -12,35 +12,38 @@ contradiction detection and epistemic governance.
 
 ## Current implementation
 
-There is no Claims Graph service. Verified 2026-12-10: the name appears in
-architecture and phase documents (`docs/architecture/intelligence-architecture.md`,
-`intelligence-phases.md`, where it is Phase D item 8), in product-preview
-material (`/product/claims-graph`), and in the MCP layer catalogue
-(`packages/greenfield-mcp/src/index.ts`). No claims or knowledge-graph service,
-schema or route was found in the checked server packages.
+Implemented in this change (migration 176, routes under
+`/v1/intelligence/knowledge/claims`, `MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED`
+default off, so every route answers `CAPABILITY_DISABLED` until enabled; not
+deployed by this change): personal and workspace claims as first-class scoped
+records with structured subject, predicate, value and polarity; server-written
+intake provenance plus evidence for and against; deterministic AKI assessment
+(`packages/intelligence-governance/src/knowledge.ts`) over normalised
+subject and predicate within one scope; the lifecycle observed or hypothesised,
+incubating, validated, canonical, quarantined, rejected, superseded, expired,
+guarded identically in code and PostgreSQL; canonical promotion only as an
+explicit human act by the owner, re-assessed inside the transaction; challenge,
+supersession relations, lazy expiry on first touch (no worker sweep), and hard
+deletion leaving a content-free append-only event carrying the claim hash.
+Confidence is `null`: no calibrated method exists. Platform and public scope,
+`local-only` intake and permission delegations are rejected; delegations are
+authority records, not knowledge. URLs are recorded, never fetched. No model
+call, no deliberation, no source-quality scoring, no free-text semantic
+contradiction, and no change to the mission evidence path or the live AKI
+action verdicts.
 
-Preview surfaces may explain the layer. They must not present a graph of
-believed things that no system maintains, and no claim in Modula may cite the
-Claims Graph as its evidence today.
-
-Related fragments that are not a Claims Graph: AKI v0 evidence references on
-action proposals, Circuit contracts, Kaizen memory mirrors, and Foundry
-provenance. See [../IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
+Evidence belongs to one claim in v1, so there is no shared-evidence graph
+and no cross-scope leakage by construction. Workspace members may read, add
+evidence and challenge; validate, promote, quarantine, reject, supersede and
+delete are owner acts. Related fragments that remain separate: AKI v0 evidence
+references on action proposals, Circuit contracts, Kaizen memory mirrors, and
+Foundry provenance. See [../IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
 
 ## Future work
 
-A real Claims Graph must be specified with:
-
-1. Claims as first-class records with provenance, scope and ownership —
-   personal, workspace and platform knowledge never silently merged.
-2. Evidence edges that can support, contradict or supersede, each with its own
-   provenance.
-3. AKI deliberation over the graph, including abstention and quarantine, with
-   contradictions surfaced rather than averaged away.
-4. Governor-authorised promotion into trusted knowledge, and withdrawal that
-   preserves history.
-5. Privacy by construction: private claims stay private, `local-only`
-   knowledge stays local, and deletion rights are real.
-
-Until then, this page is a labelled absence — which is more useful than a
-confident description of a system that does not exist.
+Still future work: platform and public scope (no authority model for who may
+canonise platform knowledge), AKI deliberation and verifier ensembles,
+source-quality scoring, calibrated confidence, shared evidence, a consented
+Kaizen or Nodus bridge, wiring claims into action verification, and native or
+web interfaces. Contradictions are surfaced, never averaged away, in what is
+built; deliberation over them is not claimed.

@@ -18,8 +18,32 @@ knowledge.
 
 ## Current implementation
 
-There is no knowledge-incubation runtime. What exists are honest fragments,
-none of which should be renamed into incubation:
+Implemented in this change (migration 176, routes under
+`/v1/intelligence/knowledge/claims`, `MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED`
+default off, so every route answers `CAPABILITY_DISABLED` until enabled; not
+deployed by this change): personal and workspace claims as first-class scoped
+records with structured subject, predicate, value and polarity; server-written
+intake provenance plus evidence for and against; deterministic AKI assessment
+(`packages/intelligence-governance/src/knowledge.ts`) over normalised
+subject and predicate within one scope; the lifecycle observed or hypothesised,
+incubating, validated, canonical, quarantined, rejected, superseded, expired,
+guarded identically in code and PostgreSQL; canonical promotion only as an
+explicit human act by the owner, re-assessed inside the transaction; challenge,
+supersession relations, lazy expiry on first touch (no worker sweep), and hard
+deletion leaving a content-free append-only event carrying the claim hash.
+Confidence is `null`: no calibrated method exists. Platform and public scope,
+`local-only` intake and permission delegations are rejected; delegations are
+authority records, not knowledge. URLs are recorded, never fetched. No model
+call, no deliberation, no source-quality scoring, no free-text semantic
+contradiction, and no change to the mission evidence path or the live AKI
+action verdicts.
+
+Assessment alone never validates and nothing auto-promotes. `insufficient` is
+abstention: the claim cannot be established, and promotion is refused, not
+guessed. A model inference is never eligible on intake or derived evidence
+alone; third-party and public factual claims need two independent sources;
+the owner is authoritative for their own preference or instruction in
+personal scope only. The remaining fragments stay fragments:
 
 - AKI v0 evidence checks on action proposals (`packages/intelligence-governance/src/aki.ts`):
   evidence state, not knowledge development. See [EVIDENCE.md](EVIDENCE.md).

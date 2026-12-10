@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "43314d7d687aeae3882517d0cc1def5f73fd6cac",
-    "migrationTip": "175_goals",
-    "migrationCount": 175,
+    "migrationTip": "176_intelligence_knowledge",
+    "migrationCount": 176,
     "counts": {
-      "tables": 558,
+      "tables": 562,
       "byPrivacy": {
         "public": 106,
-        "account-private": 262,
+        "account-private": 266,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
         "replicable": 153,
         "metadata-only": 94,
-        "non-replicable": 311
+        "non-replicable": 315
       },
       "byWriter": {
-        "greenfield-api": 432,
+        "greenfield-api": 436,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -39,7 +39,7 @@
         "developer": 16,
         "discovery": 7,
         "gubic": 9,
-        "intelligence": 32,
+        "intelligence": 36,
         "live": 11,
         "mail": 11,
         "media": 2,
@@ -6345,6 +6345,42 @@
       "classificationSource": "rule"
     },
     {
+      "table": "intelligence_claim_events",
+      "introducedIn": "176_intelligence_knowledge.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_claim_relations",
+      "introducedIn": "176_intelligence_knowledge.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_claims",
+      "introducedIn": "176_intelligence_knowledge.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
       "table": "intelligence_evidence",
       "introducedIn": "056_gai01_governed_intelligence.sql",
       "source": "migration",
@@ -6359,6 +6395,18 @@
     {
       "table": "intelligence_governor_decisions",
       "introducedIn": "056_gai01_governed_intelligence.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_knowledge_evidence",
+      "introducedIn": "176_intelligence_knowledge.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",

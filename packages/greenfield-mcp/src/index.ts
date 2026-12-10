@@ -86,7 +86,7 @@ const layerCatalogue = [
   {name: 'Foundry', role: 'Data preparation, evaluation, and gated model promotion.'},
   {
     name: 'Claims Graph',
-    role: 'Future work: evidence-backed relationships between claims. No Claims Graph service exists yet.',
+    role: 'Evidence-backed personal and workspace claims with deterministic AKI assessment; server routes are flag-gated off by default. Platform and public knowledge remain future work.',
   },
   {name: 'Ledger', role: 'Auditable record of consequential actions and decisions.'},
   {

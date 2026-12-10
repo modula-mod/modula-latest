@@ -38,7 +38,7 @@ test('intelligence layers keep execution with MAR and label the Claims Graph hon
     /Executes authorised, registered commands through the revalidating Command Layer/,
   )
   assert.match(byName.get('Command Layer'), /^Revalidates authorised commands/)
-  assert.match(byName.get('Claims Graph'), /^Future work:/)
-  assert.match(byName.get('Claims Graph'), /No Claims Graph service exists yet/)
+  assert.match(byName.get('Claims Graph'), /flag-gated off by default/)
+  assert.match(byName.get('Claims Graph'), /Platform and public knowledge remain future work/)
   assertNoSuperseded(layers)
 })
