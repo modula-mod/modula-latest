@@ -76,7 +76,7 @@ Returns a phase/status summary for:
 
 - Greenfield contracts
 - inactive DIMON
-- intelligence model phrase: `GAIA executes · AKI verifies · Governor controls`
+- intelligence model phrase: `GAIA executes · AKI verifies · Governor controls` — this is the exact string the MCP code (`packages/greenfield-mcp/src/index.ts`) still returns, and it is superseded. The canonical boundary is GAIA proposes · AKI (Artificial Knowledge Incubator) verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers ([`docs/intelligence/README.md`](../intelligence/README.md)). Aligning the code string is open decision 4 in `docs/intelligence/OPEN_DECISIONS.md`.
 
 ### `greenfield.manifest.validate`
 
