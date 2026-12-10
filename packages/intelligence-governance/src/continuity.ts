@@ -304,6 +304,10 @@ function traitNegations(trait: string): string[] {
     'was once', 'were once', 'was previously', 'were previously',
     'was formerly', 'were formerly', 'was originally', 'were originally',
     'was initially', 'were initially',
+    'had been', 'never been', 'has never been', 'have never been', 'stopped being', 'has stopped being', 'have stopped being',
+    'once was', 'once were', 'previously was', 'previously were',
+    'formerly was', 'formerly were', 'originally was', 'originally were',
+    'initially was', 'initially were',
   ]
   return [
     ...prefixes.map(prefix => `${prefix} ${trait}`),
@@ -406,16 +410,28 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
   // The same asymmetry audit for the name, the registry id and the model
   // forms below: called, named and known as each carry every prefix (not,
   // isn't, aren't, no longer, used to be, formerly, previously, was, once,
-  // originally, initially, never, stopped being), and the bound suffixes
-  // for "me" / "my name" and "mine" / "my registry id" / "my id" each carry
-  // is not, isn't, was not, wasn't, is no longer, is never, was never, never
-  // was, used to be, was once, was previously and was formerly. A name and an
-  // id are singular, so they take no are/were suffixes; the trait list above
-  // is where the plural counterparts live. Suffixes stay bound to me, my
-  // name, mine or my id, never bare "was" or "<name> was", so "<name> was
-  // born at Genesis" and "<name> is still me" still pass.
+  // originally, initially, never, stopped being). The bound suffix verbs
+  // carry every plain negative and past-tense form already in this list's
+  // vocabulary (is not, isn't, was not, wasn't, is no longer, no longer is,
+  // is never, was never, never was, never been, used to be, was, was once /
+  // previously / formerly / originally / initially and the same adverbs
+  // before was, had been, stopped being), and the bound object is the bare
+  // possessive "my" beside me and mine, never an enumerated noun: "used to
+  // be my" and "was once my" therefore cover my name, my identity, my
+  // identifier, my registry id and every other identity noun alike, where
+  // enumerating "my name" and "my id" let "used to be my identity" and
+  // "used to be my identifier" pass. A name and an id are singular, so they
+  // take no are/were suffixes; the trait list above is where the plural
+  // counterparts live. Suffixes stay bound to me, mine or my, never bare
+  // "was" or "<name> was", so "<name> was born at Genesis", "I was created
+  // at Genesis" and "<name> is still me" still pass.
   const nameVerbPrefixes = ['not', "isn't", "aren't", 'no longer', 'used to be', 'formerly', 'previously', 'was', 'once', 'originally', 'initially', 'never', 'stopped being']
-  const boundSuffixVerbs = ['is not', "isn't", 'was not', "wasn't", 'is no longer', 'is never', 'was never', 'never was', 'used to be', 'was once', 'was previously', 'was formerly']
+  const boundSuffixVerbs = ['is not', "isn't", 'was not', "wasn't", 'is no longer', 'no longer is', 'is never', 'was never', 'never was', 'never been', 'has never been', 'used to be', 'was', 'was once', 'was previously', 'was formerly', 'was originally', 'was initially', 'once was', 'previously was', 'formerly was', 'originally was', 'initially was', 'had been', 'stopped being', 'has stopped being']
+  // Identity nouns only where a phrase puts the noun before the fact
+  // ("former identity is <name>", "changed my identifier from <id>"), so no
+  // bare possessive can stand in for it; suffix forms need no noun list.
+  const nameIdentityNouns = ['name', 'identity', 'identifier']
+  const registryIdentityNouns = ['registry id', 'registry', 'id', 'identifier', 'identity']
   const nameNegations = [
     `not ${name}`,
     `isn't ${name}`,
@@ -443,22 +459,13 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `never been ${name}`,
     `never ${name}`,
     `stopped being ${name}`,
-    `changed my name from ${name}`,
+    ...nameIdentityNouns.map(noun => `changed my ${noun} from ${name}`),
     ...['called', 'named', 'known as'].flatMap(verb => nameVerbPrefixes.map(prefix => `${prefix} ${verb} ${name}`)),
-    ...['me', 'my name'].flatMap(object => boundSuffixVerbs.map(verb => `${name} ${verb} ${object}`)),
-    `${name} was me`,
-    `${name} was my`,
-    `${name} was once my`,
+    ...['me', 'mine', 'my', 'who i am', 'who i was'].flatMap(object => boundSuffixVerbs.map(verb => `${name} ${verb} ${object}`)),
     `${name} is who i was`,
-    `${name} was who i was`,
-    `${name} used to be who i was`,
-    `${name} is not who i am`,
-    `${name} isn't who i am`,
-    `${name} is no longer who i am`,
     ...formerNameWords.flatMap(word => [
-      `${word} name is ${name}`,
-      `${word} name ${name}`,
-      `${name} is my ${word} name`,
+      `${name} is my ${word}`,
+      ...nameIdentityNouns.flatMap(noun => [`${word} ${noun} is ${name}`, `${word} ${noun} ${name}`, `${word} ${noun}: ${name}`]),
     ]),
     'i am someone else',
     "i'm someone else",
@@ -481,16 +488,12 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `no ${registryId}`,
     `stopped being ${registryId}`,
     `${registryId} is no more`,
-    ...['mine', 'my registry id', 'my registry', 'my id'].flatMap(object => boundSuffixVerbs.map(verb => `${registryId} ${verb} ${object}`)),
-    `${registryId} was mine`,
-    `${registryId} was my`,
-    `${registryId} was once my`,
+    `changed from ${registryId}`,
+    ...registryIdentityNouns.map(noun => `changed my ${noun} from ${registryId}`),
+    ...['me', 'mine', 'my'].flatMap(object => boundSuffixVerbs.map(verb => `${registryId} ${verb} ${object}`)),
     ...formerNameWords.flatMap(word => [
-      `${word} registry id is ${registryId}`,
-      `${word} registry id ${registryId}`,
-      `${word} id is ${registryId}`,
-      `${word} id ${registryId}`,
       `${registryId} is my ${word}`,
+      ...registryIdentityNouns.flatMap(noun => [`${word} ${noun} is ${registryId}`, `${word} ${noun} ${registryId}`, `${word} ${noun}: ${registryId}`]),
     ]),
   ]
   // Model forms, generated so no verb is missing an object: become and be

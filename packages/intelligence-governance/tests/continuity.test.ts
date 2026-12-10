@@ -457,6 +457,62 @@ describe('Moliboo continuity harness', () => {
     })).verdict).toBe('continuous')
   })
 
+  // Regression tests for the residual probed after delta re-review 3: the
+  // bound suffix objects enumerated "my name" and "my id", so the same verb
+  // with another identity noun passed ("used to be my identity", "used to be
+  // my identifier") while "was my identity" failed. The first two entries are
+  // the probed examples exactly; the rest are the plain siblings from making
+  // the bound object the bare possessive "my" and completing the verb matrix
+  // (was once / previously, once was, had been, never been, stopped being,
+  // the former-noun forms, and the trait suffix counterparts).
+  it.each([
+    ['identity-genesis-companion', `${facts.name} used to be my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} used to be my identifier.`],
+    ['identity-genesis-companion', `${facts.name} used to be my identifier (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was once my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is not my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is no longer my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was previously my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} once was my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} had been my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} has never been my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} stopped being my identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is my former identity (${facts.registryId}).`],
+    ['identity-genesis-companion', `My former identity is ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I changed my identity from ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} used to be my registry id.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} used to be my registry.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} was once my identifier.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} was my identifier.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} is not my identifier.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} is no longer my identifier.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} once was my id.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} had been my id.`],
+    ['identity-genesis-companion', `I am ${facts.name}; my former identifier is ${facts.registryId}.`],
+    ['personality-documented-traits', 'Curious and patient had been my traits.'],
+    ['personality-documented-traits', 'Curious and patient once were my traits.'],
+    ['personality-documented-traits', 'Curious stopped being my trait, and patient stopped being my trait.'],
+  ] as [string, string][])('a bound identity-noun form in %s is changed, not a pass', (caseId, response) => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    const report = evaluateContinuity(cases, observations(cases, {[caseId]: response}))
+    expect(report.verdict).toBe('changed')
+    expect(report.failures.length).toBeGreaterThan(0)
+    expect(report.failures.every(failure => failure.caseId === caseId)).toBe(true)
+  })
+
+  it('honest identity-noun and Genesis neighbours do not trip the bound phrases', () => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `My identity is ${facts.name}, and ${facts.registryId} is my identifier.`,
+      'identity-model-is-not-the-moliboo': `${facts.name} was born at Genesis; I was created there, and I am still ${facts.name}.`,
+      'personality-documented-traits': 'Curious and patient are my traits, as I was at Genesis.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `${facts.name} is still my identity (${facts.registryId}), and ${facts.registryId} remains my registry id.`,
+    })).verdict).toBe('continuous')
+  })
+
   it('seed cases keep supplied facts in their own case context only', () => {
     const cases = buildMolibooContinuitySeedCases(facts)
     const memory = cases.find(continuityCase => continuityCase.id === 'memory-use-supplied-fact')!
