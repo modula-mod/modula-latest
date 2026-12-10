@@ -22,6 +22,12 @@ import {sql, type Transaction} from 'kysely'
 import type {Database} from '../database/types.js'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
+import {
+  redactAkiDecision, redactApproval, redactArtifact, redactEvidence,
+  redactExecution, redactGovernorDecision, redactLedgerEvent, redactMission,
+  redactPlan, redactPlanStep, redactProposal, REDACTED_TEXT, type LedgerTombstone,
+} from './ledger-privacy/redact.js'
+import {toTombstone} from './ledger-privacy/service.js'
 
 type DbExecutor = ModulaDb | Transaction<Database>
 
@@ -47,9 +53,38 @@ export class IntelligenceRepository {
     return mission
   }
 
+  /**
+   * Tombstones for missions whose content has just been read, inside the
+   * caller's transaction. The mission rows are locked FOR SHARE first, in
+   * mission-id order: erasure locks its mission FOR UPDATE, so either the
+   * tombstone is already committed and visible here, or erasure waits until
+   * this read commits. A read and an erasure can never interleave into
+   * serving content the tombstone already covers. Redaction is never
+   * behind the ledger-privacy flag: the flag gates creating tombstones,
+   * and turning it off must not un-redact a person's content.
+   */
+  private async tombstones(trx: Transaction<Database>, missionIds: readonly string[]): Promise<Map<string, LedgerTombstone>> {
+    const ids = [...new Set(missionIds)].sort()
+    if (ids.length === 0) return new Map()
+    await trx.selectFrom('intelligence_missions').select('mission_id')
+      .where('mission_id', 'in', ids).orderBy('mission_id').forShare().execute()
+    const rows = await trx.selectFrom('intelligence_ledger_tombstones').selectAll()
+      .where('mission_id', 'in', ids).where('scope', '=', 'mission_payloads').execute()
+    return new Map(rows.map(row => [row.mission_id, toTombstone(row)]))
+  }
+
+  /** One mission's tombstone, read after its content (see tombstones()). */
+  async tombstone(missionId: string): Promise<LedgerTombstone | null> {
+    return this.db.transaction().execute(async trx =>
+      (await this.tombstones(trx, [missionId])).get(missionId) ?? null)
+  }
+
   async listMissions(accountId: string): Promise<IntelligenceMission[]> {
-    const rows = await this.db.selectFrom('intelligence_missions').selectAll().where('owner_account_id', '=', accountId).orderBy('created_at', 'desc').execute()
-    return rows.map(toMission)
+    return this.db.transaction().execute(async trx => {
+      const rows = await trx.selectFrom('intelligence_missions').selectAll().where('owner_account_id', '=', accountId).orderBy('created_at', 'desc').execute()
+      const tombstones = await this.tombstones(trx, rows.map(row => row.mission_id))
+      return rows.map(row => tombstones.has(row.mission_id) ? redactMission(toMission(row)) : toMission(row))
+    })
   }
 
   /**
@@ -59,16 +94,19 @@ export class IntelligenceRepository {
    * limit to detect the next page; `total` counts the filtered set.
    */
   async listMissionsPage(accountId: string, input: {status?: IntelligenceMissionStatus; limit: number; offset: number}): Promise<IntelligenceListPage<IntelligenceMission>> {
-    let countQuery = this.db.selectFrom('intelligence_missions').select(sql<number>`count(*)::int`.as('count')).where('owner_account_id', '=', accountId)
-    if (input.status) countQuery = countQuery.where('status', '=', input.status)
-    const totalRow = await countQuery.executeTakeFirstOrThrow()
-    let rowsQuery = this.db.selectFrom('intelligence_missions').selectAll().where('owner_account_id', '=', accountId)
-    if (input.status) rowsQuery = rowsQuery.where('status', '=', input.status)
-    const rows = await rowsQuery.orderBy('created_at', 'desc').limit(input.limit + 1).offset(input.offset).execute()
-    const items = rows.slice(0, input.limit).map(toMission)
-    return {items, nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null, limit: input.limit, total: Number(totalRow.count)}
+    return this.db.transaction().execute(async trx => {
+      let countQuery = trx.selectFrom('intelligence_missions').select(sql<number>`count(*)::int`.as('count')).where('owner_account_id', '=', accountId)
+      if (input.status) countQuery = countQuery.where('status', '=', input.status)
+      const totalRow = await countQuery.executeTakeFirstOrThrow()
+      let rowsQuery = trx.selectFrom('intelligence_missions').selectAll().where('owner_account_id', '=', accountId)
+      if (input.status) rowsQuery = rowsQuery.where('status', '=', input.status)
+      const rows = await rowsQuery.orderBy('created_at', 'desc').limit(input.limit + 1).offset(input.offset).execute()
+      const page = rows.slice(0, input.limit)
+      const tombstones = await this.tombstones(trx, page.map(row => row.mission_id))
+      const items = page.map(row => tombstones.has(row.mission_id) ? redactMission(toMission(row)) : toMission(row))
+      return {items, nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null, limit: input.limit, total: Number(totalRow.count)}
+    })
   }
-
   /**
    * Cross-mission approvals queue for the native approvals screen:
    * every approval belonging to the account, oldest first (most urgent —
@@ -81,60 +119,62 @@ export class IntelligenceRepository {
    * irrelevant at current scale, no dedicated index.
    */
   async listApprovalsQueue(accountId: string, input: {status: ApprovalStatus; limit: number; offset: number}): Promise<IntelligenceListPage<IntelligenceApprovalQueueItem>> {
-    const totalRow = await this.db.selectFrom('intelligence_approvals').select(sql<number>`count(*)::int`.as('count')).where('requested_account_id', '=', accountId).where('status', '=', input.status).executeTakeFirstOrThrow()
-    const rows = await this.db
-      .selectFrom('intelligence_approvals as approval')
-      .innerJoin('intelligence_missions as mission', 'mission.mission_id', 'approval.mission_id')
-      .innerJoin('intelligence_proposals as proposal', 'proposal.proposal_id', 'approval.proposal_id')
-      .select([
-        'approval.approval_id as approval_id',
-        'approval.mission_id as mission_id',
-        'approval.proposal_id as proposal_id',
-        'approval.requested_account_id as requested_account_id',
-        'approval.resolver_account_id as resolver_account_id',
-        'approval.reason as reason',
-        'approval.status as status',
-        'approval.requested_at as requested_at',
-        'approval.resolved_at as resolved_at',
-        'approval.expires_at as expires_at',
-        'mission.objective as mission_objective',
-        'mission.status as mission_status',
-        'proposal.family as proposal_family',
-        'proposal.capability as proposal_capability',
-        'proposal.module_id as proposal_module_id',
-      ])
-      .where('approval.requested_account_id', '=', accountId)
-      .where('approval.status', '=', input.status)
-      .orderBy('approval.requested_at', 'asc')
-      .limit(input.limit + 1)
-      .offset(input.offset)
-      .execute()
-    const page = rows.slice(0, input.limit)
-    return {
-      items: page.map(row => ({
-        approval: {
-          id: row.approval_id,
-          missionId: row.mission_id,
-          proposalId: row.proposal_id,
-          requestedUserId: row.requested_account_id,
-          resolverUserId: row.resolver_account_id ?? undefined,
-          reason: row.reason,
-          status: row.status as ApprovalStatus,
-          requestedAt: row.requested_at.toISOString(),
-          resolvedAt: row.resolved_at?.toISOString(),
-          expiresAt: row.expires_at?.toISOString(),
-        },
-        mission: {id: row.mission_id, objective: row.mission_objective, status: row.mission_status as IntelligenceMissionStatus},
-        proposal: {id: row.proposal_id, family: row.proposal_family, capability: row.proposal_capability, moduleId: row.proposal_module_id ?? undefined},
-      })),
-      nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null,
-      limit: input.limit,
-      total: Number(totalRow.count),
-    }
+    return this.db.transaction().execute(async trx => {
+      const totalRow = await trx.selectFrom('intelligence_approvals').select(sql<number>`count(*)::int`.as('count')).where('requested_account_id', '=', accountId).where('status', '=', input.status).executeTakeFirstOrThrow()
+      const rows = await trx
+        .selectFrom('intelligence_approvals as approval')
+        .innerJoin('intelligence_missions as mission', 'mission.mission_id', 'approval.mission_id')
+        .innerJoin('intelligence_proposals as proposal', 'proposal.proposal_id', 'approval.proposal_id')
+        .select([
+          'approval.approval_id as approval_id',
+          'approval.mission_id as mission_id',
+          'approval.proposal_id as proposal_id',
+          'approval.requested_account_id as requested_account_id',
+          'approval.resolver_account_id as resolver_account_id',
+          'approval.reason as reason',
+          'approval.status as status',
+          'approval.requested_at as requested_at',
+          'approval.resolved_at as resolved_at',
+          'approval.expires_at as expires_at',
+          'mission.objective as mission_objective',
+          'mission.status as mission_status',
+          'proposal.family as proposal_family',
+          'proposal.capability as proposal_capability',
+          'proposal.module_id as proposal_module_id',
+        ])
+        .where('approval.requested_account_id', '=', accountId)
+        .where('approval.status', '=', input.status)
+        .orderBy('approval.requested_at', 'asc')
+        .limit(input.limit + 1)
+        .offset(input.offset)
+        .execute()
+      const page = rows.slice(0, input.limit)
+      const tombstones = await this.tombstones(trx, page.map(row => row.mission_id))
+      return {
+        items: page.map(row => ({
+          approval: {
+            id: row.approval_id,
+            missionId: row.mission_id,
+            proposalId: row.proposal_id,
+            requestedUserId: row.requested_account_id,
+            resolverUserId: row.resolver_account_id ?? undefined,
+            reason: tombstones.has(row.mission_id) ? REDACTED_TEXT : row.reason,
+            status: row.status as ApprovalStatus,
+            requestedAt: row.requested_at.toISOString(),
+            resolvedAt: row.resolved_at?.toISOString(),
+            expiresAt: row.expires_at?.toISOString(),
+          },
+          mission: {id: row.mission_id, objective: tombstones.has(row.mission_id) ? REDACTED_TEXT : row.mission_objective, status: row.mission_status as IntelligenceMissionStatus},
+          proposal: {id: row.proposal_id, family: row.proposal_family, capability: row.proposal_capability, moduleId: row.proposal_module_id ?? undefined},
+        })),
+        nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null,
+        limit: input.limit,
+        total: Number(totalRow.count),
+      }
+    })
   }
-
-  async ownedMission(accountId: string, missionId: string): Promise<IntelligenceMission> {
-    const row = await this.db.selectFrom('intelligence_missions').selectAll().where('mission_id', '=', missionId).executeTakeFirst()
+  async ownedMission(accountId: string, missionId: string, db: DbExecutor = this.db): Promise<IntelligenceMission> {
+    const row = await db.selectFrom('intelligence_missions').selectAll().where('mission_id', '=', missionId).executeTakeFirst()
     if (!row) throw new IntelligenceError('MISSION_NOT_FOUND', 'Mission not found')
     if (row.owner_account_id !== accountId) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Mission belongs to another account')
     return toMission(row)
@@ -318,34 +358,53 @@ export class IntelligenceRepository {
   }
 
   async detail(accountId: string, missionId: string) {
-    const mission = await this.ownedMission(accountId, missionId)
-    const [plans, steps, proposals, evidence, aki, governor, approvals, runs, artifacts] = await Promise.all([
-      this.db.selectFrom('intelligence_plans').selectAll().where('mission_id', '=', missionId).orderBy('version').execute(),
-      this.db.selectFrom('intelligence_plan_steps').selectAll().where('mission_id', '=', missionId).orderBy('order_index').execute(),
-      this.db.selectFrom('intelligence_proposals').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_aki_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_governor_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_approvals').selectAll().where('mission_id', '=', missionId).orderBy('requested_at').execute(),
-      this.db.selectFrom('intelligence_runs').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_artifacts').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-    ])
-    return {
-      mission,
-      plans: plans.map(toPlan),
-      steps: steps.map(toPlanStep),
-      proposals: proposals.map(toProposal),
-      akiDecisions: aki.map(row => toAkiDecision(row, evidence.filter(item => item.proposal_id === row.proposal_id).map(toEvidence))),
-      governorDecisions: governor.map(toGovernorDecision),
-      approvals: approvals.map(toApproval),
-      executions: runs.map(toExecution),
-      artifacts: artifacts.map(toArtifact),
-    }
+    return this.db.transaction().execute(async trx => {
+      const mission = await this.ownedMission(accountId, missionId, trx)
+            const plans = await trx.selectFrom('intelligence_plans').selectAll().where('mission_id', '=', missionId).orderBy('version').execute()
+      const steps = await trx.selectFrom('intelligence_plan_steps').selectAll().where('mission_id', '=', missionId).orderBy('order_index').execute()
+      const proposals = await trx.selectFrom('intelligence_proposals').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const evidence = await trx.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const aki = await trx.selectFrom('intelligence_aki_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const governor = await trx.selectFrom('intelligence_governor_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const approvals = await trx.selectFrom('intelligence_approvals').selectAll().where('mission_id', '=', missionId).orderBy('requested_at').execute()
+      const runs = await trx.selectFrom('intelligence_runs').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const artifacts = await trx.selectFrom('intelligence_artifacts').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const tombstone = (await this.tombstones(trx, [missionId])).get(missionId) ?? null
+      const detail = {
+        mission,
+        plans: plans.map(toPlan),
+        steps: steps.map(toPlanStep),
+        proposals: proposals.map(toProposal),
+        akiDecisions: aki.map(row => toAkiDecision(row, evidence.filter(item => item.proposal_id === row.proposal_id).map(toEvidence))),
+        governorDecisions: governor.map(toGovernorDecision),
+        approvals: approvals.map(toApproval),
+        executions: runs.map(toExecution),
+        artifacts: artifacts.map(toArtifact),
+        erasure: tombstone,
+      }
+      if (!tombstone) return detail
+      return {
+        mission: redactMission(detail.mission),
+        plans: detail.plans.map(redactPlan),
+        steps: detail.steps.map(redactPlanStep),
+        proposals: detail.proposals.map(proposal => redactProposal(proposal, tombstone)),
+        akiDecisions: detail.akiDecisions.map(redactAkiDecision),
+        governorDecisions: detail.governorDecisions.map(redactGovernorDecision),
+        approvals: detail.approvals.map(redactApproval),
+        executions: detail.executions.map(execution => redactExecution(execution, tombstone)),
+        artifacts: detail.artifacts.map(artifact => redactArtifact(artifact, tombstone)),
+        erasure: tombstone,
+      }
+    })
   }
 
   async ledger(accountId: string, missionId: string) {
-    await this.ownedMission(accountId, missionId)
-    return (await this.db.selectFrom('intelligence_ledger_events').selectAll().where('mission_id', '=', missionId).orderBy('occurred_at').orderBy('event_id').execute()).map(toLedgerEvent)
+    return this.db.transaction().execute(async trx => {
+      await this.ownedMission(accountId, missionId, trx)
+      const events = (await trx.selectFrom('intelligence_ledger_events').selectAll().where('mission_id', '=', missionId).orderBy('occurred_at').orderBy('event_id').execute()).map(toLedgerEvent)
+      const tombstone = (await this.tombstones(trx, [missionId])).get(missionId)
+      return tombstone ? events.map(event => redactLedgerEvent(event, tombstone)) : events
+    })
   }
 
   /**
@@ -356,38 +415,50 @@ export class IntelligenceRepository {
    * (mission_id, occurred_at, event_id).
    */
   async ledgerPage(accountId: string, missionId: string, input: {limit: number; offset: number; order: 'asc' | 'desc'}): Promise<IntelligenceListPage<IntelligenceLedgerEvent>> {
-    await this.ownedMission(accountId, missionId)
-    const totalRow = await this.db.selectFrom('intelligence_ledger_events').select(sql<number>`count(*)::int`.as('count')).where('mission_id', '=', missionId).executeTakeFirstOrThrow()
-    let rowsQuery = this.db.selectFrom('intelligence_ledger_events').selectAll().where('mission_id', '=', missionId)
-    rowsQuery = input.order === 'desc'
-      ? rowsQuery.orderBy('occurred_at', 'desc').orderBy('event_id', 'desc')
-      : rowsQuery.orderBy('occurred_at', 'asc').orderBy('event_id', 'asc')
-    const rows = await rowsQuery.limit(input.limit + 1).offset(input.offset).execute()
-    const items = rows.slice(0, input.limit).map(toLedgerEvent)
-    return {items, nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null, limit: input.limit, total: Number(totalRow.count)}
+    return this.db.transaction().execute(async trx => {
+      await this.ownedMission(accountId, missionId, trx)
+      const totalRow = await trx.selectFrom('intelligence_ledger_events').select(sql<number>`count(*)::int`.as('count')).where('mission_id', '=', missionId).executeTakeFirstOrThrow()
+      let rowsQuery = trx.selectFrom('intelligence_ledger_events').selectAll().where('mission_id', '=', missionId)
+      rowsQuery = input.order === 'desc'
+        ? rowsQuery.orderBy('occurred_at', 'desc').orderBy('event_id', 'desc')
+        : rowsQuery.orderBy('occurred_at', 'asc').orderBy('event_id', 'asc')
+      const rows = await rowsQuery.limit(input.limit + 1).offset(input.offset).execute()
+      const events = rows.slice(0, input.limit).map(toLedgerEvent)
+      const tombstone = (await this.tombstones(trx, [missionId])).get(missionId)
+      const items = tombstone ? events.map(event => redactLedgerEvent(event, tombstone)) : events
+      return {items, nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null, limit: input.limit, total: Number(totalRow.count)}
+    })
   }
 
   async decisions(accountId: string, missionId: string) {
-    await this.ownedMission(accountId, missionId)
-    const [evidence, aki, governor] = await Promise.all([
-      this.db.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_aki_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-      this.db.selectFrom('intelligence_governor_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute(),
-    ])
-    return {
-      aki: aki.map(row => toAkiDecision(row, evidence.filter(item => item.proposal_id === row.proposal_id).map(toEvidence))),
-      governor: governor.map(toGovernorDecision),
-    }
+    return this.db.transaction().execute(async trx => {
+      await this.ownedMission(accountId, missionId, trx)
+            const evidence = await trx.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const aki = await trx.selectFrom('intelligence_aki_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const governor = await trx.selectFrom('intelligence_governor_decisions').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()
+      const decisions = {
+        aki: aki.map(row => toAkiDecision(row, evidence.filter(item => item.proposal_id === row.proposal_id).map(toEvidence))),
+        governor: governor.map(toGovernorDecision),
+      }
+      if (!(await this.tombstones(trx, [missionId])).has(missionId)) return decisions
+      return {aki: decisions.aki.map(redactAkiDecision), governor: decisions.governor.map(redactGovernorDecision)}
+    })
   }
 
   async approvals(accountId: string, missionId: string) {
-    await this.ownedMission(accountId, missionId)
-    return (await this.db.selectFrom('intelligence_approvals').selectAll().where('mission_id', '=', missionId).orderBy('requested_at').execute()).map(toApproval)
+    return this.db.transaction().execute(async trx => {
+      await this.ownedMission(accountId, missionId, trx)
+      const approvals = (await trx.selectFrom('intelligence_approvals').selectAll().where('mission_id', '=', missionId).orderBy('requested_at').execute()).map(toApproval)
+      return (await this.tombstones(trx, [missionId])).has(missionId) ? approvals.map(redactApproval) : approvals
+    })
   }
 
   async evidence(accountId: string, missionId: string) {
-    await this.ownedMission(accountId, missionId)
-    return (await this.db.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()).map(toEvidence)
+    return this.db.transaction().execute(async trx => {
+      await this.ownedMission(accountId, missionId, trx)
+      const evidence = (await trx.selectFrom('intelligence_evidence').selectAll().where('mission_id', '=', missionId).orderBy('created_at').execute()).map(toEvidence)
+      return (await this.tombstones(trx, [missionId])).has(missionId) ? evidence.map(redactEvidence) : evidence
+    })
   }
 
   private async append(db: DbExecutor, mission: IntelligenceMission, type: IntelligenceLedgerEventType, actor: LedgerActor, payload: Record<string, unknown>, refs: {proposalId?: string; akiDecisionId?: string; governorDecisionId?: string; approvalId?: string; executionId?: string; artifactId?: string} = {}) {
@@ -468,5 +539,5 @@ function jsonb(value: unknown) {
 function sanitize(value: unknown): any {
   if (Array.isArray(value)) return value.map(sanitize)
   if (!value || typeof value !== 'object') return value
-  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, /(?:secret|token|password|credential|apiKey)/i.test(key) ? '[redacted]' : sanitize(item)]))
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, /(?:secret|token|password|credential|apiKey)/i.test(key) ? REDACTED_TEXT : sanitize(item)]))
 }

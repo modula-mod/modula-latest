@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 178 ordered up migrations, latest `178_intelligence_governance_tiers.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 179 ordered up migrations, latest `179_intelligence_ledger_privacy.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 568
-- Tables with API/worker source references: 546
+- Production tables: 569
+- Tables with API/worker source references: 547
 - Orphan candidates requiring manual confirmation: 22
 - Write-only candidates: 46
 - Read-only candidates: 37
@@ -8446,6 +8446,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `intelligence_ledger_tombstones`
+
+- Purpose: application state for intelligence ledger tombstones
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `179_intelligence_ledger_privacy.sql`
+- Routes reading: `GET /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/missions/:missionId/erasure`
+- Routes writing: `POST /v1/intelligence/missions/:missionId/erasure`
+- API/worker source reads: `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `intelligence_missions`
 
 - Purpose: application state for intelligence missions
@@ -8457,9 +8474,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`, `completed_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `POST /v1/intelligence/nodus/kaizen/friction`
+- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `GET /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/missions/:missionId/erasure`, `POST /v1/intelligence/nodus/kaizen/friction`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/ledger-privacy/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
