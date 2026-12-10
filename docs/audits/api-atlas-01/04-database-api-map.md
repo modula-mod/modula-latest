@@ -7,10 +7,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 ## Reconciliation
 
 - Production tables: 565
-- Tables with API/worker source references: 539
-- Orphan candidates requiring manual confirmation: 26
+- Tables with API/worker source references: 538
+- Orphan candidates requiring manual confirmation: 27
 - Write-only candidates: 45
-- Read-only candidates: 41
+- Read-only candidates: 40
 
 ## Table inventory
 
@@ -6808,11 +6808,11 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `091_greenfield_online_signing_authority.sql`
-- Routes reading: `GET /v1/developer/signing-grants`
+- Routes reading: none observed
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/developers/service.ts`
+- API/worker source reads: none observed
 - API/worker source writes: none observed
-- Disposition: READ-ONLY APPLICATION CANDIDATE
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
 
 ### `greenfield_publisher_signing_grant_events`
 
@@ -6842,9 +6842,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `176_publisher_signing_issuance.sql`
-- Routes reading: `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `POST /v1/publisher/release-jobs/:jobId/sign`
+- Routes reading: `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `GET /v1/developer/signing-grants`, `POST /v1/publisher/release-jobs/:jobId/sign`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`
+- API/worker source reads: `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
 
@@ -9639,6 +9639,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - `greenfield_publisher_identity_registration_transitions`
 - `greenfield_publisher_release_authority_principals`
 - `greenfield_publisher_release_signing_claims`
+- `greenfield_publisher_signing_authorizations`
 - `greenfield_publisher_signing_key_lifecycle_transitions`
 - `greenfield_registry_authority_events`
 - `greenfield_release_approval_decisions`

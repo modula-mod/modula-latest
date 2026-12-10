@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T10:59:55.311Z",
+  "capturedAt": "2026-12-10T13:26:12.727Z",
   "source": {
     "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "959aa2be5d371929857d0c6464e15bc137b0e760",
+    "headAtCapture": "b23daa407c6b266d84f2d59a7ed1f1a19f9d5b7f",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "f78ff7520427d2c31873ae8fa70d6b5a023a6b3f0c1b002705375f43f2c8fc0e"
+    "apiSourceSha256": "46de842fd076684d33ab4e841748c3256b471b23297d8b70c5944e2d652d110a"
   },
   "runtimeRoutes": [
     {

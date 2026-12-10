@@ -206,6 +206,15 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     const history = await app.inject({method: 'GET', url: `/v1/admin/signing/grants?publisherId=${publisherId}`,
       headers: {authorization: 'Bearer andrei'}})
     expect(history.statusCode).toBe(200)
+    const ownGrants = await app.inject({method: 'GET', url: '/v1/developer/signing-grants',
+      headers: {authorization: 'Bearer builder'}})
+    expect(ownGrants.statusCode, ownGrants.body).toBe(200)
+    expect(ownGrants.json().data).toEqual(expect.arrayContaining([
+      expect.objectContaining({grantId, publisherId, productId: null, state: 'ACTIVE', grantKind: 'PROBATIONARY'}),
+    ]))
+    const otherGrants = await app.inject({method: 'GET', url: '/v1/developer/signing-grants',
+      headers: {authorization: 'Bearer recipient'}})
+    expect(otherGrants.json().data).toEqual([])
     const audit = await admin.selectFrom('greenfield_publisher_signing_grant_events').selectAll()
       .where('grant_id', '=', grantId).executeTakeFirstOrThrow()
     expect(audit).toMatchObject({event_type: 'signing_authorization_granted', actor_account_id: andreiId,

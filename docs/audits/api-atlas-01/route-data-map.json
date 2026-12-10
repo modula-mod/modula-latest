@@ -8150,7 +8150,7 @@
   },
   "GET /v1/developer/signing-grants": {
     "reads": [
-      "greenfield_publisher_signing_authorizations"
+      "greenfield_publisher_signing_grants"
     ],
     "writes": [],
     "emits": [],

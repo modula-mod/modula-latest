@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T10:59:55.311Z for branch `feature/greenfield-online-signing-issuance-20261205`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T13:26:12.727Z for branch `feature/greenfield-online-signing-issuance-20261205`; this does not claim deployment.
 
 - Runtime method routes: 1695
 - Application routes: 1207
@@ -24494,14 +24494,14 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_publisher_signing_authorizations`
+- Database reads: `greenfield_publisher_signing_grants`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/module-dependencies.test.ts`
+- Tests: `services/greenfield-api/tests/module-dependencies.test.ts`, `services/greenfield-api/tests/signing-authorization-lifecycle.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

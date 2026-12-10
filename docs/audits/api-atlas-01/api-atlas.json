@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/greenfield-online-signing-issuance-20261205",
-      "sourceSha256": "f78ff7520427d2c31873ae8fa70d6b5a023a6b3f0c1b002705375f43f2c8fc0e",
-      "capturedAt": "2026-12-10T10:59:55.311Z",
+      "sourceSha256": "46de842fd076684d33ab4e841748c3256b471b23297d8b70c5944e2d652d110a",
+      "capturedAt": "2026-12-10T13:26:12.727Z",
       "routeCount": 1695
     },
     "status": "PASS"
@@ -55953,7 +55953,7 @@
       ],
       "data": {
         "reads": [
-          "greenfield_publisher_signing_authorizations"
+          "greenfield_publisher_signing_grants"
         ],
         "writes": [],
         "evidence": [
@@ -55969,7 +55969,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/module-dependencies.test.ts"
+          "services/greenfield-api/tests/module-dependencies.test.ts",
+          "services/greenfield-api/tests/signing-authorization-lifecycle.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -181427,19 +181428,15 @@
       "softDelete": false,
       "timestamps": [],
       "migrationIntroduced": "091_greenfield_online_signing_authority.sql",
-      "sourceReads": [
-        "services/greenfield-api/src/developers/service.ts"
-      ],
+      "sourceReads": [],
       "sourceWrites": [],
       "jobReads": [],
       "jobWrites": [],
-      "routeReads": [
-        "GET /v1/developer/signing-grants"
-      ],
+      "routeReads": [],
       "routeWrites": [],
-      "orphanCandidate": false,
+      "orphanCandidate": true,
       "writeOnlyCandidate": false,
-      "readOnlyCandidate": true
+      "readOnlyCandidate": false
     },
     {
       "name": "greenfield_publisher_signing_grant_events",
@@ -181482,6 +181479,7 @@
       "timestamps": [],
       "migrationIntroduced": "176_publisher_signing_issuance.sql",
       "sourceReads": [
+        "services/greenfield-api/src/developers/service.ts",
         "services/greenfield-api/src/publisher/release-job-service.ts",
         "services/greenfield-api/src/publisher/signing-authority.ts",
         "services/greenfield-api/src/publisher/signing-grant-service.ts"
@@ -181495,6 +181493,7 @@
         "POST /v1/admin/signing/grants/:grantId/resume",
         "POST /v1/admin/signing/grants/:grantId/revoke",
         "POST /v1/admin/signing/grants/:grantId/suspend",
+        "GET /v1/developer/signing-grants",
         "POST /v1/publisher/release-jobs/:jobId/sign"
       ],
       "routeWrites": [],
