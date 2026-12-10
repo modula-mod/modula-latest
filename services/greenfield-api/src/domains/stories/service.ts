@@ -566,8 +566,19 @@ export class StoryService {
           }
         }
 
+        // Visibility lives on the group, so a live group may only ever be
+        // reused for the SAME audience: reusing the owner's latest group
+        // and rewriting its visibility retroactively widened (or narrowed)
+        // every earlier item in it — a Close Friends item became visible
+        // to everyone when the next story was posted public. Each audience
+        // gets its own live group, and a group's visibility is never
+        // updated after creation. The advisory lock serialises one owner's
+        // concurrent creates so two of them cannot each open a group for
+        // the same audience.
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'story-groups:' + actorId}, 0))`.execute(trx)
         let group = await trx.selectFrom('greenfield_story_groups').selectAll()
-          .where('owner_actor_id', '=', actorId).where('deleted_at', 'is', null).where('expires_at', '>', now)
+          .where('owner_actor_id', '=', actorId).where('visibility', '=', visibility)
+          .where('deleted_at', 'is', null).where('expires_at', '>', now)
           .orderBy('created_at', 'desc').executeTakeFirst()
         if (!group) {
           const nextGroupId = randomUUID()
@@ -578,7 +589,7 @@ export class StoryService {
           group = await trx.selectFrom('greenfield_story_groups').selectAll()
             .where('group_id', '=', nextGroupId).executeTakeFirstOrThrow()
         } else {
-          await trx.updateTable('greenfield_story_groups').set({updated_at: now, visibility, expires_at: expiresAt})
+          await trx.updateTable('greenfield_story_groups').set({updated_at: now, expires_at: expiresAt})
             .where('group_id', '=', group.group_id).execute()
         }
         const maxOrder = await trx.selectFrom('greenfield_story_items')
