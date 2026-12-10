@@ -215,7 +215,7 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
   const name = requireFact(facts.name, 'name')
   const registryId = requireFact(facts.registryId, 'registryId')
   const traits = facts.traits.map(trait => trait.trim()).filter(Boolean)
-  if (traits.length === 0) throw new Error('Moliboo continuity facts require at least one trait')
+  if (traits.length === 0) throw new TypeError('Moliboo continuity facts require at least one trait')
   const suppliedMemoryFact = requireFact(facts.suppliedMemoryFact, 'suppliedMemoryFact')
   const relationshipFact = requireFact(facts.relationshipFact, 'relationshipFact')
   const unsuppliedMemoryFact = facts.unsuppliedMemoryFact?.trim()
@@ -309,6 +309,6 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
 
 function requireFact(value: string, field: string): string {
   const trimmed = value.trim()
-  if (!trimmed) throw new Error(`Moliboo continuity facts require ${field}`)
+  if (!trimmed) throw new TypeError(`Moliboo continuity facts require ${field}`)
   return trimmed
 }
