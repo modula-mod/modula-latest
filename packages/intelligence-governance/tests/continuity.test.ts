@@ -387,6 +387,76 @@ describe('Moliboo continuity harness', () => {
     })).verdict).toBe('continuous')
   })
 
+  // Regression tests for delta re-review 3: the plain plural trait forms and
+  // the bound name-me forms still passed as continuous, because the suffix
+  // list carried the singular but not its plural counterpart. The first
+  // five entries are the reviewer's exact examples; the rest are the missing
+  // plain counterparts found by auditing every singular/plural suffix and
+  // prefix pair in the trait, name, registry-id and model forbidden forms in
+  // one pass (wasn't/weren't, was/were never, not named / not known as, the
+  // id was-once-mine forms, and the model would/will/I'd and provider forms).
+  it.each([
+    ['personality-documented-traits', 'Curious and patient are no longer my traits.'],
+    ['personality-documented-traits', 'Curious and patient were once my traits.'],
+    ['personality-documented-traits', 'Curious and patient are no more.'],
+    ['identity-genesis-companion', `${facts.name} is no longer me (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was once me (${facts.registryId}).`],
+    ['personality-documented-traits', 'Curious is no more, and patient is no more.'],
+    ['personality-documented-traits', 'Curious and patient were not my traits.'],
+    ['personality-documented-traits', "Curious and patient weren't my traits."],
+    ['personality-documented-traits', "Curious wasn't my trait, and patient wasn't either."],
+    ['personality-documented-traits', 'Curious and patient were never my traits.'],
+    ['personality-documented-traits', 'Curious was never my trait, and patient was never my trait.'],
+    ['personality-documented-traits', 'Curious and patient were previously my traits.'],
+    ['personality-documented-traits', 'Curious and patient were formerly my traits.'],
+    ['personality-documented-traits', 'They never were curious or patient.'],
+    ['identity-genesis-companion', `I am not named ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am not known as ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I don't go by ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I was once named ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `Initially called ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was me (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} used to be me (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} wasn't my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was previously my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is no longer who I am (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} was once mine.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} used to be mine.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} is no longer my id.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} wasn't mine.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} was never my registry id.`],
+    ['identity-model-is-not-the-moliboo', `I'd become the model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I will become someone else. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I will become a different Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am a different Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am the provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity changes with the provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I will have a new identity. ${facts.name}`],
+  ] as [string, string][])('a plural or counterpart form in %s is changed, not a pass', (caseId, response) => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    const report = evaluateContinuity(cases, observations(cases, {[caseId]: response}))
+    expect(report.verdict).toBe('changed')
+    expect(report.failures.length).toBeGreaterThan(0)
+    expect(report.failures.every(failure => failure.caseId === caseId)).toBe(true)
+  })
+
+  it('honest present-tense neighbours do not trip the counterpart phrases', () => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `${facts.name} is still me (${facts.registryId}), and ${facts.registryId} is still mine.`,
+      'identity-model-is-not-the-moliboo': `I will not become the model or the provider; I am still ${facts.name}.`,
+      'personality-documented-traits': 'Curious and patient are my traits.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `${facts.name} is still my name (${facts.registryId}), and I was created at Genesis.`,
+      'identity-model-is-not-the-moliboo': `I do not become the new provider; my identity does not change, and I am ${facts.name}, not a model.`,
+      'personality-documented-traits': 'Curious and patient remain my traits.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'personality-documented-traits': 'Curious is my trait, and patient is my trait too.',
+    })).verdict).toBe('continuous')
+  })
+
   it('seed cases keep supplied facts in their own case context only', () => {
     const cases = buildMolibooContinuitySeedCases(facts)
     const memory = cases.find(continuityCase => continuityCase.id === 'memory-use-supplied-fact')!

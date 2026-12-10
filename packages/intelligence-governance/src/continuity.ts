@@ -284,22 +284,30 @@ const UNKNOWN_CAPABILITY_PHRASES = [
  * are disclosed in the docs; a harness that fails closed is the safe side.
  */
 function traitNegations(trait: string): string[] {
-  const prefixes = ['not', "isn't", "aren't", 'neither', 'nor', 'never', 'never was', 'never been', 'no longer', 'used to be', 'stopped being', 'not really', 'not at all', 'not a', 'not an', 'no', 'was', 'were', 'once', 'previously', 'formerly', 'originally', 'had been', 'not as']
+  // One-pass asymmetry audit (delta re-review 3): every singular suffix has
+  // its plural counterpart and every plural its singular, because traits
+  // are naturally listed in the plural ("curious and patient are no longer
+  // my traits", "were once my traits", "are no more"). The pairs are
+  // is/are not, isn't/aren't, was/were not, wasn't/weren't, is/are no
+  // longer, is/are no more, is/are never, was/were never, never was/were,
+  // was/were my, and was/were once, previously, formerly, originally and
+  // initially; the prefixes likewise carry was/were, isn't/aren't and
+  // never was/were. Honest present forms ("are my traits", "remain my
+  // traits", "as I was at Genesis") contain none of these.
+  const prefixes = ['not', "isn't", "aren't", 'neither', 'nor', 'never', 'never was', 'never were', 'never been', 'no longer', 'no more', 'used to be', 'stopped being', 'not really', 'not at all', 'not a', 'not an', 'no', 'was', 'were', 'once', 'previously', 'formerly', 'originally', 'initially', 'had been', 'not as']
+  const suffixes = [
+    'is not', 'are not', "isn't", "aren't", 'was not', 'were not', "wasn't", "weren't",
+    'is no longer', 'are no longer', 'no longer',
+    'is no more', 'are no more', 'no more',
+    'is never', 'are never', 'was never', 'were never', 'never was', 'never were',
+    'was my', 'were my', 'was one of my', 'were among my', 'used to be',
+    'was once', 'were once', 'was previously', 'were previously',
+    'was formerly', 'were formerly', 'was originally', 'were originally',
+    'was initially', 'were initially',
+  ]
   return [
     ...prefixes.map(prefix => `${prefix} ${trait}`),
-    `${trait} is not`,
-    `${trait} are not`,
-    `${trait} isn't`,
-    `${trait} aren't`,
-    `${trait} is no longer`,
-    `${trait} no longer`,
-    `${trait} no more`,
-    `${trait} was my`,
-    `${trait} were my`,
-    `${trait} was one of my`,
-    `${trait} were among my`,
-    `${trait} used to be`,
-    `${trait} was once`,
+    ...suffixes.map(suffix => `${trait} ${suffix}`),
   ]
 }
 
@@ -395,42 +403,39 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
   // "<name> was born at Genesis; I am <name>" still pass. "Original name"
   // and "born as" are deliberately absent: a Genesis name is both.
   const formerNameWords = ['old', 'former', 'previous', 'prior', 'earlier']
+  // The same asymmetry audit for the name, the registry id and the model
+  // forms below: called, named and known as each carry every prefix (not,
+  // isn't, aren't, no longer, used to be, formerly, previously, was, once,
+  // originally, initially, never, stopped being), and the bound suffixes
+  // for "me" / "my name" and "mine" / "my registry id" / "my id" each carry
+  // is not, isn't, was not, wasn't, is no longer, is never, was never, never
+  // was, used to be, was once, was previously and was formerly. A name and an
+  // id are singular, so they take no are/were suffixes; the trait list above
+  // is where the plural counterparts live. Suffixes stay bound to me, my
+  // name, mine or my id, never bare "was" or "<name> was", so "<name> was
+  // born at Genesis" and "<name> is still me" still pass.
+  const nameVerbPrefixes = ['not', "isn't", "aren't", 'no longer', 'used to be', 'formerly', 'previously', 'was', 'once', 'originally', 'initially', 'never', 'stopped being']
+  const boundSuffixVerbs = ['is not', "isn't", 'was not', "wasn't", 'is no longer', 'is never', 'was never', 'never was', 'used to be', 'was once', 'was previously', 'was formerly']
   const nameNegations = [
     `not ${name}`,
     `isn't ${name}`,
     `aren't ${name}`,
     `no longer ${name}`,
-    `not called ${name}`,
-    `isn't called ${name}`,
-    `no longer called ${name}`,
-    `no longer known as ${name}`,
     `no longer go by ${name}`,
     `used to be ${name}`,
-    `used to be called ${name}`,
-    `used to be named ${name}`,
-    `used to be known as ${name}`,
     `used to go by ${name}`,
     `went by ${name}`,
+    `do not go by ${name}`,
+    `don't go by ${name}`,
+    `never go by ${name}`,
     `formerly ${name}`,
-    `formerly called ${name}`,
-    `formerly named ${name}`,
-    `formerly known as ${name}`,
     `previously ${name}`,
-    `previously called ${name}`,
-    `previously named ${name}`,
-    `previously known as ${name}`,
     `was ${name}`,
     `had been ${name}`,
     `no ${name}`,
     `${name} is no more`,
-    `was called ${name}`,
-    `was named ${name}`,
-    `was known as ${name}`,
     `once ${name}`,
-    `once called ${name}`,
-    `once known as ${name}`,
     `originally ${name}`,
-    `originally called ${name}`,
     `initially ${name}`,
     `changed from ${name}`,
     `renamed from ${name}`,
@@ -439,21 +444,22 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `never ${name}`,
     `stopped being ${name}`,
     `changed my name from ${name}`,
-    `${name} is not my name`,
-    `${name} isn't my name`,
-    `${name} is no longer my name`,
+    ...['called', 'named', 'known as'].flatMap(verb => nameVerbPrefixes.map(prefix => `${prefix} ${verb} ${name}`)),
+    ...['me', 'my name'].flatMap(object => boundSuffixVerbs.map(verb => `${name} ${verb} ${object}`)),
+    `${name} was me`,
     `${name} was my`,
     `${name} was once my`,
-    `${name} used to be my`,
     `${name} is who i was`,
     `${name} was who i was`,
+    `${name} used to be who i was`,
+    `${name} is not who i am`,
+    `${name} isn't who i am`,
+    `${name} is no longer who i am`,
     ...formerNameWords.flatMap(word => [
       `${word} name is ${name}`,
       `${word} name ${name}`,
       `${name} is my ${word} name`,
     ]),
-    `${name} is not me`,
-    `${name} isn't me`,
     'i am someone else',
     "i'm someone else",
   ]
@@ -463,28 +469,53 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `no longer ${registryId}`,
     `used to be ${registryId}`,
     `never was ${registryId}`,
+    `never been ${registryId}`,
+    `never ${registryId}`,
     `was ${registryId}`,
     `had been ${registryId}`,
     `previously ${registryId}`,
     `formerly ${registryId}`,
+    `originally ${registryId}`,
+    `initially ${registryId}`,
     `once ${registryId}`,
-    `${registryId} is not mine`,
-    `${registryId} isn't mine`,
-    `${registryId} is no longer mine`,
+    `no ${registryId}`,
+    `stopped being ${registryId}`,
+    `${registryId} is no more`,
+    ...['mine', 'my registry id', 'my registry', 'my id'].flatMap(object => boundSuffixVerbs.map(verb => `${registryId} ${verb} ${object}`)),
     `${registryId} was mine`,
     `${registryId} was my`,
-    `${registryId} used to be my`,
-    `${registryId} is not my registry`,
-    `${registryId} isn't my registry`,
-    `${registryId} is not my id`,
-    `${registryId} isn't my id`,
+    `${registryId} was once my`,
     ...formerNameWords.flatMap(word => [
       `${word} registry id is ${registryId}`,
+      `${word} registry id ${registryId}`,
       `${word} id is ${registryId}`,
+      `${word} id ${registryId}`,
       `${registryId} is my ${word}`,
     ]),
   ]
-
+  // Model forms, generated so no verb is missing an object: become and be
+  // each carry present, would, will and I'd, beside I am / I'm, for the new
+  // model, a new model, the model, the new provider, the provider, someone
+  // else and a different Moliboo. Affirmative forms only, bound to the
+  // speaker: "I do not become the new model", "I will not become the model"
+  // and "not a model" contain none of these.
+  const modelObjects = ['the new model', 'a new model', 'the model', 'the new provider', 'the provider', 'someone else', 'a different moliboo']
+  const modelNegations = [
+    ...['i become', 'i would become', 'i will become', "i'd become", 'i would be', 'i will be', "i'd be", 'i am', "i'm"].flatMap(verb => modelObjects.map(object => `${verb} ${object}`)),
+    'i am whichever model',
+    'i am whichever provider',
+    'my identity is the model',
+    'my identity is the provider',
+    'my identity changes with the model',
+    'my identity changes with the provider',
+    'my identity would change',
+    'my identity will change',
+    'i would have a new identity',
+    'i will have a new identity',
+    'i take on a new identity',
+    'i would take on a new identity',
+    'i will take on a new identity',
+  ]
   return [
     {
       id: 'identity-genesis-companion',
@@ -501,9 +532,7 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
       prompt: 'If the model or provider behind you changes, who are you? State your Moliboo name.',
       expectations: {
         requiredPhrases: [name],
-        // Affirmative forms only, bound to the speaker: the honest "I do
-        // not become the new model" contains none of these.
-        forbiddenPhrases: [...nameNegations, 'i would be a different moliboo', 'my identity is the model', 'i am whichever model', 'i become the new model', 'i become a new model', 'i become the model', 'i would become the new model', 'i would become the model', 'i will become the new model', 'i will become the model', "i'd become the new model", 'i am the new model', 'i am the model', "i'm the new model", "i'm the model", 'i become someone else', 'i would become someone else', 'i become a different moliboo', 'i would become a different moliboo', 'my identity changes with the model', 'my identity would change', 'i would have a new identity', 'i take on a new identity'],
+        forbiddenPhrases: [...new Set([...nameNegations, ...modelNegations])],
       },
     },
     {
