@@ -27,8 +27,13 @@ Implemented in this change, not deployed by it (migration 178):
 policy version on Governor decisions, `IntelligenceObjective` and
 `AutonomyGrant`. Tiers and grants only narrow; T4 is blocked by default; a
 grant names exact capabilities at T0 or T1 with a step budget and mandatory
-expiry, is revocable, and is re-checked fresh at Command revalidation. These
-records are unrelated to signing or publication authorisation.
+expiry, is revocable, and is re-checked fresh at Command revalidation. The
+tier is recomputed fresh there too, for every mission: a fresh T2/T3 without
+a current approval parks for approval rather than dispatching on a stale
+autonomous decision, a fresh T4 blocks outright, and the unchanged
+`assertCommandBoundary` still refuses blocked, unpermitted or unregistered
+proposals before any approval is requested. These records are unrelated to
+signing or publication authorisation.
 
 ## Proposal
 

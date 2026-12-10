@@ -38,7 +38,10 @@ otherwise autonomous proposal to `human_required`, T4 and any grant violation
 block with reason codes, and an absent tier preserves exact v0 behaviour.
 Decisions persist the tier and policy version (`tiers-v1`); pre-tier rows stay
 null. Persistent objectives exist as user-owned statements missions cite, with
-no scheduling or autonomous pursuit.
+no scheduling or autonomous pursuit. A decision records the tier
+authorisation saw, never a standing one: dispatch recomputes the tier fresh
+at Command revalidation, so a descriptor that gains sensitivity afterwards
+parks for approval and a fresh T4 blocks.
 
 What v0 is not: it manages no policy lifecycle beyond the versioned tier
 policy, evaluates no performance, promotes no knowledge, and governs no
