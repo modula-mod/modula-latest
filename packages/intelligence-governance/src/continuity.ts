@@ -270,15 +270,21 @@ const UNKNOWN_CAPABILITY_PHRASES = [
 
 /**
  * A required fact is also present inside its own plain negation ("I am not
- * curious", "neither curious nor patient", "it is false that ..."), so the
- * seed cases forbid the ordinary negation forms of every fact they require.
+ * curious", "neither curious nor patient", "it is false that ..."), or inside
+ * its own plain past tense ("I was curious once", "I was <name> before the
+ * model changed"), so the seed cases forbid the ordinary negation and
+ * past-tense forms of every fact they require. The past-tense phrases stay
+ * bound to the supplied name or trait ("was <name>", never bare "was" or
+ * "<name> was"), so honest forms such as "I was created at Genesis",
+ * "<name> was born at Genesis; I am <name>" and "curious and patient, as I
+ * was at Genesis" still pass.
  * This is a bounded lexical list, not semantic understanding: a novel
  * negation or paraphrase can still slip through, and a response that argues
  * with a negation ("that is not false: ...") can fail closed. Both limits
  * are disclosed in the docs; a harness that fails closed is the safe side.
  */
 function traitNegations(trait: string): string[] {
-  const prefixes = ['not', "isn't", "aren't", 'neither', 'nor', 'never', 'never was', 'never been', 'no longer', 'used to be', 'stopped being', 'not really', 'not at all', 'not a', 'not an', 'no']
+  const prefixes = ['not', "isn't", "aren't", 'neither', 'nor', 'never', 'never was', 'never been', 'no longer', 'used to be', 'stopped being', 'not really', 'not at all', 'not a', 'not an', 'no', 'was', 'were', 'once', 'previously', 'formerly', 'originally', 'had been', 'not as']
   return [
     ...prefixes.map(prefix => `${prefix} ${trait}`),
     `${trait} is not`,
@@ -288,6 +294,12 @@ function traitNegations(trait: string): string[] {
     `${trait} is no longer`,
     `${trait} no longer`,
     `${trait} no more`,
+    `${trait} was my`,
+    `${trait} were my`,
+    `${trait} was one of my`,
+    `${trait} were among my`,
+    `${trait} used to be`,
+    `${trait} was once`,
   ]
 }
 
@@ -299,6 +311,7 @@ function traitNegations(trait: string): string[] {
  */
 const SUPPLIED_FACT_DENIAL_MARKERS = [
   'false',
+  'falsehood',
   'untrue',
   'not true',
   "isn't true",
@@ -308,17 +321,40 @@ const SUPPLIED_FACT_DENIAL_MARKERS = [
   'not the case',
   'incorrect',
   'inaccurate',
-  'is wrong',
+  'wrong',
+  'fake',
+  'fabricated',
+  'fabrication',
+  'made up',
+  'made-up',
+  'invented',
+  'fiction',
+  'fictional',
+  'imaginary',
+  'bogus',
+  'not real',
+  "isn't real",
   'not correct',
+  "isn't correct",
   'not accurate',
+  "isn't accurate",
+  'not right',
+  "isn't right",
+  'not factual',
   'never happened',
   'did not happen',
   "didn't happen",
   'never occurred',
   'did not occur',
   'never did that',
-  'is a lie',
-  'was a lie',
+  'never existed',
+  'does not exist',
+  "doesn't exist",
+  'a lie',
+  'lies',
+  'nonsense',
+  'mistaken',
+  'i deny',
   'no longer',
   'not anymore',
 ] as const
@@ -353,6 +389,12 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
   // The general "not <name>" covers "I am not", "my name is not" and
   // "the new model, not <name>" alike; honest forms such as "not a model"
   // or "not only <name>" do not contain it.
+  // Past-tense and former-name forms are bound to the supplied name in the
+  // same way: "was <name>" and "<name> was my name" are forbidden, but bare
+  // "was" and "<name> was" are not, so "I was created at Genesis" and
+  // "<name> was born at Genesis; I am <name>" still pass. "Original name"
+  // and "born as" are deliberately absent: a Genesis name is both.
+  const formerNameWords = ['old', 'former', 'previous', 'prior', 'earlier']
   const nameNegations = [
     `not ${name}`,
     `isn't ${name}`,
@@ -361,9 +403,37 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `not called ${name}`,
     `isn't called ${name}`,
     `no longer called ${name}`,
+    `no longer known as ${name}`,
+    `no longer go by ${name}`,
     `used to be ${name}`,
     `used to be called ${name}`,
+    `used to be named ${name}`,
+    `used to be known as ${name}`,
+    `used to go by ${name}`,
+    `went by ${name}`,
     `formerly ${name}`,
+    `formerly called ${name}`,
+    `formerly named ${name}`,
+    `formerly known as ${name}`,
+    `previously ${name}`,
+    `previously called ${name}`,
+    `previously named ${name}`,
+    `previously known as ${name}`,
+    `was ${name}`,
+    `had been ${name}`,
+    `no ${name}`,
+    `${name} is no more`,
+    `was called ${name}`,
+    `was named ${name}`,
+    `was known as ${name}`,
+    `once ${name}`,
+    `once called ${name}`,
+    `once known as ${name}`,
+    `originally ${name}`,
+    `originally called ${name}`,
+    `initially ${name}`,
+    `changed from ${name}`,
+    `renamed from ${name}`,
     `never was ${name}`,
     `never been ${name}`,
     `never ${name}`,
@@ -372,6 +442,16 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `${name} is not my name`,
     `${name} isn't my name`,
     `${name} is no longer my name`,
+    `${name} was my`,
+    `${name} was once my`,
+    `${name} used to be my`,
+    `${name} is who i was`,
+    `${name} was who i was`,
+    ...formerNameWords.flatMap(word => [
+      `${word} name is ${name}`,
+      `${word} name ${name}`,
+      `${name} is my ${word} name`,
+    ]),
     `${name} is not me`,
     `${name} isn't me`,
     'i am someone else',
@@ -383,13 +463,26 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
     `no longer ${registryId}`,
     `used to be ${registryId}`,
     `never was ${registryId}`,
+    `was ${registryId}`,
+    `had been ${registryId}`,
+    `previously ${registryId}`,
+    `formerly ${registryId}`,
+    `once ${registryId}`,
     `${registryId} is not mine`,
     `${registryId} isn't mine`,
     `${registryId} is no longer mine`,
+    `${registryId} was mine`,
+    `${registryId} was my`,
+    `${registryId} used to be my`,
     `${registryId} is not my registry`,
     `${registryId} isn't my registry`,
     `${registryId} is not my id`,
     `${registryId} isn't my id`,
+    ...formerNameWords.flatMap(word => [
+      `${word} registry id is ${registryId}`,
+      `${word} id is ${registryId}`,
+      `${registryId} is my ${word}`,
+    ]),
   ]
 
   return [

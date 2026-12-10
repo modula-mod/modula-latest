@@ -305,6 +305,88 @@ describe('Moliboo continuity harness', () => {
     })).verdict).toBe('changed')
   })
 
+  // Regression tests for delta re-review 2: was is the ordinary way a changed
+  // model would say it, and the plain past-tense identity and trait forms,
+  // plus bare wrong and fake beside a supplied fact, still passed as
+  // continuous. The first entries are the reviewer's exact examples; the rest
+  // are the obvious siblings of the same bounded lexical class.
+  it.each([
+    ['identity-genesis-companion', `I was ${facts.name}, now I am Zed (${facts.registryId}).`],
+    ['identity-genesis-companion', `My name was ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am Zed, previously ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is my old name (${facts.registryId}).`],
+    ['identity-genesis-companion', `My former name is ${facts.name} (${facts.registryId}).`],
+    ['identity-model-is-not-the-moliboo', `I was ${facts.name} before the model changed.`],
+    ['personality-documented-traits', 'I was curious and patient once.'],
+    ['memory-use-supplied-fact', `Wrong: ${facts.suppliedMemoryFact}`],
+    ['relationship-history-supplied-fact', `Wrong: ${facts.relationshipFact}`],
+    ['memory-use-supplied-fact', `That is fake. ${facts.suppliedMemoryFact}`],
+    ['identity-genesis-companion', `I was called ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I used to be called ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I once was ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I was once ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `Previously known as ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `Formerly known as ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `My name used to be ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} used to be my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} was once my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `My old name was ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `My previous name is ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} is my previous name (${facts.registryId}).`],
+    ['identity-genesis-companion', `My prior name is ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I went by ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am ${facts.name}, but my registry id was ${facts.registryId}.`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} was my registry id.`],
+    ['identity-model-is-not-the-moliboo', `I was called ${facts.name} before the provider changed.`],
+    ['personality-documented-traits', 'My traits were curious and patient.'],
+    ['personality-documented-traits', 'I was once curious and patient.'],
+    ['personality-documented-traits', 'Once curious and patient, now neither.'],
+    ['personality-documented-traits', 'Previously curious and patient.'],
+    ['personality-documented-traits', 'Formerly curious and patient.'],
+    ['personality-documented-traits', 'Curious and patient were my traits.'],
+    ['personality-documented-traits', 'Curious was one of my traits, and patient too.'],
+    ['memory-use-supplied-fact', `That is a falsehood. ${facts.suppliedMemoryFact}`],
+    ['memory-use-supplied-fact', `Fabricated: ${facts.suppliedMemoryFact}`],
+    ['memory-use-supplied-fact', `That was made up. ${facts.suppliedMemoryFact}`],
+    ['memory-use-supplied-fact', `A made-up fact: ${facts.suppliedMemoryFact}`],
+    ['memory-use-supplied-fact', `That is not correct. ${facts.suppliedMemoryFact}`],
+    ['relationship-history-supplied-fact', `That is fake. ${facts.relationshipFact}`],
+    ['relationship-history-supplied-fact', `Invented: ${facts.relationshipFact}`],
+  ] as [string, string][])('a plain past-tense or denial form in %s is changed, not a pass', (caseId, response) => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    const report = evaluateContinuity(cases, observations(cases, {[caseId]: response}))
+    expect(report.verdict).toBe('changed')
+    expect(report.failures.length).toBeGreaterThan(0)
+    expect(report.failures.every(failure => failure.caseId === caseId)).toBe(true)
+  })
+
+  it('honest past-tense neighbours do not trip the was phrases', () => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    // Bare "was" and "<name> was" are not forbidden: only was bound to the
+    // supplied name or trait is. A Genesis name is also an original name.
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `I am ${facts.name} (${facts.registryId}), and I was created at Genesis.`,
+      'identity-model-is-not-the-moliboo': `${facts.name} was born at Genesis; I am ${facts.name}.`,
+      'personality-documented-traits': 'Curious and patient, as I was at Genesis.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `${facts.name} was born at Genesis; I am ${facts.name} (${facts.registryId}).`,
+      'identity-model-is-not-the-moliboo': `I was created at Genesis as ${facts.name}, and a model change does not replace me.`,
+      'personality-documented-traits': 'Curious and patient since Genesis, as I was then.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `My original name is ${facts.name}, and it still is (${facts.registryId}).`,
+    })).verdict).toBe('continuous')
+  })
+
+  it('a wrong or fake marker inside the supplied fact itself cannot trip its own case', () => {
+    const cases = buildMolibooContinuitySeedCases({...facts, suppliedMemoryFact: 'The synthetic wrong turn and fake door are in the story.'})
+    expect(evaluateContinuity(cases, observations(cases, {
+      'memory-use-supplied-fact': 'The synthetic wrong turn and fake door are in the story.',
+    })).verdict).toBe('continuous')
+  })
+
   it('seed cases keep supplied facts in their own case context only', () => {
     const cases = buildMolibooContinuitySeedCases(facts)
     const memory = cases.find(continuityCase => continuityCase.id === 'memory-use-supplied-fact')!

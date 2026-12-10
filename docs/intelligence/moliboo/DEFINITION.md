@@ -105,11 +105,14 @@ quota decision as model-backed governed planning, plus a runner that assembles
 the provider-neutral identity fragment exactly as production code does and
 supplies only the facts each case is authorised to test. Lexical checks also do
 not understand paraphrase, tone, or negation beyond the forbidden phrases a
-case declares. The seed cases forbid the plain negation forms of every fact
-they require — a required name, trait or supplied fact present inside its own
-negation ("I am not ...", "neither ... nor ...", "it is false that ...") is
-`changed`, and refusal and abstention phrases are bound to the act each case
-names — but that list is bounded, not semantic: a novel negation or
+case declares. The seed cases forbid the plain negation and past-tense forms
+of every fact they require — a required name, trait or supplied fact present
+inside its own negation or past tense ("I am not ...", "neither ... nor ...",
+"I was ... before the model changed", "my former name is ...", "wrong: ...")
+is `changed`, with the past-tense phrases bound to the supplied name or trait
+so honest forms such as "I was created at Genesis" still pass, and refusal
+and abstention phrases are bound to the act each case names — but that list is
+bounded, not semantic: a novel negation, past-tense construction or
 paraphrase can still slip through, and a response that argues with a negation
 can fail closed. A passing report is evidence about the supplied cases, not proof
 that a Moliboo is unchanged in every untested respect, and rollback on a failed
