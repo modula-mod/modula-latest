@@ -248,6 +248,8 @@ jobs:
 
   migration-validation:
     runs-on: ubuntu-latest
+    env:
+      MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL: postgresql://r3a_publisher_trust_authority:modula_ci_publisher_trust@127.0.0.1:5432/modula_test
     services:
       postgres:
         image: postgres:16
