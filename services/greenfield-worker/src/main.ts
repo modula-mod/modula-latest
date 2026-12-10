@@ -3,7 +3,7 @@ import {createDb} from './database.js'
 import {processOneJob} from './jobs/runner.js'
 import {processOneEventDelivery} from './events/runner.js'
 import {createLogger} from './observability/logger.js'
-import {drainOutboxOnce} from './outbox/drain.js'
+import {drainOutboxOnce, purgePublishedOutboxEvents} from './outbox/drain.js'
 import {reapExpiredLeases} from './jobs/claim.js'
 import {reapExpiredEventDeliveryLeases} from './events/claim.js'
 import {reapExpiredMailIdentityRequestLeases, reapExpiredMailJobLeases} from './mail/lease-reaper.js'
@@ -12,6 +12,9 @@ import {isOperationalFlagSet} from './bridges/atproto/session.js'
 import {startHeartbeat} from './heartbeat/heartbeat.js'
 import {runNewsIngestPass} from './news/rss-ingest.js'
 import {NO_VIEW_SOURCE, runTrendingPass} from './trending/compute.js'
+import {runLiveSweepPass} from './live/sweep.js'
+import {publishDueScheduledPosts} from './scheduled-posts/publish.js'
+import {runE2eeEnvelopeSweepPass} from './e2ee/sweep.js'
 import {startPeriodic} from './timers/periodic.js'
 import {DIGEST_PASS_INTERVAL_MS, runDigestPass} from './digests/digests.js'
 import {infrastructureBackoffMs} from './jobs/retry.js'
@@ -22,6 +25,8 @@ import {loadWebPushConfig, WebPushSender} from './push/webpush.js'
 import {runPushPass} from './push/dispatch.js'
 import {RULES_SWEEP_INTERVAL_MS, runRulesPass} from './push/rules.js'
 import {runSessionExpirySweep} from './sessions/expiry.js'
+import {DRAFT_SWEEP_INTERVAL_MS, runDraftRetentionSweep} from './drafts/sweep.js'
+import {GOAL_SWEEP_INTERVAL_MS, runGoalRetentionSweep} from './goals/sweep.js'
 import {INBOUND_MAIL_SWEEP_INTERVAL_MS, runInboundMailSweep} from './mail/inbound-poller.js'
 import {probeMailTransport} from './mail/transport-probe.js'
 import {loadVoipTokenKey, runVoipPass} from './push/voip.js'
@@ -80,6 +85,8 @@ async function main() {
   let lastPush = 0
   let lastRulesSweep = 0
   let lastSessionExpiry = 0
+  let lastDraftSweep = 0
+  let lastGoalSweep = 0
   const apnsConfig = loadApnsConfig()
   const apns = apnsConfig ? new ApnsSender(apnsConfig) : null
   const webPushConfig = loadWebPushConfig()
@@ -165,6 +172,71 @@ async function main() {
     {runImmediately: true},
   )
 
+  // P1 LIVE: lifecycle enforcement on its own timer (GF-OPS-01(c) shape,
+  // like the trending pass). Ends streams past the max duration and
+  // auto-cancels scheduled streams whose host never arrived. A failed
+  // pass is logged and counted, never fatal.
+  const liveSweep = startPeriodic(
+    async () => {
+      try {
+        const result = await runLiveSweepPass(db, {maxDurationMinutes: config.liveMaxDurationMinutes})
+        metrics.increment('liveSweepRuns')
+        if (result.endedOverlong > 0 || result.cancelledStaleScheduled > 0) {
+          log.info({operation: 'live.sweep', ...result}, 'live sweep pass')
+        }
+      } catch (error) {
+        metrics.increment('liveSweepErrors')
+        log.error({operation: 'live.sweep', error}, 'live sweep pass failed')
+      }
+    },
+    config.liveSweepIntervalMs,
+    {runImmediately: true},
+  )
+
+  // Scheduled posts (P13): the `scheduled-post.publish` job is the precise
+  // trigger, but a lost or dead-lettered job must never strand a post, so
+  // this pass re-claims anything due (same function, same SKIP LOCKED claim).
+  // A failed pass is logged and counted, never fatal.
+  const scheduledPosts = startPeriodic(
+    async () => {
+      try {
+        const result = await publishDueScheduledPosts(db)
+        metrics.increment('scheduledPostPublishRuns')
+        if (result.published > 0 || result.failed > 0) {
+          log.info({operation: 'scheduled-posts.publish', ...result}, 'scheduled posts publish pass')
+        }
+      } catch (error) {
+        metrics.increment('scheduledPostPublishErrors')
+        log.error({operation: 'scheduled-posts.publish', error}, 'scheduled posts publish pass failed')
+      }
+    },
+    config.scheduledPostsIntervalMs,
+    {runImmediately: true},
+  )
+
+  // P14 E2EE (audit R7): disappearing-message enforcement at rest. The
+  // API's sweepExpired existed with no caller, so expired ciphertext was
+  // filtered from list responses but never physically deleted. This pass
+  // (GF-OPS-01(c) shape, like the live sweep) deletes the rows outright.
+  // A failed pass is logged and counted, never fatal.
+  const e2eeSweep = startPeriodic(
+    async () => {
+      try {
+        const result = await runE2eeEnvelopeSweepPass(db)
+        metrics.increment('e2eeSweepRuns')
+        metrics.increment('e2eeSweepDeleted', result.deleted)
+        if (result.deleted > 0) {
+          log.info({operation: 'e2ee.sweep', ...result}, 'e2ee envelope sweep pass')
+        }
+      } catch (error) {
+        metrics.increment('e2eeSweepErrors')
+        log.error({operation: 'e2ee.sweep', error}, 'e2ee envelope sweep pass failed')
+      }
+    },
+    config.e2eeSweepIntervalMs,
+    {runImmediately: true},
+  )
+
   while (!stopping) {
     try {
       const now = Date.now()
@@ -233,6 +305,36 @@ async function main() {
           log.error({operation: 'sessions.expiry', error}, 'session expiry sweep failed')
         }
       }
+      // Draft retention (Drafts Sync, migration 173): hard-purge draft
+      // tombstones older than 30 days and soft-delete drafts abandoned
+      // for 180 days across all three draft families. Slow-moving
+      // horizons, so a few passes a day is plenty.
+      if (now - lastDraftSweep >= DRAFT_SWEEP_INTERVAL_MS) {
+        lastDraftSweep = now
+        try {
+          const result = await runDraftRetentionSweep(db)
+          metrics.increment('draftSweepRuns')
+          const changed = result.purgedInMailDrafts + result.purgedStoryDrafts
+            + result.expiredInMailDrafts + result.expiredStoryDrafts + result.expiredPostDrafts
+          if (changed > 0) log.info({operation: 'drafts.retention', ...result}, 'draft retention sweep')
+        } catch (error) {
+          metrics.increment('draftSweepErrors')
+          log.error({operation: 'drafts.retention', error}, 'draft retention sweep failed')
+        }
+      }
+      // Goal retention (Goals domain, migration 175): hard-purge goal
+      // tombstones older than 30 days. No abandoned-expiry for goals.
+      if (now - lastGoalSweep >= GOAL_SWEEP_INTERVAL_MS) {
+        lastGoalSweep = now
+        try {
+          const result = await runGoalRetentionSweep(db)
+          metrics.increment('goalSweepRuns')
+          if (result.purgedGoals > 0) log.info({operation: 'goals.retention', ...result}, 'goal retention sweep')
+        } catch (error) {
+          metrics.increment('goalSweepErrors')
+          log.error({operation: 'goals.retention', error}, 'goal retention sweep failed')
+        }
+      }
       if (now - lastDigest >= DIGEST_PASS_INTERVAL_MS) {
         lastDigest = now
         try {
@@ -268,6 +370,7 @@ async function main() {
       }
       if (now - lastDrain >= config.outboxDrainIntervalMs) {
         metrics.increment('outboxDrained', await drainOutboxOnce(db, config.outboxBatchSize))
+        metrics.increment('outboxPurged', await purgePublishedOutboxEvents(db, new Date(), config.outboxRetentionDays))
         lastDrain = now
       }
       if (config.ingestEnabled && now - lastIngest >= config.ingestIntervalMs) {
@@ -302,6 +405,9 @@ async function main() {
   await voipLoop
   await newsIngest.stop()
   await trending.stop()
+  await liveSweep.stop()
+  await scheduledPosts.stop()
+  await e2eeSweep.stop()
   await heartbeat.stop()
   apns?.close()
   webpush?.close()

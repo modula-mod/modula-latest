@@ -398,6 +398,14 @@ export class MailService {
   }
 }
 
+/** The Message-ID for a mail job, generated once at enqueue and persisted on the
+ *  job row (provider_message_id). Every delivery attempt reuses it, so a retry
+ *  after a post-SMTP crash carries the same Message-ID and the recipient's
+ *  server / threading can dedupe the copies. */
+function newMailMessageId(): string {
+  return `<${uuidv7()}@modula.digital>`
+}
+
 async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMessage): Promise<QueuedMailJob> {
   const to = normalizeEmail(message.to)
   if (!to) throw mailValidationError('Valid mail recipient required')
@@ -430,7 +438,7 @@ async function insertMailJob(db: MailWriteDb, config: AppConfig, message: MailMe
       status: 'queued',
       attempt_count: 0,
       maximum_attempts: 4,
-      provider_message_id: null,
+      provider_message_id: newMailMessageId(),
       failure_category: null,
       failure_message: null,
       correlation_id: message.correlationId ?? null,
@@ -525,7 +533,7 @@ export async function insertInMailSendJob(
       status: 'queued',
       attempt_count: 0,
       maximum_attempts: 4,
-      provider_message_id: null,
+      provider_message_id: newMailMessageId(),
       failure_category: null,
       failure_message: null,
       correlation_id: input.correlationId ?? null,
@@ -631,7 +639,7 @@ export async function insertNewsroomMailJob(
       status: 'queued',
       attempt_count: 0,
       maximum_attempts: 4,
-      provider_message_id: null,
+      provider_message_id: newMailMessageId(),
       failure_category: null,
       failure_message: null,
       correlation_id: input.correlationId,

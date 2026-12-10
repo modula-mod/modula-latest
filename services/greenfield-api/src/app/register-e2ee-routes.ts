@@ -1,0 +1,177 @@
+import type {FastifyInstance} from 'fastify'
+
+import type {ModulaDb} from '../database/client.js'
+import {E2EE_OPK_LOW_STOCK, E2eeService} from '../domains/e2ee/service.js'
+import {requireCapability} from '../security/auth-context.js'
+import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
+
+function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
+  const code = error?.code
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'INVALID_CURSOR' || code === 'CONVERSATION_ENCRYPTED') {
+    return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
+  }
+  reply.log?.error?.({requestId, error: {name: error?.name, message: error?.message}}, fallback)
+  return reply.code(statusForError('SERVER_ERROR')).send(failureEnvelope('SERVER_ERROR', fallback, requestId))
+}
+
+/**
+ * P14 E2E DMs: key server (design section 5.3), opaque envelope relay
+ * (section 6), disappearing/edit/delete handling (sections 7-8),
+ * screenshot-alert relay (section 9, just another envelope kind) and the
+ * consented-disclosure report endpoint (section 10.2). All routes are
+ * behind the e2ee flag (section 16 rollout: default off until audit).
+ */
+export async function registerE2eeRoutes(
+  app: FastifyInstance,
+  db: ModulaDb,
+  options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>; enabled: boolean},
+): Promise<{sweepExpiredE2eeEnvelopes: () => Promise<number>}> {
+  const service = new E2eeService(db)
+  const {feedConfig, writeConfig, enabled} = options
+  const disabled = (reply: any, request: any) => {
+    if (enabled) return false
+    reply.code(statusForError('CAPABILITY_DISABLED')).send(failureEnvelope('CAPABILITY_DISABLED', 'End-to-end encrypted messages are not available', request.id))
+    return true
+  }
+
+  app.post('/v1/e2ee/keys', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      return reply.code(201).send(successEnvelope(await service.uploadBundle(auth.actorId, request.body as never), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to upload keys')
+    }
+  })
+
+  app.post('/v1/e2ee/keys/rotate', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await service.rotate(auth.actorId, request.body as never), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to rotate keys')
+    }
+  })
+
+  app.get('/v1/e2ee/keys/count', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const q = request.query as {deviceId?: string}
+      const remaining = await service.opkCount(auth.actorId, q.deviceId)
+      return reply.send(successEnvelope({oneTimePrekeysRemaining: remaining, oneTimePrekeysLow: remaining < E2EE_OPK_LOW_STOCK}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to count keys')
+    }
+  })
+
+  app.get('/v1/e2ee/keys/:userId', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {userId} = request.params as {userId: string}
+    const q = request.query as {consume?: string}
+    try {
+      // Audit R3: ?consume=false is the non-consuming bundle read used for
+      // cheap identity re-verification; the default fetch still consumes
+      // one one-time prekey per device for session establishment.
+      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId, {consumeOneTimePrekey: q.consume !== 'false'}), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to fetch keys')
+    }
+  })
+
+  app.get('/v1/e2ee/keys/:userId/peek', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {userId} = request.params as {userId: string}
+    try {
+      // Audit R3, contract route for the native client: the non-consuming
+      // bundle read used for cheap identity re-verification. Same response
+      // shape as the consuming fetch, but oneTimePrekey is null and the
+      // remaining one-time-prekey count does not move.
+      return reply.send(successEnvelope(await service.fetchBundles(auth.actorId, userId, {consumeOneTimePrekey: false}), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to fetch keys')
+    }
+  })
+
+  app.get('/v1/e2ee/devices/:userId', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {userId} = request.params as {userId: string}
+    try {
+      return reply.send(successEnvelope({devices: await service.listDevices(userId)}, request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load devices')
+    }
+  })
+
+  app.post('/v1/conversations/:id/e2ee/enable', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    const {id} = request.params as {id: string}
+    try {
+      return reply.send(successEnvelope(await service.enableForConversation(auth.actorId, id), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to enable encryption')
+    }
+  })
+
+  app.post('/v1/conversations/:id/e2ee/envelopes', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    const {id} = request.params as {id: string}
+    try {
+      return reply.code(201).send(successEnvelope(await service.sendEnvelope(auth.actorId, id, request.body as never), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to send encrypted message')
+    }
+  })
+
+  app.get('/v1/conversations/:id/e2ee/envelopes', feedConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    const {id} = request.params as {id: string}
+    const q = request.query as {limit?: string; cursor?: string}
+    try {
+      return reply.send(successEnvelope(await service.listEnvelopes(auth.actorId, id, q.limit, q.cursor), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load encrypted messages')
+    }
+  })
+
+  app.post('/v1/e2ee/envelopes/:envelopeId/read', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'post:engage')
+    if (!auth) return
+    const {envelopeId} = request.params as {envelopeId: string}
+    try {
+      return reply.send(successEnvelope(await service.markRead(auth.actorId, envelopeId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to mark message read')
+    }
+  })
+
+  app.post('/v1/e2ee/reports/disclosure', writeConfig, async (request, reply) => {
+    if (disabled(reply, request)) return
+    const auth = requireCapability(request, reply, 'report:create')
+    if (!auth) return
+    try {
+      return reply.code(201).send(successEnvelope(await service.createDisclosure(auth.actorId, request.body as never), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to submit report')
+    }
+  })
+
+  return {sweepExpiredE2eeEnvelopes: () => service.sweepExpired()}
+}

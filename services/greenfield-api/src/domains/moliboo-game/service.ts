@@ -60,23 +60,37 @@ function cleanCharacterId(raw: unknown): string {
  * evidence-backed grants (quest/achievement/collection claims, premium
  * entitlements, admin grants). Free items are usable without ownership rows.
  */
+export const MOLIBOO_CATALOGUE_CACHE_TTL_MS = 60_000
+
 export class MolibooGameService {
   private cache: {items: Map<string, ItemRow>; sets: SetRow[]; buffs: Map<string, BuffDefinition & {name: string; description: string}>; quests: QuestRow[]} | null = null
+  private cacheLoadedAt = 0
 
-  constructor(private readonly db: ModulaDb, private readonly options: {premiumEnabled: boolean}) {}
+  constructor(
+    private readonly db: ModulaDb,
+    private readonly options: {premiumEnabled: boolean; catalogueCacheTtlMs?: number; now?: () => number},
+  ) {}
 
   private get exec(): Exec {
     return this.db as unknown as Kysely<any>
   }
 
   private async catalogue() {
-    if (this.cache) return this.cache
+    // L2: the catalogue cache used to live for the whole process, so a
+    // deactivated quest/item stayed live until a restart. It now expires
+    // after a short TTL (default 60s); the next read after expiry reloads
+    // from the database, so catalogue changes take effect without a
+    // restart while hot paths still avoid a query per call.
+    const ttlMs = this.options.catalogueCacheTtlMs ?? MOLIBOO_CATALOGUE_CACHE_TTL_MS
+    const nowMs = this.options.now ? this.options.now() : Date.now()
+    if (this.cache && nowMs - this.cacheLoadedAt < ttlMs) return this.cache
     const [items, sets, buffs, quests] = await Promise.all([
       sql<ItemRow>`SELECT * FROM greenfield_moliboo_items ORDER BY sort_order, item_id`.execute(this.exec),
       sql<SetRow>`SELECT * FROM greenfield_moliboo_outfit_sets WHERE active ORDER BY sort_order, set_id`.execute(this.exec),
       sql<any>`SELECT * FROM greenfield_moliboo_buff_definitions`.execute(this.exec),
       sql<QuestRow>`SELECT * FROM greenfield_moliboo_quests WHERE active ORDER BY sort_order, quest_id`.execute(this.exec),
     ])
+    this.cacheLoadedAt = this.options.now ? this.options.now() : Date.now()
     this.cache = {
       items: new Map(items.rows.map(row => [row.item_id, row])),
       sets: sets.rows,
@@ -330,6 +344,35 @@ export class MolibooGameService {
     return touched
   }
 
+  /**
+   * Serialise the check-then-act anti-farm windows per key. Each window is
+   * a SELECT followed by an event insert; under READ COMMITTED two
+   * concurrent transactions with distinct idempotency keys both see the
+   * pre-check state and both count, so a parallel burst bypasses the
+   * window. Taking the transaction-scoped advisory lock before the check
+   * makes the check-and-apply atomic per key — the same pattern polls
+   * (domains/posts/polls.ts) and follows (lockRelationship) already use.
+   */
+  private async advisoryLock(t: Exec, key: string) {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(t)
+  }
+
+  /** Care count window and skill cooldown are per (account, character). */
+  private async lockCharacter(t: Exec, accountId: string, characterId: string) {
+    await this.advisoryLock(t, `moliboo-game:${accountId}:${characterId}`)
+  }
+
+  /**
+   * The daily activity cap in completeActivity is per account: its count
+   * query filters by account alone (characterId is optional and may be
+   * null), so the lock must be per account too — a per-character lock
+   * would leave completions for other characters, or no character,
+   * unserialised against the same cap.
+   */
+  private async lockAccountActivity(t: Exec, accountId: string) {
+    await this.advisoryLock(t, `moliboo-game:activity:${accountId}`)
+  }
+
   async care(accountId: string, rawCharacterId: unknown, body: {action?: unknown; idempotencyKey?: unknown}) {
     const characterId = cleanCharacterId(rawCharacterId)
     if (typeof body.action !== 'string' || !(CARE_ACTIONS as readonly string[]).includes(body.action)) throw new GameRuleError('VALIDATION_FAILED', `action must be one of ${CARE_ACTIONS.join(', ')}`)
@@ -337,6 +380,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockCharacter(t, accountId, characterId)
       const recent = await sql<any>`SELECT 1 FROM greenfield_moliboo_events WHERE account_id = ${accountId} AND character_id = ${characterId}
         AND event_type = 'care' AND detail->>'action' = ${action} AND (detail->>'counted')::boolean
         AND occurred_at > NOW() - make_interval(secs => ${CARE_COUNT_WINDOW_SECONDS}) LIMIT 1`.execute(t)
@@ -354,6 +398,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockCharacter(t, accountId, characterId)
       const skill = (await sql<any>`SELECT * FROM greenfield_moliboo_skills WHERE skill_id = ${skillId} AND character_id = ${characterId}`.execute(t)).rows[0]
       if (!skill) throw new GameRuleError('NOT_FOUND', 'This Moliboo does not have that skill')
       const replay = await sql<any>`SELECT 1 FROM greenfield_moliboo_events WHERE account_id = ${accountId} AND idempotency_key = ${`skill:${key}`}`.execute(t)
@@ -378,6 +423,7 @@ export class MolibooGameService {
     const key = cleanIdempotencyKey(body.idempotencyKey)
     return this.db.transaction().execute(async trx => {
       const t = trx as unknown as Transaction<any>
+      await this.lockAccountActivity(t, accountId)
       const today = await sql<{n: number}>`SELECT count(*)::int AS n FROM greenfield_moliboo_events WHERE account_id = ${accountId}
         AND event_type = 'activity_complete' AND (detail->>'counted')::boolean AND occurred_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`.execute(t)
       const counts = (today.rows[0]?.n ?? 0) < ACTIVITY_DAILY_COUNT_LIMIT

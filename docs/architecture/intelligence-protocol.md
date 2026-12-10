@@ -5,6 +5,8 @@
 
 This document freezes the vocabulary both implementations should honor. It is not a code-generation schema.
 
+Canonical intelligence definitions and status: [`docs/intelligence/README.md`](../intelligence/README.md).
+
 ---
 
 ## Capabilities

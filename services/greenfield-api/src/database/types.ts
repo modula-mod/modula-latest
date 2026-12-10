@@ -3,7 +3,7 @@ import type {Generated} from 'kysely'
 export type ActorKind = 'person' | 'team' | 'organisation' | 'service'
 export type ProfileKind = 'person' | 'creator' | 'professional' | 'organisation' | 'team'
 export type ProfileVisibility = 'public' | 'followers' | 'teams' | 'private'
-export type PostKind = 'text' | 'media' | 'link' | 'module'
+export type PostKind = 'text' | 'media' | 'link' | 'module' | 'long' | 'article'
 export type FeedMode = 'following' | 'forYou' | 'modules'
 export type Audience = 'public' | 'followers' | 'private'
 export type ReplyPermission = 'everyone' | 'followers' | 'mentioned' | 'none'
@@ -15,6 +15,9 @@ export type CommunityPostingPolicy = 'members' | 'moderators'
 export type CommunityRole = 'owner' | 'admin' | 'moderator' | 'member' | 'restricted'
 export type CommunityMembershipStatus = 'active' | 'pending' | 'banned' | 'left'
 export type PostDraftState = 'editing' | 'published'
+export type InMailDraftState = 'editing' | 'sent'
+export type GoalStatus = 'active' | 'completed' | 'archived'
+export type StoryDraftState = 'editing' | 'published'
 
 export type SessionStatus = 'active' | 'expired' | 'revoked' | 'suspended'
 export type AuthenticationMethodType = 'passkey' | 'password' | 'email_otp' | 'totp' | 'recovery_code' | 'apple' | 'oidc'
@@ -39,7 +42,7 @@ export type AuthenticationDeliveryChannel = 'email' | 'authenticator' | 'webauth
 export type SecurityEventSeverity = 'info' | 'notice' | 'warning' | 'critical'
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
 export type FollowRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'other'
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed'
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
@@ -158,7 +161,7 @@ export type GreenfieldModuleSecretStatus = 'active' | 'rotated' | 'revoked' | 'd
 export type GreenfieldModuleJobRegistrationStatus = 'registered' | 'paused' | 'disabled' | 'quarantined' | 'removed'
 export type GreenfieldModuleUiContributionSurface = 'board' | 'profile-tabs' | 'settings' | 'composer-tools' | 'context-menu' | 'search-provider' | 'module-route' | 'widget'
 export type GreenfieldModuleServiceInvocationStatus = 'accepted' | 'completed' | 'failed' | 'denied' | 'timed-out'
-export type GreenfieldExtensionProductKind = 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'service' | 'engine' | 'game' | 'integration' | 'theme'
+export type GreenfieldExtensionProductKind = 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'service' | 'engine' | 'game' | 'integration' | 'theme' | 'panel' | 'extension'
 export type GreenfieldExtensionContributionKind = 'view.section' | 'toolbar.action' | 'editor.command' | 'editor.attachment' | 'menu.item' | 'contextMenu.item' | 'settings.section' | 'home.section' | 'widget' | 'record.decorator' | 'search.provider' | 'composer.tool' | 'background.action'
 export type GreenfieldExtensionRuntimeState = 'NOT_INSTALLED' | 'RESOLVING' | 'INSTALLING' | 'INSTALLED' | 'ENABLING' | 'ENABLED' | 'DISABLING' | 'DISABLED' | 'UNINSTALLING' | 'UPDATE_AVAILABLE' | 'UPDATING' | 'INCOMPATIBLE' | 'QUARANTINED' | 'FAILED'
 export type GreenfieldExtensionContributionStatus = 'registered' | 'enabled' | 'disabled' | 'incompatible' | 'failed' | 'quarantined' | 'removed'
@@ -260,6 +263,11 @@ export type CallEventType =
   | 'started' | 'accepted' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed'
   | 'media_connected' | 'media_disconnected' | 'reconnected'
 
+/** P1 LIVE streaming (migration 141): scheduled -> live -> ended; scheduled -> cancelled. Terminal states have no exits. */
+export type LiveStreamStatus = 'scheduled' | 'live' | 'ended' | 'cancelled'
+export type LiveChatMode = 'open' | 'slow' | 'followers' | 'off'
+export type LiveCohostStatus = 'invited' | 'accepted' | 'removed'
+
 export interface Database {
   schema_metadata: {
     key: string
@@ -345,6 +353,8 @@ export interface Database {
     community_id: string | null
     community_moderation_state: 'visible' | 'hidden' | 'removed' | null
     community_featured_at: Date | null
+    edited_at: Date | null
+    edit_count: number
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -838,9 +848,12 @@ export interface Database {
     stories_enabled: boolean
     moliboo_care_enabled: boolean
     gubic_invites_enabled: boolean
+    live_enabled: boolean
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
+    quiet_hours_manual_active: boolean
+    quiet_hours_manual_until: Date | null
     timezone: string
     version: number
     created_at: Date
@@ -933,6 +946,7 @@ export interface Database {
     module_event_enabled: boolean
     extension_enabled: boolean
     admin_announcement_enabled: boolean
+    live_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean
@@ -981,6 +995,7 @@ export interface Database {
     reviewed_by_actor_id: string | null
     reviewed_at: Date | null
     resolution: string | null
+    on_behalf_of_actor_id: string | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
@@ -1251,12 +1266,21 @@ export interface Database {
   greenfield_account_app_preferences: {account_id: string; preferences: unknown; version: number; updated_at: Date}
   greenfield_digest_deliveries: {account_id: string; digest_kind: 'weekly' | 'morning'; period_key: string; outcome: 'queued' | 'quiet' | 'no-email'; mail_job_id: string | null; summary: unknown; created_at: Date}
   greenfield_creator_ledger_entries: {entry_id: string; account_id: string; entry_kind: 'earning' | 'payout' | 'refund' | 'fee' | 'adjustment'; amount_minor: string | number; currency: string; description: string; source: string; source_reference: string | null; occurred_at: Date; created_at: Date}
+  greenfield_creator_profiles: {account_id: string; enabled: boolean; stripe_account_id: string | null; created_at: Date; updated_at: Date}
+  greenfield_creator_gift_catalogue: {gift_id: string; code: string; name: string; price_minor: string | number; currency: string; sort_order: number; active: boolean; created_at: Date}
+  greenfield_creator_subscriptions: {subscription_id: string; fan_account_id: string; creator_account_id: string; tier_id: string; status: 'pending_payment' | 'active' | 'cancelling' | 'cancelled' | 'past_due'; provider: string; provider_reference: string | null; provider_customer_reference: string | null; provider_price_reference: string | null; current_period_start: Date | null; current_period_end: Date | null; cancel_at_period_end: boolean; created_at: Date; updated_at: Date}
+  greenfield_creator_tips: {tip_id: string; sender_account_id: string; creator_account_id: string; amount_minor: string | number; currency: string; message: string | null; status: 'pending_payment' | 'settled' | 'failed' | 'refunded'; provider: string; provider_reference: string | null; created_at: Date; updated_at: Date}
+  greenfield_creator_gifts: {gift_id: string; sender_account_id: string; creator_account_id: string; catalogue_gift_id: string; target_kind: 'post' | 'live_stream'; target_id: string; quantity: number; amount_minor: string | number; currency: string; status: 'pending_payment' | 'settled' | 'failed' | 'refunded'; provider: string; provider_reference: string | null; created_at: Date; updated_at: Date}
+  greenfield_creator_payouts: {payout_id: string; account_id: string; amount_minor: string | number; currency: string; state: 'requested' | 'processing' | 'paid' | 'failed'; provider: string; provider_reference: string | null; requested_at: Date; completed_at: Date | null; created_at: Date; updated_at: Date}
   greenfield_ad_fills: {fill_id: string; module_id: string; release_id: string; publisher_id: string; slot_id: string; format: 'banner' | 'interstitial' | 'rewarded'; campaign_id: string; creative: unknown; value_impression_minor: string | number; value_click_minor: string | number; account_id: string; expires_at: Date; created_at: Date}
   greenfield_ad_reports: {report_id: string; fill_id: string; module_id: string; slot_id: string; event: 'impression' | 'click'; account_id: string; gross_minor: string | number; currency: string; settlement_status: 'settled' | 'skipped'; settlement_reason: string | null; earning_minor: string | number; publisher_account_id: string | null; reported_at: Date; created_at: Date}
   greenfield_creator_post_views: {view_id: string; post_id: string; viewer_actor_id: string; viewed_date: Date; created_at: Date}
   greenfield_creator_profile_views: {view_id: string; profile_id: string; viewer_actor_id: string; viewed_date: Date; created_at: Date}
   greenfield_commerce_invoices: {invoice_id: string; account_id: string; invoice_number: string; state: 'open' | 'paid' | 'void' | 'refunded'; description: string; total_minor: string | number; currency: string; provider: string; provider_reference: string | null; issued_at: Date; paid_at: Date | null; created_at: Date}
-  greenfield_accounts: {account_id: string; primary_handle: string; status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'; is_test_account: Generated<boolean>; created_at: Date; updated_at: Date}
+  greenfield_accounts: {account_id: string; primary_handle: string; status: 'pendingVerification' | 'active' | 'suspended' | 'deactivated' | 'deleted'; is_test_account: Generated<boolean>; date_of_birth: Date | null; created_at: Date; updated_at: Date}
+  greenfield_family_links: {id: string; parent_actor_id: string; teen_actor_id: string; status: 'pending' | 'active' | 'declined' | 'revoked'; requested_by: 'parent' | 'teen'; parent_age_verified: boolean; created_at: Date; updated_at: Date; decided_at: Date | null; revoked_at: Date | null; deleted_at: Date | null; version: number}
+  greenfield_teen_safety_settings: {actor_id: string; daily_screen_time_minutes: number | null; quiet_hours_enabled: boolean; quiet_hours_start: number; quiet_hours_end: number; quiet_hours_time_zone: string | null; messaging_mode: 'followed-only' | 'parents-only' | 'off'; sensitive_content_limited: boolean; downloads_enabled: boolean; allow_public_profile: boolean; allow_public_profile_granted_by_actor_id: string | null; allow_public_profile_granted_at: Date | null; limits_set_by_parent: boolean; created_at: Date; updated_at: Date; version: number}
+  greenfield_teen_daily_activity: {actor_id: string; day: Date; active_minutes: number; last_heartbeat_at: Date | null; created_at: Date; updated_at: Date}
   greenfield_handles: {handle: string; account_id: string; status: 'active' | 'released' | 'reserved'; created_at: Date}
   greenfield_handle_history: {history_id: string; account_id: string; handle: string; action: string; created_at: Date}
   greenfield_reserved_handles: {handle: string; reason: string; created_at: Date}
@@ -1313,6 +1337,9 @@ export interface Database {
   greenfield_notification_delivery: {delivery_id: string; notification_id: string | null; batch_id: string | null; channel: 'inApp'; status: string; created_at: Date}
   greenfield_appearance_preferences: {account_id: string; mode: 'system' | 'light' | 'dim' | 'dark' | 'oled'; variant: 'standard' | 'forest' | 'ocean' | 'plum' | 'espresso' | 'spaceGray'; surface: 'native' | 'solid' | 'glass' | 'glay' | 'minimalSpatial' | 'skeuomorphic' | 'neomorphic'; accent_id: string; custom_accent: string | null; text_scale: number; bold_text: boolean; reduce_motion: boolean; reduce_transparency: boolean; increase_contrast: boolean; version: number; updated_at: Date}
   greenfield_board_layouts: {account_id: string; board_widget_ids: unknown; version: number; updated_at: Date}
+  greenfield_mascot_progress: {account_id: string; progress: unknown; version: number; updated_at: Date}
+  greenfield_profile_assemblies: {profile_id: string; owner_account_id: string; name: string; visibility: 'private' | 'public'; origin: 'created' | 'imported' | 'fork'; source_handle: string | null; source_name: string | null; identity: unknown; assembly: unknown; settings: unknown; version: number; created_at: Date; updated_at: Date; deleted_at: Date | null}
+  greenfield_active_assembly_profile: {account_id: string; profile_id: string; updated_at: Date}
   greenfield_extension_catalogue: {extension_id: string; slug: string; kind: string; name: string; description: string; version: string; publisher: string; trust: string; permissions: unknown; compatibility: unknown; manifest: unknown; catalogue_status: string; executable: boolean; distribution_model: GreenfieldDistributionModel; entitlement_id: string | null; created_at: Date; updated_at: Date}
   greenfield_extension_lifecycle_events: {event_id: string; account_id: string; extension_id: string; event: string; from_status: string | null; to_status: string | null; detail: unknown; created_at: Date}
   greenfield_extension_failures: {failure_id: string; account_id: string; extension_id: string; installation_id: string | null; code: string; message: string; retryable: boolean; created_at: Date}
@@ -1326,6 +1353,19 @@ export interface Database {
   greenfield_feed_likes: {actor_id: string; feed_id: string; liked_at: Generated<Date>}
   greenfield_custom_feeds: {id: string; owner_account_id: string; title: string; description: string; icon: string | null; definition: unknown; ranking: string; created_at: Date; updated_at: Date}
   greenfield_custom_feed_follows: {feed_id: string; follower_account_id: string; followed_at: Generated<Date>}
+  greenfield_topic_feeds: {slug: string; title: string; description: string; icon: string | null; kind: 'hashtag' | 'local'; tags: string[]; sort_order: number; enabled: boolean; created_at: Generated<Date>; updated_at: Generated<Date>; deleted_at: Date | null}
+  greenfield_hashtag_follows: {account_id: string; tag: string; created_at: Generated<Date>}
+  greenfield_algorithm_topic_controls: {account_id: string; tag: string; preference: 'more' | 'less' | 'muted'; updated_at: Generated<Date>}
+  greenfield_starter_packs: {id: string; owner_account_id: string; title: string; description: string; icon: string | null; created_at: Date; updated_at: Date}
+  greenfield_starter_pack_members: {pack_id: string; member_actor_id: string; position: number}
+  greenfield_starter_pack_feeds: {pack_id: string; feed_id: string; position: number}
+  greenfield_starter_pack_follows: {pack_id: string; follower_account_id: string; followed_at: Generated<Date>}
+  greenfield_year_recaps: {recap_id: string; account_id: string; year: number; payload: unknown; card_count: number; complete: boolean; share_token: string | null; share_created_at: Date | null; generated_at: Date; updated_at: Date}
+  greenfield_bots: {bot_id: string; owner_account_id: string; actor_id: string; handle: string; display_name: string; description: string; token_hash: string; webhook_url: string | null; webhook_signing_secret: string | null; commands: unknown; linked_mini_app_ids: unknown; status: string; created_at: Date; updated_at: Date}
+  greenfield_mini_apps: {mini_app_id: string; version: string; publisher_account_id: string; owner_bot_id: string | null; forge_draft_id: string | null; kind: string; package_hash: string | null; signature: string | null; signature_key_id: string | null; manifest: unknown; surfaces: unknown; status: string; category: string; title: string; description: string; icon_url: string | null; install_count: number; created_at: Date; updated_at: Date}
+  greenfield_mini_app_installs: {install_id: string; account_id: string; mini_app_id: string; version: string; installed_at: Date; uninstalled_at: Date | null}
+  greenfield_bot_events: {event_id: string; bot_id: string; event_type: string; conversation_id: string | null; actor_id: string | null; message_id: string | null; payload: unknown; webhook_status: string | null; created_at: Date}
+  greenfield_bot_message_keyboards: {message_id: string; bot_id: string; keyboard: unknown; created_at: Date}
   greenfield_news_items: {news_item_id: string; source_id: string; guid: string; title: string; description: string; url: string; image_url: string | null; published_at: Date; fetched_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_module_ratings: {rating_id: string; module_id: string; account_id: string; rating: number; created_at: Date; updated_at: Date}
   greenfield_module_reviews: {review_id: string; account_id: string; module_id: string; version: string; rating: number; review_text: string | null; hidden_at: Date | null; hidden_by_account_id: string | null; hidden_reason: string | null; created_at: Date; updated_at: Date}
@@ -1334,7 +1374,7 @@ export interface Database {
   greenfield_module_permissions: {permission_id: string; release_id: string; permission: string; reason: string; risk: 'low' | 'medium' | 'high' | 'restricted'; requested_at: Date}
   greenfield_module_permission_reviews: {review_id: string; installation_id: string | null; release_id: string; account_id: string; granted_permissions: unknown; denied_permissions: unknown; high_risk_increase: boolean; idempotency_key: string; reviewed_at: Date}
   greenfield_module_install_plans: {plan_id: string; account_id: string; release_id: string; installation_id: string | null; requested_version: string; resolved_dependencies: unknown; permission_decision: unknown; status: 'created' | 'queued' | 'claimed' | 'completed' | 'failed' | 'cancelled'; idempotency_key: string; install_descriptor: unknown | null; install_descriptor_sha256: string | null; created_at: Date; updated_at: Date}
-  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event' | 'feed' | 'newsroom' | 'browserExtension' | 'composerPanel'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
+  greenfield_module_contributions: {contribution_id: string; release_id: string; module_id: string; contribution_type: 'route' | 'profileTab' | 'boardSurface' | 'setting' | 'schema' | 'tool' | 'function' | 'interModuleAction' | 'widget' | 'plugin' | 'connector' | 'job' | 'event' | 'feed' | 'newsroom' | 'browserExtension' | 'composerPanel' | 'effect'; contribution_key: string; manifest: unknown; execution_required: boolean; registration_status: 'declared' | 'registered' | 'disabled' | 'quarantined' | 'revoked'; created_at: Date; updated_at: Date}
   greenfield_module_contribution_states: {account_id: string; module_id: string; contribution_key: string; enabled: boolean; created_at: Date; updated_at: Date}
   greenfield_module_license_evidence: {evidence_id: string; release_id: string; evidence_type: 'rootLicense' | 'packageMetadata' | 'readmeDeclaration' | 'registryMetadata' | 'maintainerStatement' | 'founderOverride' | 'firstPartyPolicy'; summary: string; source_path: string | null; checksum: string | null; created_at: Date}
   greenfield_module_release_integrity: {integrity_id: string; release_id: string; manifest_sha256: string; release_sha256: string | null; schema_sha256: unknown; settings_schema_sha256: string | null; source_commit: string; verified_at: Date | null; mismatch_at: Date | null}
@@ -1517,7 +1557,13 @@ export interface Database {
   greenfield_release_approval_decisions: {decision_id: string; job_id: string; candidate_sha256: string; policy_id: string; evidence_reference: string; decision_source: 'GOVERNANCE_DECISION' | 'AUTOMATED_TEST_POLICY'; actor_account_id: string; actor_database_role: string; independent_human_approval_attested: Generated<boolean>; recorded_at: Generated<Date>}
   greenfield_publication_failure_events: {failure_id: string; queue_job_id: string; release_job_id: string; actor_account_id: string; actor_database_role: string; attempt_count: number; maximum_attempts: number; disposition: 'RETRYING' | 'DEAD_LETTER'; error_code: string; error_message: string; created_at: Generated<Date>}
   greenfield_registry_authority_events: {event_id: string; event_type: 'external_signature_verified' | 'external_signature_invalid' | 'registry_release_published'; release_id: string; signature_id: string | null; actor_account_id: string | null; actor_database_role: string; details: unknown; created_at: Generated<Date>}
-  greenfield_publisher_owners: {publisher_owner_id: string; publisher_id: string; owner_type: 'ACCOUNT' | 'ORGANISATION'; account_id: string | null; organisation_id: string | null; created_at: Date}
+  greenfield_publisher_owners: {publisher_owner_id: string; publisher_id: string; owner_type: 'ACCOUNT' | 'ORGANISATION' | 'IDENTITY'; account_id: string | null; organisation_id: string | null; actor_id: string | null; created_at: Date}
+  greenfield_identity_transfers: {transfer_id: string; actor_id: string; from_account_id: string; to_account_id: string; state: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired'; summary: unknown; moved_summary: unknown; expires_at: Date; created_at: Date; updated_at: Date; completed_at: Date | null}
+  greenfield_badge_definitions: {badge_id: string; label: string; icon: string; kind: 'granted' | 'earned'; criteria: unknown; description: string; active: boolean; created_at: Date; updated_at: Date}
+  greenfield_identity_badges: {badge_row_id: string; subject_actor_id: string; badge_id: string; state: 'active' | 'revoked'; source: 'grant' | 'earned'; basis_actor_id: string | null; granted_by_account_id: string | null; evidence: unknown; awarded_at: Date; revoked_at: Date | null; revoke_reason: string | null; revision: number; created_at: Date; updated_at: Date}
+  greenfield_pages: {actor_id: string; category: 'company' | 'brand' | 'publication' | 'community' | 'creator'; about: string | null; links: unknown; created_at: Date; updated_at: Date}
+  greenfield_page_roles: {page_actor_id: string; person_actor_id: string; role: 'admin' | 'editor'; granted_by_account_id: string; created_at: Date}
+  greenfield_page_affiliations: {affiliation_id: string; page_actor_id: string; person_actor_id: string; title: string; state: 'invited' | 'active' | 'declined' | 'revoked'; invited_by: 'page' | 'person'; person_hidden: boolean; page_hidden: boolean; created_at: Date; updated_at: Date; accepted_at: Date | null}
   greenfield_developer_agreements: {agreement_id: string; version: string; document_hash: string; effective_at: Date; superseded_at: Date | null; created_at: Date}
   greenfield_developer_agreement_acceptances: {acceptance_id: string; agreement_id: string; agreement_version: string; accepted_by_account_id: string; accepted_at: Date; document_hash: string}
   greenfield_developer_programme_memberships: {programme_membership_id: string; account_id: string | null; organisation_id: string | null; state: DeveloperProgrammeState; state_reason: string | null; started_at: Date | null; ended_at: Date | null; created_at: Date; updated_at: Date}
@@ -1562,6 +1608,7 @@ export interface Database {
     last_message_at: Date
     disappearing_ttl_seconds: Generated<number | null>
     theme: Generated<string | null>
+    encryption: Generated<'plaintext' | 'e2ee'>
   }
   greenfield_conversation_members: {
     conversation_id: string
@@ -1591,6 +1638,53 @@ export interface Database {
     colour: string | null
     created_at: Date
     updated_at: Date
+  }
+  e2ee_device_keys: {
+    device_key_id: string
+    actor_id: string
+    device_id: string
+    identity_key_public: string
+    identity_signing_public: string
+    signed_prekey_id: number
+    signed_prekey_public: string
+    signed_prekey_signature: string
+    kem_public: string | null
+    kem_key_id: number | null
+    kem_signature: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  e2ee_one_time_prekeys: {
+    device_key_id: string
+    key_id: number
+    public_key: string
+    consumed_at: Date | null
+    created_at: Date
+  }
+  e2ee_envelopes: {
+    envelope_id: string
+    conversation_id: string
+    sender_actor_id: string
+    recipient_actor_id: string
+    sender_device_id: string
+    content_type: 'message' | 'reaction' | 'receipt' | 'edit' | 'delete' | 'screenshot-alert' | 'timer-change'
+    ciphertext: string
+    ephemeral_public: string | null
+    target_envelope_id: string | null
+    disappearing_seconds: number | null
+    created_at: Date
+    delivered_at: Date | null
+    read_at: Date | null
+    expires_at: Date | null
+  }
+  e2ee_tombstones: {envelope_id: string; conversation_id: string; deleted_by_actor_id: string; deleted_at: Date}
+  e2ee_disclosures: {
+    disclosure_id: string
+    reporter_actor_id: string
+    reported_actor_id: string
+    conversation_id: string
+    disclosed_messages: unknown
+    created_at: Date
   }
   greenfield_conversation_messages: {
     message_id: string
@@ -1663,6 +1757,8 @@ export interface Database {
   greenfield_actor_presence: {
     actor_id: string
     last_active_at: Date
+    focus_masked: boolean
+    focus_idle_pinned: boolean
   }
   greenfield_calls: {
     call_id: string
@@ -1780,6 +1876,87 @@ export interface Database {
     revoked_at: Date | null
     revoked_reason: 'user_removed' | null
     released_at: Date | null
+  }
+  live_streams: {
+    id: string
+    host_actor_id: string
+    title: string
+    status: LiveStreamStatus
+    audience: 'public'
+    scheduled_for: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    viewer_count: number
+    peak_viewers: number
+    chat_mode: LiveChatMode
+    recording_url: string | null
+    replay_reel_id: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  live_chat_messages: {
+    id: string
+    stream_id: string
+    actor_id: string
+    body: string
+    created_at: Date
+    deleted_at: Date | null
+    deleted_by: string | null
+  }
+  live_stream_moderators: {
+    stream_id: string
+    actor_id: string
+    granted_by: string
+    granted_at: Date
+  }
+  live_stream_bans: {
+    stream_id: string
+    actor_id: string
+    banned_by: string
+    reason: string | null
+    expires_at: Date | null
+    created_at: Date
+  }
+  live_stream_mutes: {
+    stream_id: string
+    actor_id: string
+    muted_by: string
+    expires_at: Date
+    created_at: Date
+  }
+  live_stream_viewers: {
+    stream_id: string
+    actor_id: string
+    joined_at: Date
+    last_heartbeat_at: Date
+  }
+  live_stream_reactions: {
+    stream_id: string
+    emoji: string
+    count: number
+    updated_at: Date
+  }
+  live_stream_cohosts: {
+    stream_id: string
+    actor_id: string
+    status: LiveCohostStatus
+    invited_at: Date
+  }
+  live_stream_reminders: {
+    stream_id: string
+    actor_id: string
+    created_at: Date
+  }
+  live_stream_keyword_filters: {
+    stream_id: string
+    keyword: string
+    created_by: string
+    created_at: Date
+  }
+  live_age_declarations: {
+    actor_id: string
+    birthdate: Date
+    declared_at: Date
   }
   greenfield_communities: {
     community_id: string
@@ -1905,14 +2082,281 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
-  greenfield_saved_collections: {
-    collection_id: string
+  greenfield_broadcast_channels: {
+    channel_id: string
     owner_actor_id: string
-    name: string
+    owner_account_id: string
+    title: string
+    description: string
+    icon: string | null
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  greenfield_community_notes: {
+    note_id: string
+    post_id: string
+    author_actor_id: string
+    body: string
+    sources: unknown
+    status: 'needs_more_ratings' | 'helpful' | 'not_helpful'
+    bridging_score: number | null
+    helpful_count: number
+    somewhat_helpful_count: number
+    not_helpful_count: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_follows: {
+    channel_id: string
+    actor_id: string
+    account_id: string
+    created_at: Date
+  }
+  greenfield_broadcast_channel_messages: {
+    message_id: string
+    channel_id: string
+    author_actor_id: string
+    kind: 'text' | 'photo' | 'video' | 'voice'
+    text: string | null
+    media_url: string | null
+    media_kind: 'photo' | 'video' | 'voice' | null
+    media_mime_type: string | null
+    media_duration_seconds: number | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_message_reactions: {
+    message_id: string
+    actor_id: string
+    reaction_type: string
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_broadcast_channel_polls: {
+    poll_id: string
+    message_id: string
+    creator_actor_id: string
+    question: string | null
+    closes_at: Date
+    allow_vote_changes: boolean
+    results_visibility: 'always' | 'afterVote' | 'afterClose'
+    status: 'open' | 'cancelled'
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_broadcast_channel_poll_options: {
+    poll_id: string
+    option_id: string
+    position: number
+    text: string
+  }
+  greenfield_broadcast_channel_poll_votes: {
+    poll_id: string
+    option_id: string
+    actor_id: string
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_community_note_ratings: {
+    note_id: string
+    actor_id: string
+    rating: 'helpful' | 'somewhat_helpful' | 'not_helpful'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_reel_settings: {
+    reel_id: string
+    allow_duet: boolean
+    allow_stitch: boolean
+    allow_remix: boolean
+    updated_by_actor_id: string
+    updated_at: Date
+  }
+  greenfield_reel_remixes: {
+    id: string
+    source_reel_id: string
+    remix_reel_id: string
+    kind: 'duet' | 'stitch' | 'remix'
+    layout: 'side-by-side' | 'react' | 'full'
+    clip_start_ms: number | null
+    clip_end_ms: number | null
+    created_by_actor_id: string
+    created_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_series: {
+    id: string
+    owner_actor_id: string
+    title: string
+    description: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_series_items: {
+    series_id: string
+    reel_id: string
+    position: number
+    added_at: Date
+  }
+  greenfield_reel_templates: {
+    id: string
+    owner_actor_id: string
+    title: string
+    description: string | null
+    clip_count: number
+    clip_durations_ms: number[]
+    aspect_ratio: '9:16' | '16:9' | '1:1' | '4:5'
+    use_count: number
+    is_public: boolean
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_reel_trials: {
+    reel_id: string
+    author_actor_id: string
+    status: 'trial' | 'promoted' | 'discarded'
+    trial_started_at: Date
+    trial_ends_at: Date
+    promoted_at: Date | null
+    discarded_at: Date | null
+  }
+  greenfield_reel_views: {
+    id: string
+    reel_id: string
+    viewer_actor_id: string | null
+    watch_ms: number
+    duration_ms: number
+    completed: boolean
+    created_at: Date
+  }
+  greenfield_audio_rooms: {
+    room_id: string
+    host_actor_id: string
+    title: string
+    description: string | null
+    status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+    scheduled_at: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    recording_enabled: boolean
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_audio_room_participants: {
+    room_id: string
+    actor_id: string
+    role: 'host' | 'co_host' | 'speaker' | 'listener'
+    state: 'joined' | 'left' | 'removed'
+    hand_raised: boolean
+    muted_by_host: boolean
+    credential_window_started_at: Date | null
+    credential_window_count: number
+    joined_at: Date
+    left_at: Date | null
+    updated_at: Date
+  }
+  greenfield_audio_room_invites: {
+    invite_id: string
+    room_id: string
+    actor_id: string
+    invited_by_actor_id: string
+    role: 'co_host' | 'speaker'
+    status: 'pending' | 'accepted' | 'declined' | 'revoked'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_reactions: {
+    reaction_id: string
+    room_id: string
+    actor_id: string
+    kind: 'love' | 'applause' | 'fire' | 'celebrate' | 'thumbs_up' | 'laugh'
+    created_at: Date
+  }
+  greenfield_audio_room_recordings: {
+    recording_id: string
+    room_id: string
+    status: 'recording' | 'ready' | 'failed'
+    storage_key: string | null
+    duration_ms: number | null
+    size_bytes: number | null
+    started_at: Date
+    ended_at: Date | null
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_clips: {
+    clip_id: string
+    recording_id: string
+    room_id: string
+    creator_actor_id: string
+    title: string
+    start_ms: number
+    end_ms: number
+    storage_key: string | null
+    status: 'ready' | 'processing'
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_audio_room_signalling_tickets: {
+    ticket_id: string
+    ticket_hash: string
+    room_id: string
+    actor_id: string
+    session_id: string
+    device_id: string | null
+    expires_at: Date
+    consumed_at: Date | null
+    revoked_at: Date | null
+    created_at: Date
+  }
+  greenfield_post_articles: {
+    post_id: string
+    title: string
+    header_image_attachment_id: string | null
+    body: unknown
+    body_text: string
+    reading_time_minutes: number
+    word_count: number
+    version: number
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_saved_collections: {
+    collection_id: string
+    owner_actor_id: string
+    name: string
+    idempotency_key: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_profile_tabs: {
+    tab_id: string
+    owner_actor_id: string
+    kind: string
+    builtin_key: string | null
+    title: string
+    icon: string | null
+    target: unknown
+    position: number
+    hidden: boolean
+    version: number
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
   }
   greenfield_saved_collection_items: {
     item_id: string
@@ -1948,6 +2392,103 @@ export interface Database {
     position: number
     created_at: Date
   }
+  greenfield_inmail_drafts: {
+    draft_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    recipients: unknown
+    subject: string | null
+    body: string
+    thread_id: string | null
+    reply_to_message_id: string | null
+    state: InMailDraftState
+    sent_message_id: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_inmail_draft_attachments: {
+    draft_id: string
+    attachment_id: string
+    position: number
+    created_at: Date
+  }
+  greenfield_story_drafts: {
+    draft_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    media_attachment_id: string
+    media_kind: 'image' | 'video'
+    overlay_schema_version: number
+    overlay_document: unknown
+    visibility: 'public' | 'followers' | 'close' | null
+    state: StoryDraftState
+    published_story_id: string | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_goals: {
+    goal_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    title: string
+    unit: string
+    target_amount: string
+    deadline_at: Date | null
+    status: GoalStatus
+    completed_at: Date | null
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  greenfield_goal_progress_entries: {
+    entry_id: string
+    goal_id: string
+    idempotency_key: string | null
+    amount_delta: string
+    note: string | null
+    recorded_at: Date
+  }
+  greenfield_scheduled_posts: {
+    scheduled_post_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    text: string
+    feed: FeedMode
+    audience: Audience
+    reply_permission: ReplyPermission
+    publish_to_atproto: boolean
+    state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
+    publish_at: Date
+    published_post_id: string | null
+    failure_reason: string | null
+    attempts: number
+    background_job_id: string | null
+    created_at: Date
+    updated_at: Date
+    version: number
+  }
+  greenfield_scheduled_post_content: {
+    scheduled_post_id: string
+    attachment_id: string
+    content_type: Exclude<AttachmentKind, 'unknown'>
+    caption: string | null
+    position: number
+    created_at: Date
+  }
+  greenfield_post_edits: {
+    edit_id: string
+    post_id: string
+    editor_actor_id: string
+    previous_text: string
+    new_text: string
+    edit_number: number
+    created_at: Date
+  }
   greenfield_premium_catalogue_versions: {catalogue_version: number; status: 'active' | 'retired'; effective_at: Date; metadata: unknown; created_at: Date}
   greenfield_premium_tiers: {catalogue_version: number; tier_id: 'core' | 'plus' | 'horizon' | 'horizon_plus' | 'studio'; display_name: string; rank: number; paid: boolean; metadata: unknown}
   greenfield_premium_capabilities: {catalogue_version: number; capability_id: string; display_name: string; minimum_rank: number; availability_mode: 'existing_free' | 'qa_only' | 'future_disabled'; value_by_tier: unknown; metadata: unknown}
@@ -1960,9 +2501,15 @@ export interface Database {
   greenfield_premium_apple_transaction_events: {event_id: string; transaction_id: string; account_id: string; source: 'client' | 'notification'; notification_uuid: string | null; status: 'active' | 'grace' | 'expired' | 'revoked'; signed_at: Date; evidence_sha256: string; reason_code: string; occurred_at: Date}
   greenfield_premium_apple_notifications: {notification_uuid: string; notification_type: string; subtype: string | null; environment: 'Sandbox'; signed_at: Date; evidence_sha256: string; transaction_id: string | null; state: 'processed' | 'ignored' | 'unbound'; reason_code: string; processed_at: Date}
   greenfield_verification_applications: {application_id: string; account_id: string; requested_type: 'person' | 'notable_person' | 'organization' | 'public_body' | 'official_module_developer'; state: 'pending' | 'under_review' | 'verified' | 'paused' | 'denied' | 'revoked'; statement: string | null; submitted_by_actor_id: string; reviewer_actor_id: string | null; review_reason: string | null; reverification_due_at: Date | null; revision: number; created_at: Date; updated_at: Date}
-  greenfield_verification_statuses: {account_id: string; state: 'unverified' | 'pending' | 'under_review' | 'verified' | 'paused' | 'denied' | 'revoked'; verification_type: 'person' | 'notable_person' | 'organization' | 'public_body' | 'official_module_developer' | null; active_application_id: string | null; effective_at: Date; reverification_due_at: Date | null; revision: number; updated_at: Date}
+  greenfield_verification_statuses: {account_id: string; state: 'unverified' | 'pending' | 'under_review' | 'verified' | 'paused' | 'denied' | 'revoked'; verification_type: 'person' | 'notable_person' | 'organization' | 'public_body' | 'official_module_developer' | null; active_application_id: string | null; effective_at: Date; reverification_due_at: Date | null; revision: number; updated_at: Date; verified_via: 'application' | 'trusted_verifier' | null; verified_by_org_id: string | null}
   greenfield_verification_appeals: {appeal_id: string; application_id: string; account_id: string; state: 'pending' | 'under_review' | 'accepted' | 'denied'; statement: string; submitted_by_actor_id: string; reviewer_actor_id: string | null; review_reason: string | null; revision: number; created_at: Date; updated_at: Date}
   greenfield_verification_events: {event_id: string; account_id: string; application_id: string | null; appeal_id: string | null; event_type: string; from_state: string | null; to_state: string; actor_id: string; reason: string | null; audit_metadata: unknown; occurred_at: Date}
+  greenfield_trusted_verifier_orgs: {org_id: string; name: string; slug: string; owner_account_id: string; website: string | null; scope_types: Array<'person' | 'notable_person' | 'organization' | 'public_body' | 'official_module_developer'>; status: 'pending' | 'active' | 'suspended' | 'revoked'; created_by_actor_id: string; reviewer_actor_id: string | null; review_reason: string | null; revision: number; created_at: Date; updated_at: Date}
+  greenfield_trusted_verifier_members: {org_id: string; account_id: string; role: 'owner' | 'verifier'; state: 'active' | 'revoked'; added_by_actor_id: string; created_at: Date; updated_at: Date}
+  greenfield_trusted_verifications: {verification_id: string; org_id: string; account_id: string; verification_type: 'person' | 'notable_person' | 'organization' | 'public_body' | 'official_module_developer'; state: 'active' | 'revoked' | 'expired'; granted_by_actor_id: string; evidence_note: string | null; granted_at: Date; expires_at: Date | null; revoked_at: Date | null; revoke_reason: string | null; revision: number; created_at: Date; updated_at: Date}
+  greenfield_verified_tier_subscriptions: {account_id: string; status: 'active' | 'grace' | 'expired' | 'revoked' | 'cancelled'; entitlement_source: 'qa_fixture' | 'billing_provider' | 'promotion'; provider: string; provider_reference_hash: string | null; effective_at: Date; expires_at: Date | null; revision: number; created_at: Date; updated_at: Date}
+  greenfield_verification_impersonation_reports: {report_id: string; reporter_account_id: string; impersonated_account_id: string; suspect_account_id: string | null; suspect_handle: string; statement: string; state: 'open' | 'dismissed' | 'confirmed'; reviewer_actor_id: string | null; review_reason: string | null; revision: number; created_at: Date; updated_at: Date}
+  greenfield_verification_impersonation_alerts: {alert_id: string; verified_account_id: string; suspect_account_id: string | null; suspect_handle: string; signal: 'handle_similarity' | 'display_name_match' | 'report'; detail: unknown; state: 'open' | 'dismissed' | 'confirmed'; report_id: string | null; created_at: Date; resolved_at: Date | null; resolved_by_actor_id: string | null; resolve_reason: string | null}
   greenfield_story_groups: {
     group_id: string
     owner_actor_id: string
@@ -1986,8 +2533,59 @@ export interface Database {
     status: 'uploading' | 'ready' | 'failed'
     sort_order: number
     duration_ms: number | null
+    effect_id: string | null
+    music: unknown
+    edited_at: Date | null
     created_at: Date
     deleted_at: Date | null
+  }
+  greenfield_effects: {
+    effect_id: string
+    slug: string
+    title: string
+    description: string
+    category: 'colour' | 'light' | 'vintage' | 'mono' | 'mood' | 'portrait' | 'seasonal' | 'fun'
+    kind: 'filter' | 'lut' | 'overlay' | 'frame'
+    spec: unknown
+    spec_version: number
+    capabilities: string[]
+    preview_asset_url: string | null
+    surfaces: string[]
+    author_account_id: string | null
+    author_handle: string | null
+    source: 'modula' | 'forge'
+    source_draft_id: string | null
+    source_module_id: string | null
+    source_release_id: string | null
+    package_sha256: string | null
+    status: 'approved' | 'withdrawn' | 'removed'
+    featured: boolean
+    use_count: number
+    favourite_count: number
+    created_at: Date
+    updated_at: Date
+    reviewed_at: Date | null
+    reviewed_by: string | null
+  }
+  greenfield_effect_reviews: {
+    review_id: string
+    effect_id: string
+    package_sha256: string | null
+    reviewer_account_id: string
+    decision: 'approved' | 'removed'
+    reason: string | null
+    decided_at: Date
+    created_at: Date
+  }
+  greenfield_effect_favourites: {account_id: string; effect_id: string; created_at: Date}
+  greenfield_effect_uses: {
+    use_id: string
+    effect_id: string
+    account_id: string
+    surface: 'stories' | 'reels' | 'camera'
+    subject_type: 'story' | 'reel' | null
+    subject_id: string | null
+    created_at: Date
   }
   greenfield_story_views: {
     view_id: string
@@ -2018,6 +2616,31 @@ export interface Database {
     sort_order: Generated<number>
     added_at: Generated<Date>
   }
+  greenfield_close_friends: {
+    owner_actor_id: string
+    friend_actor_id: string
+    created_at: Generated<Date>
+    deleted_at: Date | null
+  }
+  greenfield_story_stickers: {
+    sticker_id: string
+    item_id: string
+    kind: 'poll' | 'quiz' | 'question' | 'addYours'
+    position: unknown
+    payload: unknown
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
+    deleted_at: Date | null
+  }
+  greenfield_story_sticker_responses: {
+    response_id: string
+    sticker_id: string
+    actor_id: string
+    option_id: string | null
+    text: string | null
+    created_at: Generated<Date>
+    updated_at: Generated<Date>
+  }
   greenfield_product_families: {family_id: string; display_name: string; created_at: Date; updated_at: Date}
   greenfield_product_family_members: {family_id: string; product_id: string; member_role: 'root' | 'member'; created_at: Date}
   greenfield_product_relationships: {relationship_id: string; product_id: string; relationship_type: 'belongsToFamily' | 'extends' | 'targets' | 'requires' | 'optionallyRequires' | 'replaces' | 'supersedes' | 'compatibleWith' | 'providesFor'; target_product_id: string; version_range: string | null; created_at: Date}
@@ -2029,6 +2652,7 @@ export interface Database {
   greenfield_release_artifact_signatures: {artifact_signature_id: string; artifact_id: string; signature_key_id: string; algorithm: 'Ed25519'; signed_digest: string; signature: string; verification_state: 'verified' | 'invalid' | 'unknownKey' | 'revokedKey'; verified_at: Date; created_at: Date}
   greenfield_moliboo_care_actions: {account_id: string; moliboo_instance_id: string; action: 'feed' | 'play' | 'groom' | 'chat'; performed_at: Date; created_at: Generated<Date>}
   greenfield_moliboo_characters: {character_id: string; character_number: number; character_key: string; display_name: string; family_id: string; series: number; wearable: boolean; created_at: Date; updated_at: Date}
+  greenfield_moliboo_events: {event_id: string; account_id: string; event_type: string; character_id: string | null; detail: unknown; idempotency_key: string | null; occurred_at: Date}
   greenfield_moliboo_genesis_instances: {instance_id: string; account_id: string; registry_id: string; character_id: string | null; name: string | null; origin: string; bond: string; transfer_status: string; born_at: Generated<Date>; revealed_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_moliboo_genesis_dna: {instance_id: string; dna_version: Generated<number>; dna_seed: string; appearance: unknown; temperament: unknown; personality: unknown; aptitudes: unknown; lineage: unknown; created_at: Generated<Date>; updated_at: Generated<Date>}
   greenfield_moliboo_genesis_certificates: {certificate_id: string; registry_id: string; instance_id: string; certificate_type: string; instance_registry_id: string; born_at: Date; origin: string; family: string; bond: string; transfer_status: string; immutable_hash: string; signature: string | null; signature_key_id: string | null; signature_state: 'unsigned' | 'signed'; issued_at: Generated<Date>; verified_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>}
@@ -2147,7 +2771,7 @@ export interface Database {
   foundry_evaluations: {evaluation_id: string; run_id: string; manifest_id: string | null; eval_data_revision: string; eval_data_manifest_sha256: string | null; evaluator: string | null; evaluator_sha256: string | null; hardware: unknown; base_scores: unknown; thresholds: unknown; gate_results: unknown; diagnostics: unknown; verdict: 'pass' | 'fail' | 'undecided'; evaluated_at: Date | null; created_by: string | null; created_at: Date}
   foundry_review_packs: {pack_id: string; run_id: string; evaluation_id: string | null; pack_version: number; pack_markdown: string; eval_json: unknown; pack_sha256: string; sign_off: unknown; signed_at: Date | null; signed_by: string | null; generated_by: string | null; generated_at: Date}
   foundry_run_events: {event_id: string; run_id: string; event_type: 'created' | 'sealed' | 'superseded' | 'evaluation_recorded' | 'pack_generated' | 'pack_signed_off' | 'manifest_recorded'; actor: string | null; payload: unknown; created_at: Date}
-  forge_drafts: {draft_id: string; owner_account_id: string; module_id: string; version: string; title: string; draft_json: unknown; generated_manifest_json: unknown | null; validation_json: unknown | null; status: 'draft' | 'generated' | 'validated' | 'in_review' | 'approved' | 'published' | 'rejected'; package_sha256: string | null; template_pin: string | null; template_source_commit: string | null; idempotency_key: string | null; release_id: string | null; created_at: Date; updated_at: Date}
+  forge_drafts: {draft_id: string; owner_account_id: string; module_id: string; version: string; title: string; draft_json: unknown; generated_manifest_json: unknown | null; validation_json: unknown | null; status: 'draft' | 'generated' | 'validated' | 'in_review' | 'approved' | 'published' | 'rejected'; package_sha256: string | null; template_pin: string | null; template_source_commit: string | null; idempotency_key: string | null; release_id: string | null; contribution_type: string; family_id: string | null; family_display_name: string | null; created_at: Date; updated_at: Date}
   forge_reviews: {review_id: string; draft_id: string; package_sha256: string; reviewer_account_id: string; decision: 'approved' | 'rejected'; reason: string | null; decided_at: Date; created_at: Date}
   greenfield_forge_release_job_links: {job_id: string; draft_id: string; forge_review_id: string; owner_account_id: string; forge_package_sha256: string; release_package_sha256: string; product_manifest_sha256: string; frontend_sha256: string; source_commit: string; submitted_at: Date}
   forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}

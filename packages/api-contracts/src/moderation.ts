@@ -12,7 +12,7 @@ export type MuteDto = {
   createdAt: string
 }
 
-export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'other'
+export type ReportTargetType = 'profile' | 'post' | 'comment' | 'story' | 'message' | 'module_review' | 'live-stream' | 'other'
 
 export type ReportCategory = 'spam' | 'harassment' | 'impersonation' | 'illegal-content' | 'privacy' | 'other'
 
@@ -24,6 +24,13 @@ export type CreateReportInput = {
   category: ReportCategory
   details?: string
   evidenceRefs?: ReportEvidenceReference[]
+  /**
+   * P17 reporting on behalf: the actor this report is filed for. Only a
+   * linked parent may set this, and only to one of their linked teens
+   * (enforced by the route, not the repository). The reporter stays the
+   * caller; the report is attributed to the teen for the parent summary.
+   */
+  onBehalfOfActorId?: string
 }
 
 export type ReportEvidenceReference = {
@@ -44,6 +51,8 @@ export type ReportDto = {
   resolution?: string | null
   version?: number
   createdAt: string
+  /** P17: the teen this report was filed on behalf of (null for own reports). */
+  onBehalfOfActorId?: string | null
 }
 
 export type ModerationActionType = 'warning_recorded' | 'content_removed' | 'no_action'

@@ -1,0 +1,372 @@
+{
+  "manifestVersion": 2,
+  "moduleId": "digital.modula.tool.vault-notes-ai",
+  "name": "AI Power Up for Vault Notes",
+  "description": "AI summaries, rewrites and tag suggestions for Vault Notes, powered by the host model.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.0.0",
+    "lifecycle": "2.0.0",
+    "backend": "2.0.0",
+    "engines": "2.0.0",
+    "ai": "2.0.0",
+    "permissions": "2.0.0",
+    "settings": "2.0.0",
+    "routes": "2.0.0",
+    "views": "2.0.0",
+    "records": "2.0.0",
+    "actions": "2.0.0",
+    "functions": "2.0.0",
+    "jobs": "2.0.0",
+    "events": "2.0.0",
+    "notifications": "2.0.0",
+    "search": "2.0.0",
+    "exports": "2.0.0",
+    "imports": "2.0.0",
+    "synchronization": "2.0.0",
+    "dependencies": "2.0.0",
+    "optionalDependencies": "2.0.0",
+    "integrations": "2.0.0",
+    "billing": "2.0.0",
+    "telemetry": "2.0.0",
+    "diagnostics": "2.0.0",
+    "accessibility": "2.0.0",
+    "localization": "2.0.0",
+    "appearance": "2.0.0",
+    "onboarding": "2.0.0",
+    "migrations": "2.0.0",
+    "capabilities": "2.0.0",
+    "services": "2.0.0",
+    "apis": "2.0.0",
+    "hooks": "2.0.0",
+    "metrics": "2.0.0",
+    "storage": "2.0.0",
+    "widgets": "2.0.0",
+    "navigation": "2.0.0",
+    "ui": "2.0.0",
+    "automation": "2.0.0",
+    "offline": "2.0.0",
+    "realtime": "2.0.0",
+    "versioning": "2.0.0",
+    "compatibilityMatrix": "2.0.0",
+    "marketplace": "2.0.0"
+  },
+  "publisher": {
+    "publisherId": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-tool-vault-notes-ai",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "tool.manifest.json",
+    "releaseTag": "digital.modula.tool.vault-notes-ai-v1.0.0",
+    "releaseAssetName": "digital.modula.tool.vault-notes-ai-1.0.0.tgz"
+  },
+  "license": {
+    "status": "firstParty",
+    "evidenceIds": [
+      "forge-generated-first-party"
+    ]
+  },
+  "trust": {
+    "requestedLevel": "firstParty"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "0.1.0",
+    "protocolVersions": [
+      "greenfield.v1"
+    ],
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "records:module.digital.modula.vault-notes.note:read",
+      "reason": "Read notes to summarize, expand and tag them",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note:write",
+      "reason": "Write summaries and rewrites back through host functions",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.tag:read",
+      "reason": "Read tags to suggest new ones",
+      "risk": "low"
+    },
+    {
+      "permission": "notes.editor.contribute",
+      "reason": "Contribute AI actions to the note editor",
+      "risk": "low"
+    },
+    {
+      "permission": "notes.actions.contribute",
+      "reason": "Contribute AI actions to the note menu",
+      "risk": "low"
+    }
+  ],
+  "dependencies": [],
+  "contributions": {
+    "schemas": [],
+    "routes": [],
+    "functions": []
+  },
+  "familyBindings": [
+    {
+      "target": "digital.modula.vault-notes",
+      "collection": "digital.modula.vault-notes.note",
+      "mode": "read",
+      "via": "records",
+      "capabilities": [
+        "records.read"
+      ]
+    },
+    {
+      "target": "digital.modula.vault-notes",
+      "collection": "digital.modula.vault-notes.note",
+      "mode": "write",
+      "via": "function",
+      "functionId": "note-update",
+      "capabilities": [
+        "records.write"
+      ]
+    },
+    {
+      "target": "digital.modula.vault-notes",
+      "collection": "digital.modula.vault-notes.tag",
+      "mode": "read",
+      "via": "records",
+      "capabilities": [
+        "records.read"
+      ]
+    },
+    {
+      "target": "digital.modula.vault-notes",
+      "collection": "digital.modula.vault-notes.note",
+      "mode": "write",
+      "via": "function",
+      "functionId": "note-add-tag",
+      "capabilities": [
+        "records.write"
+      ]
+    }
+  ],
+  "dependencyGraph": {
+    "version": "2.0.0",
+    "requires": [],
+    "optional": [],
+    "recommended": [],
+    "conflicts": [],
+    "replaces": [],
+    "provides": []
+  },
+  "capabilityDiscovery": {
+    "version": "2.0.0"
+  },
+  "serviceRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "apiRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "hookRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "permissionModel": {
+    "version": "2.0.0",
+    "categories": {}
+  },
+  "jobRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "storageModel": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "widgetRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "navigationRegistry": {
+    "version": "2.0.0",
+    "items": [
+      {
+        "id": "digital.modula.tool.vault-notes-ai.link.vault-notes",
+        "title": "Open note",
+        "route": "/module/digital.modula.vault-notes/note",
+        "deepLink": "modula://digital.modula.vault-notes/module/digital.modula.vault-notes/note?recordId=%7Brecord.id%7D",
+        "target": "digital.modula.vault-notes",
+        "context": {
+          "recordId": "{record.id}"
+        }
+      }
+    ]
+  },
+  "uiContributions": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "eventBus": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "extensionProduct": {
+    "version": "2.0.0",
+    "kind": "tool",
+    "targets": [
+      {
+        "productId": "digital.modula.vault-notes",
+        "versionRange": ">=2.1.0-rc.6 <3.0.0",
+        "requiredCapabilities": [
+          "records.read",
+          "records.write"
+        ],
+        "requiredExtensionPoints": [
+          "digital.modula.vault-notes.editor.toolbar",
+          "digital.modula.vault-notes.editor.command",
+          "digital.modula.vault-notes.note.actions",
+          "digital.modula.vault-notes.note.inspector"
+        ]
+      }
+    ],
+    "extensionPoints": [],
+    "contributions": [
+      {
+        "id": "digital.modula.tool.vault-notes-ai.contrib.summarize",
+        "title": "Summarize note",
+        "kind": "toolbar.action",
+        "extensionPoint": "digital.modula.vault-notes.editor.toolbar",
+        "actionId": "digital.modula.tool.vault-notes-ai.action.ai-summarize",
+        "requiredCapability": "notes.editor.contribute",
+        "availability": {
+          "requiredCapabilities": [
+            "ai.generate"
+          ]
+        }
+      },
+      {
+        "id": "digital.modula.tool.vault-notes-ai.contrib.expand",
+        "title": "Expand selection",
+        "kind": "editor.command",
+        "extensionPoint": "digital.modula.vault-notes.editor.command",
+        "actionId": "digital.modula.tool.vault-notes-ai.action.ai-expand",
+        "requiredCapability": "notes.editor.contribute",
+        "availability": {
+          "requiredCapabilities": [
+            "ai.generate"
+          ]
+        }
+      },
+      {
+        "id": "digital.modula.tool.vault-notes-ai.contrib.rewrite",
+        "title": "Rewrite selection",
+        "kind": "menu.item",
+        "extensionPoint": "digital.modula.vault-notes.note.actions",
+        "actionId": "digital.modula.tool.vault-notes-ai.action.ai-rewrite",
+        "requiredCapability": "notes.actions.contribute",
+        "availability": {
+          "requiredCapabilities": [
+            "ai.generate"
+          ]
+        }
+      },
+      {
+        "id": "digital.modula.tool.vault-notes-ai.contrib.summary-view",
+        "title": "AI summary",
+        "kind": "view.section",
+        "extensionPoint": "digital.modula.vault-notes.note.inspector",
+        "viewId": "digital.modula.tool.vault-notes-ai.view.ai-summary",
+        "availability": {
+          "requiredCapabilities": [
+            "ai.generate"
+          ]
+        }
+      },
+      {
+        "id": "digital.modula.tool.vault-notes-ai.contrib.suggest-tags",
+        "title": "Suggest tags",
+        "kind": "menu.item",
+        "extensionPoint": "digital.modula.vault-notes.note.actions",
+        "actionId": "digital.modula.tool.vault-notes-ai.action.ai-suggest-tags",
+        "requiredCapability": "notes.actions.contribute",
+        "availability": {
+          "requiredCapabilities": [
+            "ai.generate"
+          ]
+        }
+      }
+    ],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true,
+      "metadataNamespace": "digital.modula.tool.vault-notes-ai"
+    },
+    "graphPolicy": {
+      "maxDepth": 16,
+      "maxNodes": 256
+    }
+  },
+  "tool": {
+    "host": {
+      "moduleId": "digital.modula.vault-notes",
+      "versionRange": ">=2.1.0-rc.6 <3.0.0"
+    },
+    "hostCapabilities": [
+      {
+        "id": "ai.generate",
+        "version": "1",
+        "required": true
+      }
+    ],
+    "operations": [
+      {
+        "id": "summarize",
+        "kind": "summarize",
+        "contributionId": "digital.modula.tool.vault-notes-ai.contrib.summarize",
+        "input": "note",
+        "output": "preview"
+      },
+      {
+        "id": "expand",
+        "kind": "expand",
+        "contributionId": "digital.modula.tool.vault-notes-ai.contrib.expand",
+        "input": "selection",
+        "output": "preview"
+      },
+      {
+        "id": "rewrite",
+        "kind": "rewrite",
+        "contributionId": "digital.modula.tool.vault-notes-ai.contrib.rewrite",
+        "input": "selection",
+        "output": "preview"
+      },
+      {
+        "id": "suggest-tags",
+        "kind": "tag",
+        "contributionId": "digital.modula.tool.vault-notes-ai.contrib.suggest-tags",
+        "input": "note",
+        "output": "apply"
+      }
+    ],
+    "hostFunctions": [
+      "digital.modula.vault-notes.function.note.update",
+      "digital.modula.vault-notes.function.note.add-tag"
+    ]
+  },
+  "integrity": {
+    "manifestSha256": "68b62d6701f11925ac404cde74bca03859b26b315b72f8234e9075b0247147bd",
+    "releaseSha256": "9af5754e7feb6190db5aff3612e1384d96d3ce310d089f0ec2814ce39e0565c4"
+  }
+}

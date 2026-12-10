@@ -2,8 +2,11 @@ import {createHash, randomUUID} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
 import {badgesForActors, NO_BADGES, type PublicBadgeFields} from '../../premium/badges.js'
 
+import {TEEN_SAFETY_DEFAULTS, type TeenSafetyConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {recordTeenHeartbeat, TeenSafetyService} from '../teen-safety/service.js'
+import {displayableAffiliationsForPeople, type AffiliationByline} from '../company-pages/service.js'
 import {enqueueRotateCredentialJob, insertInMailSendJob, normalizeEmail} from '../../mail/service.js'
 import type {InMailCategory, InMailListFilters} from './inmail-folders.js'
 
@@ -12,7 +15,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, ch => `\\${ch}`)
 }
 
-export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null} & Partial<PublicBadgeFields>
+export type ParticipantDto = {id: string | null; handle: string; displayName: string; avatarUrl: string | null; /** Company Pages section 2.4: displayable affiliation rows only (full section 2.3 rule), present when non-empty - the message-header byline surface. */ affiliations?: AffiliationByline[]} & Partial<PublicBadgeFields>
 /** External mail sender (DESIGN.md §4.1): an address with no Modula profile. There is no actor id to point at, so `sender.id` is null for these messages. */
 export type ExternalSenderDto = {address: string; displayName: string | null}
 export type MessagePreviewDto = {id: string; body: string; sentAt: string; senderId: string | null; kind?: MessageKind}
@@ -38,6 +41,14 @@ export type ConversationDto = {
   theme?: string | null
   /** Disappearing timer in seconds (capability `disappearingMessages`), null when off. */
   disappearingTtlSeconds?: number | null
+  /**
+   * Server-side encryption state (P14 audit R1): 'e2ee' once end-to-end
+   * encryption has been enabled for the conversation, otherwise
+   * 'plaintext'. Clients treat the server value as authoritative so a
+   * device without a local enablement record cannot silently downgrade
+   * the conversation to plaintext.
+   */
+  encryption?: 'plaintext' | 'e2ee'
 }
 export type StartConversationResult = {conversation: ConversationDto; created: boolean}
 export type MessageDto = {
@@ -244,6 +255,24 @@ function fail(code: string, message: string): never {
   throw Object.assign(new Error(message), {code})
 }
 
+/**
+ * P14 audit R1 (mixed-mode downgrade): a conversation whose server-side
+ * encryption state is e2ee must never gain a server-stored plaintext
+ * message, edit or reaction. Every plaintext write path into a
+ * conversation funnels through this guard: the message send path
+ * (insertMessage and its transaction-scoped sibling, which also cover
+ * scheduled-message delivery, In-Mail replies and story replies),
+ * message edits and reactions in this service, scheduled-message
+ * creation in features4, and the Mini Apps bot send/edit paths.
+ * Conversations in any other state (including group and In-Mail, which
+ * cannot be e2ee) are completely unaffected.
+ */
+export function assertConversationAcceptsPlaintext(encryption: string | null | undefined): void {
+  if (encryption === 'e2ee') {
+    fail('CONVERSATION_ENCRYPTED', 'This conversation is end-to-end encrypted, so plaintext messages cannot be sent to it')
+  }
+}
+
 function encodeCursor(at: Date, id: string): string {
   return Buffer.from(`${at.toISOString()}|${id}`, 'utf8').toString('base64url')
 }
@@ -330,6 +359,20 @@ export type ComposeInMailOptions = {
    * fan-out never passes one.
    */
   idempotencyKey?: string
+  /**
+   * Internal-only (Drafts Sync S2): invoked inside the send transaction
+   * with the created thread/message ids. Throwing rolls the send back,
+   * which is what makes send-from-draft atomic — the draft flips to its
+   * terminal state in the same commit as the message. Only the In-Mail
+   * draft service passes this; the public compose path never does.
+   */
+  draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+  /**
+   * Internal-only (Drafts Sync S2): attachment ids to claim and bind to
+   * the created message inside the send transaction, using the same
+   * claim rule as insertMessage (owned by the sender, ready, unbound).
+   */
+  draftAttachments?: string[]
 }
 
 /** True when the caller passed anything that only makes sense for external mail. */
@@ -587,9 +630,13 @@ function parseStoredInMailId(value: unknown, field: string): string | null {
 
 export class MessagingService {
   private readonly publicApiUrl: string
+  private readonly teenSafety: TeenSafetyConfig
+  private readonly teenSafetyService: TeenSafetyService
 
-  constructor(private readonly db: ModulaDb, options: {publicApiUrl?: string} = {}) {
+  constructor(private readonly db: ModulaDb, options: {publicApiUrl?: string; teenSafety?: TeenSafetyConfig} = {}) {
     this.publicApiUrl = (options.publicApiUrl ?? '').replace(/\/+$/, '')
+    this.teenSafety = options.teenSafety ?? TEEN_SAFETY_DEFAULTS
+    this.teenSafetyService = new TeenSafetyService(db, this.teenSafety)
   }
 
   // ---- shared helpers -------------------------------------------------
@@ -603,8 +650,14 @@ export class MessagingService {
       .where('actor_id', 'in', [...new Set(actorIds)])
       .execute()
     const badges = await badgesForActors(this.db, rows.map(row => row.actor_id))
+    // Company Pages section 2.4: message headers are a byline surface, so
+    // participants carry the same displayable-only affiliation rows as
+    // post/comment bylines (active, not person-hidden, page owner
+    // organisation-verified - section 2.3).
+    const affiliations = await displayableAffiliationsForPeople(this.db, rows.map(row => row.actor_id))
     for (const row of rows) {
-      map.set(row.actor_id, {id: row.actor_id, handle: row.handle, displayName: row.display_name, avatarUrl: row.avatar_url, ...(badges.get(row.actor_id) ?? NO_BADGES)})
+      const actorAffiliations = affiliations.get(row.actor_id)
+      map.set(row.actor_id, {id: row.actor_id, handle: row.handle, displayName: row.display_name, avatarUrl: row.avatar_url, ...(badges.get(row.actor_id) ?? NO_BADGES), ...(actorAffiliations?.length ? {affiliations: actorAffiliations} : {})})
     }
     for (const id of actorIds) {
       if (!map.has(id)) map.set(id, {id, handle: '', displayName: 'Member', avatarUrl: null})
@@ -656,7 +709,7 @@ export class MessagingService {
     const row = await this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
+      .select(['m.state', 'm.role', 'm.last_read_at', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_by_actor_id'])
       .where('m.conversation_id', '=', conversationId)
       .where('m.actor_id', '=', actorId)
       .executeTakeFirst()
@@ -781,10 +834,18 @@ export class MessagingService {
       senderAccountId?: string
       forwardedFrom?: {messageId: string; actorId: string | null; sentAt: Date} | null
       ttlSeconds?: number | null
+      /** Internal-only (Drafts Sync S2): runs inside the insert transaction; throwing rolls the insert back. */
+      finalizeInTransaction?: (trx: Transaction<Database>, messageId: string, now: Date) => Promise<void>
     } = {},
   ) {
     const now = new Date()
     const messageId = randomUUID()
+    const conversation = await this.db
+      .selectFrom('greenfield_conversations')
+      .select('encryption')
+      .where('conversation_id', '=', conversationId)
+      .executeTakeFirst()
+    assertConversationAcceptsPlaintext(conversation?.encryption)
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_conversation_messages')
@@ -830,8 +891,38 @@ export class MessagingService {
         .where('conversation_id', '=', conversationId)
         .where('actor_id', '=', sender)
         .execute()
+      if (extra.finalizeInTransaction) await extra.finalizeInTransaction(trx, messageId, now)
     })
     return {messageId, now}
+  }
+
+  /**
+   * Drafts Sync S2: claim + bind draft attachments to a message inside
+   * the caller's send transaction, using insertMessage's claim rule
+   * (owned by the sender's account, ready, never bound before).
+   */
+  private async bindDraftAttachmentsInTransaction(
+    trx: Transaction<Database>,
+    senderAccountId: string,
+    messageId: string,
+    attachmentIds: string[],
+    now: Date,
+  ): Promise<void> {
+    for (const [position, attachmentId] of attachmentIds.entries()) {
+      const claimed = await trx
+        .updateTable('attachments')
+        .set({attached_at: now, updated_at: now})
+        .where('attachment_id', '=', attachmentId)
+        .where('owner_account_id', '=', senderAccountId)
+        .where('status', '=', 'ready')
+        .where('attached_at', 'is', null)
+        .executeTakeFirst()
+      if (claimed.numUpdatedRows !== 1n) fail('CONFLICT', 'Attachment is not available')
+      await trx
+        .insertInto('greenfield_message_attachments')
+        .values({message_id: messageId, attachment_id: attachmentId, position, duration_ms: null, waveform: null, created_at: now})
+        .execute()
+    }
   }
 
   /**
@@ -848,6 +939,12 @@ export class MessagingService {
     messageId: string = randomUUID(),
     now: Date = new Date(),
   ): Promise<{messageId: string; createdAt: Date}> {
+    const conversation = await trx
+      .selectFrom('greenfield_conversations')
+      .select('encryption')
+      .where('conversation_id', '=', conversationId)
+      .executeTakeFirst()
+    assertConversationAcceptsPlaintext(conversation?.encryption)
     await trx
       .insertInto('greenfield_conversation_messages')
       .values({message_id: messageId, conversation_id: conversationId, sender_actor_id: sender, subject: null, body, created_at: now})
@@ -872,7 +969,7 @@ export class MessagingService {
     let query = this.db
       .selectFrom('greenfield_conversation_members as m')
       .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
-      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
+      .select(['c.conversation_id', 'c.kind', 'c.subject', 'c.title', 'c.description', 'c.last_message_at', 'c.created_at', 'c.theme', 'c.disappearing_ttl_seconds', 'c.encryption', 'm.last_read_at', 'm.muted_until', 'm.archived_at', 'm.role', 'm.marked_unread_at', 'm.pinned_at', 'm.notify_level', 'm.inmail_folder', 'm.inmail_category', 'm.inmail_important', 'm.inmail_trashed_at'])
       .where('m.actor_id', '=', viewer)
       .where('m.state', '=', state)
       .where('c.kind', 'in', kind === 'chat' ? ['direct', 'group'] : ['inmail'])
@@ -994,6 +1091,7 @@ export class MessagingService {
         notificationLevel: row.notify_level,
         theme: row.theme,
         disappearingTtlSeconds: row.disappearing_ttl_seconds,
+        encryption: row.encryption,
       }
     })
     return {items, nextCursor, hasMore}
@@ -1067,6 +1165,12 @@ export class MessagingService {
     if (await this.isBlockedEitherWayWith(trx, viewer, recipient)) {
       fail('FORBIDDEN', 'You cannot message this account')
     }
+    // P17: age-gated messaging — who may DM a teen is a policy rule
+    // (young teens: parents-only by default; teens: followed-only).
+    // The check runs on this transaction, not the pool: a pool query
+    // from inside this advisory-locked transaction deadlocks the pool
+    // under concurrent DM creation (see TeenSafetyService Executor).
+    await this.teenSafetyService.assertDirectMessageAllowed(viewer, recipient, trx)
 
     const follows = await trx
       .selectFrom('follows')
@@ -1141,6 +1245,7 @@ export class MessagingService {
       notificationLevel: member.notify_level,
       theme: member.theme,
       disappearingTtlSeconds: member.disappearing_ttl_seconds,
+      encryption: member.encryption,
     }
   }
 
@@ -1406,6 +1511,7 @@ export class MessagingService {
         return {message: this.messageDto(existing, viewer, people, [], await this.messageExtras([existing], viewer)), created: false, conversationKind, mentionedActorIds: []}
       }
     }
+    assertConversationAcceptsPlaintext(member.encryption)
     const others = await this.otherMembers([conversationId], viewer)
     if (conversationKind === 'direct') {
       for (const other of others.get(conversationId) ?? []) {
@@ -1620,7 +1726,8 @@ export class MessagingService {
   }
 
   async editMessage(viewer: string, conversationId: string, messageId: string, input: {text?: unknown}): Promise<MessageDto> {
-    const {row} = await this.liveMessage(viewer, conversationId, messageId)
+    const {member, row} = await this.liveMessage(viewer, conversationId, messageId)
+    assertConversationAcceptsPlaintext(member.encryption)
     if (row.sender_actor_id !== viewer) fail('FORBIDDEN', 'You can only edit your own messages')
     if (Date.now() - row.created_at.getTime() > EDIT_WINDOW_MS) fail('CONFLICT', 'This message can no longer be edited')
     const text = cleanText(input.text, MESSAGE_MAX, 'Message')
@@ -1664,6 +1771,7 @@ export class MessagingService {
     if (member.state !== 'active') fail('FORBIDDEN', 'Accept this request before reacting')
     const emoji = cleanText(input.emoji, REACTION_MAX, 'Reaction')
     if (on) {
+      assertConversationAcceptsPlaintext(member.encryption)
       await this.db
         .insertInto('greenfield_message_reactions')
         .values({message_id: messageId, actor_id: viewer, emoji, created_at: new Date()})
@@ -1681,12 +1789,16 @@ export class MessagingService {
     return {reactions: extras.reactions.get(messageId) ?? []}
   }
 
-  /** Returns false when nothing was published (inactive member or typing indicators off). */
+  /** Returns false when nothing was published (inactive member, typing indicators off, or Focus-masked). */
   async setTyping(viewer: string, conversationId: string): Promise<boolean> {
     const member = await this.membership(conversationId, viewer, 'chat')
     if (member.state !== 'active') return false
     // Typing off is enforced server-side: nothing is stored or broadcast.
     if (!(await this.privacyFor([viewer])).get(viewer)!.typingIndicators) return false
+    // Focus Invisible (S2b): a masked actor's typing signal is presence
+    // inference, so it is never stored or broadcast. The actor's own
+    // sending is unaffected — only the typing signal is withheld.
+    if ((await this.focusFor([viewer])).get(viewer)!.invisible) return false
     await this.db
       .updateTable('greenfield_conversation_members')
       .set({typing_at: new Date()})
@@ -1706,8 +1818,8 @@ export class MessagingService {
       .where('state', '=', 'active')
       .where('typing_at', '>', new Date(Date.now() - TYPING_TTL_MS))
       .execute()
-    const [privacy, blocked] = await Promise.all([this.privacyFor(rows.map(r => r.actor_id)), this.blockedSet(viewer)])
-    const visible = rows.filter(r => privacy.get(r.actor_id)!.typingIndicators && !blocked.has(r.actor_id))
+    const [privacy, blocked, focus] = await Promise.all([this.privacyFor(rows.map(r => r.actor_id)), this.blockedSet(viewer), this.focusFor(rows.map(r => r.actor_id))])
+    const visible = rows.filter(r => privacy.get(r.actor_id)!.typingIndicators && !blocked.has(r.actor_id) && !focus.get(r.actor_id)!.invisible)
     const people = await this.participants(visible.map(r => r.actor_id))
     return {typing: visible.map(r => people.get(r.actor_id)!)}
   }
@@ -2149,12 +2261,66 @@ export class MessagingService {
 
   // ---- presence ----------------------------------------------------------
 
+  /** Focus state per actor, with defaults for actors who never set it. */
+  async focusFor(actorIds: string[]): Promise<Map<string, {invisible: boolean; idlePinned: boolean}>> {
+    const map = new Map<string, {invisible: boolean; idlePinned: boolean}>()
+    const ids = [...new Set(actorIds)]
+    if (ids.length === 0) return map
+    const rows = await this.db.selectFrom('greenfield_actor_presence').select(['actor_id', 'focus_masked', 'focus_idle_pinned']).where('actor_id', 'in', ids).execute()
+    for (const row of rows) map.set(row.actor_id, {invisible: row.focus_masked, idlePinned: row.focus_idle_pinned})
+    for (const id of ids) if (!map.has(id)) map.set(id, {invisible: false, idlePinned: false})
+    return map
+  }
+
+  /** The actor's own Focus state, including the status others would derive (theirs reads offline when masked). */
+  async getFocus(viewer: string, onlineNow: (actorId: string) => boolean = () => false): Promise<FocusDto> {
+    const focus = (await this.focusFor([viewer])).get(viewer)!
+    if (focus.invisible) return {...focus, effectiveStatus: 'invisible'}
+    const row = await this.db.selectFrom('greenfield_actor_presence').select('last_active_at').where('actor_id', '=', viewer).executeTakeFirst()
+    const online = onlineNow(viewer) || Boolean(row && Date.now() - row.last_active_at.getTime() < PRESENCE_ONLINE_MS)
+    return {...focus, effectiveStatus: online ? (focus.idlePinned ? 'idle' : 'online') : 'offline'}
+  }
+
+  /**
+   * Set/clear the actor's own Focus state (own account only — the route
+   * passes the authenticated actor). Turning Invisible on withdraws any
+   * live typing signal immediately, so no surface keeps leaking presence
+   * from before the mask.
+   */
+  async setFocus(viewer: string, input: Record<string, unknown>): Promise<FocusDto> {
+    const allowed = new Set(['invisible', 'idlePinned'])
+    for (const key of Object.keys(input)) if (!allowed.has(key)) fail('VALIDATION_FAILED', `Unknown field ${key}`)
+    const current = (await this.focusFor([viewer])).get(viewer)!
+    const bool = (key: string, fallback: boolean) => {
+      const value = input[key]
+      if (value === undefined) return fallback
+      if (typeof value !== 'boolean') fail('VALIDATION_FAILED', `${key} must be a boolean`)
+      return value as boolean
+    }
+    const next = {invisible: bool('invisible', current.invisible), idlePinned: bool('idlePinned', current.idlePinned)}
+    await this.db
+      .insertInto('greenfield_actor_presence')
+      .values({actor_id: viewer, last_active_at: new Date(), focus_masked: next.invisible, focus_idle_pinned: next.idlePinned})
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({focus_masked: next.invisible, focus_idle_pinned: next.idlePinned}))
+      .execute()
+    if (next.invisible) {
+      await this.db.updateTable('greenfield_conversation_members').set({typing_at: null}).where('actor_id', '=', viewer).execute()
+    }
+    return this.getFocus(viewer)
+  }
+
   async touchPresence(viewer: string, at: Date = new Date()): Promise<void> {
     await this.db
       .insertInto('greenfield_actor_presence')
-      .values({actor_id: viewer, last_active_at: at})
+      // The focus fields are only read on insert (a brand-new row starts
+      // unmasked/unpinned); the conflict update below touches last_active_at
+      // alone, so a heartbeat never resets an actor's Focus state.
+      .values({actor_id: viewer, last_active_at: at, focus_masked: false, focus_idle_pinned: false})
       .onConflict(oc => oc.column('actor_id').doUpdateSet({last_active_at: at}))
       .execute()
+    // P17: heartbeat-derived active minutes for the parent summary —
+    // only teens with a safety-settings row are tracked.
+    if (this.teenSafety.enabled) await recordTeenHeartbeat(this.db, viewer, at)
   }
 
   /** Actors sharing an active direct or group conversation with `viewer`, minus blocks. */
@@ -2195,14 +2361,24 @@ export class MessagingService {
     ])
     const viewerHidden = privacy.get(viewer)!.presenceVisibility === 'nobody'
     const seen = new Map(rows.map(r => [r.actor_id, r.last_active_at]))
+    const focus = new Map(rows.map(r => [r.actor_id, {invisible: r.focus_masked, idlePinned: r.focus_idle_pinned}]))
     return {
       items: unique.map(id => {
+        // Focus Invisible (S2b) is checked first and reads as plain
+        // offline — never `hidden`, which would reveal the mask — with
+        // no last-seen leak, on every surface this endpoint feeds
+        // (contact/friend lists, conversation headers and lists).
+        if (focus.get(id)?.invisible) {
+          return {actorId: id, status: 'offline' as const, lastActiveAt: null}
+        }
         if (viewerHidden || !contacts.has(id) || privacy.get(id)!.presenceVisibility === 'nobody') {
           return {actorId: id, status: 'hidden' as const, lastActiveAt: null}
         }
         const last = seen.get(id) ?? null
         const online = onlineNow(id) || Boolean(last && Date.now() - last.getTime() < PRESENCE_ONLINE_MS)
-        return {actorId: id, status: online ? 'online' as const : 'offline' as const, lastActiveAt: last ? last.toISOString() : null}
+        if (!online) return {actorId: id, status: 'offline' as const, lastActiveAt: last ? last.toISOString() : null}
+        // Pinned Idle (S2b): only ever downgrades an online readout.
+        return {actorId: id, status: focus.get(id)?.idlePinned ? 'idle' as const : 'online' as const, lastActiveAt: last ? last.toISOString() : null}
       }),
     }
   }
@@ -2234,6 +2410,8 @@ export class MessagingService {
 
   /** Recipients of a presence change: contacts who may see it (both sides `contacts`). */
   async presenceRecipients(actorId: string): Promise<string[]> {
+    // A Focus-masked actor publishes no presence changes at all (S2b).
+    if ((await this.focusFor([actorId])).get(actorId)!.invisible) return []
     if ((await this.getPrivacy(actorId)).presenceVisibility === 'nobody') return []
     const contacts = [...await this.contactsOf(actorId)]
     const privacy = await this.privacyFor(contacts)
@@ -2474,7 +2652,7 @@ export class MessagingService {
     // External recipients ride the existing compose path (DESIGN.md §3):
     // one endpoint, the recipient shape decides internal vs send-as.
     if (hasExternalRecipientInput(input)) {
-      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input, opts.idempotencyKey)
+      return this.composeExternalInMail(viewer, parseExternalRecipients(input), input, opts)
     }
     const recipient = await this.resolveHandle(input.to)
     const selfSend = recipient === viewer
@@ -2483,7 +2661,11 @@ export class MessagingService {
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const threadId = randomUUID()
+    const messageId = randomUUID()
     const now = new Date()
+    const draftAttachments = opts.draftAttachments ?? []
+    const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
+    if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_conversations')
@@ -2509,8 +2691,12 @@ export class MessagingService {
       }
       await trx
         .insertInto('greenfield_conversation_messages')
-        .values({message_id: randomUUID(), conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
+        .values({message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now})
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, senderAccountId!, messageId, draftAttachments, now)
+      }
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
     })
     return {thread: await this.threadDto(viewer, threadId, false), created: true}
   }
@@ -2554,8 +2740,10 @@ export class MessagingService {
     viewer: string,
     recipients: ExternalRecipients,
     input: SendAsInput,
-    idempotencyKeyValue?: string,
+    opts: ComposeInMailOptions = {},
   ): Promise<{thread: InMailThreadDto; created: boolean}> {
+    const idempotencyKeyValue = opts.idempotencyKey
+    const draftAttachments = opts.draftAttachments ?? []
     const subject = cleanText(input.subject, SUBJECT_MAX, 'Subject')
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
@@ -2620,13 +2808,16 @@ export class MessagingService {
           subject_raw: subject,
           text_body_full: body,
           html_body_sanitized: null,
-          has_attachments: false,
+          has_attachments: draftAttachments.length > 0,
           imap_uidvalidity: null,
           imap_uid: null,
           imap_folder: 'INBOX',
           received_at: null,
         })
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, accountId, messageId, draftAttachments, now)
+      }
       await insertInMailSendJob(trx, {
         senderAccountId: accountId,
         senderMailIdentityId: mailbox.mailIdentityId,
@@ -2636,6 +2827,7 @@ export class MessagingService {
         subject,
         textBody: body,
       })
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
       if (reservationId) {
         await storeInMailIdempotencyResponse(trx, reservationId, {threadId})
       }
@@ -2684,7 +2876,15 @@ export class MessagingService {
     viewer: string,
     threadId: string,
     input: SendAsInput,
-    opts: {idempotencyKey?: string} = {},
+    opts: {
+      idempotencyKey?: string
+      /** Internal-only (Drafts Sync S2): see ComposeInMailOptions.draftFinalize. */
+      draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+      /** Internal-only (Drafts Sync S2): see ComposeInMailOptions.draftAttachments. */
+      draftAttachments?: string[]
+      /** Internal-only (Drafts Sync S2): reply linkage recorded on the internal reply message. */
+      draftReplyToMessageId?: string | null
+    } = {},
   ): Promise<{message: MessageDto; created: boolean}> {
     const member = await this.membership(threadId, viewer, 'inmail')
     // Newsroom broadcasts are read-only in v1 (NEWSROOM-DESIGN.md §4, D5):
@@ -2701,7 +2901,7 @@ export class MessagingService {
     // silent downgrade to internal.
     const sidecar = await this.latestThreadSidecar(this.db, threadId)
     if (sidecar) {
-      return this.replyExternalInMail(viewer, threadId, member, sidecar, input, opts.idempotencyKey)
+      return this.replyExternalInMail(viewer, threadId, member, sidecar, input, opts)
     }
     if (input.to !== undefined || input.cc !== undefined || input.bcc !== undefined) {
       fail('VALIDATION_FAILED', 'External recipients need an external thread')
@@ -2712,7 +2912,16 @@ export class MessagingService {
       if (await this.isBlockedEitherWay(viewer, other)) fail('FORBIDDEN', 'You cannot message this account')
     }
     const subject = member.subject ? `Re: ${member.subject}`.slice(0, SUBJECT_MAX) : null
-    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject)
+    const draftAttachments = opts.draftAttachments ?? []
+    const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
+    if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
+    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
+      attachments: draftAttachments.map(attachmentId => ({attachmentId, durationMs: null, waveform: null})),
+      senderAccountId: senderAccountId ?? undefined,
+      finalizeInTransaction: opts.draftFinalize
+        ? (trx, insertedMessageId) => opts.draftFinalize!(trx, {threadId, messageId: insertedMessageId})
+        : undefined,
+    })
     const people = await this.participants([viewer])
     return {
       message: this.messageDto(
@@ -2801,8 +3010,14 @@ export class MessagingService {
       thread_root_message_id: string | null
     },
     input: SendAsInput,
-    idempotencyKeyValue?: string,
+    opts: {
+      idempotencyKey?: string
+      draftFinalize?: (trx: Transaction<Database>, info: {threadId: string; messageId: string}) => Promise<void>
+      draftAttachments?: string[]
+    } = {},
   ): Promise<{message: MessageDto; created: boolean}> {
+    const idempotencyKeyValue = opts.idempotencyKey
+    const draftAttachments = opts.draftAttachments ?? []
     const body = cleanText(input.body, INMAIL_BODY_MAX, 'Message')
     const accountId = await this.accountIdForViewer(viewer)
     if (!accountId) fail('NOT_FOUND', 'Account not found')
@@ -2890,13 +3105,16 @@ export class MessagingService {
           subject_raw: subject,
           text_body_full: sendBody,
           html_body_sanitized: null,
-          has_attachments: false,
+          has_attachments: draftAttachments.length > 0,
           imap_uidvalidity: null,
           imap_uid: null,
           imap_folder: 'INBOX',
           received_at: null,
         })
         .execute()
+      if (draftAttachments.length > 0) {
+        await this.bindDraftAttachmentsInTransaction(trx, accountId, messageId, draftAttachments, now)
+      }
       await insertInMailSendJob(trx, {
         senderAccountId: accountId,
         senderMailIdentityId: mailbox.mailIdentityId,
@@ -2917,6 +3135,7 @@ export class MessagingService {
         .where('conversation_id', '=', threadId)
         .where('actor_id', '=', viewer)
         .execute()
+      if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
       if (reservationId) {
         await storeInMailIdempotencyResponse(trx, reservationId, {messageId})
       }
@@ -3009,7 +3228,19 @@ export type SearchHitDto = {
   kind: MessageKind
   sentAt: string
 }
-export type PresenceDto = {actorId: string; status: 'online' | 'offline' | 'hidden'; lastActiveAt: string | null}
+export type PresenceDto = {actorId: string; status: 'online' | 'idle' | 'offline' | 'hidden'; lastActiveAt: string | null}
+
+/**
+ * Focus state (tab-bar S2b): the account's own presence-masking and
+ * idle-pinning state, stored on the greenfield_actor_presence row.
+ * `invisible` is the masked form — other accounts read the actor as
+ * offline on every presence surface. `idlePinned` pins the idle readout
+ * while the actor would otherwise read online. Derived idle does NOT
+ * exist in this layer: last_active_at is refreshed by the automatic
+ * socket heartbeat (25s), so it carries no user-inactivity signal —
+ * see the S2b report. Only the pinned form is real today.
+ */
+export type FocusDto = {invisible: boolean; idlePinned: boolean; effectiveStatus: 'online' | 'idle' | 'offline' | 'invisible'}
 export type PushPlanItem = {recipientActorId: string; title: string; body: string; mention: boolean; preview: 'full' | 'name_only' | 'none'}
 
 /** A heartbeat (or an open socket) within this window counts as online. */

@@ -139,9 +139,15 @@ export class AttachmentService {
       if (bytes !== Number(session.expected_byte_size)) throw domainError('Uploaded byte count does not match session', 'VALIDATION_FAILED')
       const digest = hash.digest('hex')
       if (session.expected_checksum && digest !== session.expected_checksum) throw domainError('Attachment checksum mismatch', 'VALIDATION_FAILED')
-      const inspectionBytes = await readPrefix(tempPath, 64 * 1024)
-      verifyAttachmentSignature(definition.mimeType, inspectionBytes)
-      const dimensions = inspectImageDimensions(definition.mimeType, inspectionBytes)
+      // Opaque blobs (kind 'unknown', application/octet-stream) are
+      // ciphertext by design (P14 R2): their bytes are never inspected —
+      // no signature verification and no dimension probe — and
+      // generateDerivatives below is a no-op for the kind, so no
+      // thumbnail or poster is ever produced for them.
+      const opaque = definition.kind === 'unknown'
+      const inspectionBytes = opaque ? null : await readPrefix(tempPath, 64 * 1024)
+      if (inspectionBytes) verifyAttachmentSignature(definition.mimeType, inspectionBytes)
+      const dimensions = inspectionBytes ? inspectImageDimensions(definition.mimeType, inspectionBytes) : null
       if (['image/jpeg', 'image/png', 'image/webp'].includes(definition.mimeType) && !dimensions) {
         throw domainError('Image dimensions are missing or outside policy', 'VALIDATION_FAILED')
       }
@@ -218,6 +224,15 @@ export class AttachmentService {
       const draftReservation = await trx.selectFrom('greenfield_post_draft_content').select('draft_id')
         .where('attachment_id', '=', attachmentId).executeTakeFirst()
       if (draftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const inmailDraftReservation = await trx.selectFrom('greenfield_inmail_draft_attachments').select('attachment_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (inmailDraftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const storyDraftReservation = await trx.selectFrom('greenfield_story_drafts').select('draft_id')
+        .where('media_attachment_id', '=', attachmentId).executeTakeFirst()
+      if (storyDraftReservation) throw domainError('Draft attachments must be removed from the draft first', 'CONFLICT')
+      const scheduledReservation = await trx.selectFrom('greenfield_scheduled_post_content').select('scheduled_post_id')
+        .where('attachment_id', '=', attachmentId).executeTakeFirst()
+      if (scheduledReservation) throw domainError('Scheduled post attachments must be removed from the scheduled post first', 'CONFLICT')
       await trx.deleteFrom('attachments').where('attachment_id', '=', attachmentId).execute()
       return {storageKey: row.storage_key, thumbnailKey: row.thumbnail_key, previewKey: row.preview_key}
     })

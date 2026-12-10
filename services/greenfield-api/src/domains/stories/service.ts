@@ -8,9 +8,11 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {GreenfieldDomainEventRepository} from '../../events/domain-events.js'
 import {AttachmentPolicy} from '../attachments/policy.js'
+import {EffectsService} from '../effects/service.js'
 import {derivativeUrlsForAttachments, inspectImageDimensions, verifyAttachmentSignature} from '../attachments/service.js'
 import {MessagingService, normalizeMessageText, type StoryMessageContext} from '../messaging/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
+import {assertWithinEditWindow, normalizeMusic, normalizeStickersInput, StoryStickerService, type NormalizedSticker, type StoryMusic, type StoryStickerDto} from './stickers.js'
 
 const STORY_TTL_MS = 24 * 60 * 60 * 1000
 const IMAGE_DURATION_MS = 5_000
@@ -51,10 +53,15 @@ export type StoryItemDto = {
   thumbnailUrl?: string
   previewUrl?: string
   caption: string | null
+  /** The effect applied to this item, if any (P9 Stage 1). */
+  effectId: string | null
   status: 'uploading' | 'ready' | 'failed'
   durationMs: number | null
   viewed: boolean
   createdAt: string
+  stickers: StoryStickerDto[]
+  music: StoryMusic | null
+  editedAt: string | null
 }
 
 export type StoryGroupDto = {
@@ -81,6 +88,19 @@ type CreateStoryInput = {
   height?: number
   durationMs?: number
   idempotencyKey?: string
+  /** Approved effect id or slug to apply to the item (P9 Stage 1). */
+  effectId?: string
+  stickers?: unknown
+  music?: unknown
+  /**
+   * Internal-only (Drafts Sync S2): invoked inside the create
+   * transaction with the group/item ids. Throwing rolls the publish
+   * back, which is what makes publish-from-draft atomic — the draft
+   * flips to `published` in the same commit as the story item. Only
+   * the Story draft service passes this; the public create path never
+   * does, and it is excluded from the idempotency request hash.
+   */
+  draftFinalize?: (trx: Transaction<Database>, info: {groupId: string; itemId: string}) => Promise<void>
 }
 
 export type StoryReplyResult = {
@@ -100,12 +120,16 @@ const SUPPORTED = {
 
 export class StoryService {
   private readonly messaging: MessagingService
+  private readonly effects: EffectsService
+  private readonly stickers: StoryStickerService
 
   constructor(
     private readonly db: ModulaDb,
     private readonly config: AppConfig,
   ) {
     this.messaging = new MessagingService(db)
+    this.effects = new EffectsService(db)
+    this.stickers = new StoryStickerService(db, this)
   }
 
   async listRail(viewerActorId: string | null): Promise<StoryRailEntry[]> {
@@ -278,6 +302,9 @@ export class StoryService {
     const derivatives = await derivativeUrlsForAttachments(
       this.db, this.config.publicApiUrl, items.map(item => item.attachment_id),
     )
+    const stickerMap = await this.stickers.loadForItems(
+      items.map(item => item.item_id), viewerActorId, group.owner_actor_id,
+    )
 
     return {
       groupId: group.group_id,
@@ -297,10 +324,14 @@ export class StoryService {
         thumbnailUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.thumbnailURL : undefined,
         previewUrl: item.attachment_id ? derivatives.get(item.attachment_id)?.previewURL : undefined,
         caption: item.caption,
+        effectId: item.effect_id,
         status: item.status,
         durationMs: item.duration_ms,
         viewed: viewedIds.has(item.item_id),
         createdAt: item.created_at.toISOString(),
+        stickers: stickerMap.get(item.item_id) ?? [],
+        music: (item.music ?? null) as StoryMusic | null,
+        editedAt: item.edited_at ? item.edited_at.toISOString() : null,
       })),
     }
   }
@@ -468,10 +499,12 @@ export class StoryService {
     const caption = normalizeCaption(input.caption)
     const visibility = normalizeVisibility(input.visibility)
     const durationMs = normalizeDuration(input.durationMs, input.mediaKind)
+    const music = normalizeMusic(input.music)
+    const stickers = normalizeStickersInput(input.stickers)
     const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey)
     const requestHash = idempotencyKey ? storyRequestHash({
       attachmentId, base64: input.base64, contentType: input.contentType, mediaKind: input.mediaKind,
-      caption, visibility, durationMs,
+      caption, visibility, durationMs, effectId: input.effectId ?? null, music, stickers,
     }) : null
     if (idempotencyKey) {
       const existing = await this.findIdempotent(actorId, idempotencyKey)
@@ -486,7 +519,12 @@ export class StoryService {
     }
 
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
-    if (!actor) throw domainError('Story owner not found', 'NOT_FOUND')
+    if (!actor || !actor.account_id) throw domainError('Story owner not found', 'NOT_FOUND')
+    const ownerAccountId = actor.account_id
+    // An effect id is validated up front (must be a listed effect) so a
+    // bad id fails before any media is written; the use is recorded in
+    // the same transaction as the item insert below.
+    const effectId = input.effectId ? await this.effects.resolveApprovedEffectId(input.effectId) : null
     const now = new Date()
     const expiresAt = new Date(now.getTime() + STORY_TTL_MS)
     const itemId = randomUUID()
@@ -553,14 +591,32 @@ export class StoryService {
           media_file_name: inline?.fileName ?? null, attachment_id: attachmentId, idempotency_key: idempotencyKey,
           request_hash: requestHash, caption, status: 'ready', sort_order: (maxOrder?.max ?? -1) + 1,
           duration_ms: input.mediaKind === 'video' ? durationMs : IMAGE_DURATION_MS,
+          effect_id: effectId,
+          music: music ?? null, edited_at: null,
           created_at: now, deleted_at: null,
         }).execute()
+        if (effectId) {
+          await this.effects.recordUseInTransaction(trx, ownerAccountId, effectId, 'stories', 'story', itemId)
+        }
+        if (stickers.length) {
+          await trx.insertInto('greenfield_story_stickers').values(stickers.map(sticker => ({
+            sticker_id: randomUUID(),
+            item_id: itemId,
+            kind: sticker.kind,
+            position: sticker.position,
+            payload: sticker.payload,
+            created_at: now,
+            updated_at: now,
+            deleted_at: null,
+          }))).execute()
+        }
         if (attachmentId) {
           const bound = await trx.updateTable('attachments').set({attached_at: now, updated_at: now})
             .where('attachment_id', '=', attachmentId).where('owner_account_id', '=', actor.account_id)
             .where('status', '=', 'ready').where('attached_at', 'is', null).executeTakeFirst()
           if (bound.numUpdatedRows !== 1n) throw domainError('Story attachment binding conflicted', 'CONFLICT')
         }
+        if (input.draftFinalize) await input.draftFinalize(trx, {groupId: group.group_id, itemId})
         return group.group_id
       })
     } catch (error) {
@@ -617,6 +673,50 @@ export class StoryService {
       })
       .onConflict(oc => oc.columns(['item_id', 'viewer_actor_id']).doNothing())
       .execute()
+  }
+
+  /**
+   * P8: edit a story item within 15 minutes of posting (IG model).
+   * Caption and music only — media and stickers are not swapped; stickers
+   * are added/removed through their own endpoints inside the same window.
+   * A successful edit stamps edited_at; the client shows an 'Edited'
+   * label when it is present.
+   */
+  async editItem(actorId: string, itemId: string, input: {caption?: unknown; music?: unknown}): Promise<StoryGroupDto> {
+    if (input.caption === undefined && input.music === undefined) {
+      throw domainError('Nothing to update', 'VALIDATION_FAILED')
+    }
+    if (Object.keys(input).some(key => key !== 'caption' && key !== 'music')) {
+      throw domainError('Invalid story edit', 'VALIDATION_FAILED')
+    }
+    const item = await this.db.selectFrom('greenfield_story_items as i')
+      .innerJoin('greenfield_story_groups as g', 'g.group_id', 'i.group_id')
+      .select(['i.item_id', 'i.group_id', 'i.status', 'i.created_at', 'g.owner_actor_id', 'g.expires_at', 'g.deleted_at'])
+      .where('i.item_id', '=', itemId)
+      .where('i.deleted_at', 'is', null)
+      .where('i.created_at', '>', storyItemLiveCutoff())
+      .executeTakeFirst()
+    if (!item || item.deleted_at || item.expires_at <= new Date() || item.status !== 'ready') {
+      throw domainError('Story item not found', 'NOT_FOUND')
+    }
+    if (item.owner_actor_id !== actorId) throw domainError('Story item not found', 'NOT_FOUND')
+    assertWithinEditWindow(item.created_at)
+    const caption = input.caption === undefined ? undefined : normalizeCaption(input.caption)
+    const music = input.music === undefined ? undefined : normalizeMusic(input.music)
+    const now = new Date()
+    await this.db.updateTable('greenfield_story_items')
+      .set({
+        ...(caption !== undefined ? {caption} : {}),
+        ...(music !== undefined ? {music: music ?? null} : {}),
+        edited_at: now,
+      })
+      .where('item_id', '=', itemId)
+      .execute()
+    const dto = await this.getGroup(item.group_id, actorId)
+    if (!dto) {
+      throw Object.assign(new Error('Story group missing after edit'), {code: 'SERVER_ERROR'})
+    }
+    return dto
   }
 
   async deleteItem(itemId: string, actorId: string): Promise<void> {
@@ -710,7 +810,19 @@ export class StoryService {
     if (viewerActorId && (await this.isBlockedEitherDirectionWith(db, viewerActorId, ownerActorId))) return false
     if (visibility === 'public') return true
     if (!viewerActorId) return false
-    if (visibility === 'close' || visibility === 'followers') {
+    if (visibility === 'close') {
+      // P8: Close Friends is a real audience — only the owner's list.
+      // Before migration 153 'close' behaved like 'followers'.
+      const member = await db
+        .selectFrom('greenfield_close_friends')
+        .select('friend_actor_id')
+        .where('owner_actor_id', '=', ownerActorId)
+        .where('friend_actor_id', '=', viewerActorId)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst()
+      return Boolean(member)
+    }
+    if (visibility === 'followers') {
       const follow = await db
         .selectFrom('follows')
         .select('id')
@@ -835,6 +947,9 @@ function storyRequestHash(input: {
   caption: string | null
   visibility: 'public' | 'followers' | 'close'
   durationMs?: number
+  effectId?: string | null
+  music: StoryMusic | null
+  stickers: NormalizedSticker[]
 }): string {
   return createHash('sha256').update(JSON.stringify({
     attachmentId: input.attachmentId,
@@ -844,6 +959,9 @@ function storyRequestHash(input: {
     caption: input.caption,
     visibility: input.visibility,
     durationMs: input.durationMs ?? null,
+    effectId: input.effectId ?? null,
+    music: input.music ?? null,
+    stickers: input.stickers,
   })).digest('hex')
 }
 

@@ -183,8 +183,40 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
       '141_forge_draft_assets',
+      '142_p10_discovery',
+      '143_broadcast_channels',
+      '144_audio_rooms',
       '145_registry_product_monetisation',
       '146_ads_reporting_settlement',
+      '147_creator_monetisation',
+      '148_p10_discovery_grants',
+      '149_post_scheduling_drafts_edits',
+      '150_live_streaming',
+      '151_reels_completion',
+      '152_community_notes',
+      '153_stories_interactivity',
+      '154_p9_effects',
+      '155_starter_packs',
+      '156_p12_long_form_posts',
+      '157_teen_safety',
+      '158_p19_verification_tiers_trusted_verifiers',
+      '159_p20_year_in_review_recaps',
+      '160_outbox_unpublished_index',
+      '161_m12_m13_sync_keys',
+      '162_quiet_hours_canonical',
+      '163_m163_profile_assemblies',
+      '164_profile_tabs',
+      '165_p14_e2e_dms',
+      '166_p9_stage2_ar_effects',
+      '167_p18_miniapps_bots',
+      '168_identity_transfer_badges',
+      '169_focus_quiet_manual_and_presence',
+      '170_company_pages',
+      '171_post_edit_text_cap',
+      '172_forge_universal_codegen',
+      '173_inmail_story_drafts',
+      '174_pqxdh_kem_prekey',
+      '175_goals',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -192,7 +224,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('146')
+    expect(version.rows[0]?.value).toBe('175')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -201,7 +233,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('146_ads_reporting_settlement')
+    expect(applied.at(-1)).toBe('175_goals')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -235,21 +267,75 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     await client.end()
 
 
-    // 146 is reversible (ads reporting + settlement): the first migrateDown rolls
-    // it back to 145; 145 is reversible (registry product monetisation): the second
-    // migrateDown rolls it back to 141; 141 is reversible (Forge draft assets): the
-    // third migrateDown rolls it back to 140; 140 is reversible (GBA retro-emulation
-    // runtime category): the fourth migrateDown rolls it back to 139; 139 is
-    // reversible (composer panels): the fifth migrateDown rolls it back to
-    // 138; 138 is reversible (browser-extension contribution type), so the
-    // sixth migrateDown rolls it back to 137; 137 is reversible (post
-    // polls), so the seventh migrateDown rolls it back to 136; 136 is
-    // reversible (custom feeds), so the eighth migrateDown rolls it back to
-    // 135; 135 is forward-only (Foundry provenance + the R7 backfill must
-    // never be auto-discarded), so the next migrateDown refuses and the
+    // 160 is reversible (outbox unpublished partial index): the first migrateDown rolls it back to 159;
+    // 159 is reversible (P20 Year in Review / Recap): the second migrateDown rolls it back to 158; 158 is
+    // reversible (P19 verification tiers + Trusted Verifiers): the third migrateDown rolls it back to 157;
+    // 157 is reversible (teen safety): the fourth migrateDown rolls it back to 156; 156 is reversible (P12
+    // long-form posts): the fifth migrateDown rolls it back to 155; 155 is reversible (starter packs): the
+    // sixth migrateDown rolls it back to 154; 154 is reversible (P9 AR effects, Stage 1): the seventh
+    // migrateDown rolls it back to 153; 153 is reversible (Stories+ interactivity): the eighth migrateDown
+    // rolls it back to 152; 152 is reversible (Community Notes): the ninth migrateDown rolls it back to 151;
+    // 151 is reversible (P7 Reels completion): the tenth migrateDown rolls it back to 150; 150 is reversible
+    // (P1 LIVE streaming): the eleventh migrateDown rolls it back to 149; 149 is reversible (post scheduling,
+    // drafts and edits): the twelfth migrateDown rolls it back to 148; 148 is reversible (P10 discovery
+    // grants): the thirteenth migrateDown rolls it back to 147; 147 is reversible (creator monetisation): the
+    // fourteenth migrateDown rolls it back to 146; 146 is reversible (ads reporting + settlement): the
+    // fifteenth migrateDown rolls it back to 145; 145 is reversible (registry product monetisation): the
+    // sixteenth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the seventeenth
+    // migrateDown rolls it back to 143; 143 is reversible (broadcast channels): the eighteenth migrateDown
+    // rolls it back to 142; 142 is reversible (P10 discovery tables): the nineteenth migrateDown rolls it
+    // back to 141; 141 is reversible (Forge draft assets): the twentieth migrateDown rolls it back to 140;
+    // 140 is reversible (GBA retro-emulation runtime category): the twenty-first migrateDown rolls it back to
+    // 139; 139 is reversible (composer panels): the twenty-second migrateDown rolls it back to 138; 138 is
+    // reversible (browser-extension contribution type): the twenty-third migrateDown rolls it back to 137;
+    // 137 is reversible (post polls): the twenty-fourth migrateDown rolls it back to 136; 136 is reversible
+    // (custom feeds): the twenty-fifth migrateDown rolls it back to 135; 135 is forward-only (Foundry
+    // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
     // chain stays at 135.
+
+    // 167 is reversible (P18 Mini Apps + Bots): the first migrateDown rolls it back to 166; 166 is reversible
+    // (P9 Stage 2 AR effects): the next migrateDown rolls it back to 165; 165 is reversible (P14 E2E DMs):
+    // the next migrateDown rolls it back to 164; 164 is reversible (profile tabs): the next migrateDown
+    // rolls it back to 163; 163 is reversible (profile assemblies): the next migrateDown rolls it back to
+    // 162; 162 is reversible (quiet hours canonical): the next migrateDown rolls it back to 161.
+    // 173 is reversible (In-Mail and Story drafts): the first migrateDown rolls it back to 172;
+    // 172 is reversible (Forge universal codegen): the next migrateDown rolls it back to 171;
+    // 171 is reversible (post edit text cap): the next migrateDown rolls it back to 170,
+    // and the sequence below then walks the chain back through 170, 169, 168 and on to 136.
+    expect(await migrateDown(freshUrl)).toBe('175_goals')
+    expect(await migrateDown(freshUrl)).toBe('174_pqxdh_kem_prekey')
+    expect(await migrateDown(freshUrl)).toBe('173_inmail_story_drafts')
+    expect(await migrateDown(freshUrl)).toBe('172_forge_universal_codegen')
+    expect(await migrateDown(freshUrl)).toBe('171_post_edit_text_cap')
+    expect(await migrateDown(freshUrl)).toBe('170_company_pages')
+    expect(await migrateDown(freshUrl)).toBe('169_focus_quiet_manual_and_presence')
+    expect(await migrateDown(freshUrl)).toBe('168_identity_transfer_badges')
+    expect(await migrateDown(freshUrl)).toBe('167_p18_miniapps_bots')
+    expect(await migrateDown(freshUrl)).toBe('166_p9_stage2_ar_effects')
+    expect(await migrateDown(freshUrl)).toBe('165_p14_e2e_dms')
+    expect(await migrateDown(freshUrl)).toBe('164_profile_tabs')
+    expect(await migrateDown(freshUrl)).toBe('163_m163_profile_assemblies')
+    expect(await migrateDown(freshUrl)).toBe('162_quiet_hours_canonical')
+    expect(await migrateDown(freshUrl)).toBe('161_m12_m13_sync_keys')
+    expect(await migrateDown(freshUrl)).toBe('160_outbox_unpublished_index')
+    expect(await migrateDown(freshUrl)).toBe('159_p20_year_in_review_recaps')
+    expect(await migrateDown(freshUrl)).toBe('158_p19_verification_tiers_trusted_verifiers')
+    expect(await migrateDown(freshUrl)).toBe('157_teen_safety')
+    expect(await migrateDown(freshUrl)).toBe('156_p12_long_form_posts')
+    expect(await migrateDown(freshUrl)).toBe('155_starter_packs')
+    expect(await migrateDown(freshUrl)).toBe('154_p9_effects')
+    expect(await migrateDown(freshUrl)).toBe('153_stories_interactivity')
+    expect(await migrateDown(freshUrl)).toBe('152_community_notes')
+    expect(await migrateDown(freshUrl)).toBe('151_reels_completion')
+    expect(await migrateDown(freshUrl)).toBe('150_live_streaming')
+    expect(await migrateDown(freshUrl)).toBe('149_post_scheduling_drafts_edits')
+    expect(await migrateDown(freshUrl)).toBe('148_p10_discovery_grants')
+    expect(await migrateDown(freshUrl)).toBe('147_creator_monetisation')
     expect(await migrateDown(freshUrl)).toBe('146_ads_reporting_settlement')
     expect(await migrateDown(freshUrl)).toBe('145_registry_product_monetisation')
+    expect(await migrateDown(freshUrl)).toBe('144_audio_rooms')
+    expect(await migrateDown(freshUrl)).toBe('143_broadcast_channels')
+    expect(await migrateDown(freshUrl)).toBe('142_p10_discovery')
     expect(await migrateDown(freshUrl)).toBe('141_forge_draft_assets')
     expect(await migrateDown(freshUrl)).toBe('140_gubic_retro_emulation_runtime_category')
     expect(await migrateDown(freshUrl)).toBe('139_composer_panel_contributions')
@@ -607,8 +693,40 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '139_composer_panel_contributions',
       '140_gubic_retro_emulation_runtime_category',
       '141_forge_draft_assets',
+      '142_p10_discovery',
+      '143_broadcast_channels',
+      '144_audio_rooms',
       '145_registry_product_monetisation',
       '146_ads_reporting_settlement',
+      '147_creator_monetisation',
+      '148_p10_discovery_grants',
+      '149_post_scheduling_drafts_edits',
+      '150_live_streaming',
+      '151_reels_completion',
+      '152_community_notes',
+      '153_stories_interactivity',
+      '154_p9_effects',
+      '155_starter_packs',
+      '156_p12_long_form_posts',
+      '157_teen_safety',
+      '158_p19_verification_tiers_trusted_verifiers',
+      '159_p20_year_in_review_recaps',
+      '160_outbox_unpublished_index',
+      '161_m12_m13_sync_keys',
+      '162_quiet_hours_canonical',
+      '163_m163_profile_assemblies',
+      '164_profile_tabs',
+      '165_p14_e2e_dms',
+      '166_p9_stage2_ar_effects',
+      '167_p18_miniapps_bots',
+      '168_identity_transfer_badges',
+      '169_focus_quiet_manual_and_presence',
+      '170_company_pages',
+      '171_post_edit_text_cap',
+      '172_forge_universal_codegen',
+      '173_inmail_story_drafts',
+      '174_pqxdh_kem_prekey',
+      '175_goals',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -623,7 +741,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('146')
+    expect(version.rows[0]?.value).toBe('175')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

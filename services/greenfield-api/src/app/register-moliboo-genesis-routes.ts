@@ -24,6 +24,9 @@ const certificateIdParam = {type: 'string', pattern: '^MLB-CERT-[0-9a-f]{8}-[0-9
  *   Genesis shipped gets its companion on first read, idempotently.
  *   Registration itself births the companion best-effort (see
  *   AccountService.register) and never fails because Genesis did.
+ * * POST /v1/me/moliboo/genesis/reveal records the FirstRun reveal:
+ *   it stamps the instance's revealed_at exactly once; replays return
+ *   the original stamp unchanged.
  * * The public verification route returns registry facts only — never the
  *   companion's name, never the account, never private memory.
  * * The admin signature route only ACCEPTS a signature made elsewhere
@@ -72,6 +75,20 @@ export async function registerMolibooGenesisRoutes(
     },
   }), handle('profile:customize', 'Unable to name your Moliboo', (accountId, request) =>
     genesis.nameCompanion(accountId, (request.body as any)?.name)))
+
+  // The reveal acknowledgement: the FirstRun reveal flow calls this when
+  // the owner has seen their companion. It stamps revealed_at exactly
+  // once (see MolibooGenesisService.revealCompanion); replaying it is a
+  // no-op that returns the original stamp. The response mirrors the GET
+  // genesis shape, with reveal.isNew telling whether THIS call performed
+  // the reveal.
+  app.post('/v1/me/moliboo/genesis/reveal', write(), handle('profile:customize', 'Unable to reveal your Moliboo', async accountId => {
+    const {companion, revealed} = await genesis.revealCompanion(accountId)
+    return {
+      ...companion,
+      reveal: {isNew: revealed, bornAt: companion.bornAt, certificateRegistryId: companion.certificate.registryId, revealedAt: companion.revealedAt},
+    }
+  }))
 
   app.get('/v1/me/moliboo/certificates', read(), handle('social:read', 'Unable to load your certificates', accountId =>
     genesis.listCertificatesForAccount(accountId).then(certificates => ({certificates}))))

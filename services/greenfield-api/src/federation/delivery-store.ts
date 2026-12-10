@@ -1,6 +1,7 @@
 import type {KeyObject} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
 import {
+  DELIVERY_MAX_ATTEMPTS,
   payloadDigest,
   signPayloadBinding,
   type DeliveryFrame,
@@ -22,6 +23,17 @@ import type {Database} from '../database/types.js'
  * outbox path with the production migration. D05 proves the mechanism on
  * disposable databases.
  */
+
+/**
+ * H3: how long a claimed envelope may stay in `delivering` before the
+ * reaper concludes the claiming worker died mid-delivery. Mirrors the
+ * lease pattern PR #383 established for worker event deliveries
+ * (claim stamps a lease expiry; a reaper requeues or dead-letters stale
+ * claims). Without it, a crash between claim and ack/retry/dead wedged
+ * the envelope — and, by first-per-aggregate ordering, its whole
+ * aggregate — forever.
+ */
+export const FEDERATION_DELIVERY_LEASE_MS = 5 * 60_000
 
 export type ClaimedEnvelope = {
   eventId: string
@@ -151,9 +163,10 @@ export class FederationDeliveryStore {
     }
     const chosen = [...firstPerAggregate.values()]
     if (chosen.length === 0) return []
+    const leaseExpiresAt = new Date(now.getTime() + FEDERATION_DELIVERY_LEASE_MS)
     const claimed = await sql<{event_id: string}>`
       UPDATE federation_delivery_state
-      SET status = 'delivering', updated_at = ${now}
+      SET status = 'delivering', lease_expires_at = ${leaseExpiresAt}, updated_at = ${now}
       WHERE event_id IN (${sql.join(chosen.map(row => sql`${row.event_id}`))})
         AND status = 'pending' AND next_attempt_at <= ${now}
       RETURNING event_id
@@ -179,9 +192,84 @@ export class FederationDeliveryStore {
   async markAcked(db: ModulaDb, eventId: string, now: Date): Promise<void> {
     await sql`
       UPDATE federation_delivery_state
-      SET status = 'acked', last_error = NULL, updated_at = ${now}
+      SET status = 'acked', lease_expires_at = NULL, last_error = NULL, updated_at = ${now}
       WHERE event_id = ${eventId}
     `.execute(db)
+  }
+
+  /**
+   * H3 reaper: reclaim envelopes whose delivery lease has expired (the
+   * claiming worker crashed, was deployed over, or hung). A stale claim
+   * with attempts remaining returns to `pending` for an immediate retry
+   * with the attempt counted and the reason recorded; a stale claim that
+   * has exhausted DELIVERY_MAX_ATTEMPTS is dead-lettered (with the
+   * aggregate cascade, since later envelopes can never apply past it)
+   * instead of being reaped and reclaimed forever. Returns the ids
+   * requeued and dead-lettered.
+   */
+  async reapStaleDeliveries(
+    db: ModulaDb,
+    now: Date,
+  ): Promise<{requeued: string[]; deadLettered: string[]}> {
+    const stale = await sql<EnvelopeRow>`
+      SELECT e.event_id, e.outbox_event_id, e.origin_node_id, e.principal_id,
+        e.aggregate_id, e.sequence, e.digest, e.signature, e.key_id, e.expiry,
+        e.privacy_classification, e.payload_digest, e.payload_signature,
+        o.payload, o.event_type, s.attempts
+      FROM federation_outbox_envelopes e
+      JOIN outbox_events o ON o.id = e.outbox_event_id
+      JOIN federation_delivery_state s ON s.event_id = e.event_id
+      WHERE s.status = 'delivering'
+        AND ((s.lease_expires_at IS NOT NULL AND s.lease_expires_at <= ${now})
+          OR (s.lease_expires_at IS NULL AND s.updated_at <= ${new Date(now.getTime() - FEDERATION_DELIVERY_LEASE_MS)}))
+      ORDER BY e.aggregate_id, e.sequence
+    `.execute(db)
+    const requeued: string[] = []
+    const deadLettered: string[] = []
+    for (const row of stale.rows) {
+      const attempts = row.attempts + 1
+      if (attempts >= DELIVERY_MAX_ATTEMPTS) {
+        const item: ClaimedEnvelope = {
+          eventId: row.event_id,
+          outboxEventId: row.outbox_event_id,
+          originNodeId: row.origin_node_id,
+          principalId: row.principal_id,
+          aggregateId: row.aggregate_id,
+          sequence: row.sequence,
+          envelope: envelopeFromRow(row),
+          payload: row.payload,
+          payloadDigest: row.payload_digest,
+          payloadSignature: row.payload_signature,
+          attempts,
+        }
+        const frame = {
+          protocol_version: 'gf-fed-1.0' as const,
+          envelope: item.envelope,
+          payload: item.payload,
+          payload_digest: item.payloadDigest ?? '',
+          payload_signature: item.payloadSignature ?? '',
+          transport_nonce: null,
+        }
+        await this.deadLetter(db, item, 'LEASE_EXPIRED', 'Delivery lease expired and maximum attempts were exhausted', frame, now)
+        await this.cascadeDeadLetterSameAggregate(
+          db,
+          item.aggregateId,
+          item.sequence,
+          'Predecessor ' + item.eventId + ' dead-lettered (LEASE_EXPIRED); later envelopes can never apply past the gap',
+          now,
+        )
+        deadLettered.push(item.eventId)
+        continue
+      }
+      const updated = await sql`
+        UPDATE federation_delivery_state
+        SET status = 'pending', attempts = ${attempts}, next_attempt_at = ${now},
+          lease_expires_at = NULL, last_error = 'LEASE_EXPIRED', updated_at = ${now}
+        WHERE event_id = ${row.event_id} AND status = 'delivering'
+      `.execute(db)
+      if (Number(updated.numAffectedRows ?? 0) === 1) requeued.push(row.event_id)
+    }
+    return {requeued, deadLettered}
   }
 
   async markRetry(
@@ -194,7 +282,7 @@ export class FederationDeliveryStore {
     await sql`
       UPDATE federation_delivery_state
       SET status = 'pending', attempts = attempts + 1, next_attempt_at = ${nextAttemptAt},
-        last_error = ${error}, updated_at = ${now}
+        lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
       WHERE event_id = ${eventId}
     `.execute(db)
   }
@@ -202,7 +290,7 @@ export class FederationDeliveryStore {
   async markDead(db: ModulaDb, eventId: string, error: string, now: Date): Promise<void> {
     await sql`
       UPDATE federation_delivery_state
-      SET status = 'dead', attempts = attempts + 1, last_error = ${error}, updated_at = ${now}
+      SET status = 'dead', attempts = attempts + 1, lease_expires_at = NULL, last_error = ${error}, updated_at = ${now}
       WHERE event_id = ${eventId}
     `.execute(db)
   }

@@ -11,6 +11,7 @@ export interface MetricsSnapshot {
   jobLeaseRenewals: number
   jobLeasesLost: number
   outboxDrained: number
+  outboxPurged: number
   ingestRuns: number
   ingestErrors: number
   mediaCleanupRuns: number
@@ -27,6 +28,17 @@ export interface MetricsSnapshot {
   newsIngestErrors: number
   trendingRuns: number
   trendingErrors: number
+  liveSweepRuns: number
+  liveSweepErrors: number
+  scheduledPostPublishRuns: number
+  scheduledPostPublishErrors: number
+  e2eeSweepRuns: number
+  e2eeSweepDeleted: number
+  e2eeSweepErrors: number
+  draftSweepRuns: number
+  goalSweepRuns: number
+  goalSweepErrors: number
+  draftSweepErrors: number
 }
 
 class WorkerMetrics {
@@ -38,6 +50,7 @@ class WorkerMetrics {
     jobLeaseRenewals: 0,
     jobLeasesLost: 0,
     outboxDrained: 0,
+    outboxPurged: 0,
     ingestRuns: 0,
     ingestErrors: 0,
     mediaCleanupRuns: 0,
@@ -54,6 +67,17 @@ class WorkerMetrics {
     newsIngestErrors: 0,
     trendingRuns: 0,
     trendingErrors: 0,
+    liveSweepRuns: 0,
+    liveSweepErrors: 0,
+    scheduledPostPublishRuns: 0,
+    scheduledPostPublishErrors: 0,
+    e2eeSweepRuns: 0,
+    e2eeSweepDeleted: 0,
+    e2eeSweepErrors: 0,
+    draftSweepRuns: 0,
+    goalSweepRuns: 0,
+    goalSweepErrors: 0,
+    draftSweepErrors: 0,
   }
 
   increment(key: keyof MetricsSnapshot, by = 1): void {

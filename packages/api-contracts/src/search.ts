@@ -1,4 +1,4 @@
-import type {ModulaProfileDto} from './profiles.js'
+import type {ModulaProfileDto, ProfileAffiliationDto, ProfilePageDto} from './profiles.js'
 import type {SocialPostDto} from './posts.js'
 
 export type SearchType = 'all' | 'profiles' | 'posts' | 'modules'
@@ -34,6 +34,10 @@ export interface GreenfieldSearchResult {
   createdAt: string
   updatedAt: string
   metadata: Record<string, unknown>
+  /** Company Pages (design sections 2.4/5): profile results carry the same derived page block as the profile DTO, present only when the identity has a page record. Additive. */
+  page?: ProfilePageDto
+  /** Company Pages (design sections 2.4/5): only the affiliation rows that pass the full public display rule (active, not hidden on the person's side, page owner organisation-verified) - the same rows the profile DTO carries. Present only when at least one row passes. Additive. */
+  affiliations?: ProfileAffiliationDto[]
 }
 
 export interface GreenfieldSearchResponse {

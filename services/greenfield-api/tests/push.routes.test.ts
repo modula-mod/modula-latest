@@ -17,7 +17,7 @@ describe('push device + preference validation', () => {
     expect(isValidTimeZone('Mars/Olympus')).toBe(false)
   })
   it('exposes every product push category', () => {
-    expect([...PUSH_CATEGORIES]).toEqual(['likes', 'comments', 'replies', 'mentions', 'follows', 'messages', 'stories', 'molibooCare', 'gubicInvites'])
+    expect([...PUSH_CATEGORIES]).toEqual(['likes', 'comments', 'replies', 'mentions', 'follows', 'messages', 'stories', 'molibooCare', 'gubicInvites', 'live'])
   })
   it('validates web push subscriptions', () => {
     const p256dh = Buffer.alloc(65).toString('base64url')
@@ -108,7 +108,7 @@ describeIf('push routes (live Postgres)', () => {
     })
     expect(patched.statusCode).toBe(200)
     expect(patched.json().data.categories).toMatchObject({likes: false, gubicInvites: false, comments: true})
-    expect(patched.json().data.quietHours).toEqual({enabled: true, start: '23:00', end: '06:30', timezone: 'Europe/London'})
+    expect(patched.json().data.quietHours).toEqual(expect.objectContaining({enabled: true, start: '23:00', end: '06:30', timezone: 'Europe/London', manualActive: false, manualUntil: null}))
     const stale = await authed(alice.accessToken, 'PATCH', '/v1/push/preferences', {expectedVersion: initial.version, enabled: false})
     expect(stale.statusCode).toBe(409)
     for (const body of [{categories: {nope: true}}, {quietHours: {start: '25:00'}}, {quietHours: {timezone: 'Nowhere/Land'}}, {enabled: 'yes'}]) {

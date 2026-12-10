@@ -10,6 +10,7 @@ import {SearchRepository} from './repository.js'
 import {resourceTypeForSearch, toSearchResult} from './visibility.js'
 import {ModuleRecordSearchAccessEvaluator} from './module-record-access.js'
 import {publicIdentitiesForActors, type PublicIdentitySummary} from '../../premium/badges.js'
+import {displayableAffiliationsForPeople, pageBlocksForActors} from '../company-pages/service.js'
 
 export class GreenfieldSearchService {
   private readonly repository: SearchRepository
@@ -33,6 +34,7 @@ export class GreenfieldSearchService {
     const page = await this.repository.search(parsed, actor, limits)
     const identities = await publicIdentitiesForActors(this.db, page.rows.map(row => row.ownerId ?? '').filter(Boolean))
     const results = []
+    const profileHits: {result: ReturnType<typeof toSearchResult>; actorId: string}[] = []
     for (const row of page.rows) {
       if (row.entityType === 'module-record') {
         if (!(await this.moduleRecordAccess.canRead(row.metadata, row.accountId, actor.accountId))) continue
@@ -61,7 +63,26 @@ export class GreenfieldSearchService {
       })
       if (!decision.allowed) continue
       const matchedFields = matchedFieldsFor(row, parsed.normalizedQuery, parsed.tags)
-      results.push(withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined))
+      const result = withPublicIdentity(toSearchResult(row, matchedFields, excerptFor(row, parsed.normalizedQuery)), row.ownerId ? identities.get(row.ownerId) : undefined)
+      results.push(result)
+      if (row.entityType === 'profile' && row.ownerId) profileHits.push({result, actorId: row.ownerId})
+    }
+    // Company Pages (design sections 2.4/5): profile results carry the
+    // same derived page block and displayable affiliations as the profile
+    // DTO - batched over the surviving rows only, so rows the display
+    // rule suppresses never reach a search result.
+    if (profileHits.length > 0) {
+      const actorIds = profileHits.map(hit => hit.actorId)
+      const [pageBlocks, affiliationsByPerson] = await Promise.all([
+        pageBlocksForActors(this.db, actorIds),
+        displayableAffiliationsForPeople(this.db, actorIds),
+      ])
+      for (const hit of profileHits) {
+        const pageBlock = pageBlocks.get(hit.actorId)
+        if (pageBlock) hit.result.page = pageBlock
+        const affiliations = affiliationsByPerson.get(hit.actorId)
+        if (affiliations?.length) hit.result.affiliations = affiliations
+      }
     }
     const tookMs = Date.now() - started
     await this.repository.recordMetric({

@@ -2,9 +2,9 @@
 
 Status: local implementation and rollout design only. Nothing in this document authorizes production deployment, key creation, database writes, release publication or feature enablement.
 
-## Issuance lifecycle candidate (migration 147)
+## Issuance lifecycle candidate (migration 176)
 
-Migration `147_publisher_signing_issuance` is a forward-only cutover from the
+Migration `176_publisher_signing_issuance` is a forward-only cutover from the
 historical per-product authorization rows in 091 to publisher-scoped grant
 episodes. It preserves 091 for history; API checks, the restricted runner claim,
 execution-time checks and publication use only the new episode. A grant covers
@@ -16,10 +16,12 @@ unpublished job at the next database transition. A publication transaction
 locks its grant episode and checks it again before the catalogue write.
 
 Normal episodes last 365 days; a first third-party probationary episode lasts
-30 days; a standard third-party episode cannot start until that first 30-day
-period has elapsed. Both require an end date. A revoked episode is terminal. Renewal
+30 days; a standard third-party episode requires a completed, uninterrupted
+30-day probationary period. Both require an end date. A revoked episode is terminal. Renewal
 closes the old row and creates a new ID and append-only event in one locked
-transaction. The normal annual grant does not itself prove payment. For a
+transaction. Expired episodes are marked EXPIRED with an audit event on the
+next operator list or issuance; signing and publication reject them immediately
+at the validity deadline. The normal annual grant does not itself prove payment. For a
 third-party online release, publication also requires an ACTIVE annual
 `modula.builder.publish.annual` entitlement with capability `builder.publish`,
 €10 commercial terms, a current verified external billing receipt and an
@@ -147,7 +149,7 @@ Supported configuration is disabled by default:
 - `MODULA_SIGNING_VAULT_NAMESPACE=...` (optional)
 
 The original PostgreSQL authorization boundary uses eight mutually isolated
-login roles; migration 147 adds two individually bound grantor logins.
+login roles; migration 176 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal
 credential in this document, source control, an image, or a shared process
 environment:
@@ -215,7 +217,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
 
 1. Deploy Vault and networking with signing disabled; test HA, snapshot restore, token renewal and emergency policy removal.
 2. Apply the normal forward migration lineage through
-   `147_publisher_signing_issuance`; do not edit or replay migration 091.
+   `176_publisher_signing_issuance`; do not edit or replay migration 091.
    Verify API, worker, backup, migrator and authority-role privileges.
 3. Provision the eight original distinct, membership-isolated database logins.
    On an existing database, create the two new grantor logins with

@@ -1,0 +1,339 @@
+{
+  "manifestVersion": 2,
+  "moduleId": "com.example.modula-plugin",
+  "name": "Example Auto Tag",
+  "description": "Example Forge plugin — tags records automatically on write.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.0.0",
+    "lifecycle": "2.0.0",
+    "backend": "2.0.0",
+    "engines": "2.0.0",
+    "ai": "2.0.0",
+    "permissions": "2.0.0",
+    "settings": "2.0.0",
+    "routes": "2.0.0",
+    "views": "2.0.0",
+    "records": "2.0.0",
+    "actions": "2.0.0",
+    "functions": "2.0.0",
+    "jobs": "2.0.0",
+    "events": "2.0.0",
+    "notifications": "2.0.0",
+    "search": "2.0.0",
+    "exports": "2.0.0",
+    "imports": "2.0.0",
+    "synchronization": "2.0.0",
+    "dependencies": "2.0.0",
+    "optionalDependencies": "2.0.0",
+    "integrations": "2.0.0",
+    "billing": "2.0.0",
+    "telemetry": "2.0.0",
+    "diagnostics": "2.0.0",
+    "accessibility": "2.0.0",
+    "localization": "2.0.0",
+    "appearance": "2.0.0",
+    "onboarding": "2.0.0",
+    "migrations": "2.0.0",
+    "capabilities": "2.0.0",
+    "services": "2.0.0",
+    "apis": "2.0.0",
+    "hooks": "2.0.0",
+    "metrics": "2.0.0",
+    "storage": "2.0.0",
+    "widgets": "2.0.0",
+    "navigation": "2.0.0",
+    "ui": "2.0.0",
+    "automation": "2.0.0",
+    "offline": "2.0.0",
+    "realtime": "2.0.0",
+    "versioning": "2.0.0",
+    "compatibilityMatrix": "2.0.0",
+    "marketplace": "2.0.0"
+  },
+  "publisher": {
+    "publisherId": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "plugin.manifest.json",
+    "releaseTag": "com.example.modula-plugin-v1.0.0",
+    "releaseAssetName": "com.example.modula-plugin-1.0.0.tgz"
+  },
+  "license": {
+    "status": "firstParty",
+    "evidenceIds": [
+      "forge-generated-first-party"
+    ]
+  },
+  "trust": {
+    "requestedLevel": "firstParty"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "0.1.0",
+    "protocolVersions": [
+      "greenfield.v1"
+    ],
+    "platforms": [
+      "server",
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "records:module.com.example.modula-module.notes:read",
+      "reason": "Reads notes to tag them.",
+      "risk": "low"
+    }
+  ],
+  "dependencies": [],
+  "contributions": {
+    "functions": [
+      {
+        "id": "com.example.modula-plugin.function.preview-tags",
+        "title": "Preview Tags",
+        "functionId": "preview-tags",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiredCapabilities": [
+          "records.read"
+        ],
+        "executionMode": "server",
+        "mutating": false,
+        "executionRequired": false
+      },
+      {
+        "id": "com.example.modula-plugin.function.dry-run-tags",
+        "title": "Dry Run Tags",
+        "functionId": "dry-run-tags",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiredCapabilities": [
+          "records.read"
+        ],
+        "executionMode": "server",
+        "mutating": false,
+        "executionRequired": false
+      },
+      {
+        "id": "com.example.modula-plugin.function.suggest-tags",
+        "title": "Suggest Tags",
+        "functionId": "suggest-tags",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiredCapabilities": [
+          "records.read"
+        ],
+        "executionMode": "server",
+        "mutating": false,
+        "executionRequired": false
+      },
+      {
+        "id": "com.example.modula-plugin.function.validate-rules",
+        "title": "Validate Rules",
+        "functionId": "validate-rules",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiredCapabilities": [
+          "records.read"
+        ],
+        "executionMode": "server",
+        "mutating": false,
+        "executionRequired": false
+      }
+    ],
+    "interModuleActions": [
+      {
+        "id": "com.example.modula-plugin.actions.apply-tags",
+        "actionId": "apply-tags",
+        "title": "Apply Tags",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "eventId": {
+              "type": "string"
+            },
+            "collection": {
+              "type": "string"
+            },
+            "recordId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "eventId",
+            "collection",
+            "recordId"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "recordId": {
+              "type": "string"
+            }
+          }
+        },
+        "requiredCapabilities": [
+          "records.write"
+        ],
+        "allowedSourceModules": [
+          "com.example.modula-module"
+        ],
+        "execution": {
+          "kind": "function.invoke",
+          "collection": "{event.collection}",
+          "recordId": "{event.recordId}"
+        },
+        "mutating": true,
+        "executionRequired": true
+      }
+    ],
+    "plugins": [
+      {
+        "id": "com.example.modula-plugin.plugin.auto-tag",
+        "pluginId": "com.example.modula-plugin",
+        "title": "Example Auto Tag",
+        "lifecycle": [
+          "install",
+          "enable",
+          "disable",
+          "configure",
+          "uninstall"
+        ],
+        "executionRequired": true,
+        "hooks": [
+          {
+            "hook": "record.afterWrite",
+            "actionId": "com.example.modula-plugin.apply-tags"
+          }
+        ]
+      }
+    ]
+  },
+  "familyBindings": [
+    {
+      "target": "com.example.modula-module",
+      "collection": "com.example.modula-module.notes",
+      "mode": "write",
+      "via": "action",
+      "actionId": "apply-tags",
+      "capabilities": [
+        "records.write"
+      ]
+    }
+  ],
+  "dependencyGraph": {
+    "version": "2.0.0",
+    "requires": [],
+    "optional": [],
+    "recommended": [],
+    "conflicts": [],
+    "replaces": [],
+    "provides": []
+  },
+  "capabilityDiscovery": {
+    "version": "2.0.0"
+  },
+  "serviceRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "apiRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "hookRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "permissionModel": {
+    "version": "2.0.0",
+    "categories": {}
+  },
+  "jobRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "storageModel": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "widgetRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "navigationRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "uiContributions": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "eventBus": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "extensionProduct": {
+    "version": "2.0.0",
+    "kind": "plugin",
+    "targets": [
+      {
+        "productId": "com.example.modula-module",
+        "versionRange": "^1.0.0",
+        "requiredCapabilities": [
+          "records.write"
+        ],
+        "requiredExtensionPoints": []
+      }
+    ],
+    "extensionPoints": [],
+    "contributions": [],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true,
+      "metadataNamespace": "com.example.modula-plugin"
+    },
+    "graphPolicy": {
+      "maxDepth": 16,
+      "maxNodes": 256
+    }
+  },
+  "integrity": {
+    "manifestSha256": "24be001ad9089edee01d5b06ab27be1d750650a096a27722ab7d427218634cb5",
+    "releaseSha256": "332ff80de24af98343909e42b5c0983c2ec23e0fa4d9f6511d9dbc875ccaa4da"
+  }
+}

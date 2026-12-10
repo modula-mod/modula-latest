@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Example Notes",
+  "version": "1.0.0",
+  "description": "Example Forge browser extension — capture notes from any page.",
+  "contributionType": "extension",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Example Notes"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "bindings": [],
+  "links": []
+}

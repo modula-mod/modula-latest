@@ -1,0 +1,53 @@
+# Phaser vendor patch (Snake)
+
+Engine: Phaser 4.2.1, file `phaser.min.js` (UMD build from the `phaser@4.2.1`
+npm package, https://www.npmjs.com/package/phaser, Apache-2.0 / MIT — see
+`THIRD_PARTY_NOTICES.md` in the workspace root for the licence text).
+
+## The patch (one token)
+
+Stock Phaser 4.2.1 (and 3.80.1) cannot pass Gubic ingestion: every
+distribution (`phaser.min.js`, `phaser.js`, `phaser.esm.min.js`,
+`phaser.esm.js`) contains exactly one literal `new Function(` — the webpack
+`__webpack_require__.g` global-object fallback:
+
+```js
+if ("object" == typeof globalThis) return globalThis;
+try { return this || new Function("return this")() } catch (t) { ... }
+```
+
+The server ingestion gate (`assertNoDynamicCode`, best-effort regex over raw
+source) rejects any `.js` member containing `new Function(`. The patched
+file replaces that one fallback with `globalThis`:
+
+```js
+if ("object" == typeof globalThis) return globalThis;
+try { return this || globalThis } catch (t) { ... }
+```
+
+## Why this is safe
+
+- In every environment the game runs in (WKWebView, modern browsers),
+  `typeof globalThis === "object"`, so the first branch returns before the
+  fallback is ever reached. The patched fallback is unreachable in practice
+  and behaviour-identical where it could run.
+- The patch removes a dynamic-code construct; it does not add one. The
+  patched file scans clean: 0 `eval(` matches, 0 `new Function(` matches
+  under the server's exact regexes.
+- Verified by booting the patched engine headlessly (see
+  `docs/HEADLESS-CHECK.md`): the game creates, plays, reports score and ends
+  a round through the bridge stub.
+
+## Reproducing
+
+```sh
+npm pack phaser@4.2.1
+tar xzf phaser-4.2.1.tgz package/dist/phaser.min.js
+node -e "const fs=require('fs');const p='package/dist/phaser.min.js';
+  let s=fs.readFileSync(p,'utf8');
+  s=s.split('new Function(\"return this\")()').join('globalThis');
+  fs.writeFileSync('vendor/phaser.min.js',s)"
+```
+
+Do NOT replace this file with a stock Phaser build: ingestion will reject it.
+If Phaser is upgraded, re-apply the patch and re-run the headless check.

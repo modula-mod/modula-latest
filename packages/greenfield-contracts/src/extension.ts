@@ -11,6 +11,8 @@ export type GreenfieldExtensionKind =
   | 'game'
   | 'integration'
   | 'theme'
+  | 'panel'
+  | 'extension'
   | 'bridge'
 
 export type GreenfieldExtensionProductKind = Exclude<GreenfieldExtensionKind, 'bridge'>

@@ -1,0 +1,11 @@
+{
+  "schema": "modula.game-files.1",
+  "files": {
+    "index.html": "d930b2cbeb8e3f6c8d30fe3ba6520954d2790a1cc8c5dc6224419b4eb37197c7",
+    "logic/modula-game-logic.js": "bf7bfe4958f11ed4ce431595c211217664404f2fe93c1937abe42cdfb9e0571b",
+    "main.js": "a692519216b281070b7bc96c4b0a02f53aac912e91b7d6d0b40fe54cfd23d080",
+    "scenes/modula-game-scene.js": "ed6a3ef256c52d8480e3597bd829d5365379c15a727dab6902f516c22e486487",
+    "style.css": "65cca8dc497ebdd9cbb0b5f7d01696b4437b502f7638f11d2ee5c4817e9e8d38",
+    "vendor/phaser.min.js": "676b2a6cad2c1b5630dc2b4e4da54657ca1bfd1d1cea63c2aaf44d7e7cbb8e97"
+  }
+}

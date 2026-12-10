@@ -38,7 +38,7 @@ Details: `docs/architecture/modula-cli.md`
 - **DIMON is not active yet** — no balances, mining, staking, or decorative token UI.
 - ADR-006: PostgreSQL remains the primary application database; blockchain is not the app DB.
 - MCP/CLI do not publish modules, execute sandboxes, or call chain RPC.
-- GAIA executes · AKI verifies · AGI Governor controls — tooling explains that model; it does not bypass it.
+- GAIA proposes · AKI (Artificial Knowledge Incubator) verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers — tooling explains that model; it does not bypass it. Canonical specification: [`docs/intelligence/README.md`](../intelligence/README.md). The CLI/MCP code still prints a superseded "GAIA executes" phrase; see open decision 4 in `docs/intelligence/OPEN_DECISIONS.md`.
 
 ## Related
 

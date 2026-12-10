@@ -46,10 +46,25 @@ export function isQuiet(summary: DigestSummary): boolean {
 
 type Candidate = {account_id: string; preferences: Record<string, unknown>; email: string | null; display_name: string | null; handle: string; quiet_hours: unknown}
 
-/** True while the member's quiet hours (Settings → Notifications → Quiet Hours) are on. */
+/**
+ * True while the member's quiet hours are on. The window is the canonical
+ * push-preferences store (flaw-hunt H10 / no-fakes D-D1, migration 162) —
+ * the same window push delivery honours — shaped here as the object this
+ * check consumes.
+ */
 export function inQuietHours(quietHours: unknown, now: Date): boolean {
   if (!quietHours || typeof quietHours !== 'object') return false
-  const value = quietHours as {enabled?: unknown; start?: unknown; end?: unknown; timezone?: unknown}
+  const value = quietHours as {enabled?: unknown; start?: unknown; end?: unknown; timezone?: unknown; manualActive?: unknown; manualUntil?: unknown}
+  // Manual activation (Focus DND, S2a) holds digests identically to the
+  // scheduled window: flag on and end (if any) not yet passed.
+  if (value.manualActive === true) {
+    if (value.manualUntil === null || value.manualUntil === undefined) return true
+    const until = new Date(value.manualUntil as string)
+    // An unparseable end cannot prove expiry, so it still holds; a parsed
+    // future end holds; a parsed past end is expired and falls through to
+    // the scheduled-window check below.
+    if (Number.isNaN(until.getTime()) || until.getTime() > now.getTime()) return true
+  }
   if (value.enabled !== true || typeof value.start !== 'string' || typeof value.end !== 'string') return false
   const toMinutes = (clock: string) => {
     const match = /^(\d{1,2}):(\d{2})$/.exec(clock)
@@ -104,7 +119,7 @@ export async function runDigestPass(db: Kysely<Database>, options: {now?: Date; 
     SELECT p.account_id, p.preferences, a.primary_handle AS handle,
       (SELECT i.identifier FROM greenfield_auth_identities i WHERE i.account_id = p.account_id AND i.kind = 'email' AND i.verified_at IS NOT NULL ORDER BY i.created_at LIMIT 1) AS email,
       (SELECT pr.display_name FROM profiles pr JOIN actors ac ON ac.id = pr.actor_id WHERE ac.account_id = p.account_id AND pr.deleted_at IS NULL LIMIT 1) AS display_name,
-      (SELECT np.quiet_hours FROM notification_preferences np JOIN actors ac ON ac.id = np.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
+      (SELECT jsonb_build_object('enabled', pp.quiet_hours_enabled, 'start', pp.quiet_hours_start, 'end', pp.quiet_hours_end, 'timezone', pp.timezone, 'manualActive', pp.quiet_hours_manual_active, 'manualUntil', pp.quiet_hours_manual_until) FROM push_notification_preferences pp JOIN actors ac ON ac.id = pp.actor_id WHERE ac.account_id = p.account_id LIMIT 1) AS quiet_hours
     FROM greenfield_account_app_preferences p
     JOIN greenfield_accounts a ON a.account_id = p.account_id AND a.status = 'active'
     WHERE (p.preferences->>'digests.weekly') = 'true' OR (p.preferences->>'digests.morning') = 'true'
@@ -153,13 +168,14 @@ async function deliver(db: Kysely<Database>, candidate: Candidate, kind: DigestK
     const email = candidate.email.trim().toLowerCase()
     const [local = '', domain = 'unknown'] = email.split('@')
     const mailJobId = `mail-${randomUUID()}`
+    const providerMessageId = `<${randomUUID()}@modula.digital>`
     const templateId = kind === 'weekly' ? 'digest-weekly' : 'digest-morning'
     const correlationId = `digest-${kind}-${period}`
     const claimed = await claim('queued', summary, mailJobId)
     if (claimed.rows.length === 0) return 'already'
     await sql`
-      INSERT INTO greenfield_mail_jobs (mail_job_id, template_id, recipient_account_id, recipient_address, recipient_hash, recipient_domain, recipient_safe, locale, variables, subject, text_body, html_body, status, attempt_count, maximum_attempts, correlation_id, available_at, queued_at, created_at, updated_at)
-      VALUES (${mailJobId}, ${templateId}, ${candidate.account_id}, ${email}, ${createHash('sha256').update(email).digest('hex')}, ${domain}, ${`${local.slice(0, 2)}${local.length > 2 ? '***' : '*'}@${domain}`}, 'en', ${JSON.stringify({kind, period, ...summary})}::jsonb, ${rendered.subject}, ${rendered.textBody}, ${rendered.htmlBody}, 'queued', 0, 4, ${correlationId}, ${now}, ${now}, ${now}, ${now})`.execute(trx)
+      INSERT INTO greenfield_mail_jobs (mail_job_id, template_id, recipient_account_id, recipient_address, recipient_hash, recipient_domain, recipient_safe, locale, variables, subject, text_body, html_body, status, attempt_count, maximum_attempts, provider_message_id, correlation_id, available_at, queued_at, created_at, updated_at)
+      VALUES (${mailJobId}, ${templateId}, ${candidate.account_id}, ${email}, ${createHash('sha256').update(email).digest('hex')}, ${domain}, ${`${local.slice(0, 2)}${local.length > 2 ? '***' : '*'}@${domain}`}, 'en', ${JSON.stringify({kind, period, ...summary})}::jsonb, ${rendered.subject}, ${rendered.textBody}, ${rendered.htmlBody}, 'queued', 0, 4, ${providerMessageId}, ${correlationId}, ${now}, ${now}, ${now}, ${now})`.execute(trx)
     await sql`
       INSERT INTO background_jobs (id, job_type, payload, status, action, trace_id, priority, available_at, attempt_count, maximum_attempts, created_at, updated_at)
       VALUES (${`job-${mailJobId}`}, 'mail.deliver', ${JSON.stringify({mailJobId, templateId, correlationId})}::jsonb, 'QUEUED', 'mail.deliver', ${correlationId}, 20, ${now}, 0, 4, ${now}, ${now})`.execute(trx)

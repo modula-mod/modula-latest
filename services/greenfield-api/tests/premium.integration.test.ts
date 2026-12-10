@@ -66,10 +66,18 @@ describeIfDb('Premium, Verification and public identity integration', () => {
   }
 
   it('fails closed without authentication and exposes no purchase operation', async () => {
-    for (const url of ['/v1/premium/tiers', '/v1/me/membership', '/v1/me/entitlements', '/v1/me/verification']) {
+    for (const url of ['/v1/premium/tiers', '/v1/premium/capabilities', '/v1/me/membership', '/v1/me/entitlements', '/v1/me/verification']) {
       expect((await app.inject({method: 'GET', url})).statusCode).toBe(401)
     }
     expect((await app.inject({method: 'POST', url: '/v1/premium/apple/transactions', payload: {signedTransaction: 'header.payload.signature'}})).statusCode).toBe(401)
+  })
+
+  it('premium capabilities probe reports the server flag (L14)', async () => {
+    const {core} = await users()
+    const probe = await authed(core, 'GET', '/v1/premium/capabilities')
+    expect(probe.statusCode, probe.body).toBe(200)
+    // This suite runs with MODULA_PREMIUM_ENTITLEMENTS_ENABLED=true.
+    expect(probe.json().data).toMatchObject({enabled: true, schemaVersion: 1})
   })
 
   it('defaults every account to Core and keeps existing-free capabilities available', async () => {

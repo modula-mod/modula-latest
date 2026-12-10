@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import type {CreatePostInput, SocialPostDto, UpdatePostInput} from '@modula/api-contracts'
+import type {CreatePostInput, PostEditDto, SocialPostDto, UpdatePostInput} from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -9,7 +9,13 @@ import {AuditRepository} from '../audit/repository.js'
 import {PostMediaStorage} from '../media/post-media-storage.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
+import {ARTICLE_BODY_TEXT_MAX, LONG_POST_TEXT_MAX, POST_TEXT_MAX, normalizeArticleInput} from './article-content.js'
+import {persistArticle} from './articles.js'
 import {PostRepository} from './repository.js'
+
+/** P13: a post can be edited within 1 hour of posting, at most 5 times. Modula's edit is free (unlike X Premium). */
+export const POST_EDIT_WINDOW_MS = 60 * 60 * 1000
+export const POST_EDIT_MAX_COUNT = 5
 
 export type PostWriteContext = {
   requestId?: string | null
@@ -41,7 +47,32 @@ export class PostWriteService {
     const text = typeof input?.text === 'string' ? input.text.trim() : ''
     const mediaInput = Array.isArray(input?.media) ? input.media : []
     const contentInput = normalizeContentInput(input?.content)
-    if ((!text && mediaInput.length === 0 && contentInput.length === 0) || text.length > 5000) {
+    // P12 long-form: a 10,000-character 'long' post, or a full article.
+    // The article body is the content, so post text must be empty with
+    // one; posts.text stores the derived plain-text body (search /
+    // hashtags / trending read it unchanged). AT Protocol publishing is
+    // short-form text only: long-form posts are not published out.
+    const articleInput = normalizeArticleInput(input?.article)
+    const requestedKind = input?.kind
+    if (requestedKind !== undefined && requestedKind !== 'long') {
+      throw Object.assign(new Error('Invalid post kind'), {code: 'VALIDATION_FAILED'})
+    }
+    const isLong = requestedKind === 'long'
+    if (articleInput && isLong) {
+      throw Object.assign(new Error('An article post cannot also be a long post'), {code: 'VALIDATION_FAILED'})
+    }
+    if (articleInput && text) {
+      throw Object.assign(new Error('Post text must be empty when creating an article'), {code: 'VALIDATION_FAILED'})
+    }
+    if (articleInput && (mediaInput.length > 0 || contentInput.length > 0)) {
+      throw Object.assign(new Error('An article carries its media in blocks, not as post media'), {code: 'VALIDATION_FAILED'})
+    }
+    if (input.publishToAtproto && (articleInput || isLong)) {
+      throw Object.assign(new Error('AT Protocol publishing is not supported for long-form posts'), {code: 'VALIDATION_FAILED'})
+    }
+    const effectiveText = articleInput ? articleInput.bodyText : text
+    const maxText = articleInput ? ARTICLE_BODY_TEXT_MAX : isLong ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+    if ((!effectiveText && mediaInput.length === 0 && contentInput.length === 0) || effectiveText.length > maxText) {
       throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
     }
     if (mediaInput.length > 0 && contentInput.length > 0) {
@@ -70,7 +101,7 @@ export class PostWriteService {
         if ((existing.community_id ?? null) !== (context.communityId ?? null)) {
           throw Object.assign(new Error('Idempotency key is already bound to another post context'), {code: 'CONFLICT'})
         }
-        if ((existing.text ?? '') !== text) {
+        if ((existing.text ?? '') !== effectiveText) {
           throw Object.assign(new Error('Idempotency key was reused with a different post payload'), {code: 'CONFLICT'})
         }
         const post = await this.posts.getById(existing.id, actorId)
@@ -82,7 +113,7 @@ export class PostWriteService {
     const now = new Date()
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
     const persistedMedia = await this.mediaStorage.persistPostMedia({postId: id, media: mediaInput})
-    const kind = persistedMedia.length > 0 || contentInput.length > 0 ? 'media' : 'text'
+    const kind = articleInput ? 'article' : persistedMedia.length > 0 || contentInput.length > 0 ? 'media' : isLong ? 'long' : 'text'
     let replayedPostId: string | null = null
     try {
       await this.db.transaction().execute(async trx => {
@@ -92,7 +123,7 @@ export class PostWriteService {
             .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
             .where('deleted_at', 'is', null).executeTakeFirst()
           if (existing) {
-            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== text) {
+            if ((existing.community_id ?? null) !== (context.communityId ?? null) || (existing.text ?? '') !== effectiveText) {
               throw Object.assign(new Error('Idempotency key was reused with a different post payload or context'), {code: 'CONFLICT'})
             }
             replayedPostId = existing.id
@@ -127,7 +158,7 @@ export class PostWriteService {
           if (!association.allow_attachments && (mediaInput.length > 0 || contentInput.length > 0)) {
             throw Object.assign(new Error('Attachments are disabled for this community'), {code: 'VALIDATION_FAILED'})
           }
-          if (containsBlockedCommunityWord(text, association.blocked_words)) {
+          if (containsBlockedCommunityWord(effectiveText, association.blocked_words)) {
             throw Object.assign(new Error('Post text violates community content settings'), {code: 'VALIDATION_FAILED'})
           }
           audience = association.visibility === 'public' ? 'public' : 'private'
@@ -149,6 +180,17 @@ export class PostWriteService {
           .where('attachment_id', 'in', contentInput.map(item => item.attachmentId))
           .execute()
         const reservationsByAttachment = new Map(draftReservations.map(item => [item.attachment_id, item.draft_id]))
+        // P13: an attachment reserved by a pending scheduled post is just as
+        // unavailable as one reserved by a draft — otherwise the direct post
+        // would steal media the scheduled publish still needs.
+        const scheduledReservations = contentInput.length === 0 ? [] : await trx
+          .selectFrom('greenfield_scheduled_post_content as content')
+          .innerJoin('greenfield_scheduled_posts as scheduled', 'scheduled.scheduled_post_id', 'content.scheduled_post_id')
+          .select(['content.attachment_id'])
+          .where('content.attachment_id', 'in', contentInput.map(item => item.attachmentId))
+          .where('scheduled.state', '=', 'pending')
+          .execute()
+        const scheduledReserved = new Set(scheduledReservations.map(item => item.attachment_id))
         for (const item of contentInput) {
           const attachment = byId.get(item.attachmentId)
           if (!attachment || attachment.owner_account_id !== actor.account_id) {
@@ -164,6 +206,9 @@ export class PostWriteService {
           if (reservedByDraft && reservedByDraft !== context.draftId) {
             throw Object.assign(new Error('Attachment is reserved by a draft'), {code: 'CONFLICT'})
           }
+          if (scheduledReserved.has(item.attachmentId)) {
+            throw Object.assign(new Error('Attachment is reserved by a scheduled post'), {code: 'CONFLICT'})
+          }
         }
         await trx
           .insertInto('posts')
@@ -171,7 +216,7 @@ export class PostWriteService {
             id,
             author_actor_id: actorId,
             kind,
-            text,
+            text: effectiveText,
             feed,
             audience,
             reply_permission: input.replyPermission ?? 'everyone',
@@ -192,6 +237,8 @@ export class PostWriteService {
             community_id: communityId,
             community_moderation_state: communityId ? 'visible' : null,
             community_featured_at: null,
+            edited_at: null,
+            edit_count: 0,
             created_at: now,
             updated_at: now,
             deleted_at: null,
@@ -230,6 +277,11 @@ export class PostWriteService {
             .where('status', '=', 'ready')
             .execute()
         }
+        if (articleInput) {
+          const actorAccountId = actor?.account_id
+          if (!actorAccountId) throw Object.assign(new Error('Active actor account is required'), {code: 'UNAUTHENTICATED'})
+          await persistArticle(trx, {postId: id, accountId: actorAccountId, article: articleInput, now})
+        }
         const outbox = new OutboxRepository(this.db)
         await outbox.enqueue(trx, {
           eventType: 'search.index.post',
@@ -248,7 +300,7 @@ export class PostWriteService {
               localRecordId: id,
               collection: 'app.bsky.feed.post',
               record: {
-                text,
+                text: effectiveText,
                 createdAt: now.toISOString(),
               },
             },
@@ -317,7 +369,7 @@ export class PostWriteService {
         const existing = await this.db.selectFrom('posts').select(['id', 'community_id', 'text'])
           .where('author_actor_id', '=', actorId).where('idempotency_key', '=', idempotencyKey)
           .where('deleted_at', 'is', null).executeTakeFirst()
-        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === text) {
+        if (existing && (existing.community_id ?? null) === (context.communityId ?? null) && (existing.text ?? '') === effectiveText) {
           const post = await this.posts.getById(existing.id, actorId)
           if (post) return post
         }
@@ -331,9 +383,6 @@ export class PostWriteService {
 
   async update(actorId: string, postId: string, input: UpdatePostInput, context: PostWriteContext = {}): Promise<SocialPostDto> {
     const text = (input.text ?? '').trim()
-    if (!text || text.length > 5000) {
-      throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
-    }
     const row = await this.db
       .selectFrom('posts')
       .selectAll()
@@ -344,8 +393,26 @@ export class PostWriteService {
     if (row.author_actor_id !== actorId) {
       throw Object.assign(new Error('Cannot edit another actor post'), {code: 'FORBIDDEN'})
     }
+    // P12: article posts are edited through PATCH /v1/posts/:postId/article
+    // (the article body is the content); long posts keep their
+    // 10,000-character cap here.
+    if (row.kind === 'article') {
+      throw Object.assign(new Error('Edit an article with PATCH /v1/posts/:postId/article'), {code: 'VALIDATION_FAILED'})
+    }
+    const maxText = row.kind === 'long' ? LONG_POST_TEXT_MAX : POST_TEXT_MAX
+    if (!text || text.length > maxText) {
+      throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
+    }
     if (row.version !== input.expectedVersion) {
       throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+    }
+    // P13: edit within 1 hour of posting, at most 5 edits. The window is
+    // measured from the post's creation, not from the previous edit.
+    if (Date.now() - row.created_at.getTime() > POST_EDIT_WINDOW_MS) {
+      throw Object.assign(new Error('Posts can only be edited within 1 hour of posting'), {code: 'CONFLICT'})
+    }
+    if (row.edit_count >= POST_EDIT_MAX_COUNT) {
+      throw Object.assign(new Error('A post can be edited at most 5 times'), {code: 'CONFLICT'})
     }
     if (row.community_id) {
       const community = await this.db
@@ -364,18 +431,40 @@ export class PostWriteService {
     }
     const actor = await this.db.selectFrom('actors').select('account_id').where('id', '=', actorId).executeTakeFirst()
     const nextVersion = row.version + 1
-    await this.db.transaction().execute(async trx => {
+    const editNumber = row.edit_count + 1
+    // A concurrent edit that slips past the pre-checks collides on the
+    // (post_id, edit_number) unique key; map that back to a version
+    // conflict instead of leaking a raw Postgres error.
+    try {
+      await this.db.transaction().execute(async trx => {
       const now = new Date()
+      // P13: every edit keeps its previous text, so the history endpoint can
+      // show what changed. edited_at/edit_count on the post row render the
+      // 'Edited' label without an extra query on feed hydration.
+      await trx.insertInto('greenfield_post_edits').values({
+        edit_id: randomUUID(), post_id: postId, editor_actor_id: actorId,
+        previous_text: row.text ?? '', new_text: text, edit_number: editNumber, created_at: now,
+      }).execute()
       const updated = await trx
         .updateTable('posts')
-        .set({text, updated_at: now, version: nextVersion})
+        .set({text, updated_at: now, version: nextVersion, edited_at: now, edit_count: editNumber})
         .where('id', '=', postId)
         .where('version', '=', input.expectedVersion)
         .executeTakeFirst()
       if (Number(updated.numUpdatedRows ?? 0) === 0) {
         throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
       }
-      if (!row.community_id && row.audience === 'public') {
+      // The text changed, so the search index must be rebuilt for this post;
+      // without this an edited post keeps ranking under its old text.
+      await new OutboxRepository(this.db).enqueue(trx, {
+        eventType: 'search.index.post',
+        aggregateType: 'post',
+        aggregateId: postId,
+        payload: {postId},
+      })
+      // Long-form posts were never published to AT Protocol at create
+      // time, so no update is emitted for them either.
+      if (!row.community_id && row.audience === 'public' && row.kind !== 'long' && row.kind !== 'article') {
         await new OutboxRepository(this.db).enqueue(trx, {
           eventType: 'atproto.publish.update',
           aggregateType: 'post',
@@ -394,7 +483,7 @@ export class PostWriteService {
       }
       await new AuditRepository(trx).append(
         'post.updated',
-        {expectedVersion: input.expectedVersion},
+        {expectedVersion: input.expectedVersion, editNumber},
         {type: 'post', id: postId, actorId},
       )
       await new GreenfieldEventBus(trx).publish({
@@ -417,10 +506,37 @@ export class PostWriteService {
         metadata: {source: 'greenfield.posts'},
         occurredAt: now,
       })
-    })
+      })
+    } catch (error) {
+      if ((error as {code?: string})?.code === '23505') {
+        throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+      }
+      // A CHECK violation inside the edit transaction means a database
+      // length guard disagreed with the per-kind validation above (the
+      // greenfield_post_edits.new_text cap did exactly this to long
+      // posts before migration 171 raised it). Surface it as an honest
+      // validation error instead of leaking a raw Postgres 500.
+      if ((error as {code?: string})?.code === '23514') {
+        throw Object.assign(new Error('Invalid post text'), {code: 'VALIDATION_FAILED'})
+      }
+      throw error
+    }
     const post = await this.posts.getByIdForAuthor(postId, actorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     return post
+  }
+
+  /** Edit history for anyone who can read the post (GET /v1/posts/:postId/edits). */
+  async listEdits(viewerActorId: string, postId: string): Promise<PostEditDto[]> {
+    const post = await this.posts.getById(postId, viewerActorId)
+    if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    const rows = await this.db.selectFrom('greenfield_post_edits').selectAll()
+      .where('post_id', '=', postId).orderBy('edit_number', 'asc').execute()
+    return rows.map(row => ({
+      id: row.edit_id, postId: row.post_id, editorActorId: row.editor_actor_id,
+      previousText: row.previous_text, newText: row.new_text,
+      editNumber: row.edit_number, createdAt: row.created_at.toISOString(),
+    }))
   }
 
   async delete(actorId: string, postId: string, context: PostWriteContext = {}): Promise<void> {

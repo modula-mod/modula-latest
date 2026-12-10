@@ -1,7 +1,9 @@
 import type {AttachmentKind} from '@modula/api-contracts'
 
 export type AttachmentDefinition = {
-  kind: Exclude<AttachmentKind, 'unknown'>
+  // 'unknown' is a real kind here, not a fallback: it is the opaque-blob
+  // kind for application/octet-stream (see the definition below).
+  kind: AttachmentKind
   mimeType: string
   extension: string
   maxBytes: number
@@ -32,6 +34,13 @@ const definitions: AttachmentDefinition[] = [
   {kind: 'document', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', extension: 'pptx', maxBytes: 25 * MiB},
   {kind: 'document', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: 'xlsx', maxBytes: 25 * MiB},
   {kind: 'document', mimeType: 'application/zip', extension: 'zip', maxBytes: 25 * MiB},
+  // P14 audit R2 (native review blocker B1): encrypted blobs — the E2EE
+  // voice-note blob first of all — are uploaded as application/octet-stream.
+  // The kind is deliberately opaque: the bytes are ciphertext, so the
+  // server performs NO signature/content inspection on them, extracts NO
+  // dimensions, and generates NO thumbnail/poster derivatives. The size
+  // limit matches the audio family the blob usually carries.
+  {kind: 'unknown', mimeType: 'application/octet-stream', extension: 'bin', maxBytes: 50 * MiB},
 ]
 
 export class AttachmentPolicy {

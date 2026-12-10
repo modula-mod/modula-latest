@@ -3,6 +3,16 @@ import {resolve} from 'node:path'
 import {z} from 'zod'
 import { DEFAULT_MAIL_WORDMARK_URL } from '../mail/contract.js'
 import {
+  DEFAULT_CREATOR_SHARE,
+  DEFAULT_PAYOUT_THRESHOLD_MINOR,
+  DEFAULT_TIP_PLATFORM_FEE,
+  parseCurrency,
+  parseShare,
+  parseSubscriptionTiers,
+  parseThresholdMinor,
+  type SubscriptionTierConfig,
+} from '../domains/monetisation/config.js'
+import {
   DEFAULT_ADS_CREATOR_SHARE,
   DEFAULT_ADS_CURRENCY,
   DEFAULT_ADS_PROVIDER,
@@ -186,6 +196,29 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /**
+   * Teen Accounts + Family Centre (P17). Safety is ON by default (fail
+   * closed): set MODULA_TEEN_SAFETY_ENABLED=false only to disable the
+   * age-gated defaults and parental-link enforcement entirely. The
+   * thresholds below are the policy values Andrei may change; the code
+   * reads them from config, never from literals.
+   */
+  MODULA_TEEN_SAFETY_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v !== 'false'),
+  /** Age below which an account is a teen (private by default, stricter messaging). Default 18 (TikTok/IG). */
+  MODULA_TEEN_SAFETY_TEEN_AGE: z.coerce.number().int().min(13).max(25).default(18),
+  /** Age below which an account is a young teen (strictest tier: DMs parents-only by default, never public). Default 16. */
+  MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE: z.coerce.number().int().min(5).max(24).default(16),
+  /** Default daily screen-time limit (minutes) for a teen with no parent-set limit. Default 60. */
+  MODULA_TEEN_SAFETY_DEFAULT_DAILY_SCREEN_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
+  /** Default quiet-hours start (hour of day, 0-23, in the teen's timezone when set, else UTC). Default 22. */
+  MODULA_TEEN_SAFETY_QUIET_HOURS_START: z.coerce.number().int().min(0).max(23).default(22),
+  /** Default quiet-hours end (hour of day, 0-23). Default 7. */
+  MODULA_TEEN_SAFETY_QUIET_HOURS_END: z.coerce.number().int().min(0).max(23).default(7),
+  /** Maximum active parents linked to one teen. Default 2. */
+  MODULA_TEEN_SAFETY_MAX_PARENTS_PER_TEEN: z.coerce.number().int().min(1).max(5).default(2),
   /** Pinned messages per chat. Off by default; enabled only when set to exactly 'true'. */
   MODULA_MESSAGING_PINNED_MESSAGES_ENABLED: z
     .string()
@@ -255,6 +288,16 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** P14 E2E encrypted DMs (key server + opaque relay). Off by default until the pre-launch audit (design section 16). */
+  MODULA_E2EE_DMS_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** PQXDH hybrid handshake (design section 5.2). Off by default; when off, existing clients see byte-identical behaviour. */
+  MODULA_E2EE_PQ_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /**
    * 1:1 voice and video calls. Off by default. Even when true, calls are only
    * reported as enabled when TURN (URLs + shared secret) and the ticket pepper
@@ -278,6 +321,32 @@ const envSchema = z.object({
   MODULA_CALLS_TICKET_PEPPER: z.string().min(32).optional(),
   /** Base64 32-byte AES-256-GCM key for PushKit VoIP tokens at rest. VoIP push is off without it. */
   MODULA_CALLS_VOIP_TOKEN_KEY: z.string().optional(),
+  /**
+   * P1 LIVE streaming. Off by default. Even when true, live is only
+   * reported as enabled when the LiveKit server URL, API key and API
+   * secret are all configured; nothing is advertised that cannot work.
+   * The media plane itself is NOT deployed with this flag — see
+   * docs/ops/live-livekit.md; the token-mint -> publish -> subscribe
+   * round-trip is verified after the deploy go.
+   */
+  MODULA_LIVE_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** LiveKit server URL (wss://livekit.modula.digital). */
+  MODULA_LIVEKIT_URL: z.string().optional(),
+  /** LiveKit API key (issued by the LiveKit server; sent as the JWT iss). */
+  MODULA_LIVEKIT_API_KEY: z.string().optional(),
+  /** LiveKit API secret (HS256 signing key for minted tokens). Never sent to clients. */
+  MODULA_LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  /** Follower threshold to go live (default 1000, TikTok/IG norm). 0 disables the threshold. */
+  MODULA_LIVE_MIN_FOLLOWERS: z.coerce.number().int().min(0).max(1_000_000).default(1000),
+  /** Maximum live duration in minutes (default 240, IG parity). The worker ends over-long streams. */
+  MODULA_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
+  /** Per-room viewer cap (SFU fan-out bound; default 500, measured before raising). */
+  MODULA_LIVE_MAX_VIEWERS: z.coerce.number().int().min(1).max(100_000).default(500),
+  /** Minimum age to go live (default 18). */
+  MODULA_LIVE_MIN_AGE: z.coerce.number().int().min(13).max(21).default(18),
   /** Ads inside contributions (Monetisation Programme, Phase M3). On by default; house ads only in v1. */
   MODULA_ADS_ENABLED: z
     .string()
@@ -294,6 +363,29 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Creator monetisation master switch (P2). Off by default; money routes answer CAPABILITY_DISABLED until it is on. */
+  MODULA_MONETISATION_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
+  /** Payment provider for creator monetisation. Only 'stripe' is implemented; anything else fails boot. */
+  MODULA_MONETISATION_PROVIDER: z.enum(['stripe']).optional(),
+  /** Single settlement currency (3-letter code, default USD). */
+  MODULA_MONETISATION_CURRENCY: z.string().optional(),
+  /** Creator share of a gross payment, 0-1 (default 0.70). Business decision, not code. */
+  MODULA_MONETISATION_CREATOR_SHARE: z.string().optional(),
+  /** Platform fee on tips, 0-1 (default 0 — X takes 0%). Business decision, not code. */
+  MODULA_MONETISATION_TIP_PLATFORM_FEE: z.string().optional(),
+  /** Minimum payout in minor units (default 5000 = $50.00). Business decision, not code. */
+  MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR: z.string().optional(),
+  /** JSON override for the subscription tiers (see src/domains/monetisation/config.ts for the defaults). */
+  MODULA_MONETISATION_SUBSCRIPTION_TIERS: z.string().optional(),
+  /** Stripe secret key (live or test). Env only — never committed. Without it the provider reports unconfigured. */
+  MODULA_STRIPE_SECRET_KEY: z.string().optional(),
+  /** Stripe publishable key for native clients. Env only. */
+  MODULA_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
+  /** Stripe webhook signing secret. Without it every webhook is rejected. Env only. */
+  MODULA_STRIPE_WEBHOOK_SECRET: z.string().optional(),
   /** QA-only membership fixture assignments. Refused in production. */
   MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED: z
     .string()
@@ -322,6 +414,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Paid verified tier billing (P2 provider). Off by default; enabling it without a wired provider still fails closed. */
+  MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
 })
 
 export type EncryptionKeyMaterial = {
@@ -330,6 +427,23 @@ export type EncryptionKeyMaterial = {
 }
 
 export type RegistrationMode = 'open' | 'invite-only' | 'closed'
+
+/** Creator monetisation (P2). Every money number is a configurable default — see src/domains/monetisation/config.ts. Keys come from the environment only. */
+export type MonetisationConfig = {
+  enabled: boolean
+  provider: 'stripe'
+  currency: string
+  creatorShare: number
+  tipPlatformFee: number
+  payoutThresholdMinor: number
+  subscriptionTiers: SubscriptionTierConfig[]
+  stripe: {
+    secretKey: string | null
+    publishableKey: string | null
+    webhookSecret: string | null
+    configured: boolean
+  }
+}
 
 export type AppConfig = {
   nodeEnv: 'development' | 'test' | 'production'
@@ -440,9 +554,22 @@ export type AppConfig = {
     /** Photo/video message kinds; voice notes are always available. */
     mediaEnabled: boolean
   }
+  e2ee: {
+    /** P14 E2E DMs master switch; routes answer CAPABILITY_DISABLED while off. */
+    enabled: boolean
+  }
+  e2eePq: {
+    /** PQXDH hybrid handshake (design section 5.2); MODULA_E2EE_PQ_ENABLED, default off. */
+    enabled: boolean
+    kem: 'ML-KEM-1024'
+  }
   calls: CallsConfig
+  /** P1 LIVE streaming (LiveKit SFU ingest). Off unless fully configured. */
+  live: LiveConfig
   /** Additive social features; each is advertised through a capability flag. */
   social: SocialFeaturesConfig
+  /** Teen Accounts + Family Centre (P17) policy: age thresholds and defaults. See TeenSafetyConfig. */
+  teenSafety: TeenSafetyConfig
   /** Messaging features 4; each is advertised in /v1/messaging/capabilities. */
   messagingFeatures: MessagingFeaturesConfig
   /** Newsroom due-sends sweep interval (ms); 0 disables the in-process timer. */
@@ -454,6 +581,7 @@ export type AppConfig = {
     qaAssignmentsEnabled: boolean
     verificationEnabled: boolean
     verificationQaReviewEnabled: boolean
+    verificationPaidTierBillingEnabled: boolean
     appleSandbox: {
       enabled: boolean
       bundleId: string | null
@@ -461,6 +589,7 @@ export type AppConfig = {
       onlineChecks: boolean
     }
   }
+  monetisation: MonetisationConfig
 }
 
 /**
@@ -784,7 +913,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
+    e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
+    e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},
     calls: callsConfig(raw),
+    live: liveConfig(raw),
     social: {
       markUnread: raw.MODULA_MESSAGING_MARK_UNREAD_ENABLED === true,
       storyViewers: raw.MODULA_STORY_VIEWERS_ENABLED === true,
@@ -792,6 +924,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       storyHighlights: raw.MODULA_STORY_HIGHLIGHTS_ENABLED === true,
       liveComments: raw.MODULA_LIVE_COMMENTS_ENABLED === true,
     },
+    teenSafety: teenSafetyConfig(raw),
     messagingFeatures: {
       pinnedMessages: raw.MODULA_MESSAGING_PINNED_MESSAGES_ENABLED === true,
       savedMessages: raw.MODULA_MESSAGING_SAVED_MESSAGES_ENABLED === true,
@@ -811,6 +944,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     newsroomSweepIntervalMs: raw.MODULA_NEWSROOM_SWEEP_INTERVAL_MS ?? 60_000,
     ads: adsConfig(raw),
     premium: premiumConfig(raw),
+    monetisation: monetisationConfig(raw),
   }
 }
 
@@ -866,6 +1000,87 @@ export function socialFeatures(config: {social?: Partial<SocialFeaturesConfig>})
   return {...SOCIAL_FEATURES_ALL_OFF, ...(config.social ?? {})}
 }
 
+export type TeenSafetyConfig = {
+  /** Master switch for the P17 age-gated defaults and parental-link enforcement. Default true (fail closed). */
+  enabled: boolean
+  /** Age below which an account is a teen. Default 18. */
+  teenAge: number
+  /** Age below which an account is a young teen (strictest tier). Default 16. Must be below teenAge. */
+  youngTeenAge: number
+  /** Default daily screen-time limit in minutes when no parent set one. Default 60. */
+  defaultDailyScreenTimeMinutes: number
+  /** Default quiet-hours start hour (0-23). Default 22. */
+  quietHoursStart: number
+  /** Default quiet-hours end hour (0-23). Default 7. */
+  quietHoursEnd: number
+  /** Maximum active parents linked to one teen. Default 2. */
+  maxParentsPerTeen: number
+}
+
+/** P17 policy defaults (TikTok Family Pairing / IG Teen Accounts norms). */
+export const TEEN_SAFETY_DEFAULTS: TeenSafetyConfig = {
+  enabled: true,
+  teenAge: 18,
+  youngTeenAge: 16,
+  defaultDailyScreenTimeMinutes: 60,
+  quietHoursStart: 22,
+  quietHoursEnd: 7,
+  maxParentsPerTeen: 2,
+}
+
+function teenSafetyConfig(raw: z.infer<typeof envSchema>): TeenSafetyConfig {
+  if (raw.MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE >= raw.MODULA_TEEN_SAFETY_TEEN_AGE) {
+    refuse('MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE must be below MODULA_TEEN_SAFETY_TEEN_AGE')
+  }
+  return {
+    enabled: raw.MODULA_TEEN_SAFETY_ENABLED,
+    teenAge: raw.MODULA_TEEN_SAFETY_TEEN_AGE,
+    youngTeenAge: raw.MODULA_TEEN_SAFETY_YOUNG_TEEN_AGE,
+    defaultDailyScreenTimeMinutes: raw.MODULA_TEEN_SAFETY_DEFAULT_DAILY_SCREEN_MINUTES,
+    quietHoursStart: raw.MODULA_TEEN_SAFETY_QUIET_HOURS_START,
+    quietHoursEnd: raw.MODULA_TEEN_SAFETY_QUIET_HOURS_END,
+    maxParentsPerTeen: raw.MODULA_TEEN_SAFETY_MAX_PARENTS_PER_TEEN,
+  }
+}
+
+/** Effective teen-safety policy; hand-built configs without `teenSafety` get the defaults. */
+export function teenSafety(config: {teenSafety?: Partial<TeenSafetyConfig>}): TeenSafetyConfig {
+  return {...TEEN_SAFETY_DEFAULTS, ...(config.teenSafety ?? {})}
+}
+
+export type LiveConfig = {
+  /** Effective switch: the flag AND every prerequisite below. */
+  enabled: boolean
+  /** Why live is off when the flag is on (for startup logs; never sent to clients). */
+  disabledReason: string | null
+  livekitUrl: string | null
+  livekitApiKey: string | null
+  livekitApiSecret: string | null
+  minFollowers: number
+  maxDurationMinutes: number
+  maxViewers: number
+  minAge: number
+}
+
+function liveConfig(raw: z.infer<typeof envSchema>): LiveConfig {
+  const url = (raw.MODULA_LIVEKIT_URL ?? '').trim() || null
+  let disabledReason: string | null = null
+  if (!raw.MODULA_LIVE_ENABLED) disabledReason = 'MODULA_LIVE_ENABLED is not true'
+  else if (!url || !url.startsWith('wss://')) disabledReason = 'LiveKit URL is not configured (MODULA_LIVEKIT_URL, wss://)'
+  else if (!raw.MODULA_LIVEKIT_API_KEY) disabledReason = 'LiveKit API key is not configured (MODULA_LIVEKIT_API_KEY)'
+  else if (!raw.MODULA_LIVEKIT_API_SECRET) disabledReason = 'LiveKit API secret is not configured (MODULA_LIVEKIT_API_SECRET)'
+  return {
+    enabled: disabledReason === null,
+    disabledReason,
+    livekitUrl: url,
+    livekitApiKey: raw.MODULA_LIVEKIT_API_KEY ?? null,
+    livekitApiSecret: raw.MODULA_LIVEKIT_API_SECRET ?? null,
+    minFollowers: raw.MODULA_LIVE_MIN_FOLLOWERS,
+    maxDurationMinutes: raw.MODULA_LIVE_MAX_DURATION_MINUTES,
+    maxViewers: raw.MODULA_LIVE_MAX_VIEWERS,
+    minAge: raw.MODULA_LIVE_MIN_AGE,
+  }
+}
 export type CallsConfig = {
   /** Effective switch: the flag AND every prerequisite below. */
   enabled: boolean
@@ -947,11 +1162,32 @@ function premiumConfig(raw: z.infer<typeof envSchema>): AppConfig['premium'] {
     qaAssignmentsEnabled: Boolean(raw.MODULA_PREMIUM_QA_ASSIGNMENTS_ENABLED),
     verificationEnabled: Boolean(raw.MODULA_VERIFICATION_ENABLED),
     verificationQaReviewEnabled: Boolean(raw.MODULA_VERIFICATION_QA_REVIEW_ENABLED),
+    verificationPaidTierBillingEnabled: Boolean(raw.MODULA_VERIFICATION_PAID_TIER_BILLING_ENABLED),
     appleSandbox: {
       enabled: Boolean(raw.MODULA_PREMIUM_APPLE_SANDBOX_ENABLED),
       bundleId: raw.MODULA_PREMIUM_APPLE_BUNDLE_ID ?? null,
       rootCaFiles,
       onlineChecks: raw.MODULA_PREMIUM_APPLE_ONLINE_CHECKS_ENABLED,
+    },
+  }
+}
+
+function monetisationConfig(raw: z.infer<typeof envSchema>): MonetisationConfig {
+  const provider = raw.MODULA_MONETISATION_PROVIDER ?? 'stripe'
+  const currency = parseCurrency(raw.MODULA_MONETISATION_CURRENCY)
+  return {
+    enabled: raw.MODULA_MONETISATION_ENABLED === true,
+    provider,
+    currency,
+    creatorShare: parseShare(raw.MODULA_MONETISATION_CREATOR_SHARE, 'MODULA_MONETISATION_CREATOR_SHARE', DEFAULT_CREATOR_SHARE),
+    tipPlatformFee: parseShare(raw.MODULA_MONETISATION_TIP_PLATFORM_FEE, 'MODULA_MONETISATION_TIP_PLATFORM_FEE', DEFAULT_TIP_PLATFORM_FEE),
+    payoutThresholdMinor: parseThresholdMinor(raw.MODULA_MONETISATION_PAYOUT_THRESHOLD_MINOR),
+    subscriptionTiers: parseSubscriptionTiers(raw.MODULA_MONETISATION_SUBSCRIPTION_TIERS, currency),
+    stripe: {
+      secretKey: raw.MODULA_STRIPE_SECRET_KEY ?? null,
+      publishableKey: raw.MODULA_STRIPE_PUBLISHABLE_KEY ?? null,
+      webhookSecret: raw.MODULA_STRIPE_WEBHOOK_SECRET ?? null,
+      configured: Boolean(raw.MODULA_STRIPE_SECRET_KEY),
     },
   }
 }

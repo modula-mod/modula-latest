@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
-import {MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
+import type {TeenSafetyConfig} from '../../config/index.js'
+import {assertConversationAcceptsPlaintext, MESSAGE_MAX, MessagingService, type ExternalSenderDto, type ParticipantDto} from './service.js'
 
 /**
  * Messaging features 4 (migration 097): pinned messages, saved messages,
@@ -21,6 +22,10 @@ export const QUICK_REPLIES_MAX = 50
 export const QUICK_REPLY_BODY_MAX = 1000
 export const FORWARD_TARGETS_MAX = 5
 export const SCHEDULED_PENDING_MAX = 50
+/** Transient send failures hand the row back to the claim machinery until this many
+ *  attempts are spent, then it fails for good. Matches the background_jobs default
+ *  maximum_attempts (services/greenfield-worker/src/jobs/retry.ts). */
+export const SCHEDULED_MESSAGE_MAX_ATTEMPTS = 5
 export const SCHEDULE_MIN_LEAD_MS = 10_000
 export const SCHEDULE_MAX_LEAD_MS = 365 * 24 * 60 * 60 * 1000
 export const DISAPPEARING_TTL_OPTIONS = [3600, 86400, 604800, 7776000] as const
@@ -73,7 +78,7 @@ function scheduledDto(row: any): ScheduledMessageDto {
 }
 
 export class MessagingFeaturesService extends MessagingService {
-  constructor(private readonly fdb: ModulaDb, options: {publicApiUrl?: string} = {}) {
+  constructor(private readonly fdb: ModulaDb, options: {publicApiUrl?: string; teenSafety?: TeenSafetyConfig} = {}) {
     super(fdb, options)
   }
 
@@ -244,7 +249,8 @@ export class MessagingFeaturesService extends MessagingService {
   }
 
   async schedule(viewer: string, conversationId: string, input: {text?: unknown; sendAt?: unknown; replyToMessageId?: unknown}) {
-    await this.activeChat(viewer, conversationId)
+    const member = await this.activeChat(viewer, conversationId)
+    assertConversationAcceptsPlaintext(member.encryption)
     const body = text(input.text, MESSAGE_MAX, 'Message')
     const sendAt = this.parseSendAt(input.sendAt)
     const replyTo = await this.replyTarget(conversationId, input.replyToMessageId)
@@ -339,12 +345,34 @@ export class MessagingFeaturesService extends MessagingService {
     return result.rows
   }
 
-  async finishScheduled(scheduledId: string, outcome: {messageId: string} | {failure: string}) {
+  /**
+   * Settle a claimed row. A retryable (transient) failure returns the row to
+   * `pending` — claimDue picks it up again on the next pass and delivery
+   * stays idempotent through clientMessageId `sched-<id>` — instead of
+   * permanently failing it; only once SCHEDULED_MESSAGE_MAX_ATTEMPTS
+   * attempts are spent does a transient failure become terminal. Returns
+   * the state the row landed in.
+   */
+  async finishScheduled(scheduledId: string, outcome: {messageId: string} | {failure: string; retryable?: boolean}): Promise<'sent' | 'failed' | 'pending'> {
+    if ('messageId' in outcome) {
+      await this.fdb.updateTable('greenfield_scheduled_messages')
+        .set({state: 'sent', sent_message_id: outcome.messageId, failure_reason: null, updated_at: new Date()})
+        .where('scheduled_id', '=', scheduledId).execute()
+      return 'sent'
+    }
+    if (outcome.retryable) {
+      const result = await sql<{state: string}>`
+        UPDATE greenfield_scheduled_messages
+        SET state = CASE WHEN attempts >= ${SCHEDULED_MESSAGE_MAX_ATTEMPTS} THEN 'failed' ELSE 'pending' END,
+            failure_reason = ${outcome.failure.slice(0, 80)}, updated_at = NOW()
+        WHERE scheduled_id = ${scheduledId}
+        RETURNING state`.execute(this.fdb)
+      return result.rows[0]?.state === 'failed' ? 'failed' : 'pending'
+    }
     await this.fdb.updateTable('greenfield_scheduled_messages')
-      .set('messageId' in outcome
-        ? {state: 'sent', sent_message_id: outcome.messageId, failure_reason: null, updated_at: new Date()}
-        : {state: 'failed', failure_reason: outcome.failure.slice(0, 80), updated_at: new Date()})
+      .set({state: 'failed', failure_reason: outcome.failure.slice(0, 80), updated_at: new Date()})
       .where('scheduled_id', '=', scheduledId).execute()
+    return 'failed'
   }
 
   // ---- disappearing messages -------------------------------------------------

@@ -77,11 +77,16 @@ export class DiscoveryRepository {
   async listReels(
     viewerActorId: string | null = null,
     suppliedExcluded?: string[],
-    opts?: {limit?: number; cursor?: string | null},
+    opts?: {limit?: number; cursor?: string | null; followingOnly?: boolean},
   ): Promise<ReelItemDto[]> {
+    // Following scope with no viewer can never match anyone: empty list.
+    if (opts?.followingOnly && !viewerActorId) return []
     const excluded = suppliedExcluded ?? await this.excludedActorIds(viewerActorId)
     const limit = opts?.limit ?? 30
     const cursor = opts?.cursor ?? null
+    // Only limit/cursor opts switch to the paging (limit+1) shape; a
+    // followingOnly-only call keeps the historical up-to-30 shape.
+    const paging = opts?.limit !== undefined || opts?.cursor !== undefined
     let query = this.db
       .selectFrom('posts as p')
       .select(['p.id', 'p.author_actor_id', 'p.created_at'])
@@ -93,7 +98,7 @@ export class DiscoveryRepository {
         .where('c.content_type', '=', 'video').where('a.status', '=', 'ready')))
       .orderBy('p.created_at', 'desc')
       .orderBy('p.id', 'desc')
-      .limit(opts ? limit + 1 : limit)
+      .limit(paging ? limit + 1 : limit)
     if (cursor) {
       const [createdAt, id] = cursor.split('|')
       if (!createdAt || !id) throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
@@ -104,8 +109,22 @@ export class DiscoveryRepository {
         ]),
       )
     }
+    if (opts?.followingOnly && viewerActorId) {
+      query = query.where('p.author_actor_id', 'in', (eb) =>
+        eb
+          .selectFrom('follows')
+          .select('followed_actor_id')
+          .where('follower_actor_id', '=', viewerActorId)
+          .where('deleted_at', 'is', null),
+      )
+    }
     if (excluded.length) query = query.where('p.author_actor_id', 'not in', excluded)
-    const rows = await query.execute()
+    const fetched = await query.execute()
+    // P7 Trial Reels: an active trial reel is visible to its author and to
+    // non-followers, never to a viewer who follows the author. Only the
+    // trial reel itself is hidden - never the author's other reels.
+    const hiddenReels = await this.trialHiddenReelIds(viewerActorId)
+    const rows = hiddenReels.size === 0 ? fetched : fetched.filter(row => !hiddenReels.has(row.id))
     await publicIdentitiesForActors(this.db, rows.map(row => row.author_actor_id))
     const posts = new PostRepository(this.db, this.publicApiUrl)
     const out: ReelItemDto[] = []
@@ -124,9 +143,10 @@ export class DiscoveryRepository {
         post,
       })
     }
-    // With opts the caller pages with limit+1 (like listHome); without
-    // opts this stays the historical up-to-30 shape.
-    return out.slice(0, opts ? limit + 1 : limit)
+    await this.annotateReels(out)
+    // With paging opts the caller pages with limit+1 (like listHome);
+    // otherwise this stays the historical up-to-30 shape.
+    return out.slice(0, paging ? limit + 1 : limit)
   }
 
   /**
@@ -150,10 +170,13 @@ export class DiscoveryRepository {
     if (!row) return null
     const excluded = await this.excludedActorIds(viewerActorId)
     if (excluded.includes(row.author_actor_id)) return null
+    // P7 Trial Reels: hidden from viewers who follow the author, when
+    // this reel itself is the active trial reel.
+    if ((await this.trialHiddenReelIds(viewerActorId)).has(row.id)) return null
     await publicIdentitiesForActors(this.db, [row.author_actor_id])
     const post = await new PostRepository(this.db, this.publicApiUrl).getById(row.id, viewerActorId)
     if (!post || !post.content?.some(block => block.type === 'video' && block.attachment.status === 'ready')) return null
-    return {
+    const reel: ReelItemDto = {
       id: post.id,
       author: post.author,
       caption: post.text ?? '',
@@ -163,6 +186,66 @@ export class DiscoveryRepository {
       likeCount: post.likeCount,
       replyCount: post.replyCount,
       post,
+    }
+    await this.annotateReels([reel])
+    return reel
+  }
+
+  /**
+   * P7 Trial Reels: ids of active trial reels whose author the viewer
+   * follows. An active trial is status 'trial' with trial_ends_at in the
+   * future; expired trials stop hiding without a worker flip. The author
+   * themself is never hidden from their own trial, and a trial hides only
+   * its own reel - never the author's other reels.
+   */
+  private async trialHiddenReelIds(viewerActorId: string | null): Promise<Set<string>> {
+    if (!viewerActorId) return new Set()
+    const trials = await this.db.selectFrom('greenfield_reel_trials as t')
+      .innerJoin('posts as p', 'p.id', 't.reel_id')
+      .select(['t.reel_id as reel_id', 'p.author_actor_id as author_actor_id'])
+      .where('t.status', '=', 'trial').where('t.trial_ends_at', '>', new Date()).execute()
+    if (trials.length === 0) return new Set()
+    const byAuthor = new Map<string, string[]>()
+    for (const trial of trials) {
+      if (trial.author_actor_id === viewerActorId) continue
+      const ids = byAuthor.get(trial.author_actor_id) ?? []
+      ids.push(trial.reel_id)
+      byAuthor.set(trial.author_actor_id, ids)
+    }
+    if (byAuthor.size === 0) return new Set()
+    const followed = await this.db.selectFrom('follows').select('followed_actor_id')
+      .where('follower_actor_id', '=', viewerActorId).where('followed_actor_id', 'in', [...byAuthor.keys()])
+      .where('deleted_at', 'is', null).execute()
+    const hidden = new Set<string>()
+    for (const row of followed) {
+      for (const reelId of byAuthor.get(row.followed_actor_id) ?? []) hidden.add(reelId)
+    }
+    return hidden
+  }
+
+  /**
+   * P7: attach active-trial state and remix lineage to hydrated reels.
+   * trial is present only while the trial runs; remixOf only when the
+   * reel is a Duet / Stitch / Remix of another reel.
+   */
+  private async annotateReels(items: ReelItemDto[]): Promise<void> {
+    if (items.length === 0) return
+    const ids = items.map(item => item.id)
+    const [trials, remixes] = await Promise.all([
+      this.db.selectFrom('greenfield_reel_trials').select(['reel_id', 'trial_ends_at'])
+        .where('reel_id', 'in', ids).where('status', '=', 'trial')
+        .where('trial_ends_at', '>', new Date()).execute(),
+      this.db.selectFrom('greenfield_reel_remixes').select(['remix_reel_id', 'source_reel_id', 'kind'])
+        .where('remix_reel_id', 'in', ids).where('deleted_at', 'is', null).execute(),
+    ])
+    const byId = new Map(items.map(item => [item.id, item]))
+    for (const trial of trials) {
+      const item = byId.get(trial.reel_id)
+      if (item) item.trial = {status: 'trial', endsAt: trial.trial_ends_at.toISOString()}
+    }
+    for (const remix of remixes) {
+      const item = byId.get(remix.remix_reel_id)
+      if (item) item.remixOf = {sourceReelId: remix.source_reel_id, kind: remix.kind}
     }
   }
 

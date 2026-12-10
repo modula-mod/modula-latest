@@ -4,10 +4,13 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {sql} from 'kysely'
 import {decodeRankedCursor} from './ranked-cursor.js'
+import {TOPIC_LESS_DEMOTE, TOPIC_MORE_BOOST, type AlgorithmControlMap} from '../discovery/algorithm-controls.js'
+import {hashtagMatchPattern} from '../discovery/hashtag-utils.js'
 import type {CustomFeedRule} from '../feeds/custom-feeds.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import {ProfileRepository} from '../profiles/repository.js'
 import {publicIdentitiesForActors} from '../../premium/badges.js'
+import {excerptFor} from './article-content.js'
 
 type PostRow = Database['posts']
 type CommentRow = Database['greenfield_comments']
@@ -271,11 +274,28 @@ export class PostRepository {
     if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
 
     const conditions: Array<(eb: any) => any> = []
-    const profileIds = rules
+    const profileRuleIds = rules
       .filter((rule): rule is {type: 'profiles'; actorIds: string[]} => rule.type === 'profiles')
       .flatMap(rule => rule.actorIds)
-    if (profileIds.length > 0) {
-      conditions.push(eb => eb('author_actor_id', 'in', [...new Set(profileIds)]))
+    if (profileRuleIds.length > 0) {
+      // Id-space healing: `profiles` rules are meant to carry ACTOR ids
+      // (posts.author_actor_id), but clients built before the profile DTO
+      // carried actorId stored PROFILE ids (profile-<accountId> -- the
+      // only id the profile payload exposed), so those feeds matched
+      // nobody and rendered empty. Resolve every listed id through the
+      // profiles table -- matching either the profile id or the actor
+      // id -- and match on the union of the listed ids and the resolved
+      // actor ids: stored feeds heal with no data migration, and feeds
+      // that already carry actor ids behave exactly as before.
+      const requestedIds = [...new Set(profileRuleIds)]
+      const profileRows = await this.db
+        .selectFrom('profiles')
+        .select('actor_id')
+        .where(eb => eb.or([eb('id', 'in', requestedIds), eb('actor_id', 'in', requestedIds)]))
+        .execute()
+      const matchIds = new Set(requestedIds)
+      for (const row of profileRows) matchIds.add(row.actor_id)
+      conditions.push(eb => eb('author_actor_id', 'in', [...matchIds]))
     }
     if (rules.some(rule => rule.type === 'following') && viewerActorId) {
       conditions.push(eb =>
@@ -309,6 +329,193 @@ export class PostRepository {
     }
     if (conditions.length === 0) return []
     query = query.where(eb => eb.or(conditions.map(condition => condition(eb))))
+
+    if (cursor) {
+      if (ranked && decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        const SCORE_EPSILON = 1e-6
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb(scoreSql(ref), '<', score - SCORE_EPSILON),
+            and([
+              eb(scoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(scoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
+            ]),
+          ]),
+        )
+      } else if (ranked && decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      } else if (!ranked) {
+        const [createdAt, id] = cursor.split('|')
+        if (!createdAt || !id || Number.isNaN(new Date(createdAt).getTime())) {
+          throw Object.assign(new Error('Invalid cursor'), {code: 'VALIDATION_FAILED'})
+        }
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
+   * Explore grid collect (P10, migration 142): public posts with a ready
+   * image or video attachment (the same ready-media rule listReels uses
+   * for video), scored by ranking-v1 against a frozen reference time and
+   * adjusted by the viewer's "Your Algorithm" topic controls — muted tags
+   * excluded, `more` x1.5, `less` x0.25 (see algorithm-controls.ts; the
+   * SQL CASE below and the JS mirror exploreMultiplierForText must stay
+   * identical). The ranked cursor protocol is listHomeForYou's, including
+   * the SCORE_EPSILON band, with the control-adjusted score in place of
+   * the plain ranking-v1 score. Chrono cursors decode as `chrono`
+   * (listCustomFeed accepts the same fallback) and page on createdAt|id.
+   */
+  async listExplore(
+    limit: number,
+    cursor: string | null,
+    excludedActorIds: string[] = [],
+    viewerActorId: string | null = null,
+    controls: AlgorithmControlMap = {more: [], less: [], muted: []},
+    rankedReferenceTime?: Date,
+  ): Promise<SocialPostDto[]> {
+    const decoded = decodeRankedCursor(cursor)
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (rankedReferenceTime ?? new Date())
+    const morePattern = controls.more.length > 0 ? hashtagMatchPattern(controls.more) : null
+    const lessPattern = controls.less.length > 0 ? hashtagMatchPattern(controls.less) : null
+    // A fresh multiplier fragment per call — the same rule as
+    // rankingV1ScoreSql: no shared parameter node across select/orderBy/where.
+    const multiplierSql = () => {
+      if (morePattern && lessPattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${morePattern} THEN ${TOPIC_MORE_BOOST} WHEN "posts"."text" ~* ${lessPattern} THEN ${TOPIC_LESS_DEMOTE} ELSE 1.0 END)`
+      }
+      if (morePattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${morePattern} THEN ${TOPIC_MORE_BOOST} ELSE 1.0 END)`
+      }
+      if (lessPattern) {
+        return sql<number>`(CASE WHEN "posts"."text" ~* ${lessPattern} THEN ${TOPIC_LESS_DEMOTE} ELSE 1.0 END)`
+      }
+      return sql<number>`1.0`
+    }
+    const adjustedScoreSql = (referenceTime: Date) =>
+      sql<number>`(${rankingV1ScoreSql(referenceTime)} * ${multiplierSql()})`
+
+    let query = this.db
+      .selectFrom('posts')
+      .selectAll()
+      .where('deleted_at', 'is', null)
+      .where('audience', '=', 'public')
+      .where('feed', 'in', ['forYou', 'following'])
+      .where(({exists, selectFrom}) => exists(selectFrom('post_content as c')
+        .innerJoin('attachments as a', 'a.attachment_id', 'c.attachment_id')
+        .select('c.content_id').whereRef('c.post_id', '=', 'posts.id')
+        .where('c.content_type', 'in', ['image', 'video']).where('a.status', '=', 'ready')))
+      .orderBy(adjustedScoreSql(ref), 'desc')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(limit + 1)
+
+    if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
+    if (controls.muted.length > 0) {
+      query = query.where(eb => eb('text', '!~*', hashtagMatchPattern(controls.muted)))
+    }
+
+    if (cursor) {
+      if (decoded?.kind === 'ranked') {
+        const {score, createdAt, id} = decoded
+        const SCORE_EPSILON = 1e-6
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb(adjustedScoreSql(ref), '<', score - SCORE_EPSILON),
+            and([
+              eb(adjustedScoreSql(ref), '>=', score - SCORE_EPSILON),
+              eb(adjustedScoreSql(ref), '<=', score + SCORE_EPSILON),
+              or([
+                eb('created_at', '<', new Date(createdAt)),
+                and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+              ]),
+            ]),
+          ]),
+        )
+      } else if (decoded?.kind === 'chrono') {
+        const {createdAt, id} = decoded
+        query = query.where(({eb, or, and}) =>
+          or([
+            eb('created_at', '<', new Date(createdAt)),
+            and([eb('created_at', '=', new Date(createdAt)), eb('id', '<', id)]),
+          ]),
+        )
+      }
+    }
+
+    const rows = await query.execute()
+    return this.hydrateMany(rows, viewerActorId)
+  }
+
+  /**
+   * Local topic-feed collect (P10, migration 142): public posts by authors
+   * whose public profile location matches the viewer's location label
+   * (case-insensitive, trimmed). Only authors with a `public` location
+   * visibility match — a followers- or private-visibility location never
+   * places a post in anyone's Local feed. Ranking and cursors mirror
+   * listCustomFeed exactly.
+   */
+  async listLocalFeed(
+    locationLabel: string,
+    limit: number,
+    cursor: string | null,
+    excludedActorIds: string[] = [],
+    viewerActorId: string | null = null,
+    options: {ranked: boolean; rankedReferenceTime?: Date} = {ranked: false},
+  ): Promise<SocialPostDto[]> {
+    const normalized = locationLabel.trim().toLowerCase()
+    if (!normalized) return []
+    const ranked = options.ranked
+    const decoded = ranked ? decodeRankedCursor(cursor) : null
+    const ref = decoded?.kind === 'ranked' ? decoded.ref : (options.rankedReferenceTime ?? new Date())
+    const scoreSql = rankingV1ScoreSql
+
+    let query = this.db
+      .selectFrom('posts')
+      .selectAll()
+      .where('deleted_at', 'is', null)
+      .where('audience', '=', 'public')
+      .where('feed', 'in', ['forYou', 'following'])
+      .where('author_actor_id', 'in', (sub: any) =>
+        sub
+          .selectFrom('profiles')
+          .select('actor_id')
+          .where('deleted_at', 'is', null)
+          .where('location_visibility', '=', 'public')
+          .where(sql`lower(btrim(location_label)) = ${normalized}`),
+      )
+      .limit(limit + 1)
+
+    if (ranked) {
+      query = query
+        .select(scoreSql(ref).as('ranking_score'))
+        .orderBy(scoreSql(ref), 'desc')
+        .orderBy('created_at', 'desc')
+        .orderBy('id', 'desc')
+    } else {
+      query = query.orderBy('created_at', 'desc').orderBy('id', 'desc')
+    }
+
+    if (excludedActorIds.length > 0) query = query.where('author_actor_id', 'not in', excludedActorIds)
 
     if (cursor) {
       if (ranked && decoded?.kind === 'ranked') {
@@ -809,6 +1016,9 @@ export class PostRepository {
       quoteCount: row.quote_count,
       audience: row.audience,
       version: row.version,
+      edited: (row.edit_count ?? 0) > 0,
+      editedAt: row.edited_at ? row.edited_at.toISOString() : null,
+      editCount: row.edit_count ?? 0,
       ...(quotedPost !== undefined ? {quotedPost} : {}),
     }
 
@@ -849,6 +1059,46 @@ export class PostRepository {
           name: row.module_name ?? 'Module',
           actionLabel: row.module_action_label ?? 'Open',
           status: row.module_status ?? 'Preview',
+        },
+      }
+    }
+    // P12 long post (Threads Snippets model): same card as a text post,
+    // the 10,000-character text, flagged so the client can expand it.
+    if (row.kind === 'long') {
+      return {...base, kind: 'long', text: row.text ?? ''}
+    }
+    // P12 article (X Articles model): the feed/profile card carries the
+    // summary only — title, header image, excerpt, reading time. The
+    // full body is behind GET /v1/posts/:postId/article, and `text` is
+    // the same excerpt so existing clients degrade to a card.
+    if (row.kind === 'article') {
+      const article = await this.db
+        .selectFrom('greenfield_post_articles')
+        .selectAll()
+        .where('post_id', '=', row.id)
+        .executeTakeFirst()
+      if (!article) {
+        return {...base, kind: 'article', text: excerptFor(row.text ?? '')}
+      }
+      let headerImageUrl: string | undefined
+      if (article.header_image_attachment_id) {
+        const attachment = await this.db
+          .selectFrom('attachments')
+          .selectAll()
+          .where('attachment_id', '=', article.header_image_attachment_id)
+          .executeTakeFirst()
+        if (attachment) headerImageUrl = attachmentDto(attachment, this.publicApiUrl).originalURL
+      }
+      return {
+        ...base,
+        kind: 'article',
+        text: excerptFor(article.body_text),
+        article: {
+          title: article.title,
+          headerImageUrl,
+          excerpt: excerptFor(article.body_text),
+          readingTimeMinutes: article.reading_time_minutes,
+          wordCount: article.word_count,
         },
       }
     }

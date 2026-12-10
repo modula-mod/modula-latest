@@ -953,9 +953,11 @@ RETURNS BOOLEAN LANGUAGE SQL STABLE SECURITY DEFINER SET search_path = pg_catalo
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.greenfield_publisher_release_authority_principals AS principal
+    JOIN pg_catalog.pg_roles AS authority_role
+      ON authority_role.rolname = principal.database_role
     WHERE principal.active AND principal.revoked_at IS NULL
       AND principal.database_role <> SESSION_USER::NAME
-      AND pg_catalog.pg_has_role(SESSION_USER::NAME, principal.database_role, 'member')
+      AND pg_catalog.pg_has_role(SESSION_USER::NAME, authority_role.rolname, 'member')
   )
   AND NOT pg_catalog.pg_has_role(SESSION_USER::NAME, 'modula_api', 'member')
   AND NOT pg_catalog.pg_has_role(SESSION_USER::NAME, 'modula_worker', 'member')
@@ -1540,5 +1542,5 @@ REVOKE ALL ON FUNCTION public.greenfield_builder_publish_paid(TEXT),
   public.greenfield_forge_release_link_guard(),
   public.greenfield_forge_job_digest_guard() FROM PUBLIC;
 
-INSERT INTO public.schema_metadata (key, value) VALUES ('schema_version', '147')
+INSERT INTO public.schema_metadata (key, value) VALUES ('schema_version', '176')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = pg_catalog.now();

@@ -3,6 +3,7 @@
 **Status:** Canonical model (2026-07-18)  
 **Rule:** GAIA proposes · AKI verifies · AGI Governor authorizes · Runtime executes · Ledger remembers
 **Honesty:** Preview UI may explain layers. No unrestricted agents, fake ledgers, or silent private-module access.
+**Canonical specification:** [`docs/intelligence/README.md`](../intelligence/README.md) — definitions (AKI is the Artificial Knowledge Incubator, established 9 February 2026), status discipline, constitution, contracts and open decisions. This page remains the layer map and phase summary.
 
 ---
 
@@ -11,7 +12,7 @@
 | System | Primary responsibility | Simple interpretation |
 | --- | --- | --- |
 | **GAIA** | Context, interpretation, structured planning and proposals | Intelligence users work with |
-| **AKI** | Verification, evidence, forensic reasoning | Checks GAIA |
+| **AKI — Artificial Knowledge Incubator** | Verification, evidence, forensic reasoning | Checks GAIA |
 | **AGI Governor** | Goals, permissions, orchestration, governance | Authority above agents |
 | **Circuit Memory** | Private structured long-term memory | Learned muscle memory |
 | **Kaizen** | Continuous product & intelligence improvement | Improvement engine |

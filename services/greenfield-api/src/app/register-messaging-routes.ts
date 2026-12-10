@@ -4,7 +4,7 @@ import websocket from '@fastify/websocket'
 import type {ModulaDb} from '../database/client.js'
 import {CommentService} from '../domains/comments/service.js'
 import {MessagingRealtimeHub, POST_TOPICS_MAX_PER_SOCKET, type MessagingRealtimeEvent, type MessagingSubscriber} from '../domains/messaging/realtime-hub.js'
-import {MESSAGING_FEATURES_ALL_OFF, SOCIAL_FEATURES_ALL_OFF, type MessagingFeaturesConfig, type SocialFeaturesConfig} from '../config/env.js'
+import {MESSAGING_FEATURES_ALL_OFF, SOCIAL_FEATURES_ALL_OFF, type MessagingFeaturesConfig, type SocialFeaturesConfig, type TeenSafetyConfig} from '../config/env.js'
 import {MessagingFeaturesService} from '../domains/messaging/features4.js'
 import {InMailFolderService} from '../domains/messaging/inmail-folders.js'
 import {messagingFeaturesCapabilities, registerMessagingFeaturesRoutes, type MessagingFeaturesHooks} from './register-messaging-features-routes.js'
@@ -27,7 +27,7 @@ const MESSAGING_FRAME_MAX_BYTES = 8192
 
 function mapDomainError(reply: any, error: any, requestId: string, fallback: string) {
   const code = error?.code
-  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'MAILBOX_CREDENTIAL_UNAVAILABLE') {
+  if (code === 'VALIDATION_FAILED' || code === 'NOT_FOUND' || code === 'FORBIDDEN' || code === 'CONFLICT' || code === 'MAILBOX_CREDENTIAL_UNAVAILABLE' || code === 'CONVERSATION_ENCRYPTED') {
     return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId))
   }
   const route = reply.request?.routeOptions?.url ?? reply.request?.raw?.url
@@ -106,9 +106,13 @@ export async function registerMessagingRoutes(
     features?: Partial<SocialFeaturesConfig>
     /** Messaging features 4 switches (pins, saved, scheduled, disappearing, folders, ...). */
     messagingFeatures?: Partial<MessagingFeaturesConfig>
+    /** P17 teen-safety policy (age thresholds, defaults). Defaults apply when omitted. */
+    teenSafety?: TeenSafetyConfig
+    /** PQXDH capability block (design section 5.2). Absent means PQ is off. */
+    e2eePqCapabilities?: {enabled: boolean; kem: string}
   },
 ): Promise<{hub: MessagingRealtimeHub; messaging: MessagingService; featureHooks: MessagingFeaturesHooks}> {
-  const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl})
+  const messaging = new MessagingFeaturesService(db, {publicApiUrl: options.publicApiUrl, teenSafety: options.teenSafety})
   const inmailFolders = new InMailFolderService(db, {publicApiUrl: options.publicApiUrl})
   const messagingFeatures: MessagingFeaturesConfig = {...MESSAGING_FEATURES_ALL_OFF, ...(options.messagingFeatures ?? {})}
   const hub = options.hub ?? new MessagingRealtimeHub()
@@ -398,12 +402,14 @@ export async function registerMessagingRoutes(
       groupReadReceipts: true,
       historySearch: true,
       presence: true,
+      presenceFocus: true,
       presenceOnlineWindowMs: PRESENCE_ONLINE_MS,
       realtime: {socketPath: '/v1/messaging/socket', heartbeatMs: MESSAGING_SOCKET_HEARTBEAT_MS, singleInstance: true},
       privacyControls: ['readReceipts', 'typingIndicators', 'presenceVisibility', 'notificationPreview'],
       idempotentSend: true,
       notificationActions: ['reply', 'markRead'],
       calls: options.callsCapabilities ?? {enabled: false, audio: false, video: false, voipPush: false},
+      e2eePq: options.e2eePqCapabilities ?? {enabled: false, kem: 'ML-KEM-1024'},
       markUnread: features.markUnread,
       liveComments: features.liveComments
         ? {enabled: true, subscribeFrame: 'post.subscribe', unsubscribeFrame: 'post.unsubscribe', maxPostsPerSocket: POST_TOPICS_MAX_PER_SOCKET}
@@ -575,6 +581,29 @@ export async function registerMessagingRoutes(
       return reply.send(successEnvelope(await messaging.presence(auth.actorId, q.actorIds, id => hub.isOnline(id)), request.id))
     } catch (error) {
       return mapDomainError(reply, error, request.id, 'Unable to load presence')
+    }
+  })
+
+  // Focus (tab-bar S2b): the authenticated actor's own presence masking
+  // (Invisible) and idle pinning. Own account only — the actor id always
+  // comes from the session, never from the request.
+  app.get('/v1/presence/focus', read(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await messaging.getFocus(auth.actorId, id => hub.isOnline(id)), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to load focus')
+    }
+  })
+
+  app.patch('/v1/presence/focus', write(), async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await messaging.setFocus(auth.actorId, (request.body ?? {}) as Record<string, unknown>), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'Unable to update focus')
     }
   })
 

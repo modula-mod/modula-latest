@@ -354,4 +354,5 @@ Unified Local + Remote Intelligence Fabric
 
 - `docs/architecture/intelligence-protocol.md` — stable conceptual vocabulary
 - `docs/architecture/intelligence-architecture.md` — GAIA / AKI / Governor product layers
+- [`docs/intelligence/README.md`](../intelligence/README.md) — canonical specification; AKI is the Artificial Knowledge Incubator
 - `docs/architecture/greenfield-ai-routing.md` — server AI gateway routing

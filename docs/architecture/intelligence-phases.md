@@ -1,6 +1,7 @@
 # Intelligence architecture — implementation phases
 
 Canonical companion to `intelligence-architecture.md`.
+Definitions, verified status and open decisions: [`docs/intelligence/README.md`](../intelligence/README.md). AKI is the Artificial Knowledge Incubator. A phase item listed here is not a claim that it is implemented.
 
 ## Phase A — Make the existing product real
 

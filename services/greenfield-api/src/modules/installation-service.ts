@@ -13,7 +13,8 @@ import {OutboxRepository} from '../domains/outbox/repository.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {GreenfieldModuleCompatibilityService} from './compatibility-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
-import {GreenfieldModuleLicenseService} from './license-service.js'
+import {GreenfieldModuleDependencyResolutionService} from './dependency-resolution-service.js'
+import {GreenfieldModuleLicenseService, normalizeModuleLicense} from './license-service.js'
 import {INSTALLED_MODULE_STATES, type GreenfieldModuleInstallationRow, type GreenfieldModuleReleaseRecord} from './module-domain.js'
 import {moduleError} from './module-errors.js'
 import {GreenfieldModulePermissionService} from './permission-service.js'
@@ -51,6 +52,7 @@ function assertTransitionOrConflict(from: GreenfieldModuleInstallationStatus, to
 export class GreenfieldModuleInstallationService {
   private readonly registry: GreenfieldModuleRegistryService
   private readonly dependencies: GreenfieldModuleDependencyResolver
+  private readonly dependencyResolution: GreenfieldModuleDependencyResolutionService
   private readonly permissions: GreenfieldModulePermissionService
   private readonly runtime2: GreenfieldModuleRuntime2Service
   private readonly extensionFabric: GreenfieldExtensionFabricService
@@ -69,6 +71,7 @@ export class GreenfieldModuleInstallationService {
     this.artifacts = new GreenfieldArtifactClosureService(db)
     this.entitlement = new DeveloperInstallEntitlementService(db)
     this.dependencies = new GreenfieldModuleDependencyResolver(db)
+    this.dependencyResolution = new GreenfieldModuleDependencyResolutionService(db, this.registry)
     this.permissions = new GreenfieldModulePermissionService(db)
     this.runtime2 = new GreenfieldModuleRuntime2Service(db)
     this.extensionFabric = new GreenfieldExtensionFabricService(db)
@@ -171,7 +174,9 @@ export class GreenfieldModuleInstallationService {
     })
     const permissions = this.permissions.review(release.manifest)
     const license = new GreenfieldModuleLicenseService().summarize(release.manifest)
-    const counts = contributionCounts(release.manifest.contributions)
+    // Kind-aware manifests (panel, extension, game) carry no `contributions`
+    // block; a missing block is zero contributions, not a crash.
+    const counts = contributionCounts(release.manifest.contributions ?? {})
     return {
       moduleId,
       version: release.version,
@@ -185,7 +190,9 @@ export class GreenfieldModuleInstallationService {
       },
       license: {
         status: license.status,
-        spdx: release.manifest.license.spdx,
+        // D2: the SPDX id comes from either the module `license` or the MPS
+        // `licence` shape (or is absent for a panel/extension manifest).
+        spdx: normalizeModuleLicense(release.manifest).spdx ?? undefined,
         evidenceSummary: license.evidenceSummary,
       },
       permissions,
@@ -215,6 +222,10 @@ export class GreenfieldModuleInstallationService {
   }
 
   async install(accountId: string, moduleId: string, input: {version?: string; idempotencyKey: string; approvedPermissions?: string[]; platform?: 'ios' | 'android' | 'web' | 'desktop' | 'server'; hostVersion?: string | null}) {
+    return this.installInternal(accountId, moduleId, input, true)
+  }
+
+  private async installInternal(accountId: string, moduleId: string, input: {version?: string; idempotencyKey: string; approvedPermissions?: string[]; platform?: 'ios' | 'android' | 'web' | 'desktop' | 'server'; hostVersion?: string | null}, closureRoot: boolean) {
     if (!this.config.moduleInstallationEnabled) throw moduleError('CAPABILITY_DISABLED', 'Greenfield module installation is disabled')
     if (!input.idempotencyKey) throw moduleError('VALIDATION_FAILED', 'Idempotency key is required')
     await this.permissions.enforceModuleInstallCapability(accountId)
@@ -251,6 +262,12 @@ export class GreenfieldModuleInstallationService {
     const release = input.version ? await this.registry.getVersion(canonicalId, input.version) : await this.registry.latestPublished(canonicalId)
     const preview = await this.installPreview(accountId, canonicalId, release.version, input.platform ?? 'web', input.hostVersion)
     const dependencyPlan = await this.dependencies.resolve({moduleId: canonicalId, manifest: release.manifest, accountId})
+    // Surface the preview's dependency plan in the failure: an unresolvable
+    // plan names the offending dependencies instead of hiding them behind
+    // a generic incompatibility code (DESIGN §3.3).
+    if (!dependencyPlan.installable) {
+      throw moduleError('VALIDATION_FAILED', `Module dependencies cannot be resolved: ${dependencyPlan.errors.join('; ')}`)
+    }
     if (!preview.compatible) throw moduleError('VALIDATION_FAILED', `Module is incompatible: ${preview.incompatibilityReasons.join(', ')}`)
     const declaredPermissions = Array.from(new Set([
       ...preview.permissions.map(permission => permission.permission),
@@ -273,6 +290,32 @@ export class GreenfieldModuleInstallationService {
     // Builder Programme step 6: install-time entitlement. Trust first, then
     // entitlement — a code never bypasses trust — before the plan transaction.
     await this.entitlement.assertInstallEntitled(accountId, release.releaseId)
+
+    // DESIGN §3.3 (module dependencies): when the approved closure contains
+    // required module dependencies, installing the root must leave every
+    // required dependency installed (its own installation row), applied in
+    // topological order (dependencies first). The closure comes from the
+    // resolver of record; each dependency is installed through this same
+    // path (its own preview, trust and entitlement checks, and its declared
+    // permissions granted as part of the approved closure).
+    const closure = await this.dependencyResolution.requiredClosure(release, accountId)
+    for (const member of closure.slice(0, -1)) {
+      const existing = await this.getInstalled(accountId, member.moduleId)
+      if (existing) continue
+      const depRelease = await this.registry.getVersion(member.moduleId, member.version)
+      const depPreview = await this.installPreview(accountId, member.moduleId, member.version, input.platform ?? 'web', input.hostVersion)
+      const depDeclaredPermissions = Array.from(new Set([
+        ...depPreview.permissions.map(permission => permission.permission),
+        ...allRuntimePermissionKeys(depRelease.manifest),
+      ])).sort()
+      await this.installInternal(accountId, member.moduleId, {
+        version: member.version,
+        idempotencyKey: `${input.idempotencyKey}:dep:${member.moduleId}`,
+        approvedPermissions: depDeclaredPermissions,
+        platform: input.platform,
+        hostVersion: input.hostVersion,
+      }, false)
+    }
 
     const now = new Date()
     const installationId = uuidv7()
@@ -363,6 +406,25 @@ export class GreenfieldModuleInstallationService {
         payload: {planId, installationId: installed.installation_id, releaseId: release.releaseId, moduleId, accountId},
       })
     })
+    if (closureRoot && closure.length > 1) {
+      // The closure install leaves every member enabled (DESIGN §3.3): the
+      // enable jobs are enqueued after every install job, in topological
+      // order, so the worker completes each install before its enable.
+      await this.db.transaction().execute(async trx => {
+        for (const member of closure) {
+          const memberInstallation = member.moduleId === canonicalId
+            ? {installationId: actualInstallationId, status: 'installing' as string}
+            : await this.getInstalled(accountId, member.moduleId)
+          if (!memberInstallation || memberInstallation.status === 'enabled' || memberInstallation.status === 'enabling') continue
+          await new OutboxRepository(trx).enqueue(trx, {
+            eventType: 'module.enable' as any,
+            aggregateType: 'module',
+            aggregateId: member.moduleId,
+            payload: {installationId: memberInstallation.installationId, moduleId: member.moduleId, accountId, closureAutoEnable: true},
+          })
+        }
+      })
+    }
     return {planId, installationId: actualInstallationId, status: 'installing', descriptor}
   }
 
@@ -393,10 +455,11 @@ export class GreenfieldModuleInstallationService {
         if (JSON.stringify(descriptorGranted) === JSON.stringify(effectiveGranted)) return descriptor
       }
     }
-    const declared = Array.from(new Set([
-      ...release.manifest.permissions.map(permission => permission.permission),
-      ...allRuntimePermissionKeys(release.manifest),
-    ])).sort()
+    // allRuntimePermissionKeys already covers the module `permissions` list
+    // (plus the permission-model categories); reading `manifest.permissions`
+    // directly crashes on kind-aware manifests that carry no module
+    // permissions (panel) or browser permissions as plain strings (extension).
+    const declared = Array.from(new Set(allRuntimePermissionKeys(release.manifest))).sort()
     const granted = (installed.grantedPermissions ?? []).filter(permission => declared.includes(permission)).sort()
     return this.descriptors.build(release, {
       installationId: installed.installationId,
@@ -413,6 +476,20 @@ export class GreenfieldModuleInstallationService {
     const release = await this.registry.getVersion(installed.moduleId, installed.version)
     if (releaseProductKind(release) === 'plugin') await this.assertPluginHostEnabled(accountId, release)
     this.assertExecutableTrust(await this.trust.forRelease(release))
+    // DESIGN §3.3 (module dependencies): enabling fails closed while any
+    // required dependency is not installed AND enabled. This generalises
+    // the plugin host check's principle to all modules; the persisted
+    // resolved-dependency rows checked by assertActivationAllowed below
+    // only record published-version resolution at install time, so the
+    // account-relative installed+enabled state is checked live here.
+    const missing = await this.dependencyResolution.missingRequiredDependencies(accountId, installed.moduleId, release.manifest)
+    if (missing.length > 0) {
+      throw moduleError(
+        'DEPENDENCY_UNSATISFIED',
+        `Cannot enable ${installed.moduleId}: required dependencies are not installed and enabled: ${missing.map(entry => entry.moduleId).join(', ')}`,
+        {missing},
+      )
+    }
     await this.runtime2.assertActivationAllowed(accountId, moduleId)
     return this.enqueueTransition(accountId, moduleId, 'enabling', 'module.enable.requested', 'module.enable', idempotencyKey)
   }
@@ -441,6 +518,21 @@ export class GreenfieldModuleInstallationService {
   }
 
   async disable(accountId: string, moduleId: string, idempotencyKey: string) {
+    // DESIGN §3.3 (module dependencies): disabling fails closed while an
+    // ENABLED installation requires this module (required relation,
+    // currently satisfied by the installed version). Optional dependants
+    // never block; installed-but-disabled dependants do not block.
+    const installed = await this.getInstalled(accountId, moduleId)
+    if (installed) {
+      const dependants = await this.dependencyResolution.enabledDependants(accountId, installed.moduleId)
+      if (dependants.length > 0) {
+        throw moduleError(
+          'DEPENDENCY_BLOCKED',
+          `Cannot disable ${installed.moduleId}: enabled modules require it: ${dependants.map(entry => entry.moduleId).join(', ')}`,
+          {dependants},
+        )
+      }
+    }
     return this.enqueueTransition(accountId, moduleId, 'disabling', 'module.disable.requested', 'module.disable', idempotencyKey)
   }
 
@@ -449,10 +541,9 @@ export class GreenfieldModuleInstallationService {
     const installed = await this.getInstalled(accountId, moduleId)
     if (!installed) throw moduleError('NOT_FOUND', 'Module installation not found')
     const release = await this.registry.getVersion(moduleId, installed.version)
-    const declared = Array.from(new Set([
-      ...release.manifest.permissions.map(permission => permission.permission),
-      ...allRuntimePermissionKeys(release.manifest),
-    ])).sort()
+    // allRuntimePermissionKeys already covers the module `permissions` list;
+    // reading `manifest.permissions` directly crashes on kind-aware manifests.
+    const declared = Array.from(new Set(allRuntimePermissionKeys(release.manifest))).sort()
     const grantedPermissions = Array.from(new Set(input.approvedPermissions ?? []))
       .filter(permission => declared.includes(permission))
       .sort()

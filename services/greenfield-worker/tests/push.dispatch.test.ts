@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {sql} from 'kysely'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {migrateUp} from '../../greenfield-api/src/database/migrate.js'
 import {createDb, type ModulaWorkerDb} from '../src/database.js'
@@ -133,6 +134,30 @@ describeLive('push dispatch (live Postgres)', () => {
     const deferred = await db.selectFrom('push_deliveries').selectAll().where('recipient_actor_id', '=', recipient).where('status', '=', 'queued').executeTakeFirstOrThrow()
     expect(deferred.attempts).toBe(0)
     expect(deferred.next_attempt_at.toISOString()).toBe('2030-01-10T23:59:00.000Z')
+  })
+
+  it('a stale pass cannot finish a delivery reclaimed by a newer pass', async () => {
+    await db.deleteFrom('push_deliveries').where('recipient_actor_id', '=', recipient).execute()
+    // Earlier tests leave quiet-hours preferences on this shared recipient;
+    // clear them so this pass actually sends.
+    await db.insertInto('push_notification_preferences').values({actor_id: recipient, quiet_hours_enabled: false} as any)
+      .onConflict(oc => oc.column('actor_id').doUpdateSet({quiet_hours_enabled: false} as any)).execute()
+    await handleNotificationCreate(db, {recipientActorId: recipient, actorId: sender, type: 'like', resourceType: 'post', resourceId: 'post-stale'})
+    // Simulates the lease expiring mid-pass: while this pass is sending, a
+    // newer pass reclaims the row, which bumps attempts (the claim token).
+    class ReclaimingSender implements PushSender {
+      async send(_request: ApnsRequest): Promise<ApnsResponse> {
+        await db.updateTable('push_deliveries').set({attempts: sql`attempts + 1`} as any)
+          .where('recipient_actor_id', '=', recipient).execute()
+        return {status: 200}
+      }
+      close() {}
+    }
+    await runPushPass(db, new ReclaimingSender())
+    const row = await db.selectFrom('push_deliveries').selectAll().where('recipient_actor_id', '=', recipient).executeTakeFirstOrThrow()
+    // The stale pass's finish() must not overwrite the new owner's claim.
+    expect(row.status).toBe('sending')
+    expect(row.attempts).toBe(2)
   })
 
   it('does nothing when APNs is not configured', async () => {

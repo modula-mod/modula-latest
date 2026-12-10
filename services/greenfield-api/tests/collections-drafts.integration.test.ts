@@ -95,6 +95,62 @@ describeIfDb('GreenField Saved collections and post drafts', () => {
     expect(await db.selectFrom('post_saves').selectAll().where('actor_id', '=', owner.actorId).execute()).toHaveLength(2)
   })
 
+  it('collection create is idempotent per key: a replay returns the original collection, a renamed replay conflicts (M12)', async () => {
+    const owner = await createVerifiedUser('cidem' + runSuffix, 'Collection Idempotency')
+    const key = 'create-travel-' + runSuffix
+    const first = await authed(owner.accessToken, 'POST', '/v1/me/collections', {name: 'Travel', idempotencyKey: key})
+    expect(first.statusCode, first.body).toBe(201)
+    const collectionId = first.json().data.collection.id as string
+    // Replay with the same key (the lost-response case): same collection,
+    // 200, and no second row — the client never needs name-matching.
+    const replay = await authed(owner.accessToken, 'POST', '/v1/me/collections', {name: 'Travel', idempotencyKey: key})
+    expect(replay.statusCode, replay.body).toBe(200)
+    expect(replay.json().data.collection.id).toBe(collectionId)
+    const rows = await db.selectFrom('greenfield_saved_collections').selectAll()
+      .where('owner_actor_id', '=', owner.actorId).where('deleted_at', 'is', null).execute()
+    expect(rows).toHaveLength(1)
+    // The same key via the Idempotency-Key header replays too.
+    const headerReplay = await app.inject({
+      method: 'POST', url: '/v1/me/collections',
+      headers: {authorization: 'Bearer ' + owner.accessToken, 'idempotency-key': key},
+      payload: {name: 'Travel'},
+    })
+    expect(headerReplay.statusCode, headerReplay.body).toBe(200)
+    expect(headerReplay.json().data.collection.id).toBe(collectionId)
+    // Same key, different name: a conflict, never a silent remap.
+    const renamed = await authed(owner.accessToken, 'POST', '/v1/me/collections', {name: 'Elsewhere', idempotencyKey: key})
+    expect(renamed.statusCode).toBe(409)
+    expect(renamed.json().error.code).toBe('CONFLICT')
+    // Without a key the old behaviour stands: duplicate name conflicts.
+    const duplicate = await authed(owner.accessToken, 'POST', '/v1/me/collections', {name: 'Travel'})
+    expect(duplicate.statusCode).toBe(409)
+  })
+
+  it('mascot progress syncs per account with optimistic concurrency (M13)', async () => {
+    const alice = await createVerifiedUser('mproa' + runSuffix, 'Mascot Alice')
+    const bob = await createVerifiedUser('mprob' + runSuffix, 'Mascot Bob')
+    const initial = await authed(alice.accessToken, 'GET', '/v1/me/mascot-progress')
+    expect(initial.statusCode, initial.body).toBe(200)
+    expect(initial.json().data).toMatchObject({progress: {}, version: 1})
+    const saved = await authed(alice.accessToken, 'PATCH', '/v1/me/mascot-progress', {
+      progress: {coins: 42, streakDays: 3, achievements: ['first-steps']},
+      expectedVersion: 1,
+    })
+    expect(saved.statusCode, saved.body).toBe(200)
+    expect(saved.json().data).toMatchObject({progress: {coins: 42, streakDays: 3}, version: 2})
+    // A stale writer loses with a conflict, not a silent overwrite.
+    const stale = await authed(alice.accessToken, 'PATCH', '/v1/me/mascot-progress', {
+      progress: {coins: 1}, expectedVersion: 1,
+    })
+    expect(stale.statusCode).toBe(409)
+    // Per-account: Bob has his own empty progress, never Alice's.
+    const bobs = await authed(bob.accessToken, 'GET', '/v1/me/mascot-progress')
+    expect(bobs.json().data).toMatchObject({progress: {}, version: 1})
+    const reread = await authed(alice.accessToken, 'GET', '/v1/me/mascot-progress')
+    expect(reread.json().data.progress).toMatchObject({coins: 42, streakDays: 3})
+    expect((await app.inject({method: 'GET', url: '/v1/me/mascot-progress'})).statusCode).toBe(401)
+  })
+
   it('detects two-device draft conflicts and publishes exactly once under concurrent retries', async () => {
     const owner = await createVerifiedUser(`draft${runSuffix}`.slice(0, 20), 'Draft Owner')
     const created = await authed(owner.accessToken, 'POST', '/v1/me/drafts', {

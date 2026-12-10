@@ -1,4 +1,5 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {MolibooGameService} from '../src/domains/moliboo-game/service.js'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
@@ -69,6 +70,31 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     expect(inventory.json().data.counts.owned).toBe(0)
   })
 
+  it('catalogue cache expires after its TTL: a deactivated item disappears without a restart (L2)', async () => {
+    let nowMs = 1_000_000
+    const service = new MolibooGameService(db as never, {
+      premiumEnabled: false,
+      catalogueCacheTtlMs: 1_000,
+      now: () => nowMs,
+    })
+    const before = await service.listItems({})
+    const target = before.items.find((i: any) => i.access === 'free')
+    expect(target).toBeTruthy()
+    const itemId = (target as any).itemId as string
+    await db.updateTable('greenfield_moliboo_items').set({active: false}).where('item_id', '=', itemId).execute()
+    try {
+      // Within the TTL the cached catalogue is still served (no reload).
+      const cached = await service.listItems({})
+      expect(cached.items.some((i: any) => i.itemId === itemId)).toBe(true)
+      // After the TTL the catalogue reloads and the deactivated item is gone.
+      nowMs += 1_001
+      const reloaded = await service.listItems({})
+      expect(reloaded.items.some((i: any) => i.itemId === itemId)).toBe(false)
+    } finally {
+      await db.updateTable('greenfield_moliboo_items').set({active: true}).where('item_id', '=', itemId).execute()
+    }
+  })
+
   it('equips free sets, refuses locked items, saves outfits and unlocks the First Outfit achievement', async () => {
     const token = await user(`mgb${suffix}`.slice(0, 20))
     const character = 'moliboo.angels.aura'
@@ -135,5 +161,55 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     const activity = await call(token, 'POST', '/v1/moliboo/activities/complete', {activityId: 'bubble_pop', characterId: character, idempotencyKey: `act-${suffix}-1`})
     expect(activity.json().data.counted).toBe(true)
     expect((await call(token, 'POST', '/v1/moliboo/activities/complete', {activityId: 'slots', idempotencyKey: `act-${suffix}-2`})).statusCode).toBe(400)
+  })
+
+  it('serialises concurrent care and skill bursts so the anti-farm windows hold', async () => {
+    const token = await user(`mgd${suffix}`.slice(0, 20))
+    const character = 'moliboo.dreamers.somna'
+    // Eight parallel care calls with distinct idempotency keys. The window
+    // check is check-then-act: without the per-(account, character) advisory
+    // lock every call would see "no recent care" and count. Exactly one may
+    // count; the rest are window-throttled.
+    const cares = await Promise.all(
+      Array.from({length: 8}, (_, i) =>
+        call(token, 'POST', `/v1/moliboo/characters/${character}/care`, {action: 'feed', idempotencyKey: `burst-feed-${suffix}-${i}`}),
+      ),
+    )
+    expect(cares.every(r => r.statusCode === 200)).toBe(true)
+    expect(cares.filter(r => r.json().data.counted).length).toBe(1)
+    const quests = (await call(token, 'GET', '/v1/moliboo/quests')).json().data.quests
+    expect(quests.find((q: any) => q.questId === 'moliboo.quest.daily_care_trio').progress).toBe(1)
+    // Same burst against the skill cooldown: exactly one use lands, the
+    // other seven hit the cooldown.
+    const skills = await Promise.all(
+      Array.from({length: 8}, (_, i) =>
+        call(token, 'POST', `/v1/moliboo/characters/${character}/skills/moliboo.skill.somna/use`, {idempotencyKey: `burst-skill-${suffix}-${i}`}),
+      ),
+    )
+    expect(skills.filter(r => r.statusCode === 200).length).toBe(1)
+    expect(skills.filter(r => r.statusCode === 409).length).toBe(7)
+  })
+
+  it('serialises concurrent activity completions so the daily cap holds', async () => {
+    const token = await user(`mgf${suffix}`.slice(0, 20))
+    const character = 'moliboo.dreamers.somna'
+    // Sixteen parallel completions with distinct idempotency keys against
+    // the per-account daily cap of 10. The cap check is check-then-act:
+    // without the per-account advisory lock every call would see a count
+    // below the cap and count. Exactly 10 may count; the rest are
+    // cap-throttled. Alternate character / no character so a per-character
+    // lock (which would not serialise across those) cannot pass this test.
+    const results = await Promise.all(
+      Array.from({length: 16}, (_, i) =>
+        call(token, 'POST', '/v1/moliboo/activities/complete', {
+          activityId: 'bubble_pop',
+          ...(i % 2 === 0 ? {characterId: character} : {}),
+          idempotencyKey: `burst-act-${suffix}-${i}`,
+        }),
+      ),
+    )
+    expect(results.every(r => r.statusCode === 200)).toBe(true)
+    expect(results.filter(r => r.json().data.counted).length).toBe(10)
+    expect(results.filter(r => !r.json().data.counted).length).toBe(6)
   })
 })

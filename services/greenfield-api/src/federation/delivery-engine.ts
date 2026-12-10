@@ -171,6 +171,10 @@ export class FederationDeliveryEngine {
 
   /** Deliver one batch (default 10 envelopes, first-per-aggregate). */
   async deliverBatch(limit = 10): Promise<DeliveryAttemptResult[]> {
+    // H3: reclaim any stale `delivering` claims first, so a crashed
+    // worker's envelope (and its aggregate) is retried or dead-lettered
+    // instead of wedging forever.
+    await this.deliveryStore.reapStaleDeliveries(this.db, this.now())
     const claimed = await this.deliveryStore.claimDue(this.db, limit, this.now())
     const results: DeliveryAttemptResult[] = []
     for (const item of claimed) {

@@ -14,6 +14,10 @@ export type PublicIdentitySummary = {
   schemaVersion: 1
   verification: {status: 'unverified' | 'verified'; type: PublicVerificationType | null; mark: PublicVerificationMark | null}
   membership: {tier: PublicPremiumTier; status: 'core' | 'active' | 'grace' | 'expired' | 'revoked' | 'downgraded'; badgeVisible: boolean; mark: 'modula_unit' | null}
+  /** P19: trusted-verifier organisation this account owns, if any (scalloped badge while active). */
+  trustedVerifier?: {orgId: string; name: string; mark: 'trusted_verifier_scallop' | null; status: 'active' | 'suspended'} | null
+  /** P19: paid verified tier subscription badge. Independent of identity verification. */
+  paidVerification?: {active: boolean; mark: 'paid_verified_check' | null; impersonationMonitoring: boolean} | null
 }
 
 export type ProfileFocusStatus = {
@@ -36,8 +40,55 @@ export type ProfileLocation = {
   visibility: ProfileVisibility
 }
 
+export type ProfileTabBuiltinKey = 'posts' | 'media' | 'video' | 'modules' | 'saved'
+
+export type ProfileTabKind = 'builtin' | 'collection' | 'module' | 'feed' | 'link'
+
+/**
+ * One entry of a profile's tab strip (DESIGN.md §10). Built-ins carry a
+ * `builtinKey`; custom tabs carry a per-kind `target` (collection tabs:
+ * `{collectionId, collectionName}`, feed tabs: `{feedId, feedTitle}`,
+ * module tabs: `{moduleId}`, link tabs: `{url}`; an unresolved fork target
+ * adds `unresolved: true`). Hidden tabs are present only for the owner.
+ */
+export type ProfileTabDto = {
+  id: string
+  kind: ProfileTabKind
+  builtinKey: ProfileTabBuiltinKey | null
+  title: string
+  icon: string | null
+  target: Record<string, unknown>
+  position: number
+  hidden: boolean
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** One profile badge (Identity Transfer + Badges design section 7): a server-owned identity fact, actor-keyed. Distinct from the P19 publicIdentity block. */
+export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
+
+/** Company Pages (design section 1.3): present only when the identity has a page record. `verifiedOrganisation` is derived at read time from the current owner's P19 organisation verification — never stored. `teamCount` counts only publicly displayed affiliations (section 2.3 display rule). */
+export type ProfilePageDto = {
+  category: string
+  about?: string
+  links: {label: string; url: string}[]
+  verifiedOrganisation: boolean
+  teamCount: number
+}
+
+/** One publicly displayable affiliation (design sections 1.3/2.4): the DTO carries only rows that pass the full display rule (active, not hidden on the person's side, page owner organisation-verified). The same rows feed post/comment bylines and search. */
+export type ProfileAffiliationDto = {pageActorId: string; pageHandle: string; pageDisplayName: string; title: string}
+
 export type ModulaProfileDto = {
   id: string
+  /**
+   * The actor id for this profile (actor-<accountId>). A DIFFERENT id
+   * space from `id`, which is the profile id (profile-<accountId>).
+   * Anything keyed on authorship -- posts, follows, custom-feed
+   * `profiles` rules -- must use the actor id, never the profile id.
+   */
+  actorId: string
   handle: string
   displayName: string
   kind: ProfileKind
@@ -87,6 +138,27 @@ export type ModulaProfileDto = {
    * false. Omitted for other viewers while likes are private.
    */
   likes?: {enabled: boolean; public: boolean; count?: number}
+  /**
+   * P1 LIVE badge: the id of the account's currently-live stream, or null
+   * when not live. The native app renders the LIVE ring from this.
+   */
+  liveStreamId?: string | null
+  /**
+   * Custom profile tabs (§10): the owner's ordered tab set. Hidden tabs are
+   * excluded unless the viewer is the owner. Additive — older servers omit
+   * the field and clients fall back to the canonical five built-ins.
+   */
+  tabs?: ProfileTabDto[]
+  /**
+   * Profile badges (design section 7): active badge rows of the profile's
+   * actor. Additive — older servers omit the field. Never part of the
+   * P19 publicIdentity block.
+   */
+  badges?: ProfileBadgeDto[]
+  /** Company Pages page block (section 1.3). Present only for identities with a page record. Search results render the category + "Page" kind from this block. Additive. */
+  page?: ProfilePageDto
+  /** Publicly displayable affiliations of this identity (section 2.4), present only when at least one row passes the display rule. Additive. */
+  affiliations?: ProfileAffiliationDto[]
 }
 
 /**

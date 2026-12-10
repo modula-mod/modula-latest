@@ -1,0 +1,11 @@
+{
+  "name": "@modula-mod/modula-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Example Forge game — a deterministic arcade game on the pinned Phaser engine.",
+  "main": "game/logic/modula-game-logic.js",
+  "license": "MIT",
+  "modula": {
+    "manifest": "./modula.product.json"
+  }
+}

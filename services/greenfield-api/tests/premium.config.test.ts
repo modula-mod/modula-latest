@@ -22,6 +22,7 @@ describe('Premium and Verification feature configuration', () => {
       qaAssignmentsEnabled: false,
       verificationEnabled: false,
       verificationQaReviewEnabled: false,
+      verificationPaidTierBillingEnabled: false,
       appleSandbox: {
         enabled: false,
         bundleId: null,

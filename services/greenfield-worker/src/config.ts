@@ -23,6 +23,7 @@ const envSchema = z.object({
   MODULA_WORKER_HEARTBEAT_INTERVAL_MS: z.coerce.number().int().min(1_000).max(30_000).default(15_000),
   MODULA_WORKER_OUTBOX_DRAIN_INTERVAL_MS: z.coerce.number().int().positive().default(2_000),
   MODULA_WORKER_OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().default(50),
+  MODULA_WORKER_OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   MODULA_WORKER_EVENT_SUBSCRIBER_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   MODULA_WORKER_DATABASE_BACKOFF_MAX_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
   MODULA_WORKER_SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
@@ -38,6 +39,18 @@ const envSchema = z.object({
   // Creator Studio foundations (b): how often the trending-topics pass
   // recomputes `trending_topics` from real post activity.
   MODULA_WORKER_TRENDING_INTERVAL_MS: z.coerce.number().int().positive().default(TRENDING_REFRESH_INTERVAL_MS),
+  // P1 LIVE: how often the live sweeper ends over-long streams and
+  // auto-cancels stale scheduled streams (default 60 s).
+  MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+  // P14 E2EE (audit R7): how often the worker physically deletes expired
+  // disappearing-message envelope ciphertext (default 60 s).
+  MODULA_WORKER_E2EE_SWEEP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+  // P1 LIVE: max live duration in minutes (default 240, IG parity; must
+  // match the API's MODULA_LIVE_MAX_DURATION_MINUTES).
+  MODULA_WORKER_LIVE_MAX_DURATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(240),
+  // P13: how often the safety-net pass re-claims due scheduled posts (the
+  // `scheduled-post.publish` job is the precise trigger).
+  MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS: z.coerce.number().int().positive().default(60 * 1000),
   MODULA_MEDIA_ROOT: z.string().min(1).optional(),
   MODULA_WORKER_MEDIA_CLEANUP_MODE: z.enum(['disabled', 'dry-run', 'delete']).default('dry-run'),
   MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(60_000).default(3_600_000),
@@ -150,6 +163,7 @@ export type WorkerConfig = {
   heartbeatIntervalMs: number
   outboxDrainIntervalMs: number
   outboxBatchSize: number
+  outboxRetentionDays: number
   eventSubscriberTimeoutMs: number
   databaseBackoffMaxMs: number
   shutdownTimeoutMs: number
@@ -158,6 +172,10 @@ export type WorkerConfig = {
   newsSources: string[]
   newsIngestIntervalMs: number
   trendingIntervalMs: number
+  liveSweepIntervalMs: number
+  e2eeSweepIntervalMs: number
+  liveMaxDurationMinutes: number
+  scheduledPostsIntervalMs: number
   mediaRoot: string
   mediaCleanupMode: 'disabled' | 'dry-run' | 'delete'
   mediaCleanupIntervalMs: number
@@ -345,6 +363,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     heartbeatIntervalMs: raw.MODULA_WORKER_HEARTBEAT_INTERVAL_MS,
     outboxDrainIntervalMs: raw.MODULA_WORKER_OUTBOX_DRAIN_INTERVAL_MS,
     outboxBatchSize: raw.MODULA_WORKER_OUTBOX_BATCH_SIZE,
+    outboxRetentionDays: raw.MODULA_WORKER_OUTBOX_RETENTION_DAYS,
     eventSubscriberTimeoutMs: raw.MODULA_WORKER_EVENT_SUBSCRIBER_TIMEOUT_MS,
     databaseBackoffMaxMs: raw.MODULA_WORKER_DATABASE_BACKOFF_MAX_MS,
     shutdownTimeoutMs: raw.MODULA_WORKER_SHUTDOWN_TIMEOUT_MS,
@@ -353,6 +372,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     newsSources: parseNewsSources(raw.MODULA_NEWS_SOURCES),
     newsIngestIntervalMs: raw.MODULA_WORKER_NEWS_INGEST_INTERVAL_MS,
     trendingIntervalMs: raw.MODULA_WORKER_TRENDING_INTERVAL_MS,
+    liveSweepIntervalMs: raw.MODULA_WORKER_LIVE_SWEEP_INTERVAL_MS,
+    e2eeSweepIntervalMs: raw.MODULA_WORKER_E2EE_SWEEP_INTERVAL_MS,
+    liveMaxDurationMinutes: raw.MODULA_WORKER_LIVE_MAX_DURATION_MINUTES,
+    scheduledPostsIntervalMs: raw.MODULA_WORKER_SCHEDULED_POSTS_INTERVAL_MS,
     mediaRoot: resolve(mediaRoot),
     mediaCleanupMode: raw.MODULA_WORKER_MEDIA_CLEANUP_MODE,
     mediaCleanupIntervalMs: raw.MODULA_WORKER_MEDIA_CLEANUP_INTERVAL_MS,

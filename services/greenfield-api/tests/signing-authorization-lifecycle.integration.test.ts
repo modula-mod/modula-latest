@@ -249,6 +249,12 @@ describe('publisher-scoped signing authorization lifecycle on restricted Postgre
       valid_until: new Date(Date.now() - 24 * 60 * 60_000),
     }).where('grant_id', '=', nextId).execute()
     await expect(requireSigning()).rejects.toMatchObject({code: 'SIGNING_AUTHORIZATION_REQUIRED'})
+    const swept = await app.inject({method: 'GET', url: `/v1/admin/signing/grants?publisherId=${publisherId}`,
+      headers: {authorization: 'Bearer andrei'}})
+    expect(swept.statusCode).toBe(200)
+    expect(swept.json().data.grants).toEqual(expect.arrayContaining([
+      expect.objectContaining({grant_id: nextId, state: 'EXPIRED', closed_reason: 'EXPIRED'}),
+    ]))
     const reissued = await postIssue('andrei', issueBody(builderId, false, false))
     expect(reissued.statusCode).toBe(201)
     const expired = await admin.selectFrom('greenfield_publisher_signing_grants').select(['state', 'closed_reason'])

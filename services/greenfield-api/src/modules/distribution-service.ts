@@ -751,7 +751,8 @@ export class GreenfieldModuleDistributionService {
         provider: 'github',
         repository: facts.release.sourceRepository,
         commit: facts.release.sourceCommit,
-        releaseTag: facts.release.manifest.source.releaseTag ?? null,
+        // D1: kind-aware manifests (panel, extension) carry no `source` block.
+        releaseTag: facts.release.manifest.source?.releaseTag ?? null,
         releaseAssetName: null,
       },
       revoked: trust.revoked,
@@ -1247,10 +1248,11 @@ function moduleSdkRequirement(release: GreenfieldModuleReleaseRecord): {min: str
 }
 
 function declaredPermissions(release: GreenfieldModuleReleaseRecord): string[] {
-  return [...new Set([
-    ...release.manifest.permissions.map(permission => permission.permission),
-    ...allRuntimePermissionKeys(release.manifest),
-  ])].sort()
+  // allRuntimePermissionKeys already covers the module `permissions` list
+  // (plus the permission-model categories); reading `manifest.permissions`
+  // directly crashes on kind-aware manifests that carry no module
+  // permissions (panel) or browser permissions as plain strings (extension).
+  return [...new Set(allRuntimePermissionKeys(release.manifest))].sort()
 }
 
 function distributionBlockers(release: ModuleReleaseDescriptor, compatibility: ModuleCompatibilityResult) {

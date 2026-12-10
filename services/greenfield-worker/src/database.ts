@@ -100,6 +100,77 @@ export interface Database {
     started_at: Date
     last_seen_at: Date
   }
+  // P13 (migration 149): scheduled posts + edit history. The full row
+  // shapes live in the API's services/greenfield-api/src/database/types.ts.
+  greenfield_scheduled_posts: {
+    scheduled_post_id: string
+    owner_actor_id: string
+    idempotency_key: string | null
+    text: string
+    feed: 'following' | 'forYou' | 'modules'
+    audience: 'public' | 'followers' | 'private'
+    reply_permission: 'everyone' | 'followers' | 'mentioned' | 'none'
+    publish_to_atproto: boolean
+    state: 'pending' | 'publishing' | 'sent' | 'failed' | 'cancelled'
+    publish_at: Date
+    published_post_id: string | null
+    failure_reason: string | null
+    attempts: number
+    background_job_id: string | null
+    created_at: Date
+    updated_at: Date
+    version: number
+  }
+  greenfield_scheduled_post_content: {
+    scheduled_post_id: string
+    attachment_id: string
+    content_type: 'image' | 'video' | 'audio' | 'pdf' | 'document'
+    caption: string | null
+    position: number
+    created_at: Date
+  }
+  // Drafts Sync (migration 173): minimal projections for the draft
+  // retention sweep (src/drafts/sweep.ts). The full row shapes live in
+  // the API's services/greenfield-api/src/database/types.ts.
+  greenfield_post_drafts: {
+    draft_id: string
+    state: 'editing' | 'published'
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_post_draft_content: {
+    draft_id: string
+    attachment_id: string
+  }
+  greenfield_inmail_drafts: {
+    draft_id: string
+    state: 'editing' | 'sent'
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_inmail_draft_attachments: {
+    draft_id: string
+    attachment_id: string
+  }
+  greenfield_story_drafts: {
+    draft_id: string
+    state: 'editing' | 'published'
+    updated_at: Date
+    deleted_at: Date | null
+  }
+  greenfield_goals: {
+    goal_id: string
+    deleted_at: Date | null
+  }
+  greenfield_post_edits: {
+    edit_id: string
+    post_id: string
+    editor_actor_id: string
+    previous_text: string
+    new_text: string
+    edit_number: number
+    created_at: Date
+  }
   background_jobs: {
     id: string
     job_type: string
@@ -302,6 +373,22 @@ export interface Database {
     last_error_message: string | null
     updated_at: Generated<Date>
   }
+  e2ee_envelopes: {
+    envelope_id: string
+    conversation_id: string
+    sender_actor_id: string
+    recipient_actor_id: string
+    sender_device_id: string
+    content_type: string
+    ciphertext: string
+    ephemeral_public: string | null
+    target_envelope_id: string | null
+    disappearing_seconds: number | null
+    created_at: Date
+    delivered_at: Date | null
+    read_at: Date | null
+    expires_at: Date | null
+  }
   greenfield_conversations: {
     conversation_id: string
     kind: 'direct' | 'inmail' | 'group'
@@ -459,7 +546,7 @@ export interface Database {
     id: string
     recipient_actor_id: string
     actor_id: string | null
-    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement'
+    type: 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
     category: NotificationCategory
     channels: unknown
     dedupe_key: string | null
@@ -515,9 +602,12 @@ export interface Database {
     stories_enabled: boolean
     moliboo_care_enabled: boolean
     gubic_invites_enabled: boolean
+    live_enabled: boolean
     quiet_hours_enabled: boolean
     quiet_hours_start: string
     quiet_hours_end: string
+    quiet_hours_manual_active: boolean
+    quiet_hours_manual_until: Date | null
     timezone: string
     version: number
     created_at: Date
@@ -646,6 +736,7 @@ export interface Database {
     module_event_enabled: boolean
     extension_enabled: boolean
     admin_announcement_enabled: boolean
+    live_enabled: boolean
     in_app_enabled: boolean
     email_enabled: boolean
     web_push_enabled: boolean
@@ -672,6 +763,38 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  follows: {
+    id: string
+    follower_actor_id: string
+    followed_actor_id: string
+    created_at: Date
+    updated_at: Date
+    deleted_at: Date | null
+    version: number
+  }
+  live_streams: {
+    id: string
+    host_actor_id: string
+    title: string
+    status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+    audience: 'public'
+    scheduled_for: Date | null
+    started_at: Date | null
+    ended_at: Date | null
+    viewer_count: number
+    peak_viewers: number
+    chat_mode: 'open' | 'slow' | 'followers' | 'off'
+    recording_url: string | null
+    replay_reel_id: string | null
+    created_at: Date
+    updated_at: Date
+  }
+  live_stream_viewers: {
+    stream_id: string
+    actor_id: string
+    joined_at: Date
+    last_heartbeat_at: Date
   }
   atproto_connections: {
     id: string
@@ -786,10 +909,24 @@ export interface Database {
     reply_count: number
     repost_count: number
     search_vector: unknown
+    community_id: string | null
+    community_moderation_state: 'visible' | 'hidden' | 'removed' | null
+    community_featured_at: Date | null
+    edited_at: Date | null
+    edit_count: number
     created_at: Date
     updated_at: Date
     deleted_at: Date | null
     version: number
+  }
+  post_content: {
+    content_id: string
+    post_id: string
+    content_type: 'image' | 'video' | 'audio' | 'pdf' | 'document'
+    attachment_id: string
+    sort_order: number
+    caption: string | null
+    created_at: Date
   }
   post_saves: {
     id: string

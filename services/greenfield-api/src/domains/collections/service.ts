@@ -52,24 +52,73 @@ export class SavedCollectionService {
     return collectionDto(row, Number(count.count))
   }
 
-  async create(actorId: string, nameInput: string, context: CollectionRequestContext = {}): Promise<SavedCollectionDto> {
+  /**
+   * Create a collection. M12: when the caller supplies an idempotency key
+   * (the pattern post drafts already use), a replayed create returns the
+   * ORIGINAL collection instead of failing or — as the native recovery
+   * used to — remapping onto a different collection matched by name. The
+   * same key with a different name is a CONFLICT, never a silent remap.
+   */
+  async create(
+    actorId: string,
+    nameInput: string,
+    context: CollectionRequestContext = {},
+    idempotencyKeyInput?: string | null,
+  ): Promise<{collection: SavedCollectionDto; replayed: boolean}> {
     const name = collectionName(nameInput)
+    const idempotencyKey = cleanCollectionIdempotencyKey(idempotencyKeyInput)
+    if (idempotencyKey) {
+      const existing = await this.collectionByIdempotencyKey(actorId, idempotencyKey)
+      if (existing) {
+        if (existing.name.toLowerCase() !== name.toLowerCase()) {
+          throw domainError('Collection idempotency key was reused with a different name', 'CONFLICT')
+        }
+        return {collection: existing, replayed: true}
+      }
+    }
     const id = randomUUID()
     const now = new Date()
     try {
       await this.db.transaction().execute(async trx => {
         await trx.insertInto('greenfield_saved_collections').values({
-          collection_id: id, owner_actor_id: actorId, name,
+          collection_id: id, owner_actor_id: actorId, name, idempotency_key: idempotencyKey,
           created_at: now, updated_at: now, deleted_at: null, version: 1,
         }).execute()
         await new AuditRepository(trx).append('saved.collection.created', {},
           {type: 'savedCollection', id, actorId}, auditContext(context))
       })
     } catch (error) {
-      if ((error as {code?: string})?.code === '23505') throw domainError('A collection with that name already exists', 'CONFLICT')
+      if ((error as {code?: string})?.code === '23505') {
+        // Lost a race with a concurrent create carrying the same key: the
+        // winner's row is the answer, exactly like a sequential replay.
+        if (idempotencyKey) {
+          const existing = await this.collectionByIdempotencyKey(actorId, idempotencyKey)
+          if (existing) {
+            if (existing.name.toLowerCase() !== name.toLowerCase()) {
+              throw domainError('Collection idempotency key was reused with a different name', 'CONFLICT')
+            }
+            return {collection: existing, replayed: true}
+          }
+        }
+        throw domainError('A collection with that name already exists', 'CONFLICT')
+      }
       throw error
     }
-    return {id, name, itemCount: 0, version: 1, createdAt: now.toISOString(), updatedAt: now.toISOString()}
+    return {collection: {id, name, itemCount: 0, version: 1, createdAt: now.toISOString(), updatedAt: now.toISOString()}, replayed: false}
+  }
+
+  private async collectionByIdempotencyKey(actorId: string, idempotencyKey: string): Promise<SavedCollectionDto | null> {
+    const row = await this.db.selectFrom('greenfield_saved_collections')
+      .selectAll()
+      .where('owner_actor_id', '=', actorId)
+      .where('idempotency_key', '=', idempotencyKey)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!row) return null
+    const count = await this.db.selectFrom('greenfield_saved_collection_items')
+      .select(sql<number>`count(*)::int`.as('count'))
+      .where('collection_id', '=', row.collection_id).where('deleted_at', 'is', null).executeTakeFirstOrThrow()
+    return collectionDto(row, Number(count.count))
   }
 
   async update(
@@ -223,6 +272,14 @@ function collectionName(value: string): string {
   const name = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : ''
   if (!name || name.length > 120) throw domainError('Collection name must be between 1 and 120 characters', 'VALIDATION_FAILED')
   return name
+}
+
+function cleanCollectionIdempotencyKey(raw: string | null | undefined): string | null {
+  if (raw === undefined || raw === null) return null
+  const key = raw.trim()
+  if (!key) return null
+  if (key.length > 200) throw domainError('Collection idempotency key is too long', 'VALIDATION_FAILED')
+  return key
 }
 
 function decodeCollectionCursor(cursor: string | null): {updatedAt: Date; id: string} | null {

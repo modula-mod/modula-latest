@@ -1,0 +1,910 @@
+{
+  "manifestVersion": 2,
+  "moduleId": "digital.modula.vault-notes",
+  "name": "Vault Notes",
+  "description": "Offline-capable Vault Notes core with governed extension points and no embedded optional add-ons.",
+  "version": "2.1.0-rc.6",
+  "publisher": {
+    "publisherId": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-vault-notes",
+    "commit": "4b3995a1e34b453bf229b171fdbc8c1d0127169d",
+    "manifestPath": "module.manifest.json",
+    "releaseTag": "vault-notes-v2.1.0-rc.6",
+    "releaseAssetName": "modula-vault-notes-2.1.0-rc.6.tgz"
+  },
+  "license": {
+    "status": "firstParty",
+    "spdx": "LicenseRef-Modula-First-Party",
+    "evidenceIds": [
+      "LICENSE",
+      "README.md",
+      "SECURITY.md"
+    ]
+  },
+  "trust": {
+    "requestedLevel": "firstParty"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "1.1.0",
+    "protocolVersions": [
+      "greenfield.v1",
+      "modula-module-standard.v1"
+    ],
+    "platforms": [
+      "server",
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "schemas:register",
+      "reason": "Register Vault Notes generic record schemas.",
+      "risk": "medium"
+    },
+    {
+      "permission": "settings:register",
+      "reason": "Register schema-driven Vault Notes settings.",
+      "risk": "medium"
+    },
+    {
+      "permission": "routes:register",
+      "reason": "Register canonical module host routes.",
+      "risk": "medium"
+    },
+    {
+      "permission": "functions:register",
+      "reason": "Register declarative Vault Notes actions.",
+      "risk": "high"
+    },
+    {
+      "permission": "events:subscribe",
+      "reason": "Route Vault Notes events to search and diagnostics.",
+      "risk": "medium"
+    },
+    {
+      "permission": "search:index",
+      "reason": "Publish account-scoped note and folder search projections.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note:read",
+      "reason": "Read account-scoped notes.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note:write",
+      "reason": "Create and update account-scoped notes.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note:delete",
+      "reason": "Trash and permanently delete account-scoped notes.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.folder:read",
+      "reason": "Read account-scoped folders.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.folder:write",
+      "reason": "Create and update account-scoped folders.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.folder:delete",
+      "reason": "Delete account-scoped folders.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.tag:read",
+      "reason": "Read account-scoped tags.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.tag:write",
+      "reason": "Create and assign account-scoped tags.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-link:read",
+      "reason": "Read account-scoped note links.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-link:write",
+      "reason": "Create account-scoped note links.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-version:read",
+      "reason": "Read bounded note version snapshots.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-version:write",
+      "reason": "Write bounded note version snapshots.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-source:read",
+      "reason": "Read saved-source provenance references.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-source:write",
+      "reason": "Write saved-source provenance references.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.attachment:read",
+      "reason": "Read account-scoped attachment records.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.attachment:write",
+      "reason": "Create and update account-scoped attachment records.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.attachment:delete",
+      "reason": "Delete account-scoped attachment records.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.template:read",
+      "reason": "Read account-scoped template records.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.template:write",
+      "reason": "Create and update account-scoped template records.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.template:delete",
+      "reason": "Delete account-scoped template records.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-search:read",
+      "reason": "Read account-scoped saved-search records.",
+      "risk": "low"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-search:write",
+      "reason": "Create and update account-scoped saved-search records.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-search:delete",
+      "reason": "Delete account-scoped saved-search records.",
+      "risk": "high"
+    },
+    {
+      "permission": "settings:read",
+      "reason": "Read the reviewed Vault Notes settings for this installation.",
+      "risk": "low"
+    },
+    {
+      "permission": "settings:write",
+      "reason": "Update the reviewed Vault Notes settings for this installation.",
+      "risk": "medium"
+    },
+    {
+      "permission": "media:module.digital.modula.vault-notes.note:read",
+      "reason": "Read attachment bindings for notes the account can access.",
+      "risk": "low"
+    },
+    {
+      "permission": "media:module.digital.modula.vault-notes.note:write",
+      "reason": "Bind, unbind, and reorder authorized note attachments.",
+      "risk": "medium"
+    },
+    {
+      "permission": "sharing:module.digital.modula.vault-notes.note:read",
+      "reason": "Read record-level sharing state for accessible notes.",
+      "risk": "low"
+    },
+    {
+      "permission": "sharing:module.digital.modula.vault-notes.note:write",
+      "reason": "Create, edit, expire, and revoke record-level note shares.",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.tag:delete",
+      "reason": "Delete account-scoped tags.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-link:delete",
+      "reason": "Delete account-scoped note links.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.note-version:delete",
+      "reason": "Delete account-scoped note version snapshots.",
+      "risk": "high"
+    },
+    {
+      "permission": "records:module.digital.modula.vault-notes.saved-source:delete",
+      "reason": "Delete saved-source provenance references.",
+      "risk": "high"
+    },
+    {
+      "permission": "notifications:create",
+      "reason": "Remind you about a note on this device.",
+      "risk": "medium"
+    },
+    {
+      "permission": "files:temporary:read",
+      "reason": "Read a file you choose when importing notes.",
+      "risk": "medium"
+    },
+    {
+      "permission": "files:temporary:write",
+      "reason": "Write a temporary export of notes you ask to download.",
+      "risk": "medium"
+    },
+    {
+      "permission": "jobs:create",
+      "reason": "Run a short background job for import, export, or a daily note.",
+      "risk": "high"
+    },
+    {
+      "permission": "widgets:register",
+      "reason": "Offer a Vault Notes widget on the home screen.",
+      "risk": "medium"
+    },
+    {
+      "permission": "functions:digital.modula.vault-notes.function.note.create:invoke",
+      "reason": "Invoke the reviewed server implementation of note.create (Create from template).",
+      "risk": "medium"
+    },
+    {
+      "permission": "functions:digital.modula.vault-notes.function.note.create-daily:invoke",
+      "reason": "Invoke the reviewed server implementation of note.create-daily (daily note).",
+      "risk": "medium"
+    }
+  ],
+  "contributions": {
+    "schemas": [
+      {
+        "id": "digital.modula.vault-notes.schemas.note",
+        "title": "Vault note schema",
+        "schemaRef": "schemas/note.schema.json",
+        "collection": "note",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.folder",
+        "title": "Vault folder schema",
+        "schemaRef": "schemas/folder.schema.json",
+        "collection": "folder",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.tag",
+        "title": "Vault tag schema",
+        "schemaRef": "schemas/tag.schema.json",
+        "collection": "tag",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.note-link",
+        "title": "Vault note link schema",
+        "schemaRef": "schemas/note-link.schema.json",
+        "collection": "note-link",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.note-version",
+        "title": "Vault note version schema",
+        "schemaRef": "schemas/note-version.schema.json",
+        "collection": "note-version",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.saved-source",
+        "title": "Vault saved source schema",
+        "schemaRef": "schemas/saved-source.schema.json",
+        "collection": "saved-source",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.attachment",
+        "title": "Vault attachment metadata schema",
+        "schemaRef": "schemas/attachment.schema.json",
+        "collection": "attachment",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.template",
+        "title": "Vault template schema",
+        "schemaRef": "schemas/template.schema.json",
+        "collection": "template",
+        "defaultVisibility": "private"
+      },
+      {
+        "id": "digital.modula.vault-notes.schemas.saved-search",
+        "title": "Vault saved search schema",
+        "schemaRef": "schemas/saved-search.schema.json",
+        "collection": "saved-search",
+        "defaultVisibility": "private"
+      }
+    ],
+    "routes": [
+      {
+        "id": "digital.modula.vault-notes.routes.home",
+        "title": "Vault Notes",
+        "path": "/module/digital.modula.vault-notes",
+        "routeKind": "module"
+      },
+      {
+        "id": "digital.modula.vault-notes.routes.note",
+        "title": "Vault Note",
+        "path": "/module/digital.modula.vault-notes/note",
+        "routeKind": "detail"
+      },
+      {
+        "id": "digital.modula.vault-notes.routes.folder",
+        "title": "Vault Folder",
+        "path": "/module/digital.modula.vault-notes/folder",
+        "routeKind": "detail"
+      },
+      {
+        "id": "digital.modula.vault-notes.routes.search",
+        "title": "Vault Notes Search",
+        "path": "/module/digital.modula.vault-notes/search",
+        "routeKind": "module"
+      },
+      {
+        "id": "digital.modula.vault-notes.routes.settings",
+        "title": "Vault Notes Settings",
+        "path": "/module/digital.modula.vault-notes/settings",
+        "routeKind": "settings"
+      }
+    ],
+    "settings": [
+      {
+        "id": "digital.modula.vault-notes.settings.installation",
+        "title": "Vault Notes settings",
+        "schemaRef": "schemas/vault-settings.v1.schema.json",
+        "scope": "installation"
+      }
+    ],
+    "functions": [
+      {
+        "id": "digital.modula.vault-notes.functions.note-create",
+        "title": "Create note",
+        "functionId": "digital.modula.vault-notes.function.note.create",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "document",
+            "idempotencyKey"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "document": {
+              "type": "object"
+            },
+            "folderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "tagIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "idempotencyKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "required": [
+            "id",
+            "title",
+            "revision"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "requiredCapabilities": [
+          "records:module.digital.modula.vault-notes.note:write"
+        ],
+        "executionMode": "server",
+        "mutating": true,
+        "timeoutMs": 10000,
+        "executionRequired": true
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-update",
+        "title": "Update note",
+        "functionId": "digital.modula.vault-notes.function.note.update",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-export",
+        "title": "Export notes",
+        "functionId": "digital.modula.vault-notes.function.note.export",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/vault-settings.v1.schema.json",
+        "outputSchemaRef": "schemas/vault-export.v1.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-get",
+        "title": "Get note",
+        "functionId": "digital.modula.vault-notes.function.note.get",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-search",
+        "title": "Search notes",
+        "functionId": "digital.modula.vault-notes.function.note.search",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-list-recent",
+        "title": "List recent notes",
+        "functionId": "digital.modula.vault-notes.function.note.list-recent",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-create-daily",
+        "title": "Create or open daily note",
+        "functionId": "digital.modula.vault-notes.function.note.create-daily",
+        "version": "1.0.0",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idempotencyKey"
+          ],
+          "properties": {
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "templateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "idempotencyKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "required": [
+            "id",
+            "title",
+            "revision"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "requiredCapabilities": [
+          "records:module.digital.modula.vault-notes.note:read",
+          "records:module.digital.modula.vault-notes.note:write"
+        ],
+        "executionMode": "server",
+        "mutating": true,
+        "timeoutMs": 30000,
+        "executionRequired": true
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-add-tag",
+        "title": "Add tag to note",
+        "functionId": "digital.modula.vault-notes.function.note.add-tag",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-attach",
+        "title": "Associate attachment metadata",
+        "functionId": "digital.modula.vault-notes.function.note.attach",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/attachment.schema.json",
+        "outputSchemaRef": "schemas/attachment.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-backlinks",
+        "title": "List note backlinks",
+        "functionId": "digital.modula.vault-notes.function.note.backlinks",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-graph",
+        "title": "Build note graph data",
+        "functionId": "digital.modula.vault-notes.function.note.graph",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-restore-revision",
+        "title": "Restore note revision",
+        "functionId": "digital.modula.vault-notes.function.note.restore-revision",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/note.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      },
+      {
+        "id": "digital.modula.vault-notes.functions.note-import",
+        "title": "Import portable notes",
+        "functionId": "digital.modula.vault-notes.function.note.import",
+        "mode": "declarative",
+        "inputSchemaRef": "schemas/vault-export.v1.schema.json",
+        "outputSchemaRef": "schemas/note.schema.json",
+        "executionRequired": false
+      }
+    ],
+    "events": [
+      {
+        "id": "digital.modula.vault-notes.events.note-created-v1",
+        "title": "Note created",
+        "eventType": "vault.note.created.v1",
+        "direction": "emits"
+      },
+      {
+        "id": "digital.modula.vault-notes.events.note-updated-v1",
+        "title": "Note updated",
+        "eventType": "vault.note.updated.v1",
+        "direction": "emits"
+      },
+      {
+        "id": "digital.modula.vault-notes.events.note-deleted-v1",
+        "title": "Note deleted",
+        "eventType": "vault.note.deleted.v1",
+        "direction": "emits"
+      },
+      {
+        "id": "digital.modula.vault-notes.events.note-archived-v1",
+        "title": "Note archived",
+        "eventType": "vault.note.archived.v1",
+        "direction": "emits"
+      },
+      {
+        "id": "digital.modula.vault-notes.events.collection-created-v1",
+        "title": "Collection created",
+        "eventType": "vault.collection.created.v1",
+        "direction": "emits"
+      },
+      {
+        "id": "digital.modula.vault-notes.events.collection-updated-v1",
+        "title": "Collection updated",
+        "eventType": "vault.collection.updated.v1",
+        "direction": "emits"
+      }
+    ]
+  },
+  "lifecycle": {
+    "executionMode": "declarative"
+  },
+  "integrity": {
+    "manifestSha256": "d45d8563ab44b00beb207776274a2671725bc9b810024298358ec237f731ea97"
+  },
+  "extensions": {
+    "marketplace": {
+      "version": "1.0.0",
+      "category": "Productivity",
+      "ageRating": "4+",
+      "privacy": {
+        "state": "declared",
+        "value": "Account scoped"
+      },
+      "offlineSupport": {
+        "state": "declared",
+        "value": false
+      },
+      "syncSupport": {
+        "state": "declared",
+        "value": true
+      },
+      "inAppPurchases": {
+        "state": "declared",
+        "value": false
+      },
+      "previews": [],
+      "availableViewIds": [
+        "digital.modula.vault-notes.view.home",
+        "digital.modula.vault-notes.view.collection",
+        "digital.modula.vault-notes.view.detail",
+        "digital.modula.vault-notes.view.editor",
+        "digital.modula.vault-notes.view.search",
+        "digital.modula.vault-notes.view.favourites",
+        "digital.modula.vault-notes.view.archived",
+        "digital.modula.vault-notes.view.trash",
+        "digital.modula.vault-notes.view.folders",
+        "digital.modula.vault-notes.view.settings",
+        "digital.modula.vault-notes.view.empty",
+        "digital.modula.vault-notes.view.error",
+        "digital.modula.vault-notes.view.pinned",
+        "digital.modula.vault-notes.view.recent"
+      ],
+      "release": {
+        "publishedAt": "2026-08-24T00:00:00.000Z",
+        "sizeBytes": null,
+        "notes": [
+          "Exposes governed Standard 2.1 extension points while Vault Notes remains fully standalone.",
+          "Moves optional AI out of Vault Notes core into the separately versioned Vault AI add-on.",
+          "Publishes versioned note and collection events for capability-authorised subscribers."
+        ],
+        "source": {
+          "provider": "github-release",
+          "tag": "vault-notes-v2.1.0-rc.6",
+          "asset": "modula-vault-notes-2.1.0-rc.6.tgz"
+        }
+      }
+    },
+    "standard": {
+      "standardVersion": "2.1.0",
+      "manifestSchemaVersion": "2.1.0",
+      "dataSchemaVersion": "1.0.0",
+      "standardReleaseTag": "mms-v2.1.0",
+      "standardReleaseCommit": "d5a99a4bf1dec789b4d96df5182ae3a95a87f3d7"
+    },
+    "settingsDefaults": {
+      "defaultCollectionView": "list",
+      "defaultSort": "updatedAt",
+      "autosaveDelayMs": 1200,
+      "versionHistoryRetention": 25,
+      "confirmPermanentDeletion": true,
+      "showWordCount": true,
+      "showCharacterCount": false,
+      "includeArchivedNotesInSearch": false,
+      "defaultExportFormat": "json",
+      "newNoteTemplateId": "system.blank",
+      "dailyNoteEnabled": true,
+      "showBacklinks": true,
+      "searchSensitiveNotes": false,
+      "intelligencePreference": "preferLocal"
+    },
+    "releaseChannels": [
+      "development",
+      "founder-alpha"
+    ],
+    "moduleStandardManifestPath": "modula.module.json"
+  },
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.1.0",
+    "lifecycle": "2.1.0",
+    "backend": "2.1.0",
+    "engines": "2.1.0",
+    "ai": "2.1.0",
+    "permissions": "2.1.0",
+    "settings": "2.1.0",
+    "routes": "2.1.0",
+    "views": "2.1.0",
+    "records": "2.1.0",
+    "actions": "2.1.0",
+    "functions": "2.1.0",
+    "jobs": "2.1.0",
+    "events": "2.1.0",
+    "notifications": "2.1.0",
+    "search": "2.1.0",
+    "exports": "2.1.0",
+    "imports": "2.1.0",
+    "synchronization": "2.1.0",
+    "dependencies": "2.1.0",
+    "optionalDependencies": "2.1.0",
+    "integrations": "2.1.0",
+    "billing": "2.1.0",
+    "telemetry": "2.1.0",
+    "diagnostics": "2.1.0",
+    "accessibility": "2.1.0",
+    "localization": "2.1.0",
+    "appearance": "2.1.0",
+    "onboarding": "2.1.0",
+    "migrations": "2.1.0",
+    "capabilities": "2.1.0",
+    "services": "2.1.0",
+    "apis": "2.1.0",
+    "hooks": "2.1.0",
+    "metrics": "2.1.0",
+    "storage": "2.1.0",
+    "widgets": "2.1.0",
+    "navigation": "2.1.0",
+    "ui": "2.1.0",
+    "automation": "2.1.0",
+    "offline": "2.1.0",
+    "realtime": "2.1.0",
+    "versioning": "2.1.0",
+    "compatibilityMatrix": "2.1.0",
+    "marketplace": "2.1.0"
+  },
+  "extensionProduct": {
+    "version": "2.1.0-rc.6",
+    "kind": "module",
+    "targets": [],
+    "extensionPoints": [
+      {
+        "id": "digital.modula.vault-notes.home.section",
+        "title": "Vault Notes home section",
+        "contributionKinds": [
+          "home.section",
+          "widget"
+        ],
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.editor.toolbar",
+        "title": "Vault Notes editor toolbar",
+        "contributionKinds": [
+          "toolbar.action"
+        ],
+        "requiredCapability": "notes.editor.contribute",
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.editor.command",
+        "title": "Vault Notes editor commands",
+        "contributionKinds": [
+          "editor.command"
+        ],
+        "requiredCapability": "notes.editor.contribute",
+        "maxContributions": 40
+      },
+      {
+        "id": "digital.modula.vault-notes.editor.attachment",
+        "title": "Vault Notes editor attachments",
+        "contributionKinds": [
+          "editor.attachment"
+        ],
+        "requiredCapability": "notes.attachments.create",
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.note.actions",
+        "title": "Vault Notes note actions",
+        "contributionKinds": [
+          "menu.item"
+        ],
+        "requiredCapability": "notes.actions.contribute",
+        "maxContributions": 40
+      },
+      {
+        "id": "digital.modula.vault-notes.note.context-menu",
+        "title": "Vault Notes note context menu",
+        "contributionKinds": [
+          "contextMenu.item"
+        ],
+        "requiredCapability": "notes.actions.contribute",
+        "maxContributions": 40
+      },
+      {
+        "id": "digital.modula.vault-notes.note.inspector",
+        "title": "Vault Notes note inspector",
+        "contributionKinds": [
+          "view.section",
+          "record.decorator"
+        ],
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.note.after-save",
+        "title": "Vault Notes after-save actions",
+        "contributionKinds": [
+          "background.action"
+        ],
+        "requiredCapability": "notes.events.subscribe",
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.collection.actions",
+        "title": "Vault Notes collection actions",
+        "contributionKinds": [
+          "menu.item"
+        ],
+        "requiredCapability": "notes.actions.contribute",
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.search.provider",
+        "title": "Vault Notes search providers",
+        "contributionKinds": [
+          "search.provider"
+        ],
+        "requiredCapability": "notes.search",
+        "maxContributions": 10
+      },
+      {
+        "id": "digital.modula.vault-notes.composer.tool",
+        "title": "Vault Notes composer tools",
+        "contributionKinds": [
+          "composer.tool"
+        ],
+        "maxContributions": 20
+      },
+      {
+        "id": "digital.modula.vault-notes.settings.section",
+        "title": "Vault Notes settings sections",
+        "contributionKinds": [
+          "settings.section"
+        ],
+        "maxContributions": 20
+      }
+    ],
+    "contributions": [],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true,
+      "metadataNamespace": "digital.modula.vault-notes"
+    },
+    "graphPolicy": {
+      "maxDepth": 8,
+      "maxNodes": 128
+    }
+  }
+}

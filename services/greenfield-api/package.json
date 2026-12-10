@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && mkdir -p dist/forge/vendor && cp src/forge/vendor/phaser-4.2.1.min.js src/forge/vendor/PHASER-PATCH.txt dist/forge/vendor/",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "pnpm --filter @modula/greenfield-api... build",
     "test": "vitest run",

@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
+import {isTeenInQuietHours} from '../teen-safety/service.js'
 
 export const PUSH_CATEGORIES = [
   'likes',
@@ -13,10 +14,11 @@ export const PUSH_CATEGORIES = [
   'stories',
   'molibooCare',
   'gubicInvites',
+  'live',
 ] as const
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
 export type PushDeliveryCategory =
-  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system'
+  | 'likes' | 'comments' | 'replies' | 'mentions' | 'follows' | 'messages' | 'stories' | 'moliboo_care' | 'gubic_invites' | 'system' | 'live'
 
 const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences']> = {
   likes: 'likes_enabled',
@@ -28,12 +30,28 @@ const COLUMN: Record<PushCategory, keyof Database['push_notification_preferences
   stories: 'stories_enabled',
   molibooCare: 'moliboo_care_enabled',
   gubicInvites: 'gubic_invites_enabled',
+  live: 'live_enabled',
+}
+
+export interface QuietHoursDto {
+  enabled: boolean
+  start: string
+  end: string
+  timezone: string
+  /** Effective manual activation (Focus DND): stored flag set and not expired. */
+  manualActive: boolean
+  /** Stored manual end instant, or null for "until I turn it off" / inactive. */
+  manualUntil: string | null
+  /** True while the manual form OR the scheduled window is in effect now. */
+  activeNow: boolean
+  /** When the active form ends; null when inactive or manual-until-off. */
+  effectiveEndsAt: string | null
 }
 
 export interface PushPreferencesDto {
   enabled: boolean
   categories: Record<PushCategory, boolean>
-  quietHours: {enabled: boolean; start: string; end: string; timezone: string}
+  quietHours: QuietHoursDto
   version: number
   updatedAt: string
 }
@@ -233,6 +251,36 @@ export class PushPreferencesService {
         if (typeof q.timezone !== 'string' || !isValidTimeZone(q.timezone)) throw validation('quietHours.timezone is invalid')
         set.timezone = q.timezone
       }
+      // Manual activation (Focus Do Not Disturb, tab-bar S2a): an
+      // active-now form of this same canonical window. `manualActive`
+      // sets/clears it; `manualUntil` is its optional end instant (null =
+      // until turned off). Setting an end on its own activates it.
+      let manualUntil: Date | null | undefined
+      if (q.manualUntil !== undefined) {
+        if (q.manualUntil === null) {
+          manualUntil = null
+        } else if (typeof q.manualUntil === 'string' && !Number.isNaN(Date.parse(q.manualUntil))) {
+          manualUntil = new Date(q.manualUntil)
+        } else {
+          throw validation('quietHours.manualUntil must be an ISO date or null')
+        }
+      }
+      if (q.manualActive !== undefined && typeof q.manualActive !== 'boolean') {
+        throw validation('quietHours.manualActive must be boolean')
+      }
+      const nextManualActive = q.manualActive !== undefined
+        ? q.manualActive as boolean
+        : manualUntil !== undefined ? true : undefined
+      if (nextManualActive !== undefined) {
+        const until = manualUntil !== undefined ? manualUntil : (nextManualActive ? current.quiet_hours_manual_until : null)
+        if (nextManualActive && until && until.getTime() <= Date.now()) {
+          throw validation('quietHours.manualUntil must be in the future')
+        }
+        set.quiet_hours_manual_active = nextManualActive
+        set.quiet_hours_manual_until = nextManualActive ? until : null
+      } else if (manualUntil !== undefined) {
+        set.quiet_hours_manual_until = manualUntil
+      }
     }
     if (Object.keys(set).length === 0) return toPreferences(current)
     const updated = await this.db
@@ -253,14 +301,72 @@ function toPreferences(row: Database['push_notification_preferences']): PushPref
   return {
     enabled: row.push_enabled,
     categories,
-    quietHours: {
-      enabled: row.quiet_hours_enabled,
-      start: row.quiet_hours_start,
-      end: row.quiet_hours_end,
-      timezone: row.timezone,
-    },
+    quietHours: toQuietHoursDto(row),
     version: row.version,
     updatedAt: row.updated_at.toISOString(),
+  }
+}
+
+function quietMinutes(value: string): number {
+  const [h, m] = value.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+
+function localMinutes(now: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(now)
+    return Number(parts.find(p => p.type === 'hour')?.value ?? 0) * 60 + Number(parts.find(p => p.type === 'minute')?.value ?? 0)
+  } catch {
+    return now.getUTCHours() * 60 + now.getUTCMinutes()
+  }
+}
+
+/** End instant of the scheduled window if `now` is inside it, else null. Mirrors the worker's quietHoursEnd. */
+export function scheduledQuietHoursEnd(now: Date, quiet: {enabled: boolean; start: string; end: string; timezone: string}): Date | null {
+  if (!quiet.enabled) return null
+  const start = quietMinutes(quiet.start)
+  const end = quietMinutes(quiet.end)
+  if (start === end) return null
+  const current = localMinutes(now, quiet.timezone)
+  const inside = start < end ? current >= start && current < end : current >= start || current < end
+  if (!inside) return null
+  const wait = (end - current + 24 * 60) % (24 * 60)
+  const resume = new Date(now.getTime() + wait * 60_000)
+  resume.setUTCSeconds(0, 0)
+  return resume
+}
+
+/** True while a stored manual activation is in effect (flag set, end not passed). */
+export function manualQuietHoursActive(row: {quiet_hours_manual_active: boolean; quiet_hours_manual_until: Date | null}, now: Date = new Date()): boolean {
+  return row.quiet_hours_manual_active && (!row.quiet_hours_manual_until || row.quiet_hours_manual_until.getTime() > now.getTime())
+}
+
+/**
+ * The one client-visible Quiet Hours state, composed from the canonical
+ * push-preferences row: the scheduled window plus its manual-activation
+ * form (Focus Do Not Disturb, tab-bar S2a), and the effective state the
+ * native Activity-badge mirror consumes — activeNow / effectiveEndsAt are
+ * exactly what push dispatch and the digest worker honour.
+ */
+export function toQuietHoursDto(row: Database['push_notification_preferences'], now: Date = new Date()): QuietHoursDto {
+  const manualActive = manualQuietHoursActive(row, now)
+  const scheduledEnd = scheduledQuietHoursEnd(now, {
+    enabled: row.quiet_hours_enabled,
+    start: row.quiet_hours_start,
+    end: row.quiet_hours_end,
+    timezone: row.timezone,
+  })
+  return {
+    enabled: row.quiet_hours_enabled,
+    start: row.quiet_hours_start,
+    end: row.quiet_hours_end,
+    timezone: row.timezone,
+    manualActive,
+    manualUntil: row.quiet_hours_manual_until ? row.quiet_hours_manual_until.toISOString() : null,
+    activeNow: manualActive || scheduledEnd !== null,
+    effectiveEndsAt: manualActive
+      ? (row.quiet_hours_manual_until ? row.quiet_hours_manual_until.toISOString() : null)
+      : (scheduledEnd ? scheduledEnd.toISOString() : null),
   }
 }
 
@@ -281,6 +387,12 @@ export interface EnqueuePushInput {
   data?: Record<string, unknown>
   /** Links the delivery to an admin-composed send (migration 111). */
   adminSendId?: string | null
+  /**
+   * P17: when true, the teen quiet-hours suppression below is skipped.
+   * Admin sends set this (operator intent — the in-app Activity mirror
+   * still delivers the announcement in-app); social pushes never do.
+   */
+  bypassQuietHours?: boolean
 }
 
 /**
@@ -289,10 +401,14 @@ export interface EnqueuePushInput {
  * are enqueued by the notifications_push_enqueue trigger (migration 080,
  * widened by 110). Recipients without a registered device or an active
  * web push subscription are skipped. Self-notifications are suppressed
- * unless allowSelf is set (admin sends).
+ * unless allowSelf is set (admin sends). P17: pushes to a teen inside
+ * their quiet hours are suppressed (the server backstop — the native
+ * client enforces local quiet hours; the notification itself is not
+ * created, so nothing buzzes the phone at night).
  */
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
   if (!input.allowSelf && input.actorId && input.actorId === input.recipientActorId) return false
+  if (!input.bypassQuietHours && (await isTeenInQuietHours(db, input.recipientActorId))) return false
   const result = await sql<{id: string}>`
     INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data, admin_send_id)
     SELECT ${randomUUID()}, ${input.recipientActorId}, ${input.category}, ${input.actorId ?? null},

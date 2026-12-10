@@ -147,9 +147,12 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
       trusted: true,
     })
 
+    // B-D2: trust alone is not host-loadable. With no verified release
+    // signature the native host drops the item, so the probe honestly
+    // reports enabled:false even for a trusted first-party item.
     const probe = await app.inject({method: 'GET', url: '/v1/browser-extensions/capabilities'})
     expect(probe.statusCode).toBe(200)
-    expect(probe.json().data).toEqual({enabled: true, schemaVersion: 1})
+    expect(probe.json().data).toEqual({enabled: false, schemaVersion: 1})
   })
 
   it('catalogue projects the native manifest shape from a browser section (B1–B3)', async () => {
@@ -208,8 +211,12 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
   it('untrusted and catalogue-less published versions are present but not trusted', async () => {
     const untrustedSlug = `bext-untrusted-${runSuffix}`
     const orphanSlug = `bext-orphan-${runSuffix}`
-    await seedPublished(untrustedSlug, {name: 'Untrusted', version: '1.0.0'}, 'untrusted')
-    await seedPublished(orphanSlug, {name: 'Orphan', version: '2.0.0'}, null)
+    await seedPublished(
+      untrustedSlug,
+      {name: 'Untrusted', version: '1.0.0', declarativeNetRequest: [{id: 1}], hostPermissions: ['https://*/*']},
+      'untrusted',
+    )
+    await seedPublished(orphanSlug, {name: 'Orphan', version: '2.0.0', browser: {matches: ['*.example.com']}}, null)
 
     const catalogue = await app.inject({method: 'GET', url: '/v1/browser-extensions'})
     expect(catalogue.statusCode).toBe(200)
@@ -217,9 +224,24 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
     const untrusted = items.find(entry => entry.id === untrustedSlug)
     const orphan = items.find(entry => entry.id === orphanSlug)
     expect(untrusted).toMatchObject({name: 'Untrusted', version: '1.0.0', trusted: false})
-    expect(untrusted?.declarativeNetRequest).toEqual([])
-    expect(untrusted?.hostPermissions).toEqual([])
+    expect(untrusted?.declarativeNetRequest).toEqual([{id: 1}])
+    expect(untrusted?.hostPermissions).toEqual(['https://*/*'])
     expect(orphan).toMatchObject({name: 'Orphan', version: '1.0.0', trusted: false})
+  })
+
+  it('never projects a non-browser manifest, and projects only the latest version per slug (B-D2)', async () => {
+    const plainSlug = 'digital.modula.vault-notes'
+    await seedPublished(plainSlug, {name: 'Vault Notes', version: '9.9.9'}, 'seed', '9.9.9')
+    const dupSlug = 'modula.core.composerTools'
+    const catalogue = await app.inject({method: 'GET', url: '/v1/browser-extensions'})
+    expect(catalogue.statusCode).toBe(200)
+    const items = catalogue.json().data.items as BrowserExtensionCatalogueItem[]
+    // A plain module manifest (no browser section, no legacy browser fields)
+    // must not become a phantom installable browser extension.
+    expect(items.find(entry => entry.id === plainSlug)).toBeUndefined()
+    // Duplicate per-version rows collapse to the latest published version.
+    const dupVersions = items.filter(entry => entry.id === dupSlug).map(entry => entry.version)
+    expect(dupVersions).toEqual(['1.1.0'])
   })
 
   it('catalogue reuses the existing /v1/extensions handler rows', async () => {
@@ -244,7 +266,12 @@ describeIf('Browser-extension aliases (SERVER-REQUIREMENTS §4.1)', () => {
       trusted: false,
     }
     expect(browserExtensionsCapabilities([untrusted])).toEqual({enabled: false, schemaVersion: 1})
-    expect(browserExtensionsCapabilities([{...untrusted, trusted: true}])).toEqual({enabled: true, schemaVersion: 1})
+    // B-D2: trusted-but-unsigned is not host-loadable; trusted + approved
+    // verified signature is.
+    expect(browserExtensionsCapabilities([{...untrusted, trusted: true}])).toEqual({enabled: false, schemaVersion: 1})
+    expect(
+      browserExtensionsCapabilities([{...untrusted, trusted: true, reviewStatus: 'approved', signature: 'sig'}]),
+    ).toEqual({enabled: true, schemaVersion: 1})
     expect(toBrowserExtensionCatalogueItem({slug: 's', version: '1.0.0', manifest: {name: 'N'}}, null)).toEqual({
       id: 's',
       name: 'N',

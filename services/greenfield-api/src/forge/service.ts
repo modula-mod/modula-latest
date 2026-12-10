@@ -26,6 +26,7 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {
+  buildContributionReleaseStatement,
   buildPublisherReleaseStatement,
   GreenfieldPublisherSigningKeyService,
   normalizeSignatureInput,
@@ -35,8 +36,10 @@ import {GreenfieldModulePublisherService} from '../modules/publisher-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../product-standard/ingest-service.js'
 import {moduleError} from '../modules/module-errors.js'
+import {GreenfieldModuleDependencyResolver} from '../modules/dependency-resolver.js'
 import {
   collectOpeningAssets,
+  satisfiesSemverRange,
   OPENING_IMAGE_EXTENSIONS,
   OPENING_MAX_IMAGE_BYTES,
   OPENING_MAX_TOTAL_MEDIA_BYTES,
@@ -50,17 +53,27 @@ import {PublisherReleaseConsoleService} from '../publisher/release-job-service.j
 import {
   FORGE_TEMPLATE_PIN,
   ForgeCodegenError,
+  familyMemberFromDraft,
+  generateForgeContribution,
   generateForgeModule,
   monetisationAgreementFailures,
   packageBytesForStoredManifest,
   parseForgeDraftInput,
   resolveForgeOpeningAssets,
   sha256Hex,
-  validateGeneratedModule,
+  validateFamilySet,
+  validateGeneratedContribution,
   type ForgeDraftInput,
+  type ForgeFamilyMember,
+  type ForgeGeneratedContribution,
   type ForgeGeneratedModule,
   type ForgeStoredOpeningAsset,
 } from './codegen.js'
+import {EffectsService} from '../domains/effects/service.js'
+import {validateEffectDefinition} from '../domains/effects/spec.js'
+import {FORGE_TEMPLATE_SOURCE_COMMIT, canonicalPackageBytes, contributionManifestDigest} from './codegen-shared.js'
+import {hostSurfaceFromManifest, type ForgeHostSurface} from './codegen-tool.js'
+import type {GreenfieldModuleManifest} from '@modula/greenfield-module-manifest'
 
 export const FORGE_DRAFT_TRANSITIONS: Record<string, string[]> = {
   draft: ['generated'],
@@ -80,6 +93,9 @@ type DraftRow = {
   module_id: string
   version: string
   title: string
+  contribution_type: string
+  family_id: string | null
+  family_display_name: string | null
   draft_json: unknown
   generated_manifest_json: unknown | null
   validation_json: unknown | null
@@ -162,6 +178,9 @@ export function forgeDraftDto(row: DraftRow, reviews: ReviewRow[] = []) {
     moduleId: row.module_id,
     version: row.version,
     title: row.title,
+    contributionType: row.contribution_type ?? 'module',
+    familyId: row.family_id,
+    familyDisplayName: row.family_display_name,
     status: row.status,
     packageSha256: row.package_sha256,
     templatePin: row.template_pin,
@@ -194,6 +213,7 @@ export class ForgeService {
   private readonly publishers: GreenfieldModulePublisherService
   private readonly releases: GreenfieldModuleReleaseService
   private readonly signingKeys: GreenfieldPublisherSigningKeyService
+  private readonly effects: EffectsService
   private readonly manifests = new GreenfieldModuleManifestService()
 
   constructor(db: ModulaDb, config?: AppConfig, private readonly githubSource: GithubReleaseSource = new HttpGithubReleaseSource({token: process.env.GREENFIELD_MODULE_GITHUB_TOKEN ?? null})) {
@@ -204,6 +224,7 @@ export class ForgeService {
     // release-job processor uses for its publish path.
     this.releases = new GreenfieldModuleReleaseService(db)
     this.signingKeys = new GreenfieldPublisherSigningKeyService(db)
+    this.effects = new EffectsService(db)
   }
 
   async requireAdminAccount(accountId: string): Promise<void> {
@@ -247,13 +268,61 @@ export class ForgeService {
   }
 
   /** Re-derive the generated bundle from the stored draft. The reviewed bytes are exactly the published bytes. */
-  private async rederive(row: DraftRow): Promise<{input: ForgeDraftInput; generated: ForgeGeneratedModule}> {
+  private async rederive(row: DraftRow, ownerAccountId?: string): Promise<{input: ForgeDraftInput; generated: ForgeGeneratedContribution; hostSurface?: ForgeHostSurface}> {
     const input = resolveForgeOpeningAssets(parseForgeDraftInput(row.draft_json), await this.loadDraftAssets(row.draft_id))
-    const generated = generateForgeModule(input, {
+    let hostSurface: ForgeHostSurface | undefined
+    if (input.contributionType === 'tool' && ownerAccountId) {
+      hostSurface = await this.resolveHostSurfaceForTool(input, ownerAccountId)
+    }
+    const generated = generateForgeContribution(input, {
       templatePin: row.template_pin ?? FORGE_TEMPLATE_PIN,
       templateSourceCommit: row.template_source_commit ?? undefined,
+      ...(hostSurface ? {hostSurface} : {}),
     })
-    return {input, generated}
+    return {input, generated, hostSurface}
+  }
+
+  /**
+   * Resolve a tool draft's host surface (design §2.6): first a
+   * sibling draft in the same family (the host module, re-derived
+   * — no cycle, hosts are modules), then a published release
+   * whose version satisfies the declared range (newest first).
+   * Returns undefined when the host cannot be resolved; the
+   * generator and validator then fail closed.
+   */
+  private async resolveHostSurfaceForTool(input: ForgeDraftInput, ownerAccountId: string): Promise<ForgeHostSurface | undefined> {
+    const host = input.host
+    if (!host) return undefined
+    if (input.family) {
+      const sibling = (await this.db
+        .selectFrom('forge_drafts')
+        .selectAll()
+        .where('owner_account_id', '=', ownerAccountId)
+        .where('family_id', '=', input.family.id)
+        .where('module_id', '=', host.moduleId)
+        .executeTakeFirst()) as unknown as DraftRow | undefined
+      if (sibling && sibling.contribution_type === 'module') {
+        const hostInput = parseForgeDraftInput(sibling.draft_json)
+        const hostGenerated = generateForgeContribution(hostInput, {
+          templatePin: sibling.template_pin ?? FORGE_TEMPLATE_PIN,
+          templateSourceCommit: sibling.template_source_commit ?? undefined,
+        })
+        return hostSurfaceFromManifest(hostGenerated.manifest)
+      }
+    }
+    const rows = (await this.db
+      .selectFrom('greenfield_module_releases')
+      .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
+      .select(['greenfield_module_releases.version', 'greenfield_module_versions.manifest'])
+      .where('greenfield_module_releases.module_id', '=', host.moduleId)
+      .where('greenfield_module_releases.release_state', '=', 'published')
+      .orderBy('greenfield_module_releases.published_at', 'desc')
+      .execute()) as unknown as Array<{version: string; manifest: unknown}>
+    for (const row of rows) {
+      if (!satisfiesSemverRange(row.version, host.versionRange)) continue
+      return hostSurfaceFromManifest(row.manifest as Record<string, unknown>)
+    }
+    return undefined
   }
 
   /** Submit approved Forge bytes to the governed release job. This never signs or publishes. */
@@ -271,21 +340,26 @@ export class ForgeService {
     const approval = (await this.loadReviews(draftId)).find(review => review.decision === 'approved' && review.package_sha256 === row.package_sha256)
     if (!approval) throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Forge review does not cover the current candidate')
     const {input, generated} = await this.rederive(row)
-    if (generated.packageSha256 !== row.package_sha256 || monetisationAgreementFailures(input, generated).length) {
+    if (input.contributionType !== 'module' || generated.contributionType !== 'module'
+      || !generated.frontendBytes || !generated.frontendSha256) {
+      throw new ForgeCodegenError('FORGE_RELEASE_SOURCE_UNAVAILABLE', 'The governed release-job bridge currently accepts module candidates')
+    }
+    const moduleGenerated = generated as ForgeGeneratedModule
+    if (moduleGenerated.packageSha256 !== row.package_sha256 || monetisationAgreementFailures(input, moduleGenerated).length) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Generated candidate changed after Forge review')
     }
-    const {repository, releaseTag, commit} = generated.manifest.source
+    const {repository, releaseTag, commit} = moduleGenerated.manifest.source
     if (!releaseTag || !commit) throw new ForgeCodegenError('FORGE_RELEASE_SOURCE_UNAVAILABLE', 'Forge candidate has no pinned source tag and commit')
     const verified = await new GreenfieldGithubReleaseSyncService(this.db, this.githubSource)
       .fetchVerified({repository, releaseTag})
     if (verified.packageSha256 !== releasePackageSha256
-      || verified.productId !== generated.manifest.moduleId
-      || verified.version !== generated.manifest.version
+      || verified.productId !== moduleGenerated.manifest.moduleId
+      || verified.version !== moduleGenerated.manifest.version
       || verified.releaseCommit !== commit
-      || verified.manifest.publisher.publisherId !== generated.manifest.publisher.publisherId
-      || verified.evidence.manifestSha256 !== generated.manifest.integrity.manifestSha256
-      || !verified.mpsBytes.equals(generated.productManifestBytes)
-      || !verified.frontend?.bytes.equals(generated.frontendBytes)) {
+      || verified.manifest.publisher.publisherId !== moduleGenerated.manifest.publisher.publisherId
+      || verified.evidence.manifestSha256 !== moduleGenerated.manifest.integrity.manifestSha256
+      || !verified.mpsBytes.equals(moduleGenerated.productManifestBytes)
+      || !verified.frontend?.bytes.equals(moduleGenerated.frontendBytes)) {
       throw new ForgeCodegenError('FORGE_RELEASE_BYTES_MISMATCH', 'The GitHub release does not match the reviewed Forge candidate and declared archive digest')
     }
     const console = new PublisherReleaseConsoleService(this.db, this.config, this.githubSource, {
@@ -299,7 +373,7 @@ export class ForgeService {
       }
       return {job: await console.validate(ownerAccountId, existing.job_id), replayed: true}
     }
-    const created = await console.createJob(ownerAccountId, generated.manifest.moduleId, {
+    const created = await console.createJob(ownerAccountId, moduleGenerated.manifest.moduleId, {
       sourceRepository: repository, releaseTag,
     }, `forge:${draftId}:${releasePackageSha256}`)
     if (created.replayed) {
@@ -307,10 +381,10 @@ export class ForgeService {
     }
     await this.db.insertInto('greenfield_forge_release_job_links').values({
       job_id: created.job.jobId, draft_id: draftId, forge_review_id: approval.review_id,
-      owner_account_id: ownerAccountId, forge_package_sha256: generated.packageSha256,
+      owner_account_id: ownerAccountId, forge_package_sha256: moduleGenerated.packageSha256,
       release_package_sha256: verified.packageSha256,
-      product_manifest_sha256: generated.productManifestSha256,
-      frontend_sha256: generated.frontendSha256, source_commit: verified.releaseCommit,
+      product_manifest_sha256: moduleGenerated.productManifestSha256,
+      frontend_sha256: moduleGenerated.frontendSha256, source_commit: commit,
       submitted_at: new Date(),
     }).execute()
     return {job: await console.validate(ownerAccountId, created.job.jobId), replayed: false}
@@ -360,6 +434,9 @@ export class ForgeService {
           module_id: input.moduleId,
           version: input.version,
           title: input.name,
+          contribution_type: input.contributionType,
+          family_id: input.family?.id ?? null,
+          family_display_name: input.family?.displayName ?? null,
           draft_json: sql`${JSON.stringify(input)}::jsonb`,
           generated_manifest_json: null,
           validation_json: null,
@@ -383,6 +460,41 @@ export class ForgeService {
     return {draft: forgeDraftDto(row), replayed: false}
   }
 
+  /**
+   * DESIGN §7 (module dependencies / Builder Programme read routes): the
+   * caller's own Forge drafts plus a summary. Read-only; own-account rows
+   * only. hasSubmitted = any draft in in_review | approved | rejected |
+   * published.
+   */
+  async listOwnDrafts(ownerAccountId: string) {
+    const rows = (await this.db
+      .selectFrom('forge_drafts')
+      .selectAll()
+      .where('owner_account_id', '=', ownerAccountId)
+      .orderBy('updated_at', 'desc')
+      .execute()) as unknown as DraftRow[]
+    const drafts = rows.map(row => ({
+      draftId: row.draft_id,
+      moduleId: row.module_id,
+      version: row.version,
+      status: row.status,
+      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+      updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+    }))
+    const byStatus: Record<string, number> = {}
+    for (const draft of drafts) byStatus[draft.status] = (byStatus[draft.status] ?? 0) + 1
+    return {
+      drafts,
+      summary: {
+        total: drafts.length,
+        byStatus,
+        hasDraft: drafts.length > 0,
+        hasSubmitted: drafts.some(draft => ['in_review', 'approved', 'rejected', 'published'].includes(draft.status)),
+        hasPublished: drafts.some(draft => draft.status === 'published'),
+      },
+    }
+  }
+
   async getDraft(ownerAccountId: string, draftId: string) {
     const row = await this.loadDraftForOwner(draftId, ownerAccountId)
     return forgeDraftDto(row, await this.loadReviews(draftId))
@@ -395,6 +507,8 @@ export class ForgeService {
       draftId: row.draft_id,
       status: row.status,
       moduleId: row.module_id,
+      contributionType: row.contribution_type ?? 'module',
+      familyId: row.family_id,
       version: row.version,
       packageSha256: row.package_sha256,
       templatePin: row.template_pin,
@@ -424,10 +538,14 @@ export class ForgeService {
     // Any edit after generation clears the generated manifest and reopens
     // the draft. Editing an approved draft voids its approval: the publish
     // step refuses any approval whose hash no longer matches.
+    const wasApproved = row.status === 'approved'
     const updated = await this.setStatus(draftId, 'draft', {
       module_id: input.moduleId,
       version: input.version,
       title: input.name,
+      contribution_type: input.contributionType,
+      family_id: input.family?.id ?? null,
+      family_display_name: input.family?.displayName ?? null,
       draft_json: sql`${JSON.stringify(input)}::jsonb`,
       generated_manifest_json: null,
       validation_json: null,
@@ -435,6 +553,11 @@ export class ForgeService {
       template_pin: null,
       template_source_commit: null,
     })
+    // P9: editing an approved draft voids its approval, so its listed
+    // effects leave the browser until the draft is reviewed again.
+    if (wasApproved) {
+      await this.effects.withdrawForgeEffects(draftId)
+    }
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 
@@ -549,7 +672,12 @@ export class ForgeService {
         `Release ${input.moduleId}@${input.version} already exists; corrections are new versions`,
       )
     }
-    const generated = generateForgeModule(input)
+    const hostSurface = input.contributionType === 'tool' ? await this.resolveHostSurfaceForTool(input, ownerAccountId) : undefined
+    const generated = generateForgeContribution(input, {
+      templatePin: FORGE_TEMPLATE_PIN,
+      templateSourceCommit: undefined,
+      ...(hostSurface ? {hostSurface} : {}),
+    })
     const updated = await this.setStatus(draftId, 'generated', {
       generated_manifest_json: sql`${JSON.stringify(generated.manifest)}::jsonb`,
       validation_json: null,
@@ -575,28 +703,94 @@ export class ForgeService {
         'The pinned template changed since this draft was generated; regenerate before validating',
       )
     }
-    const {input, generated} = await this.rederive(row)
+    const {input, generated, hostSurface} = await this.rederive(row, ownerAccountId)
     if (generated.packageSha256 !== row.package_sha256) {
       throw moduleError('CONFLICT', 'Stored package hash does not match the re-derived package; regenerate')
     }
-    const result = validateGeneratedModule(input, generated)
+    const result = validateGeneratedContribution(input, generated, hostSurface ? {hostSurface} : {})
     // Signature-readiness statement pre-check: the publisher will sign
     // exactly these inputs, so prove they build a well-formed statement.
-    // No signature is created or required here.
+    // No signature is created or required here. Non-module types build
+    // the same statement from raw facts (no module manifest exists).
     try {
-      buildPublisherReleaseStatement({
-        manifest: generated.manifest,
-        sourceSha: generated.manifest.source.commit,
-        artifactSha256: generated.packageSha256,
-        productManifestSha256: generated.productManifestSha256,
-        frontendSha256: generated.frontendSha256,
-        signingKeyId: 'forge-readiness-check',
-      })
+      // Tools are module manifests (extensionProduct.kind 'tool')
+      // with a frontend artifact, so they take the module path.
+      if (generated.contributionType === 'module' || generated.contributionType === 'tool') {
+        const moduleManifest = generated.manifest as unknown as GreenfieldModuleManifest
+        buildPublisherReleaseStatement({
+          manifest: moduleManifest,
+          sourceSha: moduleManifest.source.commit,
+          artifactSha256: generated.packageSha256,
+          productManifestSha256: generated.productManifestSha256,
+          frontendSha256: generated.frontendSha256,
+          signingKeyId: 'forge-readiness-check',
+        })
+      } else {
+        buildContributionReleaseStatement({
+          productId: input.moduleId,
+          version: input.version,
+          publisherId: 'modula',
+          sourceRepository: (generated.manifest.source as {repository?: string} | undefined)?.repository ?? 'modula-mod/modula-latest',
+          sourceSha: (generated.manifest.source as {commit?: string} | undefined)?.commit ?? '0'.repeat(40),
+          releaseTag: `${input.moduleId}-v${input.version}`,
+          artifactSha256: generated.packageSha256,
+          manifestSha256: contributionManifestDigest(generated.manifest),
+          productManifestSha256: generated.productManifestSha256,
+          frontendSha256: null,
+          signingKeyId: 'forge-readiness-check',
+        })
+      }
     } catch (error) {
       result.checks.find(c => c.id === 'signature-readiness')?.failures.push(`Statement inputs are malformed: ${(error as Error).message}`)
       const readiness = result.checks.find(c => c.id === 'signature-readiness')
       if (readiness) readiness.passed = false
       result.passed = false
+    }
+    if (input.contributionType === 'module') {
+      // DESIGN §6 (module dependencies): the dependencies check runs AFTER
+      // the pure validateGeneratedModule() result because it needs the
+      // published registry (this service has DB access; the pure function
+      // does not). It runs the real resolver over the generated manifest.
+      // A cycle (with path) or a required dependency with no published
+      // satisfying version fails the check — and therefore validation, so
+      // the draft cannot be submitted. Optional deps are listed, never
+      // failing. The details list every declared dependency; this is what
+      // reviewers see in validation_json. Module drafts only:
+      // dependencies are a module-only declaration (the parser fails
+      // closed on the field for every other contribution type).
+      const dependencyPlan = await new GreenfieldModuleDependencyResolver(this.db).resolve({
+        moduleId: input.moduleId,
+        manifest: generated.manifest as unknown as GreenfieldModuleManifest,
+      })
+      const declaredDependencies = dependencyPlan.dependencies
+        .filter(dependency => (dependency.relation === 'requires' || dependency.relation === 'optional') && !dependency.provides && dependency.moduleId !== 'unknown')
+        .map(dependency => ({
+          id: dependency.resolvedModuleId ?? dependency.moduleId,
+          versionRange: dependency.requestedRange,
+          kind: dependency.optional ? 'optional' as const : 'required' as const,
+          resolvedVersion: dependency.resolvedVersion,
+        }))
+      const dependencyFailures: string[] = []
+      if (dependencyPlan.circular) {
+        dependencyFailures.push(`DEPENDENCY_CYCLE: ${dependencyPlan.cyclePath.join(' -> ')}`)
+      }
+      for (const dependency of declaredDependencies) {
+        if (dependency.kind === 'required' && dependency.resolvedVersion === null) {
+          dependencyFailures.push(`Required dependency ${dependency.id}@${dependency.versionRange} has no published version satisfying its range`)
+        }
+      }
+      for (const error of dependencyPlan.errors) {
+        if (error.startsWith('DEPENDENCY_CYCLE') || error.startsWith('Required dependency ')) continue
+        if (!dependencyFailures.includes(error)) dependencyFailures.push(error)
+      }
+      result.checks.push({
+        id: 'dependencies',
+        name: 'Declared dependencies resolve against the published registry',
+        passed: dependencyFailures.length === 0,
+        failures: dependencyFailures,
+        details: declaredDependencies,
+      })
+      if (dependencyFailures.length > 0) result.passed = false
     }
     const updated = result.passed
       ? await this.setStatus(draftId, 'validated', {validation_json: sql`${JSON.stringify(result)}::jsonb`})
@@ -613,7 +807,7 @@ export class ForgeService {
     if (!validation?.passed) {
       throw moduleError('CONFLICT', 'Draft validation did not pass; submit is not allowed')
     }
-    const {generated} = await this.rederive(row)
+    const {generated} = await this.rederive(row, ownerAccountId)
     if (generated.packageSha256 !== row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since validation; regenerate and re-validate')
     }
@@ -645,9 +839,18 @@ export class ForgeService {
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }
-    const {generated} = await this.rederive(row)
+    const {input, generated} = await this.rederive(row, row.owner_account_id)
     if (generated.packageSha256 !== row.package_sha256 || !row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since submission; the draft must be re-validated and re-submitted')
+    }
+    // P9: an effects-bearing draft lists its effects in the browser on
+    // approval. Slugs are globally unique, so a slug already claimed by
+    // another draft (or the Modula pack) is refused BEFORE any write —
+    // the sync below then cannot fail on a conflict and leave an
+    // approved draft with unlisted effects.
+    const validatedEffects = (input.effects ?? []).map(effect => validateEffectDefinition(effect))
+    if (validatedEffects.length > 0) {
+      await this.effects.assertEffectSlugsAvailable(row.module_id, validatedEffects.map(effect => effect.effectId))
     }
     const now = new Date()
     await this.db
@@ -664,6 +867,26 @@ export class ForgeService {
       } as never)
       .execute()
     const updated = await this.setStatus(draftId, 'approved')
+    // P9: the approval is the listing gate for effects (the spec is data
+    // served from the registry; the signed publish still governs the
+    // containing module). See syncForgeEffectsOnApproval. The sync runs
+    // even when the draft declares no effects: a new version that drops
+    // every effect must withdraw the module's previously listed rows,
+    // and the sync's module-scoped withdrawal is what does that.
+    const owner = await this.db
+      .selectFrom('greenfield_accounts')
+      .select('primary_handle')
+      .where('account_id', '=', row.owner_account_id)
+      .executeTakeFirst()
+    await this.effects.syncForgeEffectsOnApproval({
+      draftId,
+      moduleId: row.module_id,
+      packageSha256: row.package_sha256!,
+      reviewerAccountId: adminAccountId,
+      ownerAccountId: row.owner_account_id,
+      ownerHandle: owner?.primary_handle ?? null,
+      effects: validatedEffects,
+    })
     return forgeDraftDto(updated, await this.loadReviews(draftId))
   }
 
@@ -676,7 +899,7 @@ export class ForgeService {
     if (row.status !== 'in_review') {
       throw moduleError('CONFLICT', `Draft in status ${row.status} is not awaiting review`)
     }
-    const {generated} = await this.rederive(row)
+    const {generated} = await this.rederive(row, row.owner_account_id)
     if (generated.packageSha256 !== row.package_sha256 || !row.package_sha256) {
       throw moduleError('CONFLICT', 'Package hash changed since submission; the draft must be re-validated and re-submitted')
     }
@@ -716,7 +939,7 @@ export class ForgeService {
     if (!approval || approval.package_sha256 !== row.package_sha256) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'No approval covers the current package bytes; re-submit for review')
     }
-    const {input, generated} = await this.rederive(row)
+    const {input, generated} = await this.rederive(row, ownerAccountId)
     if (generated.packageSha256 !== row.package_sha256) {
       throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Package bytes changed after approval; re-submit for review')
     }
@@ -727,7 +950,9 @@ export class ForgeService {
     // draft must be re-validated and re-submitted with a matching
     // declaration. Checked before any signature work, so a mismatched
     // package never reaches the publisher's signing step.
-    const monetisationFailures = monetisationAgreementFailures(input, generated)
+    const monetisationFailures = input.contributionType === 'module'
+      ? monetisationAgreementFailures(input, generated as ForgeGeneratedModule)
+      : []
     if (monetisationFailures.length > 0) {
       const reason = `Monetisation mismatch: ${monetisationFailures.join('; ')}`
       const now = new Date()
@@ -760,14 +985,41 @@ export class ForgeService {
       throw new ForgeCodegenError('FORGE_SIGNATURE_REQUIRED', 'Publish requires a publisher Ed25519 signature; unsigned publish is refused')
     }
     // First verification: over the re-derived statement, before any write.
-    const statement = buildPublisherReleaseStatement({
-      manifest: generated.manifest,
-      sourceSha: generated.manifest.source.commit,
-      artifactSha256: generated.packageSha256,
-      productManifestSha256: generated.productManifestSha256,
-      frontendSha256: generated.frontendSha256,
-      signingKeyId: signatureInput.keyId,
-    })
+    // Modules build the statement from the module manifest; every other
+    // type builds the same statement from raw facts.
+    // Tools and plugins are module manifests (extensionProduct.kind
+    // 'tool' / 'plugin'); they publish through the module import path
+    // so the fabric's targets/points rows are written (R1 decision,
+    // design §5.4). Panels/games/extensions use the kind-aware import.
+    const moduleManifest = generated.contributionType === 'module' || generated.contributionType === 'tool' || generated.contributionType === 'plugin' ? (generated.manifest as unknown as GreenfieldModuleManifest) : null
+    // Panel/game/extension manifests carry no `source` block — the
+    // source lives on the product manifest (repository + template
+    // commit). The statement and the import evidence need the real
+    // 40-hex commit either way.
+    const manifestSource = (generated.manifest.source as {repository?: string; commit?: string; releaseTag?: string} | undefined) ??
+      (generated.productManifest.source as {repository?: string; commit?: string; releaseTag?: string} | undefined)
+    const statement = moduleManifest
+      ? buildPublisherReleaseStatement({
+          manifest: moduleManifest,
+          sourceSha: moduleManifest.source.commit,
+          artifactSha256: generated.packageSha256,
+          productManifestSha256: generated.productManifestSha256,
+          frontendSha256: generated.frontendSha256,
+          signingKeyId: signatureInput.keyId,
+        })
+      : buildContributionReleaseStatement({
+          productId: input.moduleId,
+          version: input.version,
+          publisherId: 'modula',
+          sourceRepository: manifestSource?.repository ?? 'modula-mod/modula-latest',
+          sourceSha: manifestSource?.commit ?? FORGE_TEMPLATE_SOURCE_COMMIT,
+          releaseTag: manifestSource?.releaseTag ?? `${input.moduleId}-v${input.version}`,
+          artifactSha256: generated.packageSha256,
+          manifestSha256: contributionManifestDigest(generated.manifest),
+          productManifestSha256: generated.productManifestSha256,
+          frontendSha256: null,
+          signingKeyId: signatureInput.keyId,
+        })
     const verification = await this.signingKeys.verify(statement, signatureInput, new Date())
     if (verification.state !== 'verified') {
       throw new ForgeCodegenError(
@@ -775,7 +1027,8 @@ export class ForgeService {
         `Release signature rejected (${verification.state}): ${verification.detail}`,
       )
     }
-    const {moduleId, version} = generated.manifest
+    const moduleId = input.moduleId
+    const version = input.version
     const existing = await this.releases.getRelease(moduleId, version).catch(() => undefined)
     if (existing) {
       if (existing.releaseSha256 !== generated.packageSha256) {
@@ -792,20 +1045,37 @@ export class ForgeService {
         return this.publishResponse(updated, existing, generated)
       }
       // Same bytes, still pending/verified: resume the flow below.
-    } else {
+    } else if (moduleManifest) {
       // Second verification happens inside importPendingReview, which
       // refuses any signature that does not verify against the registered
       // ACTIVE key. The manifest itself is stored unsigned: the signature
       // travels in the evidence only, so the generated bytes never change.
-      const manifest = this.manifests.parse(generated.manifest)
+      const manifest = this.manifests.parse(moduleManifest)
       await this.releases.importPendingReview(manifest, {
-        repository: generated.manifest.source.repository,
-        releaseTag: generated.manifest.source.releaseTag ?? `${moduleId}-v${version}`,
-        releaseCommit: generated.manifest.source.commit,
+        repository: moduleManifest.source.repository,
+        releaseTag: moduleManifest.source.releaseTag ?? `${moduleId}-v${version}`,
+        releaseCommit: moduleManifest.source.commit,
         artifactSha256: generated.packageSha256,
-        manifestSha256: generated.manifest.integrity.manifestSha256,
+        manifestSha256: moduleManifest.integrity.manifestSha256,
         productManifestSha256: generated.productManifestSha256,
         frontendSha256: generated.frontendSha256,
+        signature: signatureInput,
+      })
+    } else {
+      // Kind-aware import (R1): the same signature verification +
+      // approval binding, writing the generic extension rows + release
+      // row and skipping the module-only child tables.
+      await this.releases.importPendingReviewContribution(generated.manifest, {
+        productId: input.moduleId,
+        version: input.version,
+        contributionType: generated.contributionType,
+        repository: manifestSource?.repository ?? 'modula-mod/modula-latest',
+        releaseTag: manifestSource?.releaseTag ?? `${moduleId}-v${version}`,
+        releaseCommit: manifestSource?.commit ?? FORGE_TEMPLATE_SOURCE_COMMIT,
+        artifactSha256: generated.packageSha256,
+        manifestSha256: contributionManifestDigest(generated.manifest),
+        productManifestSha256: generated.productManifestSha256,
+        frontendSha256: null,
         signature: signatureInput,
       })
     }
@@ -840,6 +1110,44 @@ export class ForgeService {
       } as never)
       .onConflict(oc => oc.column('artifact_id').doNothing())
       .execute()
+    if (generated.contributionType !== 'module') {
+      // The canonical package bytes are only the {manifest, product,
+      // package} triple: the payload files (panel source, game bundle,
+      // plugin sources, extension scripts) are stored as their own
+      // content-addressed blobs + artifact rows, so the published
+      // release is installable. Idempotent: a retry never duplicates.
+      for (const file of generated.files) {
+        // greenfield_release_asset_blobs allows only a closed media-type
+        // list (no text/*): sources ride as octet-stream.
+        const mediaType = file.path.endsWith('.tgz')
+          ? 'application/gzip'
+          : file.path.endsWith('.json')
+            ? 'application/json'
+            : 'application/octet-stream'
+        await this.db
+          .insertInto('greenfield_release_asset_blobs')
+          .values({sha256: file.sha256, media_type: mediaType, byte_size: file.bytes.length, bytes: file.bytes, created_at: now} as never)
+          .onConflict(oc => oc.column('sha256').doNothing())
+          .execute()
+        await this.db
+          .insertInto('greenfield_release_artifacts')
+          .values({
+            artifact_id: `release:${published.releaseId}:${generated.contributionType}-file:${file.path}`,
+            release_id: published.releaseId,
+            // greenfield_release_artifacts allows only a closed kind list
+            // and forbids '/' in filename: payload files are 'asset'
+            // rows with the path flattened ('/' -> '__').
+            kind: 'asset',
+            sha256: file.sha256,
+            filename: file.path.replaceAll('/', '__'),
+            access_class: 'installation',
+            required_for_offline_launch: file.path === 'game/game.tgz',
+            created_at: now,
+          } as never)
+          .onConflict(oc => oc.column('artifact_id').doNothing())
+          .execute()
+      }
+    }
     // MPS ingest for the published release: without the ingestion +
     // frontend rows, install-time trust reports signature: invalid and the
     // module cannot be installed (packages proof, headline defect).
@@ -854,16 +1162,16 @@ export class ForgeService {
    * the signed statement against them. Idempotent: re-ingesting an
    * already-ingested release returns the stored ingestion.
    */
-  private async ingestPublishedRelease(generated: ForgeGeneratedModule, releaseId: string): Promise<void> {
+  private async ingestPublishedRelease(generated: ForgeGeneratedContribution, releaseId: string): Promise<void> {
     await new GreenfieldMpsIngestService(this.db).ingest({
       filename: 'modula.product.json',
       bytes: generated.productManifestBytes,
       releaseId,
-      frontend: {path: 'frontend/frontend.manifest.json', bytes: generated.frontendBytes},
+      frontend: generated.frontendBytes ? {path: 'frontend/frontend.manifest.json', bytes: generated.frontendBytes} : null,
     })
   }
 
-  private publishResponse(draft: DraftRow, release: {releaseId: string; moduleId: string; version: string; releaseState: string; releaseSha256: string | null}, generated: ForgeGeneratedModule) {
+  private publishResponse(draft: DraftRow, release: {releaseId: string; moduleId: string; version: string; releaseState: string; releaseSha256: string | null}, generated: ForgeGeneratedContribution) {
     return {
       draft: forgeDraftDto(draft),
       release: {
@@ -883,15 +1191,62 @@ export class ForgeService {
   /** Test/ops helper: reproduce the package bytes for a stored draft. */
   async packageBytesForDraft(draftId: string): Promise<Buffer> {
     const row = await this.loadDraft(draftId)
-    const {generated} = await this.rederive(row)
-    const manifest = generated.manifest
-    return packageBytesForStoredManifest(manifest, generated.productManifest, generated.packageJson)
+    const {generated} = await this.rederive(row, row.owner_account_id)
+    if (generated.contributionType === 'module') {
+      const manifest = generated.manifest as unknown as GreenfieldModuleManifest
+      return packageBytesForStoredManifest(manifest, generated.productManifest, generated.packageJson)
+    }
+    return canonicalPackageBytes(generated.manifest, generated.productManifest, generated.packageJson)
   }
 
   /** Re-derive helper for tests: the stored manifest's package digest, recomputed from stored rows. */
   async storedPackageDigest(draftId: string): Promise<string> {
     const row = await this.loadDraft(draftId)
-    const {generated} = await this.rederive(row)
-    return sha256Hex(packageBytesForStoredManifest(generated.manifest, generated.productManifest, generated.packageJson))
+    const {generated} = await this.rederive(row, row.owner_account_id)
+    return sha256Hex(await this.packageBytesForDraft(draftId))
+  }
+
+  /**
+   * Family-set validation (design §2.5): every draft the owner holds in
+   * this family, validated as a set — shared identity, binding targets
+   * exist and are granted, link targets emit their routes, no
+   * via:function cycles, grants match bindings exactly, link context
+   * placeholders resolve. Pure over the re-derived drafts.
+   */
+  async validateFamily(ownerAccountId: string, familyId: string) {
+    const rows = (await this.db
+      .selectFrom('forge_drafts')
+      .selectAll()
+      .where('owner_account_id', '=', ownerAccountId)
+      .where('family_id', '=', familyId)
+      .orderBy('module_id', 'asc')
+      .execute()) as unknown as DraftRow[]
+    if (!rows.length) throw moduleError('NOT_FOUND', `No drafts in family ${familyId}`)
+    const members: ForgeFamilyMember[] = []
+    for (const row of rows) {
+      const {input, generated} = await this.rederive(row, ownerAccountId)
+      const member = familyMemberFromDraft(input)
+      if (member.contributionType === 'tool' && member.host && !rows.some(r => r.module_id === member.host!.moduleId)) {
+        // The host is a published release, not a family member:
+        // attach its surface so check 8 can run against it
+        // (and check 9 reports HOST_MISMATCH, not HOST_REMOVED).
+        member.hostSurface = await this.resolveHostSurfaceForTool(input, ownerAccountId)
+      }
+      const manifest = generated.manifest as Record<string, unknown>
+      const routes: string[] = []
+      const nav = manifest.navigationRegistry as {items?: Array<{route?: string}>} | undefined
+      for (const item of nav?.items ?? []) if (typeof item.route === 'string') routes.push(item.route)
+      const contribRoutes = (manifest.contributions as {routes?: Array<{path?: string}>} | undefined)?.routes
+      for (const route of contribRoutes ?? []) if (typeof route.path === 'string') routes.push(route.path)
+      if (routes.length) member.routes = routes
+      const plugin = manifest.plugin as {action?: {actionId?: string}; functions?: string[]} | undefined
+      if (plugin) {
+        if (plugin.action?.actionId) member.actions = [plugin.action.actionId]
+        if (plugin.functions) member.functions = plugin.functions.map(id => ({id, mutating: false}))
+      }
+      members.push(member)
+    }
+    const {passed, failures} = validateFamilySet(members)
+    return {familyId, passed, failures, members: members.map(member => member.moduleId)}
   }
 }

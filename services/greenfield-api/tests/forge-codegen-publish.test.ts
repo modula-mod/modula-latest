@@ -383,6 +383,8 @@ describeIfDb('forge codegen + publish', () => {
       'signature-readiness',
       'monetisation',
       'ads-sdk',
+      'family-links',
+      'dependencies',
     ])
 
     const status = await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/status`, headers: owner()})
@@ -766,7 +768,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.contributions?.newsroom?.map(editor => editor.kind)).toEqual(['announcement', 'release-note', 'paper'])
     expect(first.manifest.source.repository).toBe('modula-mod/modula-newsroom')
     expect((first.productManifest.source as {repository: string}).repository).toBe('modula-mod/modula-newsroom')
-    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v7:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -897,7 +899,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(first.manifest.browser?.publisherName).toBe('Modula')
     expect(first.manifest.browser?.summary).toBe('Blocks known tracker hosts.')
     expect(first.manifest.standardVersion).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v7:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)
@@ -1043,7 +1045,7 @@ describeIfDb('forge codegen + publish', () => {
     expect(onboarding?.version).toBe('2.1.0')
     expect(onboarding?.items?.map(item => item.kind)).toEqual(['splash', 'intro', 'whatsNew', 'permissionsPrimer', 'feedbackPrompt', 'replay'])
     expect((first.manifest as unknown as {sectionVersions?: Record<string, string>}).sectionVersions?.onboarding).toBe('2.1.0')
-    expect(first.templatePin).toBe(`v6:${first.templateSourceCommit}`)
+    expect(first.templatePin).toBe(`v7:${first.templateSourceCommit}`)
     expect(validateGeneratedModule(parsed, first).passed).toBe(true)
     const second = generateForgeModule(parsed)
     expect(second.packageSha256).toBe(first.packageSha256)

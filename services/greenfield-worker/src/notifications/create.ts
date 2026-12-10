@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb, NotificationCategory, NotificationChannel} from '../database.js'
 import {PermanentJobError} from '../jobs/errors.js'
 
-const NOTIFICATION_TYPES = ['follow', 'like', 'repost', 'reply', 'mention', 'module_event', 'admin_announcement'] as const
+const NOTIFICATION_TYPES = ['follow', 'like', 'repost', 'reply', 'mention', 'module_event', 'admin_announcement', 'live'] as const
 type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
 const PREFERENCE_COLUMN: Record<NotificationType, string> = {
@@ -14,6 +14,7 @@ const PREFERENCE_COLUMN: Record<NotificationType, string> = {
   mention: 'mention_enabled',
   module_event: 'module_event_enabled',
   admin_announcement: 'admin_announcement_enabled',
+  live: 'live_enabled',
 }
 
 const DEFAULT_BODIES: Record<NotificationType, string> = {
@@ -24,6 +25,7 @@ const DEFAULT_BODIES: Record<NotificationType, string> = {
   mention: 'mentioned you',
   module_event: 'sent you an update',
   admin_announcement: 'sent you an announcement',
+  live: 'is live now',
 }
 
 const CATEGORIES = new Set<NotificationCategory>([
@@ -154,29 +156,36 @@ export async function handleNotificationCreate(db: ModulaWorkerDb, rawPayload: u
     return
   }
   if (payload.dedupeKey) {
-    const existing = await db
-      .selectFrom('notifications')
-      .selectAll()
-      .where('recipient_actor_id', '=', payload.recipientActorId)
-      .where('dedupe_key', '=', payload.dedupeKey)
-      .where('deleted_at', 'is', null)
-      .executeTakeFirst()
-    if (existing) {
-      await db
+    // Aggregate under a row lock: the body embeds the new count, so the count
+    // is genuinely needed — read it FOR UPDATE inside a transaction and write
+    // the increments SQL-side, so concurrent aggregations cannot lose a count
+    // or regress the version.
+    const aggregated = await db.transaction().execute(async trx => {
+      const existing = await trx
+        .selectFrom('notifications')
+        .selectAll()
+        .where('recipient_actor_id', '=', payload.recipientActorId)
+        .where('dedupe_key', '=', payload.dedupeKey!)
+        .where('deleted_at', 'is', null)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!existing) return false
+      await trx
         .updateTable('notifications')
         .set({
           category,
           channels: jsonb(channels),
           body: payload.aggregateBody ?? aggregateBody(category, existing.aggregate_count + 1, body),
-          aggregate_count: existing.aggregate_count + 1,
+          aggregate_count: sql<number>`aggregate_count + 1`,
           last_aggregated_at: now,
           updated_at: now,
-          version: existing.version + 1,
+          version: sql<number>`version + 1`,
         })
         .where('id', '=', existing.id)
         .execute()
-      return
-    }
+      return true
+    })
+    if (aggregated) return
   }
 
   await db

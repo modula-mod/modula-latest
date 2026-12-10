@@ -11,6 +11,7 @@ import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {uuidv7} from '../../lib/uuidv7.js'
 import {AuditRepository} from '../audit/repository.js'
+import {PushPreferencesService, toQuietHoursDto} from '../push/service.js'
 
 const BUNDLE_STYLES = new Set<NotificationBundleStyle>([
   'individual',
@@ -45,6 +46,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   moduleEventEnabled: false,
   extensionEnabled: false,
   adminAnnouncementEnabled: true,
+  liveEnabled: true,
   inAppEnabled: true,
   emailEnabled: false,
   webPushEnabled: false,
@@ -80,17 +82,6 @@ function normalizeFrequency(value: unknown, fallback: NotificationFrequency): No
 function objectOrEmpty(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
   return value as Record<string, unknown>
-}
-
-function normalizeQuietHours(value: unknown, fallback: unknown): QuietHoursPreferences | Record<string, never> {
-  const input = objectOrEmpty(value)
-  if (!Object.keys(input).length) return objectOrEmpty(fallback) as QuietHoursPreferences | Record<string, never>
-  return {
-    enabled: isBoolean(input.enabled) ? input.enabled : false,
-    start: typeof input.start === 'string' ? input.start.slice(0, 16) : undefined,
-    end: typeof input.end === 'string' ? input.end.slice(0, 16) : undefined,
-    timezone: typeof input.timezone === 'string' ? input.timezone.slice(0, 64) : undefined,
-  }
 }
 
 function normalizeBooleanRecord<T extends string>(
@@ -145,6 +136,7 @@ function mapPreferences(row: NotificationPreferenceRow): NotificationPreferences
     moduleEventEnabled: row.module_event_enabled,
     extensionEnabled: row.extension_enabled,
     adminAnnouncementEnabled: row.admin_announcement_enabled,
+    liveEnabled: row.live_enabled,
     inAppEnabled: row.in_app_enabled,
     emailEnabled: row.email_enabled,
     webPushEnabled: row.web_push_enabled,
@@ -168,7 +160,31 @@ export class NotificationPreferencesService {
   constructor(private readonly db: ModulaDb) {}
 
   async get(accountId: string): Promise<NotificationPreferencesDto> {
-    return mapPreferences(await this.ensureRow(accountId))
+    const row = await this.ensureRow(accountId)
+    const dto = mapPreferences(row)
+    // Quiet Hours is canonical in the push-preferences store (flaw-hunt
+    // H10 / no-fakes D-D1, migration 162): this DTO's quietHours is composed
+    // from that store, never from the deprecated quiet_hours column here.
+    dto.quietHours = await this.canonicalQuietHours(row.actor_id)
+    return dto
+  }
+
+  /** The one canonical Quiet Hours window for an actor: the push-preferences row. */
+  private async canonicalQuietHours(actorId: string): Promise<QuietHoursPreferences> {
+    const row = await this.db
+      .selectFrom('push_notification_preferences')
+      .selectAll()
+      .where('actor_id', '=', actorId)
+      .executeTakeFirst()
+    if (!row) {
+      // No canonical row yet: read back the same default window the push
+      // endpoint returns once its ensure() has created the row from the
+      // column defaults, so both endpoints agree for a brand-new user.
+      return {enabled: false, start: '22:00', end: '07:00', timezone: 'UTC', manualActive: false, manualUntil: null, activeNow: false, effectiveEndsAt: null}
+    }
+    // Same composition as the push endpoint, including the manual
+    // (Focus DND) form and the effective state — one store, one truth.
+    return toQuietHoursDto(row)
   }
 
   async patch(
@@ -181,6 +197,17 @@ export class NotificationPreferencesService {
       patch.expectedVersion !== current.version
     ) {
       throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+    }
+    // A quietHours patch on this endpoint writes the canonical
+    // push-preferences store (migration 162), validated by that service;
+    // the deprecated quiet_hours column below is only ever cleared.
+    let patchedQuietHours: QuietHoursPreferences | undefined
+    if (patch.quietHours !== undefined) {
+      const push = await new PushPreferencesService(this.db).patch(
+        current.actor_id,
+        {quietHours: patch.quietHours},
+      )
+      patchedQuietHours = push.quietHours
     }
     const next = {
       follow_enabled: isBoolean(patch.followEnabled)
@@ -210,12 +237,13 @@ export class NotificationPreferencesService {
       admin_announcement_enabled: isBoolean(patch.adminAnnouncementEnabled)
         ? patch.adminAnnouncementEnabled
         : current.admin_announcement_enabled,
+      live_enabled: isBoolean(patch.liveEnabled) ? patch.liveEnabled : current.live_enabled,
       in_app_enabled: isBoolean(patch.inAppEnabled) ? patch.inAppEnabled : current.in_app_enabled,
       email_enabled: isBoolean(patch.emailEnabled) ? patch.emailEnabled : current.email_enabled,
       web_push_enabled: isBoolean(patch.webPushEnabled) ? patch.webPushEnabled : current.web_push_enabled,
       frequency: patch.frequency === undefined ? current.frequency : normalizeFrequency(patch.frequency, current.frequency),
       digest_mode: isBoolean(patch.digestMode) ? patch.digestMode : current.digest_mode,
-      quiet_hours: normalizeQuietHours(patch.quietHours, current.quiet_hours),
+      quiet_hours: {} as Record<string, never>,
       channel_preferences: normalizeBooleanRecord(patch.channelPreferences, current.channel_preferences, CHANNELS),
       category_preferences: normalizeBooleanRecord(patch.categoryPreferences, current.category_preferences, CATEGORIES),
       module_preferences: normalizeModulePreferences(patch.modulePreferences, current.module_preferences),
@@ -268,7 +296,7 @@ export class NotificationPreferencesService {
         webPushEnabled: next.web_push_enabled,
         frequency: next.frequency,
         digestMode: next.digest_mode,
-        quietHours: next.quiet_hours,
+        quietHours: patchedQuietHours ?? await this.canonicalQuietHours(current.actor_id),
         channelPreferences: next.channel_preferences,
         categoryPreferences: next.category_preferences,
         modulePreferences: next.module_preferences,
@@ -312,6 +340,7 @@ export class NotificationPreferencesService {
         module_event_enabled: DEFAULT_NOTIFICATION_PREFERENCES.moduleEventEnabled,
         extension_enabled: DEFAULT_NOTIFICATION_PREFERENCES.extensionEnabled,
         admin_announcement_enabled: DEFAULT_NOTIFICATION_PREFERENCES.adminAnnouncementEnabled,
+        live_enabled: DEFAULT_NOTIFICATION_PREFERENCES.liveEnabled,
         in_app_enabled: DEFAULT_NOTIFICATION_PREFERENCES.inAppEnabled,
         email_enabled: DEFAULT_NOTIFICATION_PREFERENCES.emailEnabled,
         web_push_enabled: DEFAULT_NOTIFICATION_PREFERENCES.webPushEnabled,

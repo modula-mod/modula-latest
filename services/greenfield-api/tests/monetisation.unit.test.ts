@@ -1,0 +1,229 @@
+import {describe, expect, it} from 'vitest'
+import {
+  creatorShareOf,
+  DEFAULT_CREATOR_SHARE,
+  DEFAULT_PAYOUT_THRESHOLD_MINOR,
+  DEFAULT_SUBSCRIPTION_TIERS,
+  parseCurrency,
+  parseShare,
+  parseSubscriptionTiers,
+  parseThresholdMinor,
+  platformShareOf,
+} from '../src/domains/monetisation/config.js'
+import {FakePaymentProvider} from '../src/domains/monetisation/providers/fake.js'
+import {StripeProvider} from '../src/domains/monetisation/providers/stripe.js'
+import {signStripeWebhookPayload, verifyStripeWebhookSignature} from '../src/domains/monetisation/providers/types.js'
+
+// P2 unit tests: no database. Config defaults/validation, the
+// creator/platform split maths, the Stripe request shapes (stubbed
+// fetch) and the webhook HMAC verification.
+describe('Monetisation config defaults', () => {
+  it('ships the documented defaults', () => {
+    expect(DEFAULT_CREATOR_SHARE).toBe(0.7)
+    expect(DEFAULT_PAYOUT_THRESHOLD_MINOR).toBe(5000)
+    expect(DEFAULT_SUBSCRIPTION_TIERS).toEqual([
+      {id: 'supporter', name: 'Supporter', priceMinor: 299, currency: 'USD', perks: ['Subscriber badge', 'Creator updates']},
+      {id: 'fan', name: 'Fan', priceMinor: 499, currency: 'USD', perks: ['Subscriber badge', 'Creator updates', 'Exclusive posts']},
+      {id: 'superfan', name: 'Super Fan', priceMinor: 999, currency: 'USD', perks: ['Subscriber badge', 'Creator updates', 'Exclusive posts', 'Monthly shout-out']},
+    ])
+  })
+
+  it('splits a gross payment 70/30 with the remainder to the platform', () => {
+    expect(creatorShareOf(1000, 0.7)).toBe(700)
+    expect(platformShareOf(1000, 0.7)).toBe(300)
+    // Odd cents round down for the creator; the platform keeps the remainder.
+    expect(creatorShareOf(999, 0.7)).toBe(699)
+    expect(platformShareOf(999, 0.7)).toBe(300)
+    expect(creatorShareOf(999, 0.7) + platformShareOf(999, 0.7)).toBe(999)
+    // Tips settle 100% by default.
+    expect(creatorShareOf(5000, 1)).toBe(5000)
+    expect(platformShareOf(5000, 1)).toBe(0)
+  })
+
+  it('parses and validates the tier override JSON', () => {
+    expect(parseSubscriptionTiers(undefined, 'USD')).toEqual(DEFAULT_SUBSCRIPTION_TIERS)
+    expect(parseSubscriptionTiers('', 'EUR').every(tier => tier.currency === 'EUR')).toBe(true)
+    const custom = parseSubscriptionTiers(JSON.stringify([{id: 'gold', name: 'Gold', priceMinor: 1999}]), 'USD')
+    expect(custom).toEqual([{id: 'gold', name: 'Gold', priceMinor: 1999, currency: 'USD', perks: []}])
+    expect(() => parseSubscriptionTiers('not json', 'USD')).toThrow('must be valid JSON')
+    expect(() => parseSubscriptionTiers('[]', 'USD')).toThrow('1-5 tiers')
+    expect(() => parseSubscriptionTiers(JSON.stringify([{id: 'Bad ID', name: 'x', priceMinor: 100}]), 'USD')).toThrow('id must match')
+    expect(() => parseSubscriptionTiers(JSON.stringify([{id: 'a', name: 'x', priceMinor: 10}]), 'USD')).toThrow('priceMinor')
+    expect(() => parseSubscriptionTiers(JSON.stringify([{id: 'a', name: 'x', priceMinor: 100}, {id: 'a', name: 'y', priceMinor: 100}]), 'USD')).toThrow('repeats tier id')
+  })
+
+  it('parses currency, shares and thresholds fail-closed', () => {
+    expect(parseCurrency(undefined)).toBe('USD')
+    expect(parseCurrency('eur')).toBe('EUR')
+    expect(() => parseCurrency('USDD')).toThrow('3-letter code')
+    expect(parseShare(undefined, 'x', 0.7)).toBe(0.7)
+    expect(parseShare('0.5', 'x', 0.7)).toBe(0.5)
+    expect(() => parseShare('1.5', 'x', 0.7)).toThrow('0-1')
+    expect(parseThresholdMinor(undefined)).toBe(5000)
+    expect(parseThresholdMinor('0')).toBe(0)
+    expect(() => parseThresholdMinor('-1')).toThrow('non-negative integer')
+  })
+})
+
+describe('Stripe webhook signatures', () => {
+  const secret = 'whsec_test_secret'
+  const body = Buffer.from(JSON.stringify({type: 'payment_intent.succeeded', id: 'evt_1'}), 'utf8')
+
+  it('verifies a signature the signer produced', () => {
+    const header = signStripeWebhookPayload(secret, body)
+    expect(verifyStripeWebhookSignature(secret, body, header)).toBe(true)
+  })
+
+  it('rejects a tampered body, a wrong secret, a missing header and a stale timestamp', () => {
+    const header = signStripeWebhookPayload(secret, body)
+    expect(verifyStripeWebhookSignature(secret, Buffer.from('tampered', 'utf8'), header)).toBe(false)
+    expect(verifyStripeWebhookSignature('other-secret', body, header)).toBe(false)
+    expect(verifyStripeWebhookSignature(secret, body, undefined)).toBe(false)
+    expect(verifyStripeWebhookSignature(undefined, body, header)).toBe(false)
+    const stale = signStripeWebhookPayload(secret, body, Math.floor(Date.now() / 1000) - 3600)
+    expect(verifyStripeWebhookSignature(secret, body, stale)).toBe(false)
+  })
+})
+
+describe('StripeProvider request shapes (stubbed fetch)', () => {
+  type Call = {url: string; init: {method: string; headers: Record<string, string>; body: string}}
+  function stubFetch(responses: Record<string, unknown>) {
+    const calls: Call[] = []
+    const fetchImpl = async (url: string, init: {method: string; headers: Record<string, string>; body: string}) => {
+      calls.push({url, init})
+      const path = url.replace('https://api.stripe.com/v1', '')
+      const body = responses[path]
+      if (!body) throw new Error(`unexpected Stripe call ${path}`)
+      return {ok: true, status: 200, json: async () => body}
+    }
+    return {calls, fetchImpl}
+  }
+
+  it('reports unconfigured without a secret key and refuses money calls', async () => {
+    const provider = new StripeProvider(null, null)
+    expect(provider.configured).toBe(false)
+    await expect(provider.createPaymentIntent({
+      amountMinor: 100, currency: 'USD', description: 'x', metadata: {}, idempotencyKey: 'k1',
+    })).rejects.toThrow('not configured')
+  })
+
+  it('creates a payment intent with the amount, currency, description, metadata and idempotency key', async () => {
+    const {calls, fetchImpl} = stubFetch({'/payment_intents': {id: 'pi_123', client_secret: 'pi_123_secret_abc'}})
+    const provider = new StripeProvider('sk_test_123', 'whsec_123', fetchImpl as never)
+    expect(provider.configured).toBe(true)
+    const result = await provider.createPaymentIntent({
+      amountMinor: 250, currency: 'USD', description: 'Modula tip',
+      metadata: {modula_kind: 'tip', modula_id: 'tip-1'}, idempotencyKey: 'tip-tip-1',
+    })
+    expect(result).toEqual({providerReference: 'pi_123', clientSecret: 'pi_123_secret_abc'})
+    expect(calls).toHaveLength(1)
+    const call = calls[0]!
+    expect(call.url).toBe('https://api.stripe.com/v1/payment_intents')
+    expect(call.init.method).toBe('POST')
+    expect(call.init.headers['Idempotency-Key']).toBe('tip-tip-1')
+    expect(call.init.headers.Authorization).toMatch(/^Basic /)
+    expect(call.init.headers['Stripe-Version']).toBe('2024-06-20')
+    const params = new URLSearchParams(call.init.body)
+    expect(params.get('amount')).toBe('250')
+    expect(params.get('currency')).toBe('usd')
+    expect(params.get('metadata[modula_kind]')).toBe('tip')
+    expect(params.get('metadata[modula_id]')).toBe('tip-1')
+  })
+
+  it('creates a subscription via customer + cached price + subscription, returning the first invoice client secret', async () => {
+    const {calls, fetchImpl} = stubFetch({
+      '/customers': {id: 'cus_1'},
+      '/prices': {id: 'price_1'},
+      '/subscriptions': {
+        id: 'sub_1',
+        current_period_start: 1700000000,
+        current_period_end: 1702592000,
+        latest_invoice: {payment_intent: {client_secret: 'pi_sub_secret'}},
+      },
+    })
+    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const input = {
+      customerEmail: 'fan@example.com', tierId: 'fan', tierName: 'Fan',
+      amountMinor: 499, currency: 'USD', description: 'Modula creator subscription — Fan',
+      metadata: {modula_kind: 'subscription', modula_id: 'sub-1'}, idempotencyKey: 'subscription-sub-1',
+    }
+    const first = await provider.createRecurringSubscription(input)
+    expect(first.providerReference).toBe('sub_1')
+    expect(first.providerCustomerReference).toBe('cus_1')
+    expect(first.providerPriceReference).toBe('price_1')
+    expect(first.clientSecret).toBe('pi_sub_secret')
+    expect(first.currentPeriodStart).toEqual(new Date(1700000000 * 1000))
+    // The price is cached per tier: a second subscription reuses price_1 without calling /prices again.
+    const second = await provider.createRecurringSubscription({...input, idempotencyKey: 'subscription-sub-2'})
+    expect(second.providerPriceReference).toBe('price_1')
+    expect(calls.filter(call => call.url.endsWith('/prices'))).toHaveLength(1)
+    expect(calls.filter(call => call.url.endsWith('/customers'))).toHaveLength(2)
+  })
+
+  it('creates a fresh price when the tier is renamed, because the name is baked into the price', async () => {
+    const {calls, fetchImpl} = stubFetch({
+      '/customers': {id: 'cus_1'},
+      '/prices': {id: 'price_1'},
+      '/subscriptions': {
+        id: 'sub_1',
+        current_period_start: 1700000000,
+        current_period_end: 1702592000,
+        latest_invoice: {payment_intent: {client_secret: 'pi_sub_secret'}},
+      },
+    })
+    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const input = {
+      customerEmail: 'fan@example.com', tierId: 'fan', tierName: 'Fan',
+      amountMinor: 499, currency: 'USD', description: 'Modula creator subscription — Fan',
+      metadata: {modula_kind: 'subscription', modula_id: 'sub-1'}, idempotencyKey: 'subscription-sub-1',
+    }
+    await provider.createRecurringSubscription(input)
+    // Same tier id, amount and currency, but a new tier name: the cached
+    // price carries the old product name, so a new price must be created.
+    await provider.createRecurringSubscription({...input, tierName: 'Super Fan', idempotencyKey: 'subscription-sub-2'})
+    const priceCalls = calls.filter(call => call.url.endsWith('/prices'))
+    expect(priceCalls).toHaveLength(2)
+    expect(new URLSearchParams(priceCalls[1]!.init.body).get('product_data[name]')).toBe('Modula creator subscription — Super Fan')
+  })
+
+  it('cancels at period end by default and immediately when asked', async () => {
+    const {calls, fetchImpl} = stubFetch({'/subscriptions/sub_1': {id: 'sub_1'}})
+    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    await provider.cancelSubscription({providerReference: 'sub_1', immediate: false})
+    expect(new URLSearchParams(calls[0]!.init.body).get('cancel_at_period_end')).toBe('true')
+    expect(calls[0]!.init.method).toBe('POST')
+    await provider.cancelSubscription({providerReference: 'sub_1', immediate: true})
+    expect(calls[1]!.init.method).toBe('DELETE')
+  })
+
+  it('creates a payout on the connected account and surfaces Stripe errors', async () => {
+    const {calls, fetchImpl} = stubFetch({'/payouts': {id: 'po_1', status: 'paid'}})
+    const provider = new StripeProvider('sk_test_123', null, fetchImpl as never)
+    const result = await provider.createPayout({
+      amountMinor: 5000, currency: 'USD', destinationAccountId: 'acct_1',
+      description: 'Modula creator payout', idempotencyKey: 'payout-1',
+    })
+    expect(result).toEqual({providerReference: 'po_1', state: 'paid'})
+    expect(calls[0]!.init.headers['Stripe-Account']).toBe('acct_1')
+    const failing = new StripeProvider('sk_test_123', null, (async () => ({
+      ok: false, status: 402,
+      json: async () => ({error: {message: 'Your card was declined.', code: 'card_declined'}}),
+    })) as never)
+    await expect(failing.createPaymentIntent({
+      amountMinor: 100, currency: 'USD', description: 'x', metadata: {}, idempotencyKey: 'k',
+    })).rejects.toThrow('Your card was declined.')
+  })
+})
+
+describe('FakePaymentProvider', () => {
+  it('records calls and signs webhooks the Stripe way', async () => {
+    const fake = new FakePaymentProvider('test-webhook-secret')
+    expect(fake.configured).toBe(true)
+    const intent = await fake.createPaymentIntent({amountMinor: 100, currency: 'USD', description: 'x', metadata: {}, idempotencyKey: 'k'})
+    expect(intent.providerReference).toMatch(/^pi_fake_/)
+    expect(intent.clientSecret).toContain('_secret_fake')
+    const body = Buffer.from(JSON.stringify({type: 'payment_intent.succeeded'}), 'utf8')
+    expect(fake.verifyWebhookSignature(body, fake.signWebhook(body))).toBe(true)
+    expect(fake.verifyWebhookSignature(body, 't=1,v1=deadbeef')).toBe(false)
+  })
+})

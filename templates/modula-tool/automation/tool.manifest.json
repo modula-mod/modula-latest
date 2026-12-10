@@ -1,0 +1,245 @@
+{
+  "manifestVersion": 2,
+  "moduleId": "digital.modula.tool.fixture-notes-auto-tag",
+  "name": "Fixture Notes Auto Tag",
+  "description": "Tags new notes automatically when they are created.",
+  "version": "1.0.0",
+  "standardVersion": "2.1.0",
+  "sectionVersions": {
+    "identity": "2.0.0",
+    "lifecycle": "2.0.0",
+    "backend": "2.0.0",
+    "engines": "2.0.0",
+    "ai": "2.0.0",
+    "permissions": "2.0.0",
+    "settings": "2.0.0",
+    "routes": "2.0.0",
+    "views": "2.0.0",
+    "records": "2.0.0",
+    "actions": "2.0.0",
+    "functions": "2.0.0",
+    "jobs": "2.0.0",
+    "events": "2.0.0",
+    "notifications": "2.0.0",
+    "search": "2.0.0",
+    "exports": "2.0.0",
+    "imports": "2.0.0",
+    "synchronization": "2.0.0",
+    "dependencies": "2.0.0",
+    "optionalDependencies": "2.0.0",
+    "integrations": "2.0.0",
+    "billing": "2.0.0",
+    "telemetry": "2.0.0",
+    "diagnostics": "2.0.0",
+    "accessibility": "2.0.0",
+    "localization": "2.0.0",
+    "appearance": "2.0.0",
+    "onboarding": "2.0.0",
+    "migrations": "2.0.0",
+    "capabilities": "2.0.0",
+    "services": "2.0.0",
+    "apis": "2.0.0",
+    "hooks": "2.0.0",
+    "metrics": "2.0.0",
+    "storage": "2.0.0",
+    "widgets": "2.0.0",
+    "navigation": "2.0.0",
+    "ui": "2.0.0",
+    "automation": "2.0.0",
+    "offline": "2.0.0",
+    "realtime": "2.0.0",
+    "versioning": "2.0.0",
+    "compatibilityMatrix": "2.0.0",
+    "marketplace": "2.0.0"
+  },
+  "publisher": {
+    "publisherId": "modula",
+    "displayName": "Modula",
+    "website": "https://modula.digital"
+  },
+  "source": {
+    "provider": "github",
+    "repository": "modula-mod/modula-latest",
+    "commit": "09eafbc14f7fda8143e6e38eca01ba3a16f76b24",
+    "manifestPath": "tool.manifest.json",
+    "releaseTag": "digital.modula.tool.fixture-notes-auto-tag-v1.0.0",
+    "releaseAssetName": "digital.modula.tool.fixture-notes-auto-tag-1.0.0.tgz"
+  },
+  "license": {
+    "status": "firstParty",
+    "evidenceIds": [
+      "forge-generated-first-party"
+    ]
+  },
+  "trust": {
+    "requestedLevel": "firstParty"
+  },
+  "compatibility": {
+    "minimumGreenfieldVersion": "0.1.0",
+    "minimumModulaHostVersion": "0.1.0",
+    "protocolVersions": [
+      "greenfield.v1"
+    ],
+    "platforms": [
+      "web",
+      "ios",
+      "android"
+    ]
+  },
+  "permissions": [
+    {
+      "permission": "records:module.digital.modula.fixture-notes.note:write",
+      "reason": "Add tags to new notes through the host function",
+      "risk": "medium"
+    },
+    {
+      "permission": "records:module.digital.modula.fixture-notes.tag:read",
+      "reason": "Read tags",
+      "risk": "low"
+    },
+    {
+      "permission": "notes.events.subscribe",
+      "reason": "Subscribe to note creation events",
+      "risk": "low"
+    }
+  ],
+  "dependencies": [],
+  "contributions": {
+    "schemas": [],
+    "routes": [],
+    "functions": [],
+    "events": [
+      {
+        "id": "digital.modula.tool.fixture-notes-auto-tag.events.vault-note-created-v1",
+        "title": "Automation on vault.note.created.v1",
+        "eventType": "vault.note.created.v1",
+        "direction": "subscribes"
+      }
+    ]
+  },
+  "familyBindings": [
+    {
+      "target": "digital.modula.fixture-notes",
+      "collection": "digital.modula.fixture-notes.note",
+      "mode": "write",
+      "via": "function",
+      "functionId": "note-add-tag",
+      "capabilities": [
+        "records.write"
+      ]
+    },
+    {
+      "target": "digital.modula.fixture-notes",
+      "collection": "digital.modula.fixture-notes.tag",
+      "mode": "read",
+      "via": "records",
+      "capabilities": [
+        "records.read"
+      ]
+    }
+  ],
+  "dependencyGraph": {
+    "version": "2.0.0",
+    "requires": [],
+    "optional": [],
+    "recommended": [],
+    "conflicts": [],
+    "replaces": [],
+    "provides": []
+  },
+  "capabilityDiscovery": {
+    "version": "2.0.0"
+  },
+  "serviceRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "apiRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "hookRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "permissionModel": {
+    "version": "2.0.0",
+    "categories": {}
+  },
+  "jobRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "storageModel": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "widgetRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "navigationRegistry": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "uiContributions": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "eventBus": {
+    "version": "2.0.0",
+    "items": []
+  },
+  "extensionProduct": {
+    "version": "2.0.0",
+    "kind": "tool",
+    "targets": [
+      {
+        "productId": "digital.modula.fixture-notes",
+        "versionRange": "^1.0.0",
+        "requiredCapabilities": [
+          "records.write",
+          "records.read"
+        ],
+        "requiredExtensionPoints": [
+          "digital.modula.fixture-notes.note.after-save"
+        ]
+      }
+    ],
+    "extensionPoints": [],
+    "contributions": [
+      {
+        "id": "digital.modula.tool.fixture-notes-auto-tag.contrib.auto-tag",
+        "title": "Auto tag on save",
+        "kind": "background.action",
+        "extensionPoint": "digital.modula.fixture-notes.note.after-save",
+        "actionId": "digital.modula.tool.fixture-notes-auto-tag.action.auto-tag",
+        "requiredCapability": "notes.events.subscribe"
+      }
+    ],
+    "retention": {
+      "defaultMode": "KEEP_DATA",
+      "supportsUserChoice": true,
+      "metadataNamespace": "digital.modula.tool.fixture-notes-auto-tag"
+    },
+    "graphPolicy": {
+      "maxDepth": 16,
+      "maxNodes": 256
+    }
+  },
+  "tool": {
+    "host": {
+      "moduleId": "digital.modula.fixture-notes",
+      "versionRange": "^1.0.0"
+    },
+    "hostCapabilities": [],
+    "operations": [],
+    "hostFunctions": [
+      "note-add-tag"
+    ]
+  },
+  "integrity": {
+    "manifestSha256": "4589e6657af34ae030053e1833263d9042c10e66f4788459844f14d99cf9d516",
+    "releaseSha256": "07ef5bf7d176266c7c95f0dbfc4ce1b4a0f16e898375eea7dc6b7afb0935d872"
+  }
+}

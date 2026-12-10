@@ -1,0 +1,59 @@
+# Implementation status
+
+**Status labels used on this page:** Historical intent · Current implementation · Proposal · Future work
+**Verified:** 2026-12-10 against `modula-latest` main `8832137cff481a7f71eb26ab57ed8feecd23d325`
+
+This is the single status table for the specification. "Exists" means verified
+in code, routes, migrations or contracts in this repository. It does not mean
+deployed, device-accepted or product-complete; those are separate gates.
+
+## Current implementation, system by system
+
+| System | What exists now | What must not be claimed yet |
+| --- | --- | --- |
+| **GAIA** | Provider-neutral `GaiaPlanner` interface (`packages/intelligence-contracts/src/domain.ts`); GAI-01 `DeterministicTestPlanner` fixtures and GAI-02 `DynamicPlanner` (`dynamic-deterministic-v0`, `packages/intelligence-governance/src/gaia.ts`): deterministic planning over advertised capabilities, denied-intent scan first, at most 8 steps (`MAX_DYNAMIC_PLAN_STEPS`), no model call in the governed path, no cross-step data flow, no invented record content. | A general reasoning/generation runtime, autonomous tool intelligence, or a direct executor. No founder-confirmed GAIA expansion is known. |
+| **AKI — Artificial Knowledge Incubator** | AKI v0, `DeterministicAkiDecisionFabric` (`packages/intelligence-governance/src/aki.ts`): deterministic schema, capability-registration, permission, policy, risk and evidence checks with stable reason codes. GAI-02 evidence can include the live capability descriptor plus its SHA-256 (`action-boundary.ts`). Verdicts and checks persist in `intelligence_aki_decisions` (migration 056). | Knowledge incubation, deliberation, contradiction/knowledge-graph reasoning, benchmarking or full epistemic governance as a working runtime. `conflicts` is always empty today; `allow_with_conditions` is in the contract but never emitted by v0. |
+| **AGI Governor** | `GovernorV0` (`packages/intelligence-governance/src/governor.ts`) maps an exact AKI decision and risk to `autonomous`, `human_required` or `blocked`; AKI deny and financial risk block, abstain requires a human. Decisions persist in `intelligence_governor_decisions`. | Persistent objectives, controlled evolution, identity continuity, lifecycle/deployment governance, or achieved human-level AGI. `supervised` is in the contract but never produced by v0. |
+| **MAR / Command Layer / Runtime** | `MissionRuntime` kernel with state-machine enforcement, budgets (8 steps, 32 iterations, 30 s) and 24-hour approval expiry (`packages/mar-runtime/src/runtime.ts`); `assertCommandBoundary` revalidation (`packages/intelligence-governance/src/command.ts`); server binding and store (`services/greenfield-api/src/intelligence/`); registered execution of `record.query` and `record.create` only, with idempotency and approval checks. Routes under `/v1/intelligence`. | Unrestricted agents; shell, SQL, filesystem or arbitrary HTTP; model output as authority; a general capability catalogue beyond the two executable families. |
+| **Ledger** | `intelligence_ledger_events` (migration 056), append-only by PostgreSQL trigger; missions, decisions, approvals, executions, artefacts and evidence are attributable; secrets-shaped keys redacted. | A complete evidence/knowledge history for every Modula intelligence surface. Kaizen, for example, keeps its own append-only audit table. |
+| **Circuit Memory** | `CircuitCard` / `CircuitRevision` / `CircuitState` contracts and tables `intelligence_circuits`, `intelligence_circuit_revisions` (migration 056). A successful mission never automatically activates a Circuit. | A Circuit Memory service. No server service, route or promotion/reuse path was found; the contracts are referenced only by schema/types and tests. |
+| **Kaizen** | Nodus Kaizen server loop (migration 104, `services/greenfield-api/src/intelligence/kaizen/`, `/v1/intelligence/nodus/kaizen/...`): consent-gated friction capture (three switches, all default off), deterministic classification, proposals, user approval, bounded application, own append-only audit. | Autonomous retraining, or autonomous code, policy or prompt changes. Dataset candidates can only be `pending_review`. |
+| **Foundry** | Stage 0 (migration 135, `services/greenfield-api/src/intelligence/foundry/`, admin routes): provenance registry, dataset/run/manifest/evaluation/review-pack records, sealed runs, frozen promotion gates. Two thresholds are deliberately unset decisions. | A training factory in operation. The governing rule still forbids training until provenance, review and evaluation gates exist. |
+| **Claims Graph** | Named in architecture, phase, preview and MCP material only. | A working claims/knowledge-graph service; none was found in the checked server packages. |
+| **Nodus** | Separate existing system: shared semantics in `@modula/intelligence-core`; server release routes (`/v1/intelligence/nodus/releases...`), encrypted backup (`/v1/me/nodus/backup`, migration 108), Kaizen and Foundry surfaces. Device-local inference is owned by the native app, outside this repository. | That server code performs on-device inference, or that local intelligence carries server authority. |
+| **Moliboo** | Separate existing system: Genesis companion and certificate (migrations 099–100, `docs/moliboo/GENESIS.md`), provider-neutral identity assembly (`services/greenfield-api/src/ai/moliboo-identity.ts`); identity is not tied permanently to any single model. | That the full GAIA → AKI → Governor → Circuit Memory → Kaizen capability-learning lifecycle is operational end to end. |
+
+## Contracts: current versus proposed
+
+*Current implementation.* `AkiVerdict` in
+`packages/intelligence-contracts/src/domain.ts`, mirrored by the migration 056
+check constraint:
+
+```text
+allow | allow_with_conditions | require_approval | deny | abstain
+```
+
+*Proposal.* `PASS | DENY | ABSTAIN | QUARANTINE` is proposed standardisation
+only, requiring an explicit migration decision. `quarantined` currently exists
+as a Circuit state and a Foundry lifecycle stage, not as an AKI verdict. See
+[aki/VERDICT_CONTRACT.md](aki/VERDICT_CONTRACT.md).
+
+## Historical intent and future work
+
+The definitions, responsibilities and questions are historical intent
+([PROVENANCE.md](PROVENANCE.md)). Everything in the right-hand column above is
+future work until code, routes or migrations prove otherwise — and when they
+do, this table changes in the same change that builds them.
+
+## Constitutional material: status
+
+*Proposal / future work, unless the table above proves otherwise.* The
+separation of cognitive powers and ten principles in
+[INTELLIGENCE_CONSTITUTION.md](INTELLIGENCE_CONSTITUTION.md) are foundational
+specification principles. The knowledge lifecycle and epistemic states, T0–T4
+governance tiers, the MCIA name, full epistemic governance, Moliboo continuity
+testing and erasure-aware Ledger design are **not implemented**. Current risk
+is `ActionRisk`; current AKI verdicts are `allow`, `allow_with_conditions`,
+`require_approval`, `deny` and `abstain`. Proposed verdict language and
+lifecycle states must not be substituted for the live contract. Institutions
+in the constitution are responsibilities, not the current production topology.

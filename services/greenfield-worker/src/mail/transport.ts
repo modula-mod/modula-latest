@@ -9,6 +9,9 @@ export type MailTransportInput = {
   /** The mail job's template id. When it names personalised mail, the
    * personalised sender (MODULA_MAIL_FROM_PERSONALISED) is used (see resolveMailSender). */
   templateId?: string
+  /** The mail job's persisted Message-ID, generated once at enqueue. Set on
+   * the outgoing message so every delivery attempt sends the same one. */
+  messageId?: string
 }
 
 export type MailSender = {
@@ -69,7 +72,7 @@ export async function sendTransactionalMail(
     throw new MailDeliveryError('authentication', 'Transactional mail transport is disabled', true)
   }
   if (config.mailTransport === 'log') {
-    return {providerMessageId: `log:${Date.now()}`}
+    return {providerMessageId: input.messageId ?? `log:${Date.now()}`}
   }
 
   const sender = resolveMailSender(config, input.templateId)
@@ -94,8 +97,9 @@ export async function sendTransactionalMail(
       subject: input.subject,
       text: input.text,
       html: input.html,
+      messageId: input.messageId,
     })
-    return {providerMessageId: String(result.messageId ?? `smtp:${Date.now()}`)}
+    return {providerMessageId: String(result.messageId ?? input.messageId ?? `smtp:${Date.now()}`)}
   } catch (error) {
     throw classifySmtpError(error)
   }

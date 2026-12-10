@@ -2,7 +2,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 import {classifyApnsResponse, type ApnsEnvironment, type PushSender} from './apns.js'
 import {classifyWebPushResponse, type WebPushSender} from './webpush.js'
-import {quietHoursEnd} from './quiet-hours.js'
+import {effectiveQuietHoursEnd} from './quiet-hours.js'
 
 export const PUSH_MAX_ATTEMPTS = 6
 const LEASE_MS = 60_000
@@ -30,6 +30,7 @@ const PREFERENCE_COLUMN: Record<string, string> = {
   stories: 'stories_enabled',
   moliboo_care: 'moliboo_care_enabled',
   gubic_invites: 'gubic_invites_enabled',
+  live: 'live_enabled',
 }
 
 /** Exponential backoff: 30s, 1m, 2m, 4m, 8m … capped at 1h. */
@@ -173,10 +174,21 @@ async function claim(db: ModulaWorkerDb, batchSize: number, now: Date): Promise<
   return result.rows
 }
 
-async function finish(db: ModulaWorkerDb, id: string, set: Record<string, unknown>): Promise<void> {
+/**
+ * Records the outcome of a claimed delivery. The claim token is the
+ * attempts value stamped by claim() (it increments attempts atomically
+ * when a row enters 'sending'): finish only applies while the row is
+ * still 'sending' at that exact attempt. If this pass outlived its 60s
+ * lease and a later pass reclaimed the row, the reclaim bumped attempts,
+ * so no row matches and the stale pass cannot overwrite the new owner's
+ * state (mirrors the lease-owner guards in jobs/claim.ts).
+ */
+async function finish(db: ModulaWorkerDb, id: string, claimAttempts: number, set: Record<string, unknown>): Promise<void> {
   await db.updateTable('push_deliveries')
     .set({...set, lease_expires_at: null, updated_at: new Date()} as any)
     .where('id', '=', id)
+    .where('status', '=', 'sending')
+    .where('attempts', '=', claimAttempts)
     .execute()
 }
 
@@ -215,16 +227,18 @@ export async function runPushPass(
         .where('actor_id', '=', row.recipient_actor_id).executeTakeFirst()
       const column = PREFERENCE_COLUMN[row.category]
       if (prefs && (!prefs.push_enabled || (column && (prefs as any)[column] === false))) {
-        await finish(db, row.id, {status: 'suppressed', last_error: 'disabled by preferences'})
+        await finish(db, row.id, row.attempts, {status: 'suppressed', last_error: 'disabled by preferences'})
         result.suppressed++
         continue
       }
+      // One predicate for both forms of the canonical window: a manual
+      // activation (Focus DND, S2a) defers exactly like a scheduled window.
       const resumeAt = prefs
-        ? quietHoursEnd(now(), {enabled: prefs.quiet_hours_enabled, start: prefs.quiet_hours_start, end: prefs.quiet_hours_end, timezone: prefs.timezone})
+        ? effectiveQuietHoursEnd(now(), {enabled: prefs.quiet_hours_enabled, start: prefs.quiet_hours_start, end: prefs.quiet_hours_end, timezone: prefs.timezone, manualActive: prefs.quiet_hours_manual_active, manualUntil: prefs.quiet_hours_manual_until})
         : null
       if (resumeAt) {
         // Deferral does not consume a retry attempt.
-        await finish(db, row.id, {status: 'queued', next_attempt_at: resumeAt, attempts: row.attempts - 1})
+        await finish(db, row.id, row.attempts, {status: 'queued', next_attempt_at: resumeAt, attempts: row.attempts - 1})
         result.deferred++
         continue
       }
@@ -244,7 +258,7 @@ export async function runPushPass(
             .execute()
         : []
       if (tokens.length === 0 && subscriptions.length === 0) {
-        await finish(db, row.id, {status: 'suppressed', last_error: 'no active device or subscription'})
+        await finish(db, row.id, row.attempts, {status: 'suppressed', last_error: 'no active device or subscription'})
         result.suppressed++
         continue
       }
@@ -315,18 +329,18 @@ export async function runPushPass(
       }
 
       if (delivered > 0 && retryable === 0) {
-        await finish(db, row.id, {status: 'sent', sent_count: delivered, last_error: errors.join(', ') || null})
+        await finish(db, row.id, row.attempts, {status: 'sent', sent_count: delivered, last_error: errors.join(', ') || null})
         result.sent++
       } else if (retryable > 0 && row.attempts < PUSH_MAX_ATTEMPTS) {
         // Retries resend to every device; apns-collapse-id = delivery id
         // collapses duplicates on devices that already received it.
-        await finish(db, row.id, {
+        await finish(db, row.id, row.attempts, {
           status: 'queued', sent_count: delivered, last_error: errors.join(', ').slice(0, 500),
           next_attempt_at: new Date(now().getTime() + pushBackoffMs(row.attempts)),
         })
         result.retried++
       } else {
-        await finish(db, row.id, {
+        await finish(db, row.id, row.attempts, {
           status: delivered > 0 ? 'sent' : retryable > 0 ? 'dead_letter' : 'failed',
           sent_count: delivered,
           last_error: (errors.join(', ') || 'all push channels undeliverable').slice(0, 500),
@@ -336,7 +350,7 @@ export async function runPushPass(
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      await finish(db, row.id, row.attempts < PUSH_MAX_ATTEMPTS
+      await finish(db, row.id, row.attempts, row.attempts < PUSH_MAX_ATTEMPTS
         ? {status: 'queued', last_error: message.slice(0, 500), next_attempt_at: new Date(now().getTime() + pushBackoffMs(row.attempts))}
         : {status: 'dead_letter', last_error: message.slice(0, 500)})
       result.retried++

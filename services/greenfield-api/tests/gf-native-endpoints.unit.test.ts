@@ -69,10 +69,10 @@ describe('GF native endpoints: Nodus release descriptor validation (mirrors Nodu
   })
 
   it('reads configuration from the environment only, defaulting to disabled', () => {
-    expect(nativeEndpointOptionsFromEnv({})).toEqual({nodusReleaseIosJson: undefined, reelsByIdEnabled: false})
-    expect(nativeEndpointOptionsFromEnv({MODULA_REELS_BY_ID_ENABLED: '1'}).reelsByIdEnabled).toBe(false)
+    expect(nativeEndpointOptionsFromEnv({})).toEqual({nodusReleaseIosJson: undefined})
+    // P7 ungated GET /v1/reels/:id: a stale MODULA_REELS_BY_ID_ENABLED is ignored.
     expect(nativeEndpointOptionsFromEnv({MODULA_REELS_BY_ID_ENABLED: 'true', MODULA_NODUS_RELEASE_IOS_JSON: '{}'}))
-      .toEqual({nodusReleaseIosJson: '{}', reelsByIdEnabled: true})
+      .toEqual({nodusReleaseIosJson: '{}'})
   })
 })
 
@@ -108,15 +108,14 @@ describe('GF native endpoints: GET /v1/intelligence/nodus/releases/latest', () =
 })
 
 describe('GF native endpoints: GET /v1/reels/:id (no database)', () => {
-  it('is 404 when disabled, before auth or id checks', async () => {
-    const app = await appWith({reelsByIdEnabled: false})
-    expect((await app.inject({method: 'GET', url: '/v1/reels/abc'})).statusCode).toBe(404)
-    expect((await app.inject({method: 'GET', url: '/v1/reels/abc', headers: {'x-test-actor': 'a1'}})).statusCode).toBe(404)
+  it('is ungated (P7): auth runs before any id check, with no flag to disable it', async () => {
+    const app = await appWith({})
+    expect((await app.inject({method: 'GET', url: '/v1/reels/abc'})).statusCode).toBe(401)
     await app.close()
   })
 
-  it('requires an authenticated session when enabled', async () => {
-    const app = await appWith({reelsByIdEnabled: true})
+  it('requires an authenticated session', async () => {
+    const app = await appWith({})
     const res = await app.inject({method: 'GET', url: '/v1/reels/abc'})
     expect(res.statusCode).toBe(401)
     expect(res.json()).toMatchObject({ok: false, error: {code: 'UNAUTHENTICATED'}})
@@ -124,7 +123,7 @@ describe('GF native endpoints: GET /v1/reels/:id (no database)', () => {
   })
 
   it('rejects ids Native would never send with 400 before touching the database', async () => {
-    const app = await appWith({reelsByIdEnabled: true})
+    const app = await appWith({})
     // Dot segments are normalised away by the router and never reach the handler.
     for (const id of ['%2E%2E', '.']) {
       expect([400, 404], id).toContain((await app.inject({method: 'GET', url: `/v1/reels/${id}`, headers: {'x-test-actor': 'a1'}})).statusCode)
