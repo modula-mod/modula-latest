@@ -21,7 +21,7 @@ deployed, device-accepted or product-complete; those are separate gates.
 | **Foundry** | Stage 0 (migration 135, `services/greenfield-api/src/intelligence/foundry/`, admin routes): provenance registry, dataset/run/manifest/evaluation/review-pack records, sealed runs, frozen promotion gates. Two thresholds are deliberately unset decisions. | A training factory in operation. The governing rule still forbids training until provenance, review and evaluation gates exist. |
 | **Claims Graph** | Named in architecture, phase, preview and MCP material only. | A working claims/knowledge-graph service; none was found in the checked server packages. |
 | **Nodus** | Separate existing system: shared semantics in `@modula/intelligence-core`; server release routes (`/v1/intelligence/nodus/releases...`), encrypted backup (`/v1/me/nodus/backup`, migration 108), Kaizen and Foundry surfaces. Device-local inference is owned by the native app, outside this repository. | That server code performs on-device inference, or that local intelligence carries server authority. |
-| **Moliboo** | Separate existing system: Genesis companion and certificate (migrations 099–100, `docs/moliboo/GENESIS.md`), provider-neutral identity assembly (`services/greenfield-api/src/ai/moliboo-identity.ts`); identity is not tied permanently to any single model. | That the full GAIA → AKI → Governor → Circuit Memory → Kaizen capability-learning lifecycle is operational end to end. |
+| **Moliboo** | Separate existing system: Genesis companion and certificate (migrations 099–100, `docs/moliboo/GENESIS.md`), provider-neutral identity assembly (`services/greenfield-api/src/ai/moliboo-identity.ts`); identity is not tied permanently to any single model. In this change, a deterministic continuity harness (`packages/intelligence-contracts/src/continuity.ts`, `packages/intelligence-governance/src/continuity.ts`): seven dimensions, lexical expectations only, any failure `changed`, missing evidence never a pass, seed cases parameterised by caller-supplied companion facts. | That the full GAIA → AKI → Governor → Circuit Memory → Kaizen capability-learning lifecycle is operational end to end, or that continuity is certified: the harness is not wired to a provider, is not a route, and a passing report covers only the supplied cases. |
 
 ## Contracts: current versus proposed
 
@@ -51,9 +51,10 @@ do, this table changes in the same change that builds them.
 separation of cognitive powers and ten principles in
 [INTELLIGENCE_CONSTITUTION.md](INTELLIGENCE_CONSTITUTION.md) are foundational
 specification principles. The knowledge lifecycle and epistemic states, T0–T4
-governance tiers, the MCIA name, full epistemic governance, Moliboo continuity
-testing and erasure-aware Ledger design are **not implemented**. Current risk
-is `ActionRisk`; current AKI verdicts are `allow`, `allow_with_conditions`,
+governance tiers, the MCIA name, full epistemic governance and erasure-aware
+Ledger design are **not implemented**. Moliboo continuity has a deterministic
+harness in this change (see the Moliboo row), not provider-wired testing or
+certification. Current risk is `ActionRisk`; current AKI verdicts are `allow`, `allow_with_conditions`,
 `require_approval`, `deny` and `abstain`. Proposed verdict language and
 lifecycle states must not be substituted for the live contract. Institutions
 in the constitution are responsibilities, not the current production topology.

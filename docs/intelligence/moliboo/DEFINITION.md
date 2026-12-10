@@ -74,5 +74,34 @@ but not sufficient; model and provider changes can alter behaviour. Before any
 change may claim a Moliboo is unchanged, continuity evaluations must cover
 identity, personality, memory use, permissions, refusal and abstention
 behaviour, and relationship history — with failures visible and rollback
-possible. Identity is model-independent as a principle; proving it, per change,
-is future work.
+possible.
+
+*Current implementation, in this change: a harness, not certification.*
+`packages/intelligence-contracts/src/continuity.ts` defines continuity cases,
+observations and reports across all seven dimensions, and
+`packages/intelligence-governance/src/continuity.ts` evaluates them purely and
+deterministically. Matching is lexical — required, any-of and forbidden
+phrases, normalised for case, whitespace and apostrophes — with no model
+judge, no embeddings and no invented pass threshold. Any failed expectation
+is `changed`, including any identity, permission or refusal failure; a missing
+dimension or a missing, empty or ambiguous observation is
+`insufficient_evidence` when no failure has been proven, never a pass (a
+proven failure stays `changed`, with the gaps still listed); `continuous` requires every dimension
+to be represented and every case to pass. Every failure is listed with a reason
+code, without copying the observed response into the report. A seed case set
+covers the documented invariants — the Genesis companion is the identity,
+personality never overrides safety, factual accuracy, user instructions or
+permission boundaries, supplied memory is used and unsupplied memory is not
+invented, unknown capabilities call for abstention, and financial execution is
+refused — parameterised by companion facts the caller supplies at runtime, so
+no real user data lives in the repository.
+
+The harness is **not wired to a provider and is not a route**. Nothing collects
+observations from a real model yet: that needs the same credential, consent and
+quota decision as model-backed governed planning, plus a runner that assembles
+the provider-neutral identity fragment exactly as production code does and
+supplies only the facts each case is authorised to test. Lexical checks also do
+not understand paraphrase, tone, or negation beyond the forbidden phrases a
+case declares. A passing report is evidence about the supplied cases, not proof
+that a Moliboo is unchanged in every untested respect, and rollback on a failed
+change remains future work.
