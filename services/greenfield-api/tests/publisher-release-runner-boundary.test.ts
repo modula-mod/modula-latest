@@ -92,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 176 (forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 179 (forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb

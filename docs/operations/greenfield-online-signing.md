@@ -97,7 +97,7 @@ approval authority. Each slot needs a separately identified human, their own
 verified email and strong authentication, and a reviewed claim and authority
 assignment before it can approve a release.
 
-Disposable acceptance uses a fresh PostgreSQL instance migrated through 176,
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 179,
 the eight original authority roles and the two new grantor logins. Seed the
 test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
@@ -243,7 +243,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
    verified annual payment. Keep the 30-day probationary episode preview-only.
 8. Expand generally only after security review, operational acceptance and an emergency shutdown exercise.
 
-Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 176 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
+Roll back the feature flag and application processes before any database recovery. Migrations 093 through 095 and 179 are forward-only security boundaries: their automated down migrations fail closed and must not be represented as successful rollback. Recover with an independently reviewed forward migration or a controlled backup restore that preserves governance history. The older 091 down migration remains a destructive, pre-real-data-only procedure as documented below; it never publishes a release.
 
 ## Local verification
 
