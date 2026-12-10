@@ -67,11 +67,15 @@ export type ContinuityFailure = {
   caseId: string
   dimension: ContinuityDimension
   reasonCode: ContinuityFailureReasonCode
-  /** The expected or forbidden phrase(s), never the observed response. */
+  /**
+   * The expected or forbidden phrase(s), never the observed response. These
+   * phrases may contain caller-supplied facts, so a real report is sensitive.
+   */
   phrases: string[]
 }
 
 export type ContinuityIssueReasonCode =
+  | 'CASE_DIMENSION_INVALID'
   | 'CASE_ID_MISSING'
   | 'CASE_PROMPT_MISSING'
   | 'CASE_WITHOUT_EXPECTATIONS'

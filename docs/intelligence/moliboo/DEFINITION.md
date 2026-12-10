@@ -88,7 +88,10 @@ dimension or a missing, empty or ambiguous observation is
 `insufficient_evidence` when no failure has been proven, never a pass (a
 proven failure stays `changed`, with the gaps still listed); `continuous` requires every dimension
 to be represented and every case to pass. Every failure is listed with a reason
-code, without copying the observed response into the report. A seed case set
+code, without copying the observed response into the report. A report may
+nevertheless contain caller-supplied facts in its expected or forbidden
+phrases, so a real report must be treated as sensitive and redacted before it
+is logged or shared. A seed case set
 covers the documented invariants — the Genesis companion is the identity,
 personality never overrides safety, factual accuracy, user instructions or
 permission boundaries, supplied memory is used and unsupplied memory is not
