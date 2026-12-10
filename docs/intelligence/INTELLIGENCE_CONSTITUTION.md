@@ -87,7 +87,7 @@ every design preference is constitutional law.
 
 ## Governance tiers T0–T4
 
-*Proposal / future work.* Not every operation requires a full deliberation
+*Implemented in this change, not deployed by it; T4 authority remains future work.* Not every operation requires a full deliberation
 cycle: lightweight where possible, rigorous where necessary. The tiers are
 **risk-based, not verb-based**. Reading is not automatically T0 or low-risk;
 sensitive reading can escalate. Tier selection must consider reversibility,
@@ -103,12 +103,22 @@ examples are illustrative, not fixed classifications.
 | T3 | High-risk | Financial transactions; irreversible or identity-affecting actions | Strong verification and approval |
 | T4 | Constitutional | Modifying governance policies or this constitution | Independent review and explicit authority |
 
-*Current implementation.* No T0–T4 tier system exists in code. Today risk is
-`ActionRisk` (`read_only`, `write_reversible`, `write_irreversible`,
-`external_side_effect`, `privileged`, `financial`, `unknown`), classified
-deterministically by family, and only AKI `allow` plus `read_only` runs
-autonomously. That is a foundation the tiers would have to be reconciled with,
-not a tier system under another name. See [agi/AUTONOMY.md](agi/AUTONOMY.md).
+*Current implementation.* Implemented in this change, not deployed by it (migration 178,
+`packages/intelligence-governance/src/tiers.ts`, policy `tiers-v1`):
+deterministic risk-based classification reconciled with `ActionRisk`, the
+live AKI verdicts and Governor authorisation. Ordinary reads are T0, personal
+reversible writes T1; external impact, sensitive reads, wide-scope reads (an
+effective query limit of 100 or more) and shared-scope writes are T2;
+financial exposure, irreversible writes, privileged actions, permission
+escalation, identity impact and uncertainty are T3; constitutional change is
+T4. A tier can only narrow: T2/T3 raise an otherwise autonomous proposal to
+`human_required`, T4 is blocked by default because no T4 authority holder
+exists, financial still blocks, AKI `deny` blocks and `abstain` requires a
+human. Sensitivity is an upgrade-only manifest declaration, and today's
+catalogue declares none, so no current read is reclassified as sensitive; the
+sensitive path is proven with a declaring fixture, and a query asking for 100
+or more rows is wide by design and now requires approval. The reserved
+`supervised` and `allow_with_conditions` values still have no producer. See [agi/AUTONOMY.md](agi/AUTONOMY.md).
 
 ## Knowledge lifecycle and epistemic status
 

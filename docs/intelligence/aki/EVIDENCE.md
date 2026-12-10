@@ -41,6 +41,26 @@ rests on being able to show its evidence — or to say plainly that it has none.
 - Unsupported derived "model reasoning" is not accepted as evidence. Provider
   chain-of-thought is neither required nor evidence.
 
+- Knowledge evidence, implemented in this change: Implemented in this change (migration 176, routes under
+  `/v1/intelligence/knowledge/claims`, `MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED`
+  default off, so every route answers `CAPABILITY_DISABLED` until enabled; not
+  deployed by this change): personal and workspace claims as first-class scoped
+  records with structured subject, predicate, value and polarity; server-written
+  intake provenance plus evidence for and against; deterministic AKI assessment
+  (`packages/intelligence-governance/src/knowledge.ts`) over normalised
+  subject and predicate within one scope; the lifecycle observed or hypothesised,
+  incubating, validated, canonical, quarantined, rejected, superseded, expired,
+  guarded identically in code and PostgreSQL; canonical promotion only as an
+  explicit human act by the owner, re-assessed inside the transaction; challenge,
+  supersession relations, lazy expiry on first touch (no worker sweep), and hard
+  deletion leaving a content-free append-only event carrying the claim hash.
+  Confidence is `null`: no calibrated method exists. Platform and public scope,
+  `local-only` intake and permission delegations are rejected; delegations are
+  authority records, not knowledge. URLs are recorded, never fetched. No model
+  call, no deliberation, no source-quality scoring, no free-text semantic
+  contradiction, and no change to the mission evidence path or the live AKI
+  action verdicts.
+
 ## Proposal
 
 Whether AKI should ever *require* evidence — for which risks, claims or
@@ -50,9 +70,10 @@ behaviour this specification may assume.
 
 ## Future work
 
-Source-quality and relevance scoring, provenance chains for knowledge claims,
-contradiction detection that can honestly produce `CONFLICTING_EVIDENCE`, and
-evidence repositories AKI can deliberate over. The contract requirements are
+Source-quality and relevance scoring, deliberation over evidence, and any
+producer of the mission contract value `CONFLICTING_EVIDENCE`: knowledge
+conflicts live in `KnowledgeAssessment`, and the mission evidence path is
+byte-for-byte unaffected by the knowledge service. The contract requirements are
 in [../contracts/EVIDENCE_CONTRACT.md](../contracts/EVIDENCE_CONTRACT.md).
 
 Evidence requirements must also respect kind and scope. Public factual

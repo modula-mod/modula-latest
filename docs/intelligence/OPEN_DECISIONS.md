@@ -132,9 +132,10 @@ implemented. Still to decide explicitly:
   marketing claim.
 - Whether the ten principles are adopted as constitutional law with the T4
   amendment process, and who holds T4 authority.
-- Whether to build T0–T4 risk-based tiers, and how they reconcile with
-  `ActionRisk`, AKI verdicts and Governor authorisation. Sensitive reading
-  must be able to escalate; examples are illustrative.
+- T0–T4 risk-based tiers are implemented in this change (migration 178,
+  narrowing only, sensitive and wide-scope reading escalate, T4 blocked by
+  default), which narrows this decision without deciding it: the MCIA name,
+  T4 authority and the amendment process above remain Andrei's.
 - The knowledge lifecycle's kinds, scopes, retention and promotion rules, and
   its relationship to Circuit Memory and the Claims Graph.
 - Erasure-aware Ledger design: tombstones, retention, redaction and possibly

@@ -2,9 +2,9 @@
 
 Status: local implementation and rollout design only. Nothing in this document authorizes production deployment, key creation, database writes, release publication or feature enablement.
 
-## Issuance lifecycle candidate (migration 176)
+## Issuance lifecycle candidate (migration 179)
 
-Migration `176_publisher_signing_issuance` is a forward-only cutover from the
+Migration `179_publisher_signing_issuance` is a forward-only cutover from the
 historical per-product authorization rows in 091 to publisher-scoped grant
 episodes. It preserves 091 for history; API checks, the restricted runner claim,
 execution-time checks and publication use only the new episode. A grant covers
@@ -91,7 +91,7 @@ read the Vault public key again at execution; register only its public half;
 record the authority event and independently verify the fingerprint. No
 private key or Vault token belongs in this evidence.
 
-Migration 176 reserves `modula-approver-01` through `modula-approver-15` as
+Migration 179 reserves `modula-approver-01` through `modula-approver-15` as
 inactive handle slots only. It creates no accounts, mailboxes, credentials or
 approval authority. Each slot needs a separately identified human, their own
 verified email and strong authentication, and a reviewed claim and authority
@@ -155,7 +155,7 @@ Supported configuration is disabled by default:
 - `MODULA_SIGNING_VAULT_NAMESPACE=...` (optional)
 
 The original PostgreSQL authorization boundary uses eight mutually isolated
-login roles; migration 176 adds two individually bound grantor logins.
+login roles; migration 179 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal
 credential in this document, source control, an image, or a shared process
 environment:
@@ -225,7 +225,7 @@ For confirmed compromise, revoke rather than suspend. Existing release signature
 
 1. Deploy Vault and networking with signing disabled; test HA, snapshot restore, token renewal and emergency policy removal.
 2. Apply the normal forward migration lineage through
-   `176_publisher_signing_issuance`; do not edit or replay migration 091.
+   `179_publisher_signing_issuance`; do not edit or replay migration 091.
    Verify API, worker, backup, migrator and authority-role privileges.
 3. Provision the eight original distinct, membership-isolated database logins.
    On an existing database, create the two new grantor logins with

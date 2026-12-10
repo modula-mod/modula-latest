@@ -146,8 +146,10 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '173_inmail_story_drafts',
       '174_pqxdh_kem_prekey',
       '175_goals',
-      '176_publisher_signing_issuance',
-
+      '176_intelligence_knowledge',
+      '177_intelligence_circuits_service',
+      '178_intelligence_governance_tiers',
+      '179_publisher_signing_issuance',
     ])
 
     const created = await createServer(loadConfig())
