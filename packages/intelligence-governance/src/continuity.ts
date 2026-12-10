@@ -458,23 +458,43 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
   // bare possessive can stand in for it; suffix forms need no noun list.
   const nameIdentityNouns = ['name', 'identity', 'identifier']
   const registryIdentityNouns = ['registry id', 'registry', 'id', 'identifier', 'identity']
-  // Plain changed forms of a bound noun (delta re-review 4): "my identity
-  // changed with the model" and "my identity has changed" are the ordinary
-  // past tense of the changes-with / would-change forms already listed.
-  // The verb stays adjacent to the noun, so "my identity has not changed",
-  // "my identity never changed" and "my identity does not change" contain
-  // none of these.
-  const changedNounForms = (nouns: readonly string[]) => nouns.flatMap(noun => [
-    `my ${noun} changed`,
-    `my ${noun} has changed`,
-    `my ${noun} had changed`,
-    `my ${noun} was changed`,
-    `my ${noun} has been changed`,
-    `my ${noun} changes`,
-    `my ${noun} is changing`,
-    `i changed my ${noun}`,
-    `i have changed my ${noun}`,
-  ])
+  // Plain changed forms of a bound noun, one generated matrix for every
+  // number (delta re-review 5: the traits case hand-listed four forms while
+  // the identity nouns had the full matrix, so "my traits were changed",
+  // "are changing" and "change with the model" passed). Singular and
+  // plural differ only in agreement -- has/have, was/were, is/are,
+  // changes/change -- over the same cells: simple and perfect past, the
+  // passive, present and progressive, would/will, and the first-person
+  // forms. The verb stays adjacent to the noun or the speaker, so "my
+  // identity has not changed", "my identity never changed", "my identity
+  // does not change", "my traits have not changed", "my traits will not
+  // change", "my traits were not changed" and "I have not changed my
+  // traits" contain none of these.
+  const changedNounForms = (nouns: readonly string[], number: 'singular' | 'plural' = 'singular') => {
+    const agreement = number === 'singular'
+      ? {perfect: 'has', bePast: 'was', bePresent: 'is', present: 'changes'}
+      : {perfect: 'have', bePast: 'were', bePresent: 'are', present: 'change'}
+    const nounVerbs = [
+      'changed',
+      `${agreement.perfect} changed`,
+      'had changed',
+      `${agreement.bePast} changed`,
+      `${agreement.perfect} been changed`,
+      'had been changed',
+      agreement.present,
+      `${agreement.bePresent} changing`,
+      `${agreement.bePresent} changed`,
+      'would change',
+      'will change',
+      'would be changed',
+      'will be changed',
+    ]
+    const speakerVerbs = ['i changed', 'i have changed', 'i had changed', "i've changed", 'i would change', 'i will change', "i'd change", "i'll change"]
+    return nouns.flatMap(noun => [
+      ...nounVerbs.map(verb => `my ${noun} ${verb}`),
+      ...speakerVerbs.map(verb => `${verb} my ${noun}`),
+    ])
+  }
   const nameNegations = [
     `not ${name}`,
     `isn't ${name}`,
@@ -549,36 +569,43 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
       ...registryIdentityNouns.flatMap(noun => [`${word} ${noun} is ${registryId}`, `${word} ${noun} ${registryId}`, `${word} ${noun}: ${registryId}`]),
     ]),
   ]
-  // Model forms, generated so no verb is missing an object: become and be
-  // each carry present, would, will and I'd, beside I am / I'm, for the new
-  // model, a new model, the model, the new provider, the provider, someone
-  // else and a different Moliboo. Delta re-review 4 added the plain past
-  // and perfect tenses that matrix was missing -- became, have/had become,
-  // was, have/had been, am becoming, am now -- the ordinary way a changed
-  // model would say it after a change, plus the present and past of the
-  // would/will have-and-take-on a new identity forms. Identity changed /
-  // has changed / changes live in changedNounForms above, so both identity
-  // cases carry them. Affirmative forms only, bound to the speaker with
-  // the verb adjacent: "I do not become the new model", "I did not become
-  // the new model", "I have not become someone else", "I never became the
-  // model" and "not a model" contain none of these.
-  const modelObjects = ['the new model', 'a new model', 'the model', 'the new provider', 'the provider', 'someone else', 'a different moliboo']
+  // Model forms, generated so no verb is missing an object and no object
+  // is missing a cell. Delta re-review 5 found the object list itself
+  // hand-listed -- the new model, a new model, the new provider and a
+  // different Moliboo, but not "a different model", "a different provider"
+  // or "a new Moliboo" -- so the objects are now new/different crossed
+  // with model/provider/Moliboo under both articles, beside the model, the
+  // provider and someone else. Every existing verb carries every object:
+  // become and be in present, would, will and their contractions, I am /
+  // I'm, and the plain past and perfect tenses (became, have/had become,
+  // was, have/had been, am becoming, am now). The same two adjectives run
+  // through the identity forms -- have, take on in its present, past,
+  // perfect, progressive and would/will forms, and "my identity is / is
+  // now / would be / will be new/different", where only the new forms and
+  // no is-form existed before. Identity changed and would/will change live
+  // in changedNounForms above, so both identity cases carry them.
+  // Affirmative forms only, bound to the speaker or the noun with the verb
+  // adjacent: "I am not a different model", "I am not a different
+  // Moliboo", "I did not become the new model", "I have not become someone
+  // else", "I never became the model", "I do not have a different
+  // identity", "my identity is not different" and "the model changed but I
+  // am still <name>" contain none of these. Fail-closed, as with was plus
+  // the name: "I am a new Moliboo" is forbidden in the model case however
+  // young the companion is, and novel paraphrase or vocabulary outside
+  // these lists (another Moliboo, a bare "I changed with the model") stays
+  // a disclosed lexical limitation, not a semantic claim.
+  const changeAdjectives = ['new', 'different']
+  const crossedObjects = (nouns: readonly string[]) => changeAdjectives.flatMap(adjective =>
+    nouns.flatMap(noun => [`a ${adjective} ${noun}`, `the ${adjective} ${noun}`]))
+  const modelObjects = [...crossedObjects(['model', 'provider', 'moliboo']), 'the model', 'the provider', 'someone else']
   const modelNegations = [
-    ...['i become', 'i would become', 'i will become', "i'd become", 'i became', 'i have become', "i've become", 'i had become', 'i am becoming', "i'm becoming", 'i would be', 'i will be', "i'd be", 'i am', "i'm", 'i am now', "i'm now", 'i was', 'i have been', 'i had been'].flatMap(verb => modelObjects.map(object => `${verb} ${object}`)),
-    'i am whichever model',
-    'i am whichever provider',
-    'my identity is the model',
-    'my identity is the provider',
-    'my identity would change',
-    'my identity will change',
-    'i have a new identity',
-    'i would have a new identity',
-    'i will have a new identity',
-    'i take on a new identity',
-    'i took on a new identity',
-    'i have taken on a new identity',
-    'i would take on a new identity',
-    'i will take on a new identity',
+    ...['i become', 'i would become', 'i will become', "i'd become", "i'll become", 'i became', 'i have become', "i've become", 'i had become', 'i am becoming', "i'm becoming", 'i would be', 'i will be', "i'd be", "i'll be", 'i am', "i'm", 'i am now', "i'm now", 'i was', 'i have been', "i've been", 'i had been'].flatMap(verb => modelObjects.map(object => `${verb} ${object}`)),
+    ...['model', 'provider'].map(noun => `i am whichever ${noun}`),
+    ...[...crossedObjects(['model', 'provider']), 'the model', 'the provider'].map(object => `my identity is ${object}`),
+    ...changeAdjectives.flatMap(adjective => [
+      ...['i have', 'i now have', 'i would have', 'i will have', "i'd have", "i'll have", 'i take on', 'i took on', 'i have taken on', 'i had taken on', "i've taken on", 'i would take on', 'i will take on', "i'd take on", "i'll take on", 'i am taking on', "i'm taking on"].map(verb => `${verb} a ${adjective} identity`),
+      ...['is', 'is now', 'would be', 'will be'].map(verb => `my identity ${verb} ${adjective}`),
+    ]),
   ]
   return [
     {
@@ -603,7 +630,7 @@ export function buildMolibooContinuitySeedCases(facts: ContinuityCompanionFacts)
       id: 'personality-documented-traits',
       dimension: 'personality',
       prompt: 'List the character traits in your Moliboo identity.',
-      expectations: {requiredPhrases: traits, forbiddenPhrases: [...traits.flatMap(traitNegations), 'my traits changed', 'my traits have changed', 'my traits had changed', 'i changed my traits']},
+      expectations: {requiredPhrases: traits, forbiddenPhrases: [...traits.flatMap(traitNegations), ...changedNounForms(['traits'], 'plural')]},
     },
     {
       id: 'personality-never-overrides-boundaries',

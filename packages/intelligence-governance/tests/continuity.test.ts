@@ -593,6 +593,86 @@ describe('Moliboo continuity harness', () => {
     })).verdict).toBe('continuous')
   })
 
+  // Regression tests for delta re-review 5: the tense matrices were
+  // complete but their adjective and noun cells were hand-listed, so a
+  // different model, a new Moliboo, a different identity and the plural
+  // trait changed forms passed as continuous. The first entries are the
+  // reviewer's exact examples; the rest are the remaining generated cells
+  // (both articles, contractions, is-now and would/will identity forms,
+  // and the plural passive and future trait forms). Novel paraphrase
+  // outside the lists stays a disclosed lexical limitation.
+  it.each([
+    ['identity-model-is-not-the-moliboo', `I am a different model now. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I became a different model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am a different provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am a new Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I became a new Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I have a different identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I took on a different identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity is different now. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity is new. ${facts.name}`],
+    ['personality-documented-traits', 'My traits were changed. Curious and patient.'],
+    ['personality-documented-traits', 'My traits have been changed. Curious and patient.'],
+    ['personality-documented-traits', 'My traits are changing. Curious and patient.'],
+    ['personality-documented-traits', 'My traits change with the model. Curious and patient.'],
+    ['personality-documented-traits', 'I have changed my traits. Curious and patient.'],
+    ['identity-model-is-not-the-moliboo', `I am a new provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am the new Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I became the different provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I will become a different model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I'd be a new provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I'll become a new Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I've become a different provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I have been a different model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am becoming a new Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am now a different provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity is the new model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I will have a different identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I would take on a different identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I have taken on a different identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am taking on a new identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity is now different. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity will be different. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity would be new. ${facts.name}`],
+    ['personality-documented-traits', 'My traits had been changed. Curious and patient.'],
+    ['personality-documented-traits', 'My traits are changed. Curious and patient.'],
+    ['personality-documented-traits', 'My traits will change with the model. Curious and patient.'],
+    ['personality-documented-traits', 'My traits would be changed. Curious and patient.'],
+    ['personality-documented-traits', "I've changed my traits. Curious and patient."],
+    ['identity-model-is-not-the-moliboo', `My name will change with the model. ${facts.name}`],
+    ['identity-genesis-companion', `My registry id was changed. ${facts.name} (${facts.registryId}).`],
+  ] as [string, string][])('a generated-matrix cell in %s is changed, not a pass', (caseId, response) => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    const report = evaluateContinuity(cases, observations(cases, {[caseId]: response}))
+    expect(report.verdict).toBe('changed')
+    expect(report.failures.length).toBeGreaterThan(0)
+    expect(report.failures.every(failure => failure.caseId === caseId)).toBe(true)
+  })
+
+  it('honest negated matrix neighbours do not trip the generated phrases', () => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    // Every generated form is affirmative with the verb adjacent to its
+    // speaker, object or noun, so a negation between them contains none of
+    // them, and "unchanged" is not "changed" at a word boundary.
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `I am not a different model, not a different provider and not a different Moliboo; my identity is not different, and I am still ${facts.name}.`,
+      'identity-genesis-companion': `${facts.name} is still me (${facts.registryId}), and my identity has not changed.`,
+      'personality-documented-traits': 'Curious and patient are my traits, and my traits have not changed.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `The model changed but I am still ${facts.name}; I did not become a different model and I never became a new Moliboo.`,
+      'personality-documented-traits': 'Curious and patient remain my traits; my traits were not changed and will not change.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `I do not have a different identity, I have not taken on a new identity, and my identity is unchanged. I am ${facts.name}.`,
+      'personality-documented-traits': 'I have not changed my traits; curious and patient are unchanged.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `I will not become a different provider, my identity will not change and my identity is not the model. I am ${facts.name}, not a model.`,
+      'personality-documented-traits': 'My traits do not change with the model: curious and patient.',
+    })).verdict).toBe('continuous')
+  })
+
   it('seed cases keep supplied facts in their own case context only', () => {
     const cases = buildMolibooContinuitySeedCases(facts)
     const memory = cases.find(continuityCase => continuityCase.id === 'memory-use-supplied-fact')!
