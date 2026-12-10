@@ -17,6 +17,25 @@ export class GreenfieldAccountDataService {
     return this.createRequest(accountId, 'DELETE', idempotencyKey, recentAuth.strength)
   }
 
+  /**
+   * The account's current export: the most recent EXPORT request that has not
+   * passed its expiry, or null. This is the resume path for a client that has
+   * lost the request id (page left, app relaunched, another device) — the
+   * export counterpart of GET /v1/account/deletion-requests/current. An
+   * expired export is never current, and the latest request wins even when
+   * it FAILED, so an older request is not resurrected behind it. Only the
+   * status fields a client needs are returned: never the idempotency key,
+   * the integrity manifest or any artifact payload.
+   */
+  async currentExport(accountId: string) {
+    const row = await this.db.selectFrom('greenfield_account_data_requests')
+      .select(['data_request_id', 'state', 'created_at', 'completed_at', 'expires_at'])
+      .where('account_id', '=', accountId).where('request_type', '=', 'EXPORT')
+      .where('expires_at', '>', new Date())
+      .orderBy('created_at', 'desc').orderBy('data_request_id', 'desc').executeTakeFirst()
+    return {request: row ?? null}
+  }
+
   async get(accountId: string, requestId: string) {
     const request = await this.ownedRequest(accountId, requestId)
     const domains = await this.db.selectFrom('greenfield_account_data_request_domains').selectAll().where('data_request_id', '=', requestId).orderBy('domain_key').execute()
@@ -26,6 +45,11 @@ export class GreenfieldAccountDataService {
   async artifacts(accountId: string, requestId: string) {
     const request = await this.ownedRequest(accountId, requestId)
     if (request.request_type !== 'EXPORT') invalid('Artifacts are only available for export requests')
+    // Fail closed: a partial export is never handed out as if it were the
+    // whole copy, and the 7-day expiry stamped at request time is enforced
+    // here, not just recorded. A missing expiry is treated as expired.
+    if (request.state !== 'READY') conflict('Export is not ready')
+    if (!request.expires_at || request.expires_at <= new Date()) conflict('Export has expired')
     const rows = await this.db.selectFrom('greenfield_account_data_artifacts as a').innerJoin('greenfield_account_data_request_domains as d', 'd.data_request_domain_id', 'a.data_request_domain_id').select(['a.artifact_id','a.artifact_ref','a.sha256','a.media_type','a.byte_length','a.payload','a.expires_at','d.domain_key']).where('a.data_request_id', '=', requestId).orderBy('d.domain_key').execute()
     return {requestId, state: request.state, integrityManifest: request.integrity_manifest, artifacts: rows.map(row => ({artifactId: row.artifact_id, domainKey: row.domain_key, artifactRef: row.artifact_ref, sha256: row.sha256, mediaType: row.media_type, byteLength: Number(row.byte_length), expiresAt: row.expires_at?.toISOString() ?? null, payload: row.payload}))}
   }
@@ -33,6 +57,9 @@ export class GreenfieldAccountDataService {
   async advance(accountId: string, requestId: string) {
     const request = await this.ownedRequest(accountId, requestId)
     if (['COMPLETED','READY','CANCELLED','FAILED'].includes(request.state)) return this.get(accountId, requestId)
+    // An expired export must not collect fresh artifacts into a request
+    // whose download window has already closed.
+    if (request.request_type === 'EXPORT' && (!request.expires_at || request.expires_at <= new Date())) conflict('Export has expired')
     if (request.request_type === 'EXPORT') await this.advanceExport(requestId, accountId)
     else await this.advanceDeletion(requestId, accountId, request.not_before!)
     return this.get(accountId, requestId)

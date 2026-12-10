@@ -93,6 +93,57 @@ describeIfDb('Greenfield Backend V1 account export and deletion orchestration', 
     expect(result.request.integrity_manifest).toMatchObject({requestType: 'EXPORT'})
   })
 
+  it('reports the current export for resume and enforces readiness and the 7-day expiry', async () => {
+    const accountC = `account-data-c-${suffix}`
+    const now = new Date()
+    await db.insertInto('greenfield_accounts').values(
+      {account_id: accountC, primary_handle: `accountdatac${suffix}`, status: 'active', created_at: now, updated_at: now},
+    ).execute()
+
+    // Nothing to resume yet, and another account's export is never visible.
+    expect(await service.currentExport(accountB)).toEqual({request: null})
+    const request = await service.requestExport(accountB, `export-current-${suffix}`)
+    expect(await service.currentExport(accountC)).toEqual({request: null})
+
+    const current = await service.currentExport(accountB)
+    expect(current.request).toMatchObject({data_request_id: request.data_request_id, state: 'DISCOVERING'})
+    expect(current.request).not.toHaveProperty('idempotency_key')
+    expect(current.request).not.toHaveProperty('integrity_manifest')
+    expect(current.request!.expires_at!.getTime()).toBeGreaterThan(Date.now())
+
+    // The same idempotency key returns the same request, not a second export.
+    const replay = await service.requestExport(accountB, `export-current-${suffix}`)
+    expect(replay.data_request_id).toBe(request.data_request_id)
+
+    // A partial export is never handed out.
+    await expect(service.artifacts(accountB, request.data_request_id)).rejects.toMatchObject({code: 'CONFLICT'})
+    const ready = await service.advance(accountB, request.data_request_id)
+    expect(ready.request.state).toBe('READY')
+    expect((await service.currentExport(accountB)).request).toMatchObject({data_request_id: request.data_request_id, state: 'READY'})
+    expect((await service.artifacts(accountB, request.data_request_id)).artifacts).toHaveLength(1)
+
+    // Past the expiry the export is neither current nor downloadable.
+    await db.updateTable('greenfield_account_data_requests').set({expires_at: new Date(0)}).where('data_request_id', '=', request.data_request_id).execute()
+    expect(await service.currentExport(accountB)).toEqual({request: null})
+    await expect(service.artifacts(accountB, request.data_request_id)).rejects.toMatchObject({code: 'CONFLICT'})
+
+    // An expired request cannot be advanced into collecting fresh artifacts.
+    const stale = await service.requestExport(accountB, `export-stale-${suffix}`)
+    await db.updateTable('greenfield_account_data_requests').set({expires_at: new Date(0)}).where('data_request_id', '=', stale.data_request_id).execute()
+    await expect(service.advance(accountB, stale.data_request_id)).rejects.toMatchObject({code: 'CONFLICT'})
+    expect(await service.currentExport(accountB)).toEqual({request: null})
+
+    // The latest request wins even when it failed: an older ready export is
+    // not resurrected behind it.
+    const older = await service.requestExport(accountB, `export-older-${suffix}`)
+    await service.advance(accountB, older.data_request_id)
+    const latest = await service.requestExport(accountB, `export-latest-${suffix}`)
+    await db.updateTable('greenfield_account_data_requests')
+      .set({state: 'FAILED', created_at: new Date(Date.now() + 60_000)})
+      .where('data_request_id', '=', latest.data_request_id).execute()
+    expect((await service.currentExport(accountB)).request).toMatchObject({data_request_id: latest.data_request_id, state: 'FAILED'})
+  })
+
   it('requires explicit recent step-up, enforces the retention window and completes deletion with a tombstone', async () => {
     await expect(service.requestDeletion(accountDelete, `delete-unconfirmed-${suffix}`, {at: new Date(), strength: 'strong'}, false)).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     await expect(service.requestDeletion(accountDelete, `delete-stale-${suffix}`, {at: new Date(0), strength: 'strong'}, true)).rejects.toMatchObject({code: 'FORBIDDEN'})
