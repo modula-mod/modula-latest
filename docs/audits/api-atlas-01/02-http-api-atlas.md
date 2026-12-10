@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-09T21:59:00.052Z for branch `server/goals-domain`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T19:42:53.853Z for branch `fix/data-export-status`; this does not claim deployment.
 
-- Runtime method routes: 1682
-- Application routes: 1196
-- Automatically generated HEAD routes: 485
+- Runtime method routes: 1684
+- Application routes: 1197
+- Automatically generated HEAD routes: 486
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1682 = 1196 application + 486 framework-derived`
+- Reconciliation: `1684 = 1197 application + 487 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1196 |
+| yes | yes | not yet | candidate-registered | 1197 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 486 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 487 |
 
 ## Error contract
 
@@ -37,10 +37,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | AT Protocol | GET | `/oauth/atproto/native-client-metadata.json` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:478` | candidate-registered-not-production-probed |
 | AT Protocol | GET | `/oauth/atproto/web-client-metadata.json` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:474` | candidate-registered-not-production-probed |
 | Account | POST | `/v1/account/data-exports` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:38` | candidate-registered-not-production-probed |
-| Account | GET | `/v1/account/data-requests/:requestId` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:46` | candidate-registered-not-production-probed |
-| Account | POST | `/v1/account/data-requests/:requestId/advance` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:48` | candidate-registered-not-production-probed |
-| Account | GET | `/v1/account/data-requests/:requestId/artifacts` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:47` | candidate-registered-not-production-probed |
-| Account | POST | `/v1/account/data-requests/:requestId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:52` | candidate-registered-not-production-probed |
+| Account | GET | `/v1/account/data-exports/current` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:46` | candidate-registered-not-production-probed |
+| Account | GET | `/v1/account/data-requests/:requestId` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:47` | candidate-registered-not-production-probed |
+| Account | POST | `/v1/account/data-requests/:requestId/advance` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:49` | candidate-registered-not-production-probed |
+| Account | GET | `/v1/account/data-requests/:requestId/artifacts` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:48` | candidate-registered-not-production-probed |
+| Account | POST | `/v1/account/data-requests/:requestId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:53` | candidate-registered-not-production-probed |
 | Account | POST | `/v1/account/deletion-requests` | AUTHENTICATED | none | `services/greenfield-api/src/account-data/routes.ts:42` | candidate-registered-not-production-probed |
 | Account | GET | `/v1/account/deletion-requests/current` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:71` | candidate-registered-not-production-probed |
 | Authentication | GET | `/v1/accounts/:accountId/handle-history` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:791` | candidate-registered-not-production-probed |
@@ -1381,6 +1382,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>GET /v1/account/data-exports/current</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Account
+- Method: GET
+- Effective route: `/v1/account/data-exports/current`
+- Public URL: `https://api.modula.digital/v1/account/data-exports/current`
+- API version: v1
+- Source file: `services/greenfield-api/src/account-data/routes.ts:46`
+- Handler: inline
+- Controller/service calls: `service.currentExport`
+- Authentication: greenfield bearer access session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: none observed
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `401`, `404`, `500`
+- Database reads: `greenfield_account_data_requests`
+- Database writes: none observed
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: none observed
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Account
+- Contract authentication: greenfield bearer access session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 401, 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.
+
+</details>
+
+<details>
 <summary><code>GET /v1/account/data-requests/:requestId</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Account
@@ -1388,7 +1438,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/account/data-requests/:requestId`
 - Public URL: `https://api.modula.digital/v1/account/data-requests/:requestId`
 - API version: v1
-- Source file: `services/greenfield-api/src/account-data/routes.ts:46`
+- Source file: `services/greenfield-api/src/account-data/routes.ts:47`
 - Handler: inline
 - Controller/service calls: `service.get`
 - Authentication: greenfield bearer access session
@@ -1437,7 +1487,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/account/data-requests/:requestId/advance`
 - Public URL: `https://api.modula.digital/v1/account/data-requests/:requestId/advance`
 - API version: v1
-- Source file: `services/greenfield-api/src/account-data/routes.ts:48`
+- Source file: `services/greenfield-api/src/account-data/routes.ts:49`
 - Handler: inline
 - Controller/service calls: `service.advance`
 - Authentication: greenfield bearer access session
@@ -1486,7 +1536,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/account/data-requests/:requestId/artifacts`
 - Public URL: `https://api.modula.digital/v1/account/data-requests/:requestId/artifacts`
 - API version: v1
-- Source file: `services/greenfield-api/src/account-data/routes.ts:47`
+- Source file: `services/greenfield-api/src/account-data/routes.ts:48`
 - Handler: inline
 - Controller/service calls: `service.artifacts`
 - Authentication: greenfield bearer access session
@@ -1535,7 +1585,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/account/data-requests/:requestId/cancel`
 - Public URL: `https://api.modula.digital/v1/account/data-requests/:requestId/cancel`
 - API version: v1
-- Source file: `services/greenfield-api/src/account-data/routes.ts:52`
+- Source file: `services/greenfield-api/src/account-data/routes.ts:53`
 - Handler: inline
 - Controller/service calls: `service.cancel`
 - Authentication: greenfield bearer access session

@@ -38,6 +38,18 @@
       "services/greenfield-api/src/account-data/service.ts#requestExport"
     ]
   },
+  "GET /v1/account/data-exports/current": {
+    "reads": [
+      "greenfield_account_data_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/account-data/service.ts#currentExport"
+    ]
+  },
   "GET /v1/account/data-requests/:requestId": {
     "reads": [
       "greenfield_account_data_request_domains",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-09T21:59:00.052Z",
+  "capturedAt": "2026-12-10T19:42:53.853Z",
   "source": {
-    "branch": "server/goals-domain",
-    "headAtCapture": "19b7c7fc6e58f4d97bc4829b9a250f2d3bce4d47",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "ea899dbad3162ab6a274acc3c9f0141a8a37c6455158bd09a0700a2adf87a5e8"
+    "branch": "fix/data-export-status",
+    "headAtCapture": "56ce89467295c86d424cb138303c36f3d66a18b8",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "7c2baafbce3567e62c8e2666ea5104693361fe9eeae7e3526daafaf6b8b21070"
   },
   "runtimeRoutes": [
     {
@@ -27745,6 +27745,24 @@
       "method": "POST",
       "url": "/v1/account/deletion-requests",
       "path": "/v1/account/deletion-requests",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/account/data-exports/current",
+      "path": "/v1/account/data-exports/current",
       "prefix": "",
       "schema": null,
       "config": null,
