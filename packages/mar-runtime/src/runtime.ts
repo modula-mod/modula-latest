@@ -20,7 +20,7 @@ import type {
   TierDecision,
 } from '@modula/intelligence-contracts'
 import {IntelligenceError, isTerminalMissionStatus} from '@modula/intelligence-contracts'
-import {assertCommandBoundary, classifyActionRisk, classifyGovernanceTier, evaluateAutonomyGrant, validateGaiaPlan} from '@modula/intelligence-governance'
+import {assertCommandBoundary, classifyActionRisk, classifyGovernanceTier, evaluateAutonomyGrant, evaluateCommandTier, validateGaiaPlan} from '@modula/intelligence-governance'
 import {assertVerifiedPrincipal, parseMissionRequest, type MissionRequest, type VerifiedPrincipal} from './identity.js'
 import {assessProposal, isProposalRejection} from './proposal.js'
 import {redact, redactRecord} from './redact.js'
@@ -468,9 +468,10 @@ export class MissionRuntime {
     const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
     const {risk, reversibility} = classifyActionRisk(proposal.family)
     // Governance tier from what verification actually knows. The Governor
-    // recomputes it from a fresh revalidation at authorisation, so a
-    // descriptor that gains sensitivity between the phases is honoured;
-    // this record shows the classification AKI verification saw.
+    // recomputes it from a fresh revalidation at authorisation and dispatch
+    // recomputes it again at Command revalidation, so a descriptor that
+    // gains sensitivity between any of the phases is honoured; this record
+    // shows the classification AKI verification saw.
     const tier = tierForProposal(mission, proposal, boundary)
     // GAI-02: AKI gets real evidence — the live catalog descriptor for the
     // proposal's capability, with its content hash. Evidence is supplied,
@@ -582,7 +583,7 @@ export class MissionRuntime {
     })
   }
 
-  private async requestApproval(cycle: Cycle, mission: IntelligenceMission, proposal: ModulaActionProposal, reason: string): Promise<void> {
+  private async requestApproval(cycle: Cycle, mission: IntelligenceMission, proposal: ModulaActionProposal, reason: string, details: Record<string, unknown> = {}): Promise<void> {
     const now = this.clock.nowIso()
     const approval: IntelligenceApproval = {
       id: this.ids(),
@@ -595,8 +596,13 @@ export class MissionRuntime {
       expiresAt: new Date(this.clock.nowMs() + APPROVAL_EXPIRY_MS).toISOString(),
     }
     await this.store.writeApproval(approval)
-    await this.record(cycle, mission, 'approval.requested', {reason, status: 'pending'}, {proposalId: proposal.id, approvalId: approval.id})
-    await this.commit(cycle, 'awaiting_approval')
+    await this.record(cycle, mission, 'approval.requested', {reason, status: 'pending', ...details}, {proposalId: proposal.id, approvalId: approval.id})
+    // Normally awaiting_authorization; a mission already parked in
+    // awaiting_approval (an inconsistent resume) stays there rather than
+    // attempting a transition the frozen graph does not contain.
+    if ((await this.owned(cycle.principal, cycle.missionId)).status !== 'awaiting_approval') {
+      await this.commit(cycle, 'awaiting_approval')
+    }
   }
 
   private async dispatch(cycle: Cycle, mission: IntelligenceMission, onlyProposalId?: string): Promise<IntelligenceMission> {
@@ -613,11 +619,30 @@ export class MissionRuntime {
       throw new Error('unreachable')
     }
     const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
+    // Command-time fresh tier, for every mission. The stored Governor
+    // decision records the tier authorisation saw; the live descriptor may
+    // have gained sensitivity since, in-cycle or across a crash and an
+    // execute() resume, and a stale autonomous decision must not carry it.
+    // A fresh T4 blocks outright here. A fresh T2/T3 without a current
+    // approval is parked for approval below, but only after the cited
+    // grant and assertCommandBoundary have had their say, so a grant
+    // violation, a blocked decision, a revoked permission or an
+    // unregistered capability still blocks rather than becoming an
+    // approval request. assertCommandBoundary is unchanged and unweakened.
+    const freshTier = tierForProposal(mission, proposal, boundary)
+    const tierGate = evaluateCommandTier({tier: freshTier, proposal, approval, nowMs: this.clock.nowMs()})
+    if (tierGate.outcome === 'blocked') {
+      await this.block(cycle, 'GOVERNOR_BLOCKED', 'Fresh governance tier can never dispatch', proposal.id, {
+        tier: freshTier.tier,
+        policyVersion: freshTier.policyVersion,
+        reasonCodes: tierGate.reasonCodes,
+      })
+      throw new Error('unreachable')
+    }
     // Command-time grant revalidation: revocation, expiry or a descriptor
     // that now classifies above the cited budget stops dispatch even after
-    // authorisation and approval. assertCommandBoundary itself needs no
-    // tier logic; it already enforces blocked and current approval.
-    const grant = await this.grantAssessment(cycle, mission, proposal, tierForProposal(mission, proposal, boundary))
+    // authorisation and approval.
+    const grant = await this.grantAssessment(cycle, mission, proposal, freshTier)
     if (grant && grant.reasonCodes.length > 0) {
       await this.block(cycle, 'GOVERNOR_BLOCKED', 'Cited autonomy grant no longer covers this proposal', proposal.id, {
         grantId: grant.grantId,
@@ -641,6 +666,14 @@ export class MissionRuntime {
         await this.block(cycle, error.code, error.message, proposal.id)
       }
       throw error
+    }
+    // The boundary passed, so a human_required or supervised decision
+    // already holds a current approval; what remains is a stored autonomous
+    // decision the fresh T2/T3 tier has outgrown. Park it for a real
+    // approval instead of dispatching, and record the fresh classification
+    // in the Ledger: the Governor row stays the decision that was made.
+    if (tierGate.outcome === 'approval_required') {
+      return this.parkForFreshTierApproval(cycle, mission, proposal, authorization, approval, freshTier, tierGate.reasonCodes)
     }
     if (await this.wasCancelled(cycle)) return this.owned(cycle.principal, cycle.missionId)
     const execution: IntelligenceExecution = {
@@ -709,6 +742,60 @@ export class MissionRuntime {
       return this.commit(cycle, 'awaiting_verification')
     }
     return this.commit(cycle, 'completed', {type: 'mission.completed', payload: {status: 'completed'}, refs: {proposalId: proposal.id, executionId: execution.id, artifactId: artifact.id}})
+  }
+
+  /**
+   * A fresh T2/T3 tier with no current approval. With no approval row the
+   * mission parks in awaiting_approval behind a real, expiring approval
+   * naming the fresh tier; approving it re-enters dispatch, where the tier
+   * is computed fresh again. A live pending approval is never duplicated
+   * (approvals are unique per proposal) and the mission simply stays
+   * parked. A recorded approval that is no longer current or pending —
+   * expired, rejected, cancelled, or approved past its expiry — cannot be
+   * re-requested for the same proposal, so the mission blocks visibly
+   * rather than dispatching or stranding.
+   */
+  private async parkForFreshTierApproval(
+    cycle: Cycle,
+    mission: IntelligenceMission,
+    proposal: ModulaActionProposal,
+    authorization: GovernorDecision,
+    approval: IntelligenceApproval | undefined,
+    freshTier: TierDecision,
+    reasonCodes: string[],
+  ): Promise<IntelligenceMission> {
+    const details = {
+      tier: freshTier.tier,
+      tierReasonCodes: freshTier.reasonCodes,
+      policyVersion: freshTier.policyVersion,
+      reasonCodes,
+      storedDecision: authorization.authorization,
+      authorizedTier: authorization.tier ?? null,
+    }
+    if (approval) {
+      const expiresMs = approval.expiresAt ? Date.parse(approval.expiresAt) : undefined
+      const pending = approval.status === 'pending' &&
+        (expiresMs === undefined || (Number.isFinite(expiresMs) && expiresMs > this.clock.nowMs()))
+      if (!pending) {
+        await this.block(cycle, 'GOVERNOR_BLOCKED', 'Fresh governance tier requires a current approval and the recorded approval is no longer current', proposal.id, {
+          ...details,
+          reasonCodes: [...reasonCodes, 'APPROVAL_NOT_CURRENT'],
+        })
+        throw new Error('unreachable')
+      }
+      if ((await this.owned(cycle.principal, cycle.missionId)).status === 'awaiting_authorization') {
+        await this.commit(cycle, 'awaiting_approval')
+      }
+      return this.owned(cycle.principal, cycle.missionId)
+    }
+    await this.requestApproval(
+      cycle,
+      mission,
+      proposal,
+      `fresh_tier:${freshTier.tier}:${freshTier.reasonCodes.join(',')}`,
+      details,
+    )
+    return this.owned(cycle.principal, cycle.missionId)
   }
 
   private settleExisting(existing: IntelligenceExecution): Promise<IntelligenceMission> {

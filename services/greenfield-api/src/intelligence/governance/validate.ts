@@ -149,6 +149,9 @@ export function parseListQuery(value: Record<string, unknown>, withStatus: boole
   const limit = value.limit === undefined ? 50 : Number(value.limit)
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) fail('FIELD_INVALID', 'limit must be an integer from 1 to 100')
   const offset = value.cursor === undefined ? 0 : Number(value.cursor)
-  if (!Number.isInteger(offset) || offset < 0) fail('FIELD_INVALID', 'cursor is not valid')
+  // Bounded like every other field here: at the maximum page size this is
+  // still a thousand pages, and an absurd offset is a validation answer
+  // rather than a database error.
+  if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) fail('FIELD_INVALID', 'cursor is not valid')
   return {status: value.status === undefined ? null : status(value.status), limit, offset}
 }

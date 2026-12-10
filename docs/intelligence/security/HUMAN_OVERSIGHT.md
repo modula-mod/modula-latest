@@ -32,7 +32,9 @@ scaling and can only narrow autonomy. Sensitive and wide-scope reading now
 require approval, uncertainty escalates, and T4 is blocked by default because
 no authority holder exists; independent review with explicit T4 authority
 remains a founder decision. Revocable autonomy grants bound a cited mission
-and are re-checked at Command revalidation. See
+and are re-checked at Command revalidation, where the tier is also
+recomputed fresh for every mission: sensitivity that appears after
+authorisation asks the person rather than running on the stale decision. See
 [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).
 
 ## Future work

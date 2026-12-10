@@ -35,7 +35,11 @@ flag-gated). A cited grant is a hard budget — exact capabilities, T0 or T1 at
 most, 1 to 8 steps, mandatory expiry — checked by the Governor and again
 fresh at Command revalidation, so revocation stops dispatch even after
 approval. A grant never makes a write, a sensitive read or an unknown action
-autonomous. There are still no autonomy levels, per-agent settings or
+autonomous. The tier itself is also recomputed fresh at Command revalidation
+for every mission, grant or no grant: a descriptor that gains sensitivity
+after authorisation parks the mission for a real approval instead of
+dispatching on the stale autonomous decision, and a fresh T4 never
+dispatches. There are still no autonomy levels, per-agent settings or
 earned-trust scores, and `supervised` remains reserved and unused.
 
 ## Future work

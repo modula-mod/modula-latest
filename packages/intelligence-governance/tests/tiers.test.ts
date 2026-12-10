@@ -6,6 +6,7 @@ import {
   assertCommandBoundary,
   classifyGovernanceTier,
   evaluateAutonomyGrant,
+  evaluateCommandTier,
 } from '../src/index.js'
 
 const base: TierInputs = {
@@ -202,5 +203,51 @@ describe('autonomy grants narrow only', () => {
       tier: tier({risk: 'write_reversible', reversibility: 'compensatable'}),
       autonomyGrant: {grantId: 'grant', reasonCodes: []},
     }).authorization).toBe('human_required')
+  })
+})
+
+describe('fresh tier at Command revalidation', () => {
+  const nowMs = Date.parse('2026-01-15T00:00:00.000Z')
+  const approval = (patch: object = {}) => ({
+    id: 'approval', missionId: 'mission', proposalId: 'proposal', requestedUserId: 'user',
+    reason: 'fresh_tier:T2:SENSITIVE_READ', status: 'approved' as const,
+    requestedAt: '2026-01-14T00:00:00.000Z', expiresAt: '2026-01-16T00:00:00.000Z', ...patch,
+  })
+  const gate = (decision: ReturnType<typeof tier>, record?: ReturnType<typeof approval>) =>
+    evaluateCommandTier({tier: decision, proposal, approval: record, nowMs})
+
+  it('T0 and T1 add nothing', () => {
+    expect(gate(tier())).toEqual({outcome: 'dispatch', reasonCodes: []})
+    expect(gate(tier({risk: 'write_reversible', reversibility: 'compensatable'})).outcome).toBe('dispatch')
+  })
+
+  it('a fresh T2 or T3 needs a current approval for this exact proposal', () => {
+    expect(gate(tier({privacySensitivity: 'sensitive'})))
+      .toEqual({outcome: 'approval_required', reasonCodes: ['FRESH_TIER_APPROVAL_REQUIRED', 'SENSITIVE_READ']})
+    expect(gate(tier({risk: 'privileged', reversibility: 'compensatable'})))
+      .toEqual({outcome: 'approval_required', reasonCodes: ['FRESH_TIER_APPROVAL_REQUIRED', 'PRIVILEGED']})
+    expect(gate(tier({privacySensitivity: 'sensitive'}), approval()).outcome).toBe('dispatch')
+    expect(gate(tier({risk: 'privileged', reversibility: 'compensatable'}), approval()).outcome).toBe('dispatch')
+  })
+
+  it('pending, expired, foreign and unparseable approvals are not current', () => {
+    const sensitive = tier({privacySensitivity: 'sensitive'})
+    for (const record of [
+      approval({status: 'pending'}),
+      approval({status: 'rejected'}),
+      approval({expiresAt: '2026-01-15T00:00:00.000Z'}),
+      approval({expiresAt: 'not-a-timestamp'}),
+      approval({proposalId: 'another-proposal'}),
+      approval({missionId: 'another-mission'}),
+    ]) expect(gate(sensitive, record).outcome).toBe('approval_required')
+  })
+
+  it('a fresh T4 never dispatches, even with a current approval', () => {
+    // Record families never classify constitutional in MAR today, so the
+    // T4 arm is proven here on the exact gate dispatch calls, rather than
+    // by inventing a constitutional mission input.
+    expect(gate(tier({constitutional: true}), approval()))
+      .toEqual({outcome: 'blocked', reasonCodes: ['T4_CONSTITUTIONAL_BLOCKED', 'CONSTITUTIONAL_CHANGE']})
+    expect(gate(tier({constitutional: true})).outcome).toBe('blocked')
   })
 })

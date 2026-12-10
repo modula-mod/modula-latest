@@ -156,6 +156,10 @@ describeIfDb('Intelligence governance tiers integration', () => {
     expect(objective).toMatchObject({title: 'Weekly review', status: 'active'})
     expect((await get(other.accessToken, `${objectives}/${objective.id}`)).statusCode).toBe(404)
     expect((await get(owner.accessToken, objectives)).json().data.items.map((i: any) => i.id)).toContain(objective.id)
+    // The list cursor is bounded like every other field.
+    expect((await get(owner.accessToken, `${objectives}?cursor=100001`)).statusCode).toBe(400)
+    expect((await get(owner.accessToken, `${grants}?cursor=999999999999`)).statusCode).toBe(400)
+    expect((await get(owner.accessToken, `${objectives}?cursor=100000`)).statusCode).toBe(200)
     // Closed shapes: no scheduling, no state injection, no statement edit.
     for (const body of [
       {title: 'x', objective: 'y', schedule: 'daily'},
