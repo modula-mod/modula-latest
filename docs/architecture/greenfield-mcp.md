@@ -76,7 +76,7 @@ Returns a phase/status summary for:
 
 - Greenfield contracts
 - inactive DIMON
-- intelligence model phrase: `GAIA executes · AKI verifies · Governor controls` — this is the exact string the MCP code (`packages/greenfield-mcp/src/index.ts`) still returns, and it is superseded. The canonical boundary is GAIA proposes · AKI (Artificial Knowledge Incubator) verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers ([`docs/intelligence/README.md`](../intelligence/README.md)). Aligning the code string is open decision 4 in `docs/intelligence/OPEN_DECISIONS.md`.
+- intelligence model phrase: `GAIA proposes · AKI verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers` — this is the exact string the MCP code (`packages/greenfield-mcp/src/index.ts`) returns, asserted by a package test ([`docs/intelligence/README.md`](../intelligence/README.md)). Superseded strings on app surfaces outside the packages-only boundary-strings change remain recorded as open decision 4 in `docs/intelligence/OPEN_DECISIONS.md`.
 
 ### `greenfield.manifest.validate`
 
@@ -99,10 +99,11 @@ Lists the canonical layers with one-line roles:
 - GAIA
 - AKI
 - Governor
+- MAR/Modula Runtime
 - Circuit Memory
 - Kaizen
 - Foundry
-- Claims Graph
+- Claims Graph (labelled future work; no Claims Graph service exists yet)
 - Ledger
 - Command Layer
 - Forge

@@ -61,21 +61,38 @@ type GreenfieldToolName =
   | 'greenfield.privacy.levels'
   | 'greenfield.skill.template'
 
-const intelligenceModelPhrase = 'GAIA executes · AKI verifies · Governor controls'
+const intelligenceModelPhrase =
+  'GAIA proposes · AKI verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers'
 
 const layerCatalogue = [
-  {name: 'GAIA', role: 'Context, interaction, and user-visible execution.'},
-  {name: 'AKI', role: 'Verification, evidence, and forensic reasoning.'},
-  {name: 'Governor', role: 'Goals, permissions, orchestration, and governance.'},
+  {name: 'GAIA', role: 'Proposes plans and actions; it does not execute them.'},
+  {
+    name: 'AKI',
+    role: 'Artificial Knowledge Incubator: verifies proposals, evidence, permissions, policy, and risk.',
+  },
+  {
+    name: 'Governor',
+    role: 'Authorises or blocks the exact verified proposal; never overrides an AKI rejection.',
+  },
+  {
+    name: 'MAR/Modula Runtime',
+    role: 'Executes authorised, registered commands through the revalidating Command Layer.',
+  },
   {
     name: 'Circuit Memory',
     role: 'Private structured long-term memory with user controls.',
   },
   {name: 'Kaizen', role: 'Continuous product and intelligence improvement.'},
   {name: 'Foundry', role: 'Data preparation, evaluation, and gated model promotion.'},
-  {name: 'Claims Graph', role: 'Evidence-backed relationships between claims.'},
+  {
+    name: 'Claims Graph',
+    role: 'Future work: evidence-backed relationships between claims. No Claims Graph service exists yet.',
+  },
   {name: 'Ledger', role: 'Auditable record of consequential actions and decisions.'},
-  {name: 'Command Layer', role: 'Shared execution router between UI, AI, and modules.'},
+  {
+    name: 'Command Layer',
+    role: 'Revalidates authorised commands immediately before MAR/Modula Runtime executes them.',
+  },
   {name: 'Forge', role: 'Module creation, packaging, and publication workflow.'},
 ] as const
 
