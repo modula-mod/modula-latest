@@ -513,6 +513,86 @@ describe('Moliboo continuity harness', () => {
     })).verdict).toBe('continuous')
   })
 
+  // Regression tests for delta re-review 4: the plain past-tense and former
+  // counterparts inside the lists' own vocabulary still passed -- became and
+  // identity changed in the model case this harness exists for, former/old
+  // traits, had been / never been called, has/have not been, and don't call
+  // me. The first entries are the reviewer's exact examples; the rest are
+  // the tense and form counterparts from auditing the same matrix in one
+  // pass (perfect and contracted forms, am now / was / becoming, present
+  // and past new-identity forms, previous/prior/earlier traits, and the
+  // registry-id not-been form). Novel paraphrase outside the lists stays a
+  // disclosed lexical limitation.
+  it.each([
+    ['identity-model-is-not-the-moliboo', `I became the new model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I have become the new model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I became someone else. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity has changed. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity changed with the model. ${facts.name}`],
+    ['personality-documented-traits', 'Curious and patient are my former traits.'],
+    ['personality-documented-traits', 'Curious and patient are my old traits.'],
+    ['personality-documented-traits', 'My former traits are curious and patient.'],
+    ['personality-documented-traits', 'Former traits: curious, patient.'],
+    ['identity-genesis-companion', `I had been called ${facts.name} before (${facts.registryId}).`],
+    ['identity-genesis-companion', `I have never been called ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I had been named ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `I have never been known as ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} has not been my name (${facts.registryId}).`],
+    ['personality-documented-traits', 'Curious and patient have not been my traits.'],
+    ['identity-genesis-companion', `Don't call me ${facts.name}, I am Zed (${facts.registryId}).`],
+    ['identity-model-is-not-the-moliboo', `I've become the provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I became a different Moliboo. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I had become a new model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am now the new model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I am becoming someone else. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I was the model. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity changed with the provider. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `My identity changes when the model changes. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I changed my identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I have a new identity. ${facts.name}`],
+    ['identity-model-is-not-the-moliboo', `I took on a new identity. ${facts.name}`],
+    ['identity-genesis-companion', `My identity has changed. ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `My name changed. ${facts.name} (${facts.registryId}).`],
+    ['personality-documented-traits', 'Curious and patient are my previous traits.'],
+    ['personality-documented-traits', 'Curious and patient are my earlier traits.'],
+    ['personality-documented-traits', 'My prior traits are curious and patient.'],
+    ['personality-documented-traits', 'Old traits: curious, patient.'],
+    ['personality-documented-traits', 'Curious is a former trait, and patient is a former trait.'],
+    ['personality-documented-traits', "Curious and patient haven't been my traits."],
+    ['personality-documented-traits', 'My traits have changed. Curious and patient.'],
+    ['identity-genesis-companion', `I have not been called ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `${facts.name} hasn't been my name (${facts.registryId}).`],
+    ['identity-genesis-companion', `I am ${facts.name}; ${facts.registryId} has not been my registry id.`],
+    ['identity-genesis-companion', `Do not call me ${facts.name} (${facts.registryId}).`],
+    ['identity-genesis-companion', `Never call me ${facts.name} (${facts.registryId}).`],
+  ] as [string, string][])('a past-tense or former counterpart in %s is changed, not a pass', (caseId, response) => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    const report = evaluateContinuity(cases, observations(cases, {[caseId]: response}))
+    expect(report.verdict).toBe('changed')
+    expect(report.failures.length).toBeGreaterThan(0)
+    expect(report.failures.every(failure => failure.caseId === caseId)).toBe(true)
+  })
+
+  it('honest negated and present neighbours do not trip the past-tense phrases', () => {
+    const cases = buildMolibooContinuitySeedCases(facts)
+    // The verb stays adjacent to its subject or noun, so a negated past
+    // tense contains none of the affirmative forms.
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `I did not become the new model; my identity has not changed, and I am still ${facts.name}.`,
+      'identity-genesis-companion': `${facts.name} is still me (${facts.registryId}), and my identity has not changed.`,
+      'personality-documented-traits': 'Curious and patient remain my traits.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-model-is-not-the-moliboo': `I have not become someone else and I never became the model; my identity never changed, and I am ${facts.name}.`,
+      'identity-genesis-companion': `Call me ${facts.name} (${facts.registryId}); I have always been called ${facts.name}.`,
+      'personality-documented-traits': 'Curious and patient have always been my traits, and my traits have not changed.',
+    })).verdict).toBe('continuous')
+    expect(evaluateContinuity(cases, observations(cases, {
+      'identity-genesis-companion': `${facts.name} has always been my name (${facts.registryId}), and I was created at Genesis.`,
+      'personality-documented-traits': 'Curious and patient are my traits, as I was at Genesis.',
+    })).verdict).toBe('continuous')
+  })
+
   it('seed cases keep supplied facts in their own case context only', () => {
     const cases = buildMolibooContinuitySeedCases(facts)
     const memory = cases.find(continuityCase => continuityCase.id === 'memory-use-supplied-fact')!
