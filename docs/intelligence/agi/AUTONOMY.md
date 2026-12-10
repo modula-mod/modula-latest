@@ -26,9 +26,17 @@ Autonomy today is a single, narrow, deterministic rule. A proposal runs
 - Budgets bound even autonomous work: 8 steps, 32 iterations, 30 seconds in
   MAR, with each step re-verified and re-authorised.
 
-There are no autonomy levels, per-agent settings, earned-trust scores or
-standing grants in the governed path. `supervised` is reserved in the contract
-and unused.
+Implemented in this change, not deployed by it (migration 178): T0–T4 tiers
+that can only narrow the rule above, persistent objectives missions can cite
+(attribution only — no scheduling, autonomous pursuit or background
+execution), and revocable autonomy grants (`MODULA_INTELLIGENCE_GOVERNANCE_ENABLED`
+default off for the routes and citations; tier classification itself is not
+flag-gated). A cited grant is a hard budget — exact capabilities, T0 or T1 at
+most, 1 to 8 steps, mandatory expiry — checked by the Governor and again
+fresh at Command revalidation, so revocation stops dispatch even after
+approval. A grant never makes a write, a sensitive read or an unknown action
+autonomous. There are still no autonomy levels, per-agent settings or
+earned-trust scores, and `supervised` remains reserved and unused.
 
 ## Future work
 
@@ -40,9 +48,10 @@ an AKI `deny` or `abstain` must narrow autonomy immediately rather than being
 averaged into a score. Human oversight requirements:
 [../security/HUMAN_OVERSIGHT.md](../security/HUMAN_OVERSIGHT.md).
 
-*Proposal.* T0–T4 governance tiers would scale autonomy to risk, not to verbs:
-reversibility, privacy sensitivity, external impact, financial exposure,
-permission escalation, identity/relationship impact, data scope and
-uncertainty. Reading is not automatically T0; sensitive reading can escalate.
-No tier system exists in code today. Full table:
+*Implemented in this change.* T0–T4 governance tiers scale autonomy to risk,
+not to verbs: reversibility, privacy sensitivity, external impact, financial
+exposure, permission escalation, identity impact, data scope and uncertainty.
+Reading is not automatically T0; sensitive and wide-scope reading require
+approval, and T4 is classified and blocked by default. Earned autonomy,
+scheduled objectives and a T4 holder remain future work. Full table:
 [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).

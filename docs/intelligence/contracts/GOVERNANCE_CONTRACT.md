@@ -21,18 +21,27 @@ Invariants enforced today: AKI `deny` blocks; `abstain` requires a human;
 financial blocks; unknown is never autonomous; authorisation is exact-scope;
 earlier checks never substitute for Command Layer revalidation.
 
+Implemented in this change, not deployed by it (migration 178):
+`GovernanceTier`, `TierInputs` and `TierDecision`
+(`packages/intelligence-contracts/src/governance-tiers.ts`), the tier and
+policy version on Governor decisions, `IntelligenceObjective` and
+`AutonomyGrant`. Tiers and grants only narrow; T4 is blocked by default; a
+grant names exact capabilities at T0 or T1 with a step budget and mandatory
+expiry, is revocable, and is re-checked fresh at Command revalidation. These
+records are unrelated to signing or publication authorisation.
+
 ## Proposal
 
-- T0–T4 risk-based governance tiers, with T4 reserved for constitutional
-  change: independent review, explicit authority, recorded rationale,
-  migration and compatibility analysis, audit trail. See
+- The T4 constitutional amendment process: independent review, explicit
+  authority, recorded rationale, migration and compatibility analysis, audit
+  trail. T0–T4 classification itself is implemented in this change, with T4
+  blocked by default. See
   [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).
 - The `PASS | DENY | ABSTAIN | QUARANTINE` verdict language. Not adopted; see
   [../aki/VERDICT_CONTRACT.md](../aki/VERDICT_CONTRACT.md).
-- Delegated-authority records as first-class governance objects: who delegated
-  what, for which capabilities, risks and scopes, until when, and how it is
-  revoked. Legal, safety or platform constraints on delegation must be
-  explicit and auditable, never silent model discretion.
+- Delegated authority beyond the narrowing-only autonomy grant implemented in
+  this change. Legal, safety or platform constraints on any wider delegation
+  must be explicit and auditable, never silent model discretion.
 
 ## Future work: requirements
 

@@ -187,6 +187,9 @@ function mapDeclaredEntry(
     actionId,
     collection,
     ...(limits ? {limits} : {}),
+    // Upgrade only: an explicit sensitive declaration on the entry or its
+    // linked function. Absence means ordinary; nothing can downgrade.
+    ...(entry.sensitivity === 'sensitive' || schemaSource?.sensitivity === 'sensitive' ? {sensitivity: 'sensitive' as const} : {}),
     // Omit `fields` when the collection declares none, so projections for
     // field-less collections keep their previous shape.
     ...(collectionDef && collectionDef.fields.length > 0 ? {fields: collectionDef.fields.map(field => ({name: field.name, type: field.type, required: Boolean(field.required)}))} : {}),

@@ -1,5 +1,7 @@
 import type {
   AkiDecision,
+  AutonomyGrant,
+  AutonomyGrantAssessment,
   DecisionEngine,
   GaiaAvailableAction,
   GaiaPlan,
@@ -15,9 +17,10 @@ import type {
   IntelligenceMissionStatus,
   LedgerActor,
   ModulaActionProposal,
+  TierDecision,
 } from '@modula/intelligence-contracts'
 import {IntelligenceError, isTerminalMissionStatus} from '@modula/intelligence-contracts'
-import {assertCommandBoundary, classifyActionRisk, validateGaiaPlan} from '@modula/intelligence-governance'
+import {assertCommandBoundary, classifyActionRisk, classifyGovernanceTier, evaluateAutonomyGrant, validateGaiaPlan} from '@modula/intelligence-governance'
 import {assertVerifiedPrincipal, parseMissionRequest, type MissionRequest, type VerifiedPrincipal} from './identity.js'
 import {assessProposal, isProposalRejection} from './proposal.js'
 import {redact, redactRecord} from './redact.js'
@@ -74,12 +77,17 @@ export type MissionToolGateway = {
   execute(input: {accountId: string; proposal: ModulaActionProposal; signal: AbortSignal}): Promise<unknown>
 }
 
+/** Fresh read of a cited autonomy grant, owner-scoped by the adapter. */
+export type AutonomyGrantPort = {
+  read(accountId: string, grantId: string): Promise<AutonomyGrant | undefined>
+}
+
 export type MissionRuntimeDependencies = {
   store: MissionRuntimeStore
   planner: GaiaPlanner
   decisions: DecisionEngine
   governor: {
-    decide(input: {id: string; proposal: ModulaActionProposal; aki: AkiDecision; createdAt?: string}): GovernorDecision
+    decide(input: {id: string; proposal: ModulaActionProposal; aki: AkiDecision; tier?: TierDecision; autonomyGrant?: AutonomyGrantAssessment; createdAt?: string}): GovernorDecision
   }
   capabilities: CapabilityCatalog
   tools: MissionToolGateway
@@ -95,6 +103,11 @@ export type MissionRuntimeDependencies = {
    * or dispatched. CAPABILITY_DENIED and INVALID_ACTION_SCHEMA always block.
    */
   unregisteredCapabilities?: 'block' | 'verify'
+  /**
+   * Cited autonomy grants. Absent port plus a cited grant fails closed:
+   * the citation is never silently ignored.
+   */
+  autonomyGrants?: AutonomyGrantPort
 }
 
 type Cycle = {
@@ -123,6 +136,7 @@ export class MissionRuntime {
   private readonly clock: {nowIso(): string; nowMs(): number}
   private readonly budget: MissionRuntimeBudget
   private readonly unregisteredCapabilities: 'block' | 'verify'
+  private readonly autonomyGrants?: AutonomyGrantPort
   private readonly controllers = new Map<string, AbortController>()
   private readonly locks = new Map<string, Promise<void>>()
 
@@ -137,6 +151,7 @@ export class MissionRuntime {
     this.clock = dependencies.clock ?? {nowIso: () => new Date().toISOString(), nowMs: () => Date.now()}
     this.budget = {...DEFAULT_MISSION_RUNTIME_BUDGET, ...dependencies.budget}
     this.unregisteredCapabilities = dependencies.unregisteredCapabilities ?? 'block'
+    this.autonomyGrants = dependencies.autonomyGrants
     if (this.budget.maxPlanSteps < 1 || this.budget.maxIterations < 1 || this.budget.maxDurationMs < 0) {
       throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'Mission runtime budget is invalid')
     }
@@ -148,7 +163,12 @@ export class MissionRuntime {
     return this.withKey(correlationLock(principal.accountId, request.correlationId), async () => {
       const existing = await this.store.findMissionByCorrelation(principal.accountId, request.correlationId)
       if (existing) {
-        if (existing.objective !== request.objective || (existing.workspaceId ?? undefined) !== principal.workspaceId) {
+        if (
+          existing.objective !== request.objective ||
+          (existing.workspaceId ?? undefined) !== principal.workspaceId ||
+          (existing.objectiveId ?? undefined) !== request.objectiveId ||
+          (existing.grantId ?? undefined) !== request.grantId
+        ) {
           throw new IntelligenceError('INVALID_MISSION_STATE', 'Idempotency key already belongs to another mission', {reason: 'IDEMPOTENCY_CONFLICT'})
         }
         return existing
@@ -158,6 +178,8 @@ export class MissionRuntime {
         id: this.ids(),
         userId: principal.accountId,
         workspaceId: principal.workspaceId,
+        objectiveId: request.objectiveId,
+        grantId: request.grantId,
         objective: request.objective,
         status: 'draft',
         correlationId: request.correlationId,
@@ -445,6 +467,11 @@ export class MissionRuntime {
     const proposal = await this.currentProposal(mission.id)
     const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
     const {risk, reversibility} = classifyActionRisk(proposal.family)
+    // Governance tier from what verification actually knows. The Governor
+    // recomputes it from a fresh revalidation at authorisation, so a
+    // descriptor that gains sensitivity between the phases is honoured;
+    // this record shows the classification AKI verification saw.
+    const tier = tierForProposal(mission, proposal, boundary)
     // GAI-02: AKI gets real evidence — the live catalog descriptor for the
     // proposal's capability, with its content hash. Evidence is supplied,
     // never required: gateways that cannot provide a descriptor (in-memory
@@ -477,6 +504,9 @@ export class MissionRuntime {
       reversibility: decision.reversibility,
       checks: decision.checks,
       evidenceState: decision.evidenceState,
+      tier: tier.tier,
+      tierReasonCodes: tier.reasonCodes,
+      policyVersion: tier.policyVersion,
     }, {proposalId: proposal.id, akiDecisionId: decision.id})
     await this.commit(cycle, 'awaiting_authorization')
     return 'continue'
@@ -490,18 +520,24 @@ export class MissionRuntime {
       await this.fail(cycle, mission, new IntelligenceError('EXECUTION_FAILED', 'Verification decision is missing'))
       throw new Error('unreachable')
     }
-    const governor = this.governor.decide({id: this.ids(), proposal, aki, createdAt: this.clock.nowIso()})
+    const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
+    const tier = tierForProposal(mission, proposal, boundary)
+    const autonomyGrant = await this.grantAssessment(cycle, mission, proposal, tier)
+    const governor = this.governor.decide({id: this.ids(), proposal, aki, tier, autonomyGrant, createdAt: this.clock.nowIso()})
     await this.store.writeAuthorization(governor)
     await this.record(cycle, mission, 'governor.authorization_created', {
       authorization: governor.authorization,
       allowedCapabilities: governor.allowedCapabilities,
       constraints: governor.constraints,
+      tier: tier.tier,
+      tierReasonCodes: tier.reasonCodes,
+      policyVersion: tier.policyVersion,
+      ...(autonomyGrant ? {grantId: autonomyGrant.grantId, grantReasonCodes: autonomyGrant.reasonCodes} : {}),
     }, {proposalId: proposal.id, akiDecisionId: aki.id, governorDecisionId: governor.id})
     if (aki.verdict === 'deny' || governor.authorization === 'blocked') {
       await this.block(cycle, aki.verdict === 'deny' ? 'AKI_DENIED' : 'GOVERNOR_BLOCKED', 'Authorization refused the proposal', proposal.id)
       throw new Error('unreachable')
     }
-    const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
     if (!boundary.registered) {
       await this.block(cycle, 'CAPABILITY_UNKNOWN', 'Proposal does not match a registered capability', proposal.id)
       throw new Error('unreachable')
@@ -523,6 +559,27 @@ export class MissionRuntime {
     // the mission is complete and the cycle stops.
     const dispatched = await this.dispatch(cycle, await this.owned(cycle.principal, cycle.missionId))
     return dispatched.status === 'awaiting_verification' ? 'continue' : 'stop'
+  }
+
+  private async grantAssessment(
+    cycle: Cycle,
+    mission: IntelligenceMission,
+    proposal: ModulaActionProposal,
+    tier: TierDecision,
+  ): Promise<AutonomyGrantAssessment | undefined> {
+    if (!mission.grantId) return undefined
+    const plan = await this.store.readPlan(mission.id)
+    const grant = this.autonomyGrants
+      ? await this.autonomyGrants.read(cycle.principal.accountId, mission.grantId)
+      : undefined
+    return evaluateAutonomyGrant(grant, {
+      grantId: mission.grantId,
+      capability: proposal.capability,
+      tier: tier.tier,
+      planSteps: plan?.steps.length ?? 0,
+      workspaceId: mission.workspaceId,
+      nowMs: this.clock.nowMs(),
+    })
   }
 
   private async requestApproval(cycle: Cycle, mission: IntelligenceMission, proposal: ModulaActionProposal, reason: string): Promise<void> {
@@ -556,6 +613,18 @@ export class MissionRuntime {
       throw new Error('unreachable')
     }
     const boundary = await this.tools.revalidate(cycle.principal.accountId, mission.workspaceId, proposal)
+    // Command-time grant revalidation: revocation, expiry or a descriptor
+    // that now classifies above the cited budget stops dispatch even after
+    // authorisation and approval. assertCommandBoundary itself needs no
+    // tier logic; it already enforces blocked and current approval.
+    const grant = await this.grantAssessment(cycle, mission, proposal, tierForProposal(mission, proposal, boundary))
+    if (grant && grant.reasonCodes.length > 0) {
+      await this.block(cycle, 'GOVERNOR_BLOCKED', 'Cited autonomy grant no longer covers this proposal', proposal.id, {
+        grantId: grant.grantId,
+        reasonCodes: grant.reasonCodes,
+      })
+      throw new Error('unreachable')
+    }
     try {
       assertCommandBoundary({
         proposal,
@@ -863,6 +932,42 @@ type EventRefs = {
   approvalId?: string
   executionId?: string
   artifactId?: string
+}
+
+/** A query asking for this many rows or more is wide-scope (T2). */
+export const WIDE_QUERY_LIMIT = 100
+
+/**
+ * Tier inputs from what the runtime actually knows: family risk and
+ * reversibility, live registration, the descriptor sensitivity upgrade,
+ * workspace presence and the query limit. Wide is one rule: an effective
+ * query limit of 100 or more. Constitutional change, permission escalation
+ * and identity impact are false for record families; they are exercised by
+ * the pure classifier, not invented for missions.
+ */
+function tierForProposal(
+  mission: IntelligenceMission,
+  proposal: ModulaActionProposal,
+  boundary: {registered: boolean; descriptor?: GaiaAvailableAction},
+): TierDecision {
+  const {risk, reversibility} = classifyActionRisk(proposal.family)
+  const input = proposal.input && typeof proposal.input === 'object' && !Array.isArray(proposal.input)
+    ? proposal.input as Record<string, unknown>
+    : {}
+  const limit = Number.isInteger(input.limit) ? Number(input.limit) : boundary.descriptor?.limits?.default ?? 25
+  const wide = risk === 'read_only' && limit >= WIDE_QUERY_LIMIT
+  return classifyGovernanceTier({
+    risk,
+    reversibility,
+    registered: boundary.registered,
+    privacySensitivity: boundary.descriptor?.sensitivity === 'sensitive' ? 'sensitive' : 'ordinary',
+    dataScope: wide ? 'wide' : mission.workspaceId ? 'workspace' : boundary.descriptor?.collection ? 'collection' : 'single',
+    externalImpact: risk === 'external_side_effect',
+    financialExposure: risk === 'financial',
+    permissionEscalation: false,
+    identityImpact: false,
+    constitutional: false,
+  })
 }
 
 function correlationLock(accountId: string, correlationId: string): string {

@@ -28,12 +28,12 @@ type DbExecutor = ModulaDb | Transaction<Database>
 export class IntelligenceRepository {
   constructor(private readonly db: ModulaDb) {}
 
-  async createMission(input: {accountId: string; workspaceId?: string; objective: string; correlationId: string}): Promise<IntelligenceMission> {
+  async createMission(input: {accountId: string; workspaceId?: string; objectiveId?: string; grantId?: string; objective: string; correlationId: string}): Promise<IntelligenceMission> {
     const now = new Date()
-    const mission: IntelligenceMission = {id: uuidv7(), userId: input.accountId, workspaceId: input.workspaceId, objective: input.objective, status: 'draft', correlationId: input.correlationId, createdAt: now.toISOString(), updatedAt: now.toISOString()}
+    const mission: IntelligenceMission = {id: uuidv7(), userId: input.accountId, workspaceId: input.workspaceId, objectiveId: input.objectiveId, grantId: input.grantId, objective: input.objective, status: 'draft', correlationId: input.correlationId, createdAt: now.toISOString(), updatedAt: now.toISOString()}
     await this.db.transaction().execute(async trx => {
-      await trx.insertInto('intelligence_missions').values({mission_id: mission.id, owner_account_id: input.accountId, workspace_id: input.workspaceId ?? null, objective: input.objective, status: 'draft', correlation_id: input.correlationId, created_at: now, updated_at: now, completed_at: null}).execute()
-      await this.append(trx, mission, 'mission.created', {type: 'user', id: input.accountId}, {objective: input.objective})
+      await trx.insertInto('intelligence_missions').values({mission_id: mission.id, owner_account_id: input.accountId, workspace_id: input.workspaceId ?? null, objective_id: input.objectiveId ?? null, grant_id: input.grantId ?? null, objective: input.objective, status: 'draft', correlation_id: input.correlationId, created_at: now, updated_at: now, completed_at: null}).execute()
+      await this.append(trx, mission, 'mission.created', {type: 'user', id: input.accountId}, {objective: input.objective, ...(input.objectiveId ? {objectiveId: input.objectiveId} : {}), ...(input.grantId ? {grantId: input.grantId} : {})})
     })
     return mission
   }
@@ -172,7 +172,7 @@ export class IntelligenceRepository {
 
   async saveGovernor(mission: IntelligenceMission, decision: GovernorDecision, durationMs?: number): Promise<void> {
     await this.db.transaction().execute(async trx => {
-      await trx.insertInto('intelligence_governor_decisions').values({governor_decision_id: decision.id, mission_id: decision.missionId, proposal_id: decision.proposalId, aki_decision_id: decision.akiDecisionId, authorization_state: decision.authorization, allowed_capabilities: jsonb(decision.allowedCapabilities), constraints: jsonb(decision.constraints), created_at: new Date(decision.createdAt)}).execute()
+      await trx.insertInto('intelligence_governor_decisions').values({governor_decision_id: decision.id, mission_id: decision.missionId, proposal_id: decision.proposalId, aki_decision_id: decision.akiDecisionId, authorization_state: decision.authorization, allowed_capabilities: jsonb(decision.allowedCapabilities), constraints: jsonb(decision.constraints), tier: decision.tier ?? null, policy_version: decision.policyVersion ?? null, created_at: new Date(decision.createdAt)}).execute()
       await this.append(trx, mission, 'governor.authorization_created', {type: 'governor'}, {authorization: decision.authorization, allowedCapabilities: decision.allowedCapabilities, constraints: decision.constraints, durationMs}, {proposalId: decision.proposalId, akiDecisionId: decision.akiDecisionId, governorDecisionId: decision.id})
     })
   }
@@ -234,7 +234,7 @@ export class IntelligenceRepository {
   async latestGovernor(missionId: string, proposalId: string): Promise<GovernorDecision> {
     const row = await this.db.selectFrom('intelligence_governor_decisions').selectAll().where('mission_id', '=', missionId).where('proposal_id', '=', proposalId).orderBy('created_at', 'desc').executeTakeFirst()
     if (!row) throw new IntelligenceError('MISSION_NOT_FOUND', 'Governor decision not found')
-    return {id: row.governor_decision_id, missionId: row.mission_id, proposalId: row.proposal_id, authorization: row.authorization_state, allowedCapabilities: strings(row.allowed_capabilities), constraints: strings(row.constraints), akiDecisionId: row.aki_decision_id, createdAt: row.created_at.toISOString()}
+    return {id: row.governor_decision_id, missionId: row.mission_id, proposalId: row.proposal_id, authorization: row.authorization_state, allowedCapabilities: strings(row.allowed_capabilities), constraints: strings(row.constraints), akiDecisionId: row.aki_decision_id, tier: row.tier ?? undefined, policyVersion: row.policy_version ?? undefined, createdAt: row.created_at.toISOString()}
   }
 
   async approvalForProposal(missionId: string, proposalId: string): Promise<IntelligenceApproval | undefined> {
@@ -387,7 +387,7 @@ export class IntelligenceRepository {
 }
 
 function toMission(row: Database['intelligence_missions']): IntelligenceMission {
-  return {id: row.mission_id, userId: row.owner_account_id, workspaceId: row.workspace_id ?? undefined, objective: row.objective, status: row.status, correlationId: row.correlation_id, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(), completedAt: row.completed_at?.toISOString()}
+  return {id: row.mission_id, userId: row.owner_account_id, workspaceId: row.workspace_id ?? undefined, objectiveId: row.objective_id ?? undefined, grantId: row.grant_id ?? undefined, objective: row.objective, status: row.status, correlationId: row.correlation_id, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(), completedAt: row.completed_at?.toISOString()}
 }
 
 function toProposal(row: Database['intelligence_proposals']): ModulaActionProposal {
@@ -411,7 +411,7 @@ function toAkiDecision(row: Database['intelligence_aki_decisions'], evidence: Ev
 }
 
 function toGovernorDecision(row: Database['intelligence_governor_decisions']): GovernorDecision {
-  return {id: row.governor_decision_id, missionId: row.mission_id, proposalId: row.proposal_id, authorization: row.authorization_state, allowedCapabilities: strings(row.allowed_capabilities), constraints: strings(row.constraints), akiDecisionId: row.aki_decision_id, createdAt: row.created_at.toISOString()}
+  return {id: row.governor_decision_id, missionId: row.mission_id, proposalId: row.proposal_id, authorization: row.authorization_state, allowedCapabilities: strings(row.allowed_capabilities), constraints: strings(row.constraints), akiDecisionId: row.aki_decision_id, tier: row.tier ?? undefined, policyVersion: row.policy_version ?? undefined, createdAt: row.created_at.toISOString()}
 }
 
 function toExecution(row: Database['intelligence_runs']): IntelligenceExecution {
