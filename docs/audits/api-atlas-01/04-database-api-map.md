@@ -1,15 +1,15 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 176 ordered up migrations, latest `176_publisher_signing_issuance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 179 ordered up migrations, latest `179_publisher_signing_issuance.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 565
-- Tables with API/worker source references: 538
-- Orphan candidates requiring manual confirmation: 27
-- Write-only candidates: 45
+- Production tables: 575
+- Tables with API/worker source references: 550
+- Orphan candidates requiring manual confirmation: 25
+- Write-only candidates: 46
 - Read-only candidates: 40
 
 ## Table inventory
@@ -2728,9 +2728,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `047_greenfield_backend_v1_developer_domain.sql`
-- Routes reading: `GET /v1/admin/developer/organisations`, `GET /v1/developer/board`, `PUT /v1/developer/gubic/games/:gameId`, `GET /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions/:submissionId/withdraw`, `POST /v1/developer/organisations/:organisationId/members`, `GET /v1/developer/products`, `POST /v1/developer/products`, `GET /v1/developer/products/:productId`, `PATCH /v1/developer/products/:productId`, `POST /v1/developer/products/:productId/builds`, `GET /v1/developer/products/:productId/codes`, `POST /v1/developer/products/:productId/codes`, `DELETE /v1/developer/products/:productId/codes/:codeId`, `POST /v1/developer/products/:productId/releases`, `PUT /v1/developer/products/:productId/releases/:releaseId/test-groups/:testGroupId`, `POST /v1/developer/products/:productId/reviews`, `POST /v1/developer/products/:productId/sources`, `POST /v1/developer/products/:productId/test-groups`, `GET /v1/developer/publishers`, `POST /v1/developer/publishers`, `POST /v1/developer/publishers/:publisherId/namespaces`, `POST /v1/intelligence/missions`, `GET /v1/publisher/modules`
+- Routes reading: `GET /v1/admin/developer/organisations`, `GET /v1/developer/board`, `PUT /v1/developer/gubic/games/:gameId`, `GET /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions`, `POST /v1/developer/gubic/submissions/:submissionId/withdraw`, `POST /v1/developer/organisations/:organisationId/members`, `GET /v1/developer/products`, `POST /v1/developer/products`, `GET /v1/developer/products/:productId`, `PATCH /v1/developer/products/:productId`, `POST /v1/developer/products/:productId/builds`, `GET /v1/developer/products/:productId/codes`, `POST /v1/developer/products/:productId/codes`, `DELETE /v1/developer/products/:productId/codes/:codeId`, `POST /v1/developer/products/:productId/releases`, `PUT /v1/developer/products/:productId/releases/:releaseId/test-groups/:testGroupId`, `POST /v1/developer/products/:productId/reviews`, `POST /v1/developer/products/:productId/sources`, `POST /v1/developer/products/:productId/test-groups`, `GET /v1/developer/publishers`, `POST /v1/developer/publishers`, `POST /v1/developer/publishers/:publisherId/namespaces`, `POST /v1/intelligence/autonomy-grants`, `GET /v1/intelligence/circuits`, `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `GET /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `GET /v1/intelligence/circuits/:circuitId/events`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `GET /v1/intelligence/knowledge/claims`, `POST /v1/intelligence/knowledge/claims`, `DELETE /v1/intelligence/knowledge/claims/:claimId`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `GET /v1/intelligence/knowledge/claims/:claimId/events`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`, `POST /v1/intelligence/missions`, `POST /v1/intelligence/objectives`, `GET /v1/publisher/modules`
 - Routes writing: `POST /v1/developer/organisations`, `POST /v1/developer/organisations/:organisationId/invitations/accept`, `POST /v1/developer/organisations/:organisationId/members`
-- API/worker source reads: `services/greenfield-api/src/developers/install-entitlement-service.ts`, `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/intelligence/action-boundary.ts`, `services/greenfield-api/src/intelligence/service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`
+- API/worker source reads: `services/greenfield-api/src/developers/install-entitlement-service.ts`, `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/intelligence/action-boundary.ts`, `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/governance/service.ts`, `services/greenfield-api/src/intelligence/knowledge/service.ts`, `services/greenfield-api/src/intelligence/service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`
 - API/worker source writes: `services/greenfield-api/src/developers/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -3645,7 +3645,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: `POST /v1/forge/drafts/:id/submit-release-job`
 - Routes writing: `POST /v1/forge/drafts/:id/submit-release-job`
 - API/worker source reads: `services/greenfield-api/src/forge/service.ts`
@@ -6467,7 +6467,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6484,7 +6484,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`, `POST /v1/admin/developer/product-governance/:requestId/decide`, `POST /v1/developer/product-transfers/:requestId/accept`, `POST /v1/developer/products/:productId/governance-requests`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6586,7 +6586,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6620,7 +6620,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6824,7 +6824,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/publisher/signing-grant-service.ts`
@@ -6841,7 +6841,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `176_publisher_signing_issuance.sql`
+- Migration introduced: `179_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `GET /v1/developer/signing-grants`, `POST /v1/publisher/release-jobs/:jobId/sign`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`
@@ -8327,6 +8327,74 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `intelligence_autonomy_grants`
+
+- Purpose: application state for intelligence autonomy grants
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `178_intelligence_governance_tiers.sql`
+- Routes reading: `GET /v1/intelligence/autonomy-grants`, `POST /v1/intelligence/autonomy-grants/:grantId/revoke`, `POST /v1/intelligence/missions`
+- Routes writing: `POST /v1/intelligence/autonomy-grants`, `POST /v1/intelligence/autonomy-grants/:grantId/revoke`
+- API/worker source reads: `services/greenfield-api/src/intelligence/governance/service.ts`, `services/greenfield-api/src/intelligence/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/governance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_circuit_events`
+
+- Purpose: application state for intelligence circuit events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `177_intelligence_circuits_service.sql`
+- Routes reading: `GET /v1/intelligence/circuits/:circuitId/events`
+- Routes writing: `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_circuit_provenance`
+
+- Purpose: application state for intelligence circuit provenance
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `177_intelligence_circuits_service.sql`
+- Routes reading: `POST /v1/intelligence/circuits`, `GET /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- Routes writing: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/revisions`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_circuit_reuses`
+
+- Purpose: application state for intelligence circuit reuses
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `177_intelligence_circuits_service.sql`
+- Routes reading: `POST /v1/intelligence/circuits`, `GET /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- Routes writing: `POST /v1/intelligence/circuits/:circuitId/reuse`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `intelligence_circuit_revisions`
 
 - Purpose: application state for intelligence circuit revisions
@@ -8338,11 +8406,11 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: none observed
-- Routes writing: none observed
-- API/worker source reads: none observed
-- API/worker source writes: none observed
-- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+- Routes reading: `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `GET /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- Routes writing: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/revisions`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- Disposition: active read/write or ledger/schema table
 
 ### `intelligence_circuits`
 
@@ -8355,11 +8423,62 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: none observed
-- Routes writing: none observed
-- API/worker source reads: none observed
-- API/worker source writes: none observed
-- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+- Routes reading: `GET /v1/intelligence/circuits`, `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `GET /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `GET /v1/intelligence/circuits/:circuitId/events`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- Routes writing: `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_claim_events`
+
+- Purpose: application state for intelligence claim events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `176_intelligence_knowledge.sql`
+- Routes reading: `GET /v1/intelligence/knowledge/claims/:claimId/events`
+- Routes writing: `GET /v1/intelligence/knowledge/claims`, `POST /v1/intelligence/knowledge/claims`, `DELETE /v1/intelligence/knowledge/claims/:claimId`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`
+- API/worker source reads: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_claim_relations`
+
+- Purpose: application state for intelligence claim relations
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `176_intelligence_knowledge.sql`
+- Routes reading: `POST /v1/intelligence/knowledge/claims`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`
+- Routes writing: `POST /v1/intelligence/knowledge/claims/:claimId/supersede`
+- API/worker source reads: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_claims`
+
+- Purpose: application state for intelligence claims
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `176_intelligence_knowledge.sql`
+- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `GET /v1/intelligence/knowledge/claims`, `POST /v1/intelligence/knowledge/claims`, `DELETE /v1/intelligence/knowledge/claims/:claimId`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `GET /v1/intelligence/knowledge/claims/:claimId/events`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`
+- Routes writing: `GET /v1/intelligence/knowledge/claims`, `POST /v1/intelligence/knowledge/claims`, `DELETE /v1/intelligence/knowledge/claims/:claimId`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- Disposition: active read/write or ledger/schema table
 
 ### `intelligence_evidence`
 
@@ -8378,6 +8497,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `intelligence_governance_events`
+
+- Purpose: application state for intelligence governance events
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `178_intelligence_governance_tiers.sql`
+- Routes reading: none observed
+- Routes writing: `POST /v1/intelligence/autonomy-grants`, `POST /v1/intelligence/autonomy-grants/:grantId/revoke`, `POST /v1/intelligence/objectives`, `PATCH /v1/intelligence/objectives/:objectiveId`
+- API/worker source reads: none observed
+- API/worker source writes: `services/greenfield-api/src/intelligence/governance/service.ts`
+- Disposition: WRITE-ONLY CANDIDATE
+
 ### `intelligence_governor_decisions`
 
 - Purpose: application state for intelligence governor decisions
@@ -8393,6 +8529,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_knowledge_evidence`
+
+- Purpose: application state for intelligence knowledge evidence
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `176_intelligence_knowledge.sql`
+- Routes reading: `POST /v1/intelligence/knowledge/claims`, `GET /v1/intelligence/knowledge/claims/:claimId`, `POST /v1/intelligence/knowledge/claims/:claimId/assess`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`, `POST /v1/intelligence/knowledge/claims/:claimId/promote`, `POST /v1/intelligence/knowledge/claims/:claimId/quarantine`, `POST /v1/intelligence/knowledge/claims/:claimId/reject`, `POST /v1/intelligence/knowledge/claims/:claimId/supersede`, `POST /v1/intelligence/knowledge/claims/:claimId/validate`
+- Routes writing: `POST /v1/intelligence/knowledge/claims`, `POST /v1/intelligence/knowledge/claims/:claimId/challenge`, `POST /v1/intelligence/knowledge/claims/:claimId/evidence`
+- API/worker source reads: `services/greenfield-api/src/intelligence/knowledge/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/knowledge/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `intelligence_ledger_events`
@@ -8423,10 +8576,27 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`, `completed_at`
 - Migration introduced: `056_gai01_governed_intelligence.sql`
-- Routes reading: `POST /v1/intelligence/nodus/kaizen/friction`
+- Routes reading: `POST /v1/intelligence/circuits`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`, `POST /v1/intelligence/nodus/kaizen/friction`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`, `services/greenfield-api/src/intelligence/kaizen/service.ts`, `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/mission-cancel.ts`, `services/greenfield-api/src/intelligence/mission-runtime-store.ts`, `services/greenfield-api/src/intelligence/repository.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `intelligence_objectives`
+
+- Purpose: application state for intelligence objectives
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `178_intelligence_governance_tiers.sql`
+- Routes reading: `POST /v1/intelligence/missions`, `GET /v1/intelligence/objectives`, `GET /v1/intelligence/objectives/:objectiveId`, `PATCH /v1/intelligence/objectives/:objectiveId`
+- Routes writing: `POST /v1/intelligence/objectives`, `PATCH /v1/intelligence/objectives/:objectiveId`
+- API/worker source reads: `services/greenfield-api/src/intelligence/governance/service.ts`, `services/greenfield-api/src/intelligence/service.ts`
+- API/worker source writes: `services/greenfield-api/src/intelligence/governance/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `intelligence_plan_steps`
@@ -9644,8 +9814,6 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - `greenfield_registry_authority_events`
 - `greenfield_release_approval_decisions`
 - `greenfield_schema_versions`
-- `intelligence_circuit_revisions`
-- `intelligence_circuits`
 - `live_stream_cohosts`
 - `live_stream_reminders`
 - `module_backend_event_subscriptions`

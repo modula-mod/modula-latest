@@ -4,7 +4,7 @@
 
 - `pnpm api:atlas:verify`: 85/85 passed.
 - Deterministic output: two consecutive generations byte-identical.
-- Runtime completeness: 1695 = 1207 application + 488 framework-derived; all framework-derived routes are explicitly excluded.
+- Runtime completeness: 1735 = 1238 application + 497 framework-derived; all framework-derived routes are explicitly excluded.
 - Parsers: JSON, RFC-style CSV and JSON-compatible OpenAPI YAML PASS.
 - Mermaid sanity: request, module, intelligence, media and event flows PASS.
 - Client literals: 142/142 matched; 0 unresolved.
