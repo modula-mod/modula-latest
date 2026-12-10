@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T18:11:36.517Z for branch `feat/intelligence-circuits`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T18:16:27.406Z for branch `feat/intelligence-circuits`; this does not claim deployment.
 
 - Runtime method routes: 1712
 - Application routes: 1220
@@ -32250,7 +32250,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32299,7 +32299,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`, `intelligence_knowledge_evidence`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `intelligence_knowledge_evidence`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32397,7 +32397,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`, `intelligence_knowledge_evidence`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `intelligence_knowledge_evidence`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32495,7 +32495,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32544,7 +32544,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed
@@ -32642,7 +32642,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
 - Database reads: `greenfield_developer_organisation_memberships`, `intelligence_claim_relations`, `intelligence_claims`, `intelligence_knowledge_evidence`
-- Database writes: `intelligence_claim_events`, `intelligence_claims`
+- Database writes: `intelligence_claim_events`, `intelligence_claims`, `only`
 - Storage: none observed
 - Events produced: none observed
 - Jobs produced: none observed

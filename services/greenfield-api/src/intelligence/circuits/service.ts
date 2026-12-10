@@ -359,8 +359,11 @@ export class IntelligenceCircuitService {
     const reasonCodes = [...outcome.reasonCodes]
     const add = (code: string) => { if (!reasonCodes.includes(code)) reasonCodes.push(code) }
     const definition = parseCircuitDefinition(revision.definition).definition
-    for (const claimId of definition?.claimIds ?? []) {
-      const claim = await db.selectFrom('intelligence_claims').selectAll().where('claim_id', '=', claimId).executeTakeFirst()
+    // Claim-id order, shared locks: a claim cannot be quarantined between
+    // the check and the transaction commit, and two Circuits citing the
+    // same claims serialise instead of deadlocking.
+    for (const claimId of [...(definition?.claimIds ?? [])].sort()) {
+      const claim = await db.selectFrom('intelligence_claims').selectAll().where('claim_id', '=', claimId).forShare().executeTakeFirst()
       // Foreign and other-scope claims are simply not found: no existence leak.
       if (!claim || !claimInCircuitScope(claim, row)) { add('CLAIM_NOT_FOUND'); continue }
       const expired = claim.expires_at !== null && new Date(claim.expires_at).getTime() <= Date.now()
@@ -372,7 +375,7 @@ export class IntelligenceCircuitService {
     for (const provenance of cited) {
       if (!provenance.mission_id) { add('CITED_MISSION_UNAVAILABLE'); continue }
       const mission = await db.selectFrom('intelligence_missions').selectAll()
-        .where('mission_id', '=', provenance.mission_id).executeTakeFirst()
+        .where('mission_id', '=', provenance.mission_id).forShare().executeTakeFirst()
       if (!mission || mission.owner_account_id !== row.owner_account_id) add('CITED_MISSION_NOT_OWNED')
     }
     return {eligible: reasonCodes.length === 0, reasonCodes}
@@ -426,8 +429,10 @@ export class IntelligenceCircuitService {
     return revision
   }
 
+  /** Re-read under the row lock inside a transaction, so validation and
+   * activation decide from the locked row and serialise against each other. */
   private async freshCircuit(db: DbExecutor, circuitId: string): Promise<CircuitRow> {
-    const row = await db.selectFrom('intelligence_circuits').selectAll().where('circuit_id', '=', circuitId).executeTakeFirst()
+    const row = await db.selectFrom('intelligence_circuits').selectAll().where('circuit_id', '=', circuitId).forUpdate().executeTakeFirst()
     if (!row) throw notFound()
     return row
   }

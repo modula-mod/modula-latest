@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/intelligence-circuits",
-      "sourceSha256": "5a60750b01f1a49cecdd931185630eb135427a876cd9130a7ee79a01f734925a",
-      "capturedAt": "2026-12-10T18:11:36.517Z",
+      "sourceSha256": "61a1487ac6b3abfc26dc5aa739454855b2ae77610162ff00a7ce1a7cf1c03a89",
+      "capturedAt": "2026-12-10T18:16:27.406Z",
       "routeCount": 1712
     },
     "status": "PASS"
@@ -73388,7 +73388,8 @@
         ],
         "writes": [
           "intelligence_claim_events",
-          "intelligence_claims"
+          "intelligence_claims",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#assess",
@@ -73399,6 +73400,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -73506,7 +73508,8 @@
         "writes": [
           "intelligence_claim_events",
           "intelligence_claims",
-          "intelligence_knowledge_evidence"
+          "intelligence_knowledge_evidence",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
@@ -73517,6 +73520,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#insertEvidence",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -73729,7 +73733,8 @@
         "writes": [
           "intelligence_claim_events",
           "intelligence_claims",
-          "intelligence_knowledge_evidence"
+          "intelligence_knowledge_evidence",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#addEvidence",
@@ -73739,6 +73744,8 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#insertEvidence",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -73855,6 +73862,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#promote",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -73961,7 +73969,8 @@
         ],
         "writes": [
           "intelligence_claim_events",
-          "intelligence_claims"
+          "intelligence_claims",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
@@ -73973,6 +73982,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#quarantine",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -74079,7 +74089,8 @@
         ],
         "writes": [
           "intelligence_claim_events",
-          "intelligence_claims"
+          "intelligence_claims",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
@@ -74091,6 +74102,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#reject",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -74208,6 +74220,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#supersede",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
         ],
@@ -74314,7 +74327,8 @@
         ],
         "writes": [
           "intelligence_claim_events",
-          "intelligence_claims"
+          "intelligence_claims",
+          "only"
         ],
         "evidence": [
           "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
@@ -74324,6 +74338,7 @@
           "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+          "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#validate",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
           "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
