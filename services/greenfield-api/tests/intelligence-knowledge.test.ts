@@ -201,6 +201,8 @@ describeIfDb('Intelligence knowledge integration', () => {
     const evidence = await post(accessToken, `${base}/${second.claim.id}/evidence`,
       {relation: 'contradicts', sourceKind: 'document', sourceId: 'diary-1'})
     expect(evidence.json().data.assessment.outcome).toBe('conflicting')
+    // The validated claim reopened when the evidence landed.
+    expect(evidence.json().data.claim.state).toBe('incubating')
     expect((await post(accessToken, `${base}/${second.claim.id}/promote`)).statusCode).toBe(409)
   })
 
@@ -300,4 +302,122 @@ describeIfDb('Intelligence knowledge integration', () => {
     expect(events.json().data.items.at(-1).claimHash).toMatch(/^[0-9a-f]{64}$/)
     expect(JSON.stringify(events.json().data)).not.toContain('private statement')
   })
+  it('reopens validated and canonical claims on direct contradicting evidence, keeping the evidence', async () => {
+    const {accessToken} = await createVerifiedAccount('reopen')
+    const canonical = await createClaim(accessToken, {subject: 'canon'})
+    await toCanonical(accessToken, canonical.claim.id)
+    // Supporting evidence leaves trusted state alone.
+    const supported = await post(accessToken, `${base}/${canonical.claim.id}/evidence`,
+      {relation: 'supports', sourceKind: 'document', sourceId: 'notes-1'})
+    expect(supported.json().data.claim.state).toBe('canonical')
+    // Direct contradicting evidence, not the challenge route: the evidence
+    // is kept and the claim reopens in the same act.
+    const reopened = await post(accessToken, `${base}/${canonical.claim.id}/evidence`,
+      {relation: 'contradicts', sourceKind: 'document', sourceId: 'diary-9', note: 'a private note'})
+    expect(reopened.statusCode).toBe(200)
+    expect(reopened.json().data.claim.state).toBe('incubating')
+    expect(reopened.json().data.assessment).toMatchObject({outcome: 'conflicting', contradicting: 1})
+    expect(reopened.json().data.evidence.at(-1)).toMatchObject({relation: 'contradicts', sourceId: 'diary-9'})
+    const events = await app.inject({method: 'GET', url: `${base}/${canonical.claim.id}/events`, headers: auth(accessToken)})
+    expect(events.json().data.items.at(-1)).toMatchObject({
+      eventType: 'claim.evidence_added', fromState: 'canonical', toState: 'incubating',
+      reasonCodes: ['CONTRADICTING_EVIDENCE'],
+    })
+    expect(JSON.stringify(events.json().data)).not.toContain('private note')
+    // State consumers agree: nothing canonical remains for this account.
+    const trusted = await app.inject({method: 'GET', url: `${base}?state=canonical`, headers: auth(accessToken)})
+    expect(trusted.json().data).toMatchObject({total: 0, items: []})
+    // And it cannot re-validate while the conflict stands.
+    expect((await post(accessToken, `${base}/${canonical.claim.id}/validate`)).statusCode).toBe(409)
+
+    const validated = await createClaim(accessToken, {subject: 'valid'})
+    await post(accessToken, `${base}/${validated.claim.id}/assess`)
+    expect((await post(accessToken, `${base}/${validated.claim.id}/validate`)).json().data.claim.state).toBe('validated')
+    const demoted = await post(accessToken, `${base}/${validated.claim.id}/evidence`,
+      {relation: 'contradicts', sourceKind: 'record', sourceId: 'log-1'})
+    expect(demoted.json().data.claim.state).toBe('incubating')
+  })
+
+  it('serialises evidence against promotion under the claim row lock', async () => {
+    const {accessToken, accountId} = await createVerifiedAccount('race')
+    const created = await createClaim(accessToken, {subject: 'locked'})
+    const id = created.claim.id
+    await post(accessToken, `${base}/${id}/assess`)
+    await post(accessToken, `${base}/${id}/validate`)
+
+    // Hold the claim row lock in another transaction, start a promotion,
+    // and only once the promotion is provably waiting on a lock, commit
+    // contradicting evidence from the locking transaction. A promotion that
+    // assessed a row read outside its transaction would canonise past this
+    // evidence; a locked re-read sees it and refuses.
+    const client = new pg.Client({connectionString: databaseUrl!})
+    await client.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query(`SELECT claim_id FROM intelligence_claims WHERE claim_id = $1 FOR UPDATE`, [id])
+      const promotion = post(accessToken, `${base}/${id}/promote`)
+      let waiting = 0
+      for (let attempt = 0; attempt < 100 && waiting === 0; attempt += 1) {
+        const rows = await client.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE wait_event_type = 'Lock' AND datname = current_database() AND pid <> pg_backend_pid()`)
+        waiting = rows.rows[0].n
+        if (waiting === 0) await new Promise(resolve => setTimeout(resolve, 100))
+      }
+      expect(waiting).toBeGreaterThan(0)
+      const now = new Date()
+      await client.query(
+        `INSERT INTO intelligence_knowledge_evidence
+           (evidence_id, claim_id, relation, source_kind, source_id, captured_at,
+            captured_by_account_id, capture_authority, provenance, created_at)
+         VALUES ($1, $2, 'contradicts', 'document', 'race-diary', $3, $4, 'owner', false, $3)`,
+        [randomUUID(), id, now, accountId])
+      await client.query('COMMIT')
+      const refused = await promotion
+      expect(refused.statusCode).toBe(409)
+      expect(reason(refused)).toBe('ASSESSMENT_NOT_ELIGIBLE')
+    } finally { await client.end() }
+    // The evidence arrived outside the service, so the claim is still
+    // validated until touched; assessment reopens it rather than reporting
+    // a conflict on a trusted claim and leaving the state standing.
+    const assessed = await post(accessToken, `${base}/${id}/assess`)
+    expect(assessed.json().data.claim.state).toBe('incubating')
+    expect(assessed.json().data.assessment.outcome).toBe('conflicting')
+
+    // The same invariant through the API alone, whichever act lands first:
+    // promotion then evidence demotes, evidence then promotion refuses.
+    const second = await createClaim(accessToken, {subject: 'concurrent'})
+    await post(accessToken, `${base}/${second.claim.id}/assess`)
+    await post(accessToken, `${base}/${second.claim.id}/validate`)
+    const [promoteRes, evidenceRes] = await Promise.all([
+      post(accessToken, `${base}/${second.claim.id}/promote`),
+      post(accessToken, `${base}/${second.claim.id}/evidence`,
+        {relation: 'contradicts', sourceKind: 'document', sourceId: 'concurrent-diary'}),
+    ])
+    expect(evidenceRes.statusCode).toBe(200)
+    expect([200, 409]).toContain(promoteRes.statusCode)
+    const final = await app.inject({method: 'GET', url: `${base}/${second.claim.id}`, headers: auth(accessToken)})
+    expect(final.json().data.claim.state).toBe('incubating')
+    expect(final.json().data.assessment.contradicting).toBe(1)
+  }, 60_000)
+
+  it('expires due claims before list filtering, counting and pagination', async () => {
+    const {accessToken} = await createVerifiedAccount('listexpiry')
+    const due = await createClaim(accessToken, {subject: 'due'})
+    const live = await createClaim(accessToken, {subject: 'live'})
+    // Make it due without touching it through the API, so the list is the
+    // first touch.
+    await db.updateTable('intelligence_claims')
+      .set({expires_at: new Date(Date.now() - 1000)})
+      .where('claim_id', '=', due.claim.id).execute()
+    const expired = await app.inject({method: 'GET', url: `${base}?state=expired`, headers: auth(accessToken)})
+    expect(expired.json().data.total).toBe(1)
+    expect(expired.json().data.items.map((c: any) => c.id)).toEqual([due.claim.id])
+    const observed = await app.inject({method: 'GET', url: `${base}?state=observed`, headers: auth(accessToken)})
+    expect(observed.json().data.total).toBe(1)
+    expect(observed.json().data.items.map((c: any) => c.id)).toEqual([live.claim.id])
+    const events = await app.inject({method: 'GET', url: `${base}/${due.claim.id}/events`, headers: auth(accessToken)})
+    expect(events.json().data.items.at(-1)).toMatchObject({eventType: 'claim.expired', fromState: 'observed', toState: 'expired'})
+  })
+
 })

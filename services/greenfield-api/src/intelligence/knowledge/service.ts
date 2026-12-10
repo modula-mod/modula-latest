@@ -17,6 +17,16 @@
  * expires_at non-terminal claim is persisted as expired, with its event, on
  * first touch. No worker sweep runs in v1. URLs are recorded, never fetched.
  * Events are content-free: ids, states, reason codes and the claim hash.
+ *
+ * Trusted state never survives contradicting evidence on the claim itself:
+ * recording such evidence against a validated or canonical claim reopens it
+ * to incubating in the same transaction (the evidence is kept, not refused),
+ * and assessment does the same for any trusted claim it finds carrying
+ * contradicting evidence. Every lifecycle mutation re-reads the claim row
+ * under a row lock inside its transaction and decides from that locked row,
+ * so evidence and promotion serialise instead of racing: contradicting
+ * evidence that commits first is seen by the in-transaction assessment, and
+ * evidence that commits after a promotion demotes the claim it lands on.
  */
 import {createHash} from 'node:crypto'
 import {sql, type Transaction} from 'kysely'
@@ -140,6 +150,20 @@ export class IntelligenceKnowledgeService {
   async listClaims(accountId: string, query: Record<string, unknown>): Promise<IntelligenceListPage<KnowledgeClaim>> {
     const input = parseListQuery(query)
     const workspaceIds = await this.activeWorkspaceIds(accountId)
+    // Lazy expiry before filtering, counting or paginating, so a state
+    // filter and the total never describe a due claim by its stale state.
+    // Only claims visible to this account and matching the scope/kind
+    // filters are touched; the state filter is applied afterwards.
+    let dueQuery = this.db.selectFrom('intelligence_claims').selectAll()
+      .where(eb => eb.or([
+        eb.and([eb('owner_account_id', '=', accountId), eb('scope', '=', 'personal')]),
+        ...(workspaceIds.length ? [eb('workspace_id', 'in', workspaceIds)] : []),
+      ]))
+      .where('expires_at', '<=', new Date())
+      .where('state', 'not in', ['rejected', 'superseded', 'expired'])
+    if (input.scope) dueQuery = dueQuery.where('scope', '=', input.scope)
+    if (input.kind) dueQuery = dueQuery.where('kind', '=', input.kind)
+    for (const due of await dueQuery.execute()) await this.expireIfDue(due)
     let rowsQuery = this.db.selectFrom('intelligence_claims').selectAll()
       .where(eb => eb.or([
         eb.and([eb('owner_account_id', '=', accountId), eb('scope', '=', 'personal')]),
@@ -156,8 +180,7 @@ export class IntelligenceKnowledgeService {
     const total = await countQuery.executeTakeFirstOrThrow()
     const rows: ClaimRow[] = await rowsQuery.orderBy('created_at', 'desc').orderBy('claim_id', 'desc').limit(input.limit + 1).offset(input.offset).execute()
     const page = rows.slice(0, input.limit)
-    const items: KnowledgeClaim[] = []
-    for (const row of page) items.push(toClaim(await this.expireIfDue(row)))
+    const items = page.map(toClaim)
     return {
       items,
       nextCursor: rows.length > input.limit ? String(input.offset + input.limit) : null,
@@ -172,9 +195,9 @@ export class IntelligenceKnowledgeService {
   }
 
   async deleteClaim(accountId: string, claimId: string): Promise<{deleted: true; claimId: string}> {
-    const row = await this.visibleClaim(this.db, accountId, claimId)
-    this.requireOwner(row, accountId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      this.requireOwner(row, accountId)
       await this.writeEvent(trx, row, 'claim.deleted', 'user', accountId, row.state, null, [])
       // Hard deletion: claim, evidence and relations go; the content-free
       // event, carrying only the claim hash, remains.
@@ -185,23 +208,41 @@ export class IntelligenceKnowledgeService {
 
   async addEvidence(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     const evidence = parseEvidence(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    if (isTerminalKnowledgeState(row.state)) throw conflict('CLAIM_TERMINAL', 'Terminal claims accept no evidence')
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      if (isTerminalKnowledgeState(row.state)) throw conflict('CLAIM_TERMINAL', 'Terminal claims accept no evidence')
       await this.insertEvidence(trx, row, accountId, evidence, new Date())
-      await this.writeEvent(trx, row, 'claim.evidence_added', 'user', accountId, row.state, row.state, [])
+      // Contradicting evidence is never refused or lost, and trusted state
+      // never survives it: a validated or canonical claim reopens to
+      // incubating in this same transaction, under the row lock, so no
+      // concurrent promotion can canonise past it. The transition is in the
+      // code and PostgreSQL guard already (validated/canonical -> incubating).
+      const reopened = evidence.relation === 'contradicts' && isTrustedState(row.state)
+      const next: KnowledgeState = reopened ? 'incubating' : row.state
+      if (reopened) await this.setState(trx, row, next)
+      await this.writeEvent(trx, row, 'claim.evidence_added', 'user', accountId, row.state, next,
+        evidence.relation === 'contradicts' ? ['CONTRADICTING_EVIDENCE'] : [])
     })
     return this.getClaim(accountId, claimId)
   }
 
   async assess(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     parseEmptyBody(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    this.requireOwner(row, accountId)
-    if (isTerminalKnowledgeState(row.state)) throw conflict('CLAIM_TERMINAL', 'Terminal claims are not assessed')
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      this.requireOwner(row, accountId)
+      if (isTerminalKnowledgeState(row.state)) throw conflict('CLAIM_TERMINAL', 'Terminal claims are not assessed')
       const assessment = await this.assessment(trx, row)
-      const next: KnowledgeState = row.state === 'observed' || row.state === 'hypothesised' ? 'incubating' : row.state
+      // Assessment alone never validates. It does reopen a trusted claim
+      // found carrying contradicting evidence of its own, so trusted state
+      // cannot persist past an assessment that reports the conflict. A
+      // merely contradictory live claim is surfaced in the assessment but
+      // does not by itself demote the incumbent: the owner challenges or
+      // supersedes, which is the deliberate act.
+      const next: KnowledgeState = row.state === 'observed' || row.state === 'hypothesised'
+        || (isTrustedState(row.state) && assessment.contradicting > 0) ? 'incubating' : row.state
       if (next !== row.state) await this.setState(trx, row, next)
       await this.writeEvent(trx, row, 'claim.assessed', 'aki', null, row.state, next, assessment.reasonCodes)
     })
@@ -210,10 +251,11 @@ export class IntelligenceKnowledgeService {
 
   async validate(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     parseEmptyBody(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    this.requireOwner(row, accountId)
-    if (row.state !== 'incubating') throw conflict('INVALID_STATE', 'Only an incubating claim can be validated')
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      this.requireOwner(row, accountId)
+      if (row.state !== 'incubating') throw conflict('INVALID_STATE', 'Only an incubating claim can be validated')
       const assessment = await this.assessment(trx, row)
       if (assessment.outcome !== 'eligible') {
         throw new KnowledgeError('CONFLICT', 'ASSESSMENT_NOT_ELIGIBLE', 'AKI assessment is not eligible', {assessment})
@@ -226,22 +268,28 @@ export class IntelligenceKnowledgeService {
 
   async promote(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     parseEmptyBody(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    this.requireOwner(row, accountId)
-    if (row.state !== 'validated') throw conflict('INVALID_STATE', 'Only a validated claim can become canonical')
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      this.requireOwner(row, accountId)
+      if (row.state !== 'validated') throw conflict('INVALID_STATE', 'Only a validated claim can become canonical')
       // Governor step: an explicit human act by the owner, re-assessed
-      // inside the transaction. Conflicting or insufficient is refused, so
-      // a claim contradicting a live claim in scope cannot canonise until
-      // one of them is superseded, quarantined or otherwise resolved.
+      // inside the transaction under the claim row lock. Evidence writes
+      // take the same lock, so contradicting evidence cannot commit between
+      // this assessment and the state update. Conflicting or insufficient is
+      // refused, so a claim contradicting a live claim in scope cannot
+      // canonise until one of them is superseded, quarantined or otherwise
+      // resolved.
       const assessment = await this.assessment(trx, row)
       if (assessment.outcome !== 'eligible') {
         throw new KnowledgeError('CONFLICT', 'ASSESSMENT_NOT_ELIGIBLE', 'AKI assessment is not eligible', {assessment})
       }
       const now = new Date()
-      await trx.updateTable('intelligence_claims')
+      const updated = await trx.updateTable('intelligence_claims')
         .set({state: 'canonical', canonical_at: now, canonical_by_account_id: accountId, updated_at: now})
-        .where('claim_id', '=', row.claim_id).execute()
+        .where('claim_id', '=', row.claim_id).where('state', '=', row.state)
+        .returning('claim_id').executeTakeFirst()
+      if (!updated) throw conflict('INVALID_STATE', 'The claim state changed; retry the act')
       await this.writeEvent(trx, row, 'claim.canonical', 'governor', accountId, row.state, 'canonical', assessment.reasonCodes)
     })
     return this.getClaim(accountId, claimId)
@@ -249,11 +297,12 @@ export class IntelligenceKnowledgeService {
 
   async challenge(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     const {evidence} = parseChallenge(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    if (row.state !== 'canonical' && row.state !== 'validated') {
-      throw conflict('INVALID_STATE', 'Only a validated or canonical claim can be challenged')
-    }
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      if (row.state !== 'canonical' && row.state !== 'validated') {
+        throw conflict('INVALID_STATE', 'Only a validated or canonical claim can be challenged')
+      }
       if (evidence) await this.insertEvidence(trx, row, accountId, evidence, new Date())
       await this.setState(trx, row, 'incubating')
       await this.writeEvent(trx, row, 'claim.challenged', 'user', accountId, row.state, 'incubating', [])
@@ -271,24 +320,32 @@ export class IntelligenceKnowledgeService {
 
   async supersede(accountId: string, claimId: string, body: unknown): Promise<ClaimDetail> {
     const {supersedingClaimId} = parseSupersede(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    this.requireOwner(row, accountId)
-    if (!canTransitionKnowledge(row.state, 'superseded') || row.state === 'superseded') {
-      throw conflict('INVALID_STATE', 'Only a validated or canonical claim can be superseded')
-    }
-    const next = await this.expireIfDue(await this.visibleClaim(this.db, accountId, supersedingClaimId))
-    if (next.claim_id === row.claim_id) throw conflict('INVALID_SUPERSEDING_CLAIM', 'A claim cannot supersede itself')
-    if (next.scope !== row.scope || next.workspace_id !== row.workspace_id
-      || (row.scope === 'personal' && next.owner_account_id !== row.owner_account_id)) {
-      throw conflict('SCOPE_MISMATCH', 'The superseding claim must be in the same scope')
-    }
-    // Incubating is accepted deliberately: a contradictory replacement
-    // cannot validate while the old claim is live, so the owner supersedes
-    // first and the replacement then faces assessment on its own.
-    if (!['incubating', 'validated', 'canonical'].includes(next.state)) {
-      throw conflict('INVALID_SUPERSEDING_CLAIM', 'The superseding claim must be incubating, validated or canonical')
-    }
+    await this.touchClaim(accountId, claimId)
+    await this.touchClaim(accountId, supersedingClaimId)
     await this.db.transaction().execute(async trx => {
+      // Both rows locked in claim-id order, so two supersessions naming the
+      // same pair in opposite directions serialise instead of deadlocking.
+      const locked = new Map<string, ClaimRow>()
+      for (const id of [...new Set([claimId, supersedingClaimId])].sort()) {
+        locked.set(id, await this.visibleClaim(trx, accountId, id, true))
+      }
+      const row = locked.get(claimId)!
+      const next = locked.get(supersedingClaimId)!
+      this.requireOwner(row, accountId)
+      if (!canTransitionKnowledge(row.state, 'superseded') || row.state === 'superseded') {
+        throw conflict('INVALID_STATE', 'Only a validated or canonical claim can be superseded')
+      }
+      if (next.claim_id === row.claim_id) throw conflict('INVALID_SUPERSEDING_CLAIM', 'A claim cannot supersede itself')
+      if (next.scope !== row.scope || next.workspace_id !== row.workspace_id
+        || (row.scope === 'personal' && next.owner_account_id !== row.owner_account_id)) {
+        throw conflict('SCOPE_MISMATCH', 'The superseding claim must be in the same scope')
+      }
+      // Incubating is accepted deliberately: a contradictory replacement
+      // cannot validate while the old claim is live, so the owner supersedes
+      // first and the replacement then faces assessment on its own.
+      if (!['incubating', 'validated', 'canonical'].includes(next.state)) {
+        throw conflict('INVALID_SUPERSEDING_CLAIM', 'The superseding claim must be incubating, validated or canonical')
+      }
       await trx.insertInto('intelligence_claim_relations').values({
         relation_id: uuidv7(),
         from_claim_id: next.claim_id,
@@ -297,9 +354,11 @@ export class IntelligenceKnowledgeService {
         created_by_account_id: accountId,
         created_at: new Date(),
       }).onConflict(oc => oc.doNothing()).execute()
-      await trx.updateTable('intelligence_claims')
+      const updated = await trx.updateTable('intelligence_claims')
         .set({state: 'superseded', superseded_by_claim_id: next.claim_id, updated_at: new Date()})
-        .where('claim_id', '=', row.claim_id).execute()
+        .where('claim_id', '=', row.claim_id).where('state', '=', row.state)
+        .returning('claim_id').executeTakeFirst()
+      if (!updated) throw conflict('INVALID_STATE', 'The claim state changed; retry the act')
       await this.writeEvent(trx, row, 'claim.superseded', 'user', accountId, row.state, 'superseded', [])
     })
     return this.getClaim(accountId, claimId)
@@ -338,16 +397,27 @@ export class IntelligenceKnowledgeService {
     accountId: string, claimId: string, body: unknown, next: KnowledgeState, event: EventType,
   ): Promise<ClaimDetail> {
     parseEmptyBody(body)
-    const row = await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
-    this.requireOwner(row, accountId)
-    if (row.state === next || !canTransitionKnowledge(row.state, next)) {
-      throw conflict('INVALID_STATE', `A ${row.state} claim cannot become ${next}`)
-    }
+    await this.touchClaim(accountId, claimId)
     await this.db.transaction().execute(async trx => {
+      const row = await this.visibleClaim(trx, accountId, claimId, true)
+      this.requireOwner(row, accountId)
+      if (row.state === next || !canTransitionKnowledge(row.state, next)) {
+        throw conflict('INVALID_STATE', `A ${row.state} claim cannot become ${next}`)
+      }
       await this.setState(trx, row, next)
       await this.writeEvent(trx, row, event, 'user', accountId, row.state, next, [])
     })
     return this.getClaim(accountId, claimId)
+  }
+
+  /**
+   * First touch before a mutation: visibility (404 for foreign claims) and
+   * lazy expiry persisted in its own transaction, so a refused act never
+   * rolls the expiry back. The mutation itself then re-reads the row under
+   * a lock and decides only from that locked row.
+   */
+  private async touchClaim(accountId: string, claimId: string): Promise<void> {
+    await this.expireIfDue(await this.visibleClaim(this.db, accountId, claimId))
   }
 
   private requireOwner(row: ClaimRow, accountId: string): void {
@@ -356,8 +426,10 @@ export class IntelligenceKnowledgeService {
     }
   }
 
-  private async visibleClaim(db: DbExecutor, accountId: string, claimId: string): Promise<ClaimRow> {
-    const row = await db.selectFrom('intelligence_claims').selectAll().where('claim_id', '=', claimId).executeTakeFirst()
+  private async visibleClaim(db: DbExecutor, accountId: string, claimId: string, lock = false): Promise<ClaimRow> {
+    let query = db.selectFrom('intelligence_claims').selectAll().where('claim_id', '=', claimId)
+    if (lock) query = query.forUpdate()
+    const row = await query.executeTakeFirst()
     if (!row) throw notFound()
     if (row.owner_account_id === accountId && row.scope === 'personal') return row
     if (row.workspace_id && await this.hasWorkspaceAccess(db, accountId, row.workspace_id)) return row
@@ -385,14 +457,19 @@ export class IntelligenceKnowledgeService {
   private async expireIfDue(row: ClaimRow): Promise<ClaimRow> {
     if (!row.expires_at || isTerminalKnowledgeState(row.state)) return row
     if (new Date(row.expires_at).getTime() > Date.now()) return row
-    await this.db.transaction().execute(async trx => {
+    return this.db.transaction().execute(async trx => {
+      const fresh = await trx.selectFrom('intelligence_claims').selectAll()
+        .where('claim_id', '=', row.claim_id).forUpdate().executeTakeFirst()
+      if (!fresh) return row
+      if (!fresh.expires_at || isTerminalKnowledgeState(fresh.state)
+        || new Date(fresh.expires_at).getTime() > Date.now()) return fresh
       const updated = await trx.updateTable('intelligence_claims')
         .set({state: 'expired', updated_at: new Date()})
-        .where('claim_id', '=', row.claim_id).where('state', '=', row.state)
+        .where('claim_id', '=', fresh.claim_id).where('state', '=', fresh.state)
         .returning('claim_id').executeTakeFirst()
-      if (updated) await this.writeEvent(trx, row, 'claim.expired', 'system', null, row.state, 'expired', ['CLAIM_EXPIRED'])
+      if (updated) await this.writeEvent(trx, fresh, 'claim.expired', 'system', null, fresh.state, 'expired', ['CLAIM_EXPIRED'])
+      return {...fresh, state: 'expired' as const}
     })
-    return {...row, state: 'expired'}
   }
 
   private async assessment(db: DbExecutor, row: ClaimRow): Promise<KnowledgeAssessment> {
@@ -457,8 +534,12 @@ export class IntelligenceKnowledgeService {
   }
 
   private async setState(db: DbExecutor, row: ClaimRow, state: KnowledgeState): Promise<void> {
-    await db.updateTable('intelligence_claims').set({state, updated_at: new Date()})
-      .where('claim_id', '=', row.claim_id).execute()
+    // State predicate as well as the row lock: the update only ever applies
+    // to the exact state the act was decided from.
+    const updated = await db.updateTable('intelligence_claims').set({state, updated_at: new Date()})
+      .where('claim_id', '=', row.claim_id).where('state', '=', row.state)
+      .returning('claim_id').executeTakeFirst()
+    if (!updated) throw conflict('INVALID_STATE', 'The claim state changed; retry the act')
   }
 
   private async writeEvent(
@@ -481,6 +562,11 @@ export class IntelligenceKnowledgeService {
       created_at: new Date(),
     }).execute()
   }
+}
+
+/** States a consumer may treat as trusted knowledge. */
+function isTrustedState(state: KnowledgeState): boolean {
+  return state === 'validated' || state === 'canonical'
 }
 
 function conflict(reasonCode: string, message: string): KnowledgeError {

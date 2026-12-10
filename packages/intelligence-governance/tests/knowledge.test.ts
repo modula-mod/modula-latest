@@ -33,6 +33,8 @@ function evidence(patch: Partial<KnowledgeEvidence> = {}): KnowledgeEvidence {
 }
 
 const intake = () => evidence({sourceKind: 'user_input', sourceId: null, contentHash: 'a'.repeat(64), provenance: true})
+/** Provenance that is not the owner stating the claim. */
+const systemIntake = () => evidence({sourceKind: 'system', sourceId: null, contentHash: 'a'.repeat(64), provenance: true, captureAuthority: 'system'})
 
 function assess(patch: Partial<KnowledgeAssessmentInput['claim']> = {}, rows: KnowledgeEvidence[] = [intake()], candidates: KnowledgeAssessmentInput['candidates'] = []) {
   return assessKnowledgeClaim({
@@ -97,12 +99,17 @@ describe('AKI knowledge assessment', () => {
   it('abstains without provenance and never invents confidence', () => {
     const result = assess({}, [])
     expect(result).toMatchObject({outcome: 'insufficient', reasonCodes: ['NO_PROVENANCE'], confidence: null})
+    // Corroboration alone is not provenance: two independent sources with no
+    // intake row still abstain.
+    expect(assess({kind: 'public_factual'}, [evidence(), evidence()]))
+      .toMatchObject({outcome: 'insufficient', reasonCodes: ['NO_PROVENANCE'], independentSources: 2})
+    expect(assess({}, [evidence({relation: 'contradicts'})]).reasonCodes).toEqual(['NO_PROVENANCE'])
   })
 
   it('owner is authoritative for a personal preference or instruction only', () => {
     expect(assess()).toMatchObject({outcome: 'eligible', reasonCodes: ['OWNER_AUTHORITATIVE_IN_PERSONAL_SCOPE']})
     expect(assess({kind: 'user_instruction'}).outcome).toBe('eligible')
-    expect(assess({}, [evidence()])).toMatchObject({outcome: 'insufficient', reasonCodes: ['OWNER_CONFIRMATION_REQUIRED']})
+    expect(assess({}, [systemIntake(), evidence()])).toMatchObject({outcome: 'insufficient', reasonCodes: ['OWNER_CONFIRMATION_REQUIRED']})
     const workspace = assess({scope: 'workspace'})
     expect(workspace).toMatchObject({outcome: 'insufficient', reasonCodes: ['WORKSPACE_CONFIRMATION_REQUIRED']})
     expect(assess({scope: 'workspace'}, [intake(), evidence({sourceKind: 'user_input', sourceId: null, capturedByAccountId: 'member', captureAuthority: 'workspace_member'})]).outcome).toBe('eligible')
@@ -111,7 +118,8 @@ describe('AKI knowledge assessment', () => {
 
   it('personal memory needs owner confirmation', () => {
     expect(assess({kind: 'personal_memory'})).toMatchObject({outcome: 'eligible', reasonCodes: ['OWNER_CONFIRMED']})
-    expect(assess({kind: 'personal_memory'}, [evidence({sourceKind: 'record'})]).outcome).toBe('insufficient')
+    expect(assess({kind: 'personal_memory'}, [systemIntake(), evidence({sourceKind: 'record'})]))
+      .toMatchObject({outcome: 'insufficient', reasonCodes: ['OWNER_CONFIRMATION_REQUIRED']})
   })
 
   it('model inference is never eligible on intake or derived evidence alone', () => {
