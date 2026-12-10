@@ -220,6 +220,13 @@ jobs:
         run: CI=true pnpm --filter @modula/intelligence-governance test
       - name: MAR runtime tests
         run: CI=true pnpm --filter @modula/mar-runtime test
+      # Intelligence boundary strings: the CLI and MCP packages have no
+      # other CI test step, so run their boundary suites explicitly or the
+      # canonical-phrase assertions would silently never execute.
+      - name: Intelligence boundary strings tests
+        run: >-
+          CI=true pnpm --filter @modula/modula-cli test
+          && CI=true pnpm --filter @modula/greenfield-mcp test
       - name: API typecheck
         run: CI=true pnpm --filter @modula/greenfield-api typecheck
       - name: Worker typecheck

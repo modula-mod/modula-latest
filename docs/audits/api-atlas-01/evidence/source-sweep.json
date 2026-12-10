@@ -2516,7 +2516,7 @@
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",
-      "line": 195,
+      "line": 212,
       "marker": "hardcoded",
       "classification": "implementation-word-review",
       "excerpt": "description: 'CRM foreshadow with automation nodes; not hardcoded in host.',"
@@ -2943,42 +2943,28 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 385,
+      "line": 387,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 389,
+      "line": 391,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 403,
+      "line": 409,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 471,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('unreachable')"
-    },
-    {
-      "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 482,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('unreachable')"
-    },
-    {
-      "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 487,
+      "line": 423,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
@@ -2992,28 +2978,49 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 499,
+      "line": 502,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 536,
+      "line": 507,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 511,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 519,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 556,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 496,
+      "line": 497,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('synthetic tool failure')"
     },
     {
       "file": "packages/mar-runtime/tests/runtime.test.ts",
-      "line": 543,
+      "line": 544,
       "marker": "throw new Error",
       "classification": "test-fixture-or-development",
       "excerpt": "throw new Error('planner must not run')"
@@ -3027,7 +3034,7 @@
     },
     {
       "file": "packages/modula-cli/src/cli.ts",
-      "line": 641,
+      "line": 643,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "The Modula CLI does not start or fake an MCP process."
@@ -6445,7 +6452,7 @@
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",
-      "line": 195,
+      "line": 212,
       "marker": "hardcoded",
       "classification": "implementation-word-review",
       "excerpt": "description: 'CRM foreshadow with automation nodes; not hardcoded in host.',"
@@ -6795,42 +6802,28 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 385,
+      "line": 387,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 389,
+      "line": 391,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 403,
+      "line": 409,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 471,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('unreachable')"
-    },
-    {
-      "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 482,
-      "marker": "throw new Error",
-      "classification": "ordinary-error-handling-review",
-      "excerpt": "throw new Error('unreachable')"
-    },
-    {
-      "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 487,
+      "line": 423,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
@@ -6844,14 +6837,35 @@
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 499,
+      "line": 502,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
     },
     {
       "file": "packages/mar-runtime/src/runtime.ts",
-      "line": 536,
+      "line": 507,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 511,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 519,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('unreachable')"
+    },
+    {
+      "file": "packages/mar-runtime/src/runtime.ts",
+      "line": 556,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('unreachable')"
@@ -6865,7 +6879,7 @@
     },
     {
       "file": "packages/modula-cli/src/cli.ts",
-      "line": 641,
+      "line": 643,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "The Modula CLI does not start or fake an MCP process."

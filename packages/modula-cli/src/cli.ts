@@ -614,9 +614,11 @@ DIMON:
   [x] No wallet balances, transfers, mining, staking, or blockchain RPC checks
 
 Intelligence model:
-  [x] GAIA executes
+  [x] GAIA proposes
   [x] AKI verifies
-  [x] AGI Governor controls
+  [x] Governor authorises
+  [x] MAR/Modula Runtime executes through the revalidating Command Layer
+  [x] Ledger remembers
 
 Startup boundary:
   [x] Host remains launchable with zero optional modules
@@ -741,14 +743,25 @@ install modules, run untrusted code, or settle commerce from this CLI.
 function intelligenceLayersText(): string {
   return `Modula intelligence layers
 
+GAIA proposes · AKI verifies · Governor authorises · MAR/Modula Runtime executes through the revalidating Command Layer · Ledger remembers
+
 GAIA:
-  Executes user-facing plans through permitted commands and modules.
+  Proposes plans and actions. It does not execute them.
 
 AKI:
-  Verifies claims, evidence, recipients, permissions, and risk before action.
+  Artificial Knowledge Incubator. Verifies proposals against schema,
+  registration, permissions, policy, risk, and evidence before action.
 
-AGI Governor:
-  Controls goals, approval modes, orchestration, and governance above agents.
+Governor:
+  Authorises or blocks the exact verified proposal. It never overrides an
+  AKI rejection.
+
+MAR/Modula Runtime:
+  Executes authorised, registered commands through the revalidating
+  Command Layer.
+
+Ledger:
+  Remembers proposals, decisions, approvals, and executions.
 `
 }
 
