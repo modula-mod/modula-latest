@@ -603,8 +603,6 @@ export const WRITER_FALLBACKS = {
   greenfield_release_artifact_signatures: {writer: "greenfield-api", reason: "Mentioned in moliboos + sticker services (reads); written by the API release flow."},
   greenfield_sticker_pack_releases: {writer: "greenfield-api", reason: "Mentioned in domains/comments/sticker-service.ts; no write site matched by the usage scan."},
   greenfield_stickers: {writer: "greenfield-api", reason: "Mentioned in domains/comments/sticker-service.ts; no write site matched by the usage scan."},
-  intelligence_circuits: {writer: "greenfield-api", reason: "Only a type reference in source; owned by the intelligence domain in the API."},
-  intelligence_circuit_revisions: {writer: "greenfield-api", reason: "Only a type reference in source; owned by the intelligence domain in the API."},
   module_backend_event_subscriptions: {writer: "greenfield-api", reason: "Only a type reference in source; owned by the module backend domain in the API."},
   greenfield_schema_versions: {writer: "greenfield-api", reason: "Only a type reference in source; owned by the data-platform domain in the API."},
   greenfield_publisher_signing_authorizations: {writer: "greenfield-api", reason: "Mentioned in publisher/signing-authority.ts; no write site matched by the usage scan."},

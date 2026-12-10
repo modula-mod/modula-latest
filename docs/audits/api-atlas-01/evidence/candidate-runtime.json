@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T18:07:11.263Z",
+  "capturedAt": "2026-12-10T20:14:33.078Z",
   "source": {
-    "branch": "feat/intelligence-knowledge",
-    "headAtCapture": "d43b09064f9443307a7487839de67f1ed5785ea5",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "6616054567074af234680fbfdc7a5b4977495ef237138fda76eae8e80502a6a1"
+    "branch": "feat/intelligence-circuits",
+    "headAtCapture": "94219f55a22e021293f0e54fc2d4c3d74193f3a6",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "8f564acf287c0f42faa21f70984a85ff7a7715fc253620eaf73a28d795b105fa"
   },
   "runtimeRoutes": [
     {
@@ -7820,6 +7820,286 @@
           ],
           "properties": {
             "claimId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits",
+      "path": "/v1/intelligence/circuits",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/circuits",
+      "path": "/v1/intelligence/circuits",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/circuits",
+      "path": "/v1/intelligence/circuits",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/circuits/:circuitId",
+      "path": "/v1/intelligence/circuits/:circuitId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/circuits/:circuitId",
+      "path": "/v1/intelligence/circuits/:circuitId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/intelligence/circuits/:circuitId",
+      "path": "/v1/intelligence/circuits/:circuitId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/intelligence/circuits/:circuitId/events",
+      "path": "/v1/intelligence/circuits/:circuitId/events",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/intelligence/circuits/:circuitId/events",
+      "path": "/v1/intelligence/circuits/:circuitId/events",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/revisions",
+      "path": "/v1/intelligence/circuits/:circuitId/revisions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/validate",
+      "path": "/v1/intelligence/circuits/:circuitId/validate",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/activate",
+      "path": "/v1/intelligence/circuits/:circuitId/activate",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/deprecate",
+      "path": "/v1/intelligence/circuits/:circuitId/deprecate",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/quarantine",
+      "path": "/v1/intelligence/circuits/:circuitId/quarantine",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/intelligence/circuits/:circuitId/reuse",
+      "path": "/v1/intelligence/circuits/:circuitId/reuse",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circuitId"
+          ],
+          "properties": {
+            "circuitId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
             }

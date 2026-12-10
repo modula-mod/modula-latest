@@ -1,6 +1,8 @@
 import {IntelligenceError, isTerminalMissionStatus, type ApprovalStatus, type IntelligenceApprovalQueueItem, type IntelligenceLedgerEvent, type IntelligenceListPage, type IntelligenceMission, type IntelligenceMissionStatus} from '@modula/intelligence-contracts'
 import type {IntelligenceProviderRegistry, IntelligenceRouter} from '@modula/intelligence-core'
+import type {Transaction} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
+import type {Database} from '../database/types.js'
 import type {AppConfig} from '../config/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {getOrCreateGreenfieldMissionRuntime} from './mission-runtime-binding.js'
@@ -34,11 +36,26 @@ export class GovernedIntelligenceService {
   }
 
   async createMission(accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
+    return this.repository.createMission(await this.prepareMission(this.db, accountId, input))
+  }
+
+  /**
+   * createMission in the caller's transaction, with exactly the same
+   * objective limits and workspace rule, checked on the transaction
+   * connection. Circuit reuse is the caller: it holds the Circuit and cited
+   * row locks across this insert, so the mission it records is the mission
+   * its checks actually authorised. Nothing is started either way.
+   */
+  async createMissionInTransaction(trx: Transaction<Database>, accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
+    return this.repository.createMissionInTransaction(trx, await this.prepareMission(trx, accountId, input))
+  }
+
+  private async prepareMission(db: ModulaDb | Transaction<Database>, accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
     const objective = typeof input.objective === 'string' ? input.objective.trim() : ''
     if (!objective || objective.length > 8000) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'Objective must contain 1 to 8000 characters')
     const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId ? input.workspaceId : undefined
-    if (workspaceId && !(await this.hasWorkspaceAccess(accountId, workspaceId))) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Workspace access is required')
-    return this.repository.createMission({accountId, workspaceId, objective, correlationId: input.correlationId ?? uuidv7()})
+    if (workspaceId && !(await this.hasWorkspaceAccess(db, accountId, workspaceId))) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Workspace access is required')
+    return {accountId, workspaceId, objective, correlationId: input.correlationId ?? uuidv7()}
   }
 
   listMissions(accountId: string) {
@@ -166,8 +183,8 @@ export class GovernedIntelligenceService {
     throw new IntelligenceError('EXECUTION_FAILED', 'Governed intelligence request failed', {causeCode: intelligenceCode(error)})
   }
 
-  private async hasWorkspaceAccess(accountId: string, workspaceId: string): Promise<boolean> {
-    const row = await this.db.selectFrom('greenfield_developer_organisation_memberships').select('membership_id').where('organisation_id', '=', workspaceId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
+  private async hasWorkspaceAccess(db: ModulaDb | Transaction<Database>, accountId: string, workspaceId: string): Promise<boolean> {
+    const row = await db.selectFrom('greenfield_developer_organisation_memberships').select('membership_id').where('organisation_id', '=', workspaceId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
     return Boolean(row)
   }
 }

@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "ad3c3fb5b1763462c2e621c49c29ea5498f2b4a0",
-    "migrationTip": "176_intelligence_knowledge",
-    "migrationCount": 176,
+    "migrationsTreeSha": "2144bc4f4d54e8f98f0604ee5263e501bd3cf16f",
+    "migrationTip": "177_intelligence_circuits_service",
+    "migrationCount": 177,
     "counts": {
-      "tables": 562,
+      "tables": 565,
       "byPrivacy": {
         "public": 106,
-        "account-private": 266,
+        "account-private": 269,
         "secret": 29,
         "internal": 161
       },
       "byReplication": {
         "replicable": 153,
         "metadata-only": 94,
-        "non-replicable": 315
+        "non-replicable": 318
       },
       "byWriter": {
-        "greenfield-api": 436,
+        "greenfield-api": 439,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -39,7 +39,7 @@
         "developer": 16,
         "discovery": 7,
         "gubic": 9,
-        "intelligence": 36,
+        "intelligence": 39,
         "live": 11,
         "mail": 11,
         "media": 2,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 61
+      "writerFromFallback": 59
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -6319,13 +6319,48 @@
       "classificationSource": "rule"
     },
     {
+      "table": "intelligence_circuit_events",
+      "introducedIn": "177_intelligence_circuits_service.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_circuit_provenance",
+      "introducedIn": "177_intelligence_circuits_service.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "intelligence_circuit_reuses",
+      "introducedIn": "177_intelligence_circuits_service.sql",
+      "source": "migration",
+      "owner": "intelligence",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-intelligence",
+      "classificationSource": "rule"
+    },
+    {
       "table": "intelligence_circuit_revisions",
       "introducedIn": "056_gai01_governed_intelligence.sql",
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",
-      "writerSource": "fallback",
-      "writerFallbackReason": "Only a type reference in source; owned by the intelligence domain in the API.",
+      "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
       "classificationRule": "R-intelligence",
@@ -6337,8 +6372,7 @@
       "source": "migration",
       "owner": "intelligence",
       "writer": "greenfield-api",
-      "writerSource": "fallback",
-      "writerFallbackReason": "Only a type reference in source; owned by the intelligence domain in the API.",
+      "writerSource": "api-atlas-usage",
       "privacy": "account-private",
       "replication": "non-replicable",
       "classificationRule": "R-intelligence",

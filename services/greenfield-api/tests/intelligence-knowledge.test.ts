@@ -100,9 +100,9 @@ describeIfDb('Intelligence knowledge integration', () => {
   beforeEach(async () => { await db.deleteFrom('greenfield_auth_rate_limits').execute() })
   afterAll(async () => { await app?.close(); await db?.destroy() })
 
-  it('runs the migration chain to 176 and requires authentication', async () => {
+  it('runs the migration chain to the tip and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('176')
+    expect(version.value).toBe('177')
     expect((await app.inject({method: 'GET', url: base})).statusCode).toBe(401)
   })
 
