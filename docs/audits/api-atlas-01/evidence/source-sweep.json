@@ -2516,7 +2516,7 @@
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",
-      "line": 195,
+      "line": 212,
       "marker": "hardcoded",
       "classification": "implementation-word-review",
       "excerpt": "description: 'CRM foreshadow with automation nodes; not hardcoded in host.',"
@@ -2978,7 +2978,7 @@
     },
     {
       "file": "packages/modula-cli/src/cli.ts",
-      "line": 641,
+      "line": 643,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "The Modula CLI does not start or fake an MCP process."
@@ -6396,7 +6396,7 @@
     },
     {
       "file": "packages/greenfield-mcp/src/index.ts",
-      "line": 195,
+      "line": 212,
       "marker": "hardcoded",
       "classification": "implementation-word-review",
       "excerpt": "description: 'CRM foreshadow with automation nodes; not hardcoded in host.',"
@@ -6809,7 +6809,7 @@
     },
     {
       "file": "packages/modula-cli/src/cli.ts",
-      "line": 641,
+      "line": 643,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "The Modula CLI does not start or fake an MCP process."
