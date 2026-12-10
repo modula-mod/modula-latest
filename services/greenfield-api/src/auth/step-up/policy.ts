@@ -20,6 +20,8 @@ export type SensitiveAuthAction =
   | 'account_delete'
   | 'dimon_operation'
   | 'delete_module_data'
+  | 'signing_authorization_admin'
+  | 'publisher_governance_admin'
 
 export type StepUpEvaluation = {
   allowed: boolean
@@ -65,6 +67,8 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   dimon_operation: {requiredStrength: 'phishing_resistant', acceptableMethods: [['passkey']], recentWindowSeconds: 5 * 60},
   // Deleting a module's data (uninstall choice deleteData, #192): the same policy as revoke_all_sessions.
   delete_module_data: RECENT_MEDIUM_POLICY,
+  signing_authorization_admin: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
+  publisher_governance_admin: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
 }
 
 export function evaluateStepUpRequirement(

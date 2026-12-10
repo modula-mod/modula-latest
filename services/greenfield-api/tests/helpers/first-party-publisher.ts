@@ -7,6 +7,7 @@ export async function authorizeFirstPartyPublisherFixture(
   publisherId: string,
   displayName: string,
   namespace: string,
+  trustAuthorityUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL,
 ) {
   const now = new Date()
   await db.insertInto('greenfield_publishers').values({
@@ -49,7 +50,7 @@ export async function authorizeFirstPartyPublisherFixture(
       created_at: now,
     }).execute()
   }
-  const authorityUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
+  const authorityUrl = trustAuthorityUrl
   if (!authorityUrl) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required for namespace fixture review')
   const authorityRole = new URL(authorityUrl).username
   const actor = await db.selectFrom('greenfield_publisher_release_authority_principals')

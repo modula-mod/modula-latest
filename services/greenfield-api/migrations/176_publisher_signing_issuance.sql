@@ -2,6 +2,21 @@
 -- migration 091 remain intact but are no longer an online-signing capability
 -- once the API and runner are cut over to this authority.
 
+-- Historical completed releases remain readable. An in-flight job that was
+-- signed under the old per-product authority has no publisher grant episode;
+-- require explicit disposition before changing the enforcement boundary.
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.greenfield_publisher_release_jobs
+    WHERE signing_request_id IS NOT NULL
+      AND state IN ('signing', 'signature_pending_verification', 'signature_verified',
+        'ready_for_review', 'publishing')
+  ) THEN
+    RAISE EXCEPTION 'migration 176 requires disposition of in-flight legacy signing jobs before cutover'
+      USING ERRCODE = '55000';
+  END IF;
+END $$;
+
 ALTER TABLE public.greenfield_publisher_release_authority_principals
   DROP CONSTRAINT greenfield_publisher_release_authority_principals_authority_check,
   DROP CONSTRAINT greenfield_publisher_release_authority_principals_account_check;
@@ -200,6 +215,9 @@ BEGIN
     NEW.signing_challenge := pg_catalog.gen_random_uuid()::TEXT;
     RETURN NEW;
   END IF;
+  IF NEW.product_id IS DISTINCT FROM OLD.product_id THEN
+    RAISE EXCEPTION 'a source connection cannot be moved to another product' USING ERRCODE = '42501';
+  END IF;
   IF TG_OP = 'UPDATE' AND (
     NEW.signing_verified_at IS DISTINCT FROM OLD.signing_verified_at
     OR NEW.signing_verified_by_account_id IS DISTINCT FROM OLD.signing_verified_by_account_id
@@ -229,8 +247,13 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
+  IF NEW.programme_membership_id IS DISTINCT FROM OLD.programme_membership_id
+     OR NEW.account_id IS DISTINCT FROM OLD.account_id
+     OR NEW.organisation_id IS DISTINCT FROM OLD.organisation_id THEN
+    RAISE EXCEPTION 'programme membership identity cannot be repointed' USING ERRCODE = '42501';
+  END IF;
   IF TG_OP = 'UPDATE' AND NEW.state IS DISTINCT FROM OLD.state
-    AND NEW.state <> 'PENDING'
+    AND NOT (OLD.state = 'NOT_ENROLLED' AND NEW.state = 'PENDING')
     AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
     RAISE EXCEPTION 'programme activation requires independent governance' USING ERRCODE = '42501';
   END IF;
@@ -249,6 +272,9 @@ BEGIN
       RAISE EXCEPTION 'new namespace claims require independent verification' USING ERRCODE = '42501';
     END IF;
     RETURN NEW;
+  END IF;
+  IF NEW.namespace IS DISTINCT FROM OLD.namespace THEN
+    RAISE EXCEPTION 'a namespace claim cannot be renamed' USING ERRCODE = '42501';
   END IF;
   IF TG_OP = 'UPDATE' AND (
     NEW.verified_at IS DISTINCT FROM OLD.verified_at
@@ -269,8 +295,10 @@ RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog A
 DECLARE
   target_publisher TEXT := CASE WHEN TG_OP = 'DELETE' THEN OLD.publisher_id ELSE NEW.publisher_id END;
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.greenfield_publishers AS publisher
+  IF (EXISTS (SELECT 1 FROM public.greenfield_publishers AS publisher
              WHERE publisher.publisher_id = target_publisher AND publisher.trust_level = 'firstParty')
+       OR (TG_OP = 'UPDATE' AND EXISTS (SELECT 1 FROM public.greenfield_publishers AS publisher
+             WHERE publisher.publisher_id = OLD.publisher_id AND publisher.trust_level = 'firstParty')))
      AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
     RAISE EXCEPTION 'first-party owner links require independent governance' USING ERRCODE = '42501';
   END IF;
@@ -482,6 +510,7 @@ DECLARE
   event_type TEXT;
 BEGIN
   IF requested_actor_id IS DISTINCT FROM actor_id
+     OR approve IS NULL
      OR clean_reason IS NULL OR pg_catalog.length(clean_reason) NOT BETWEEN 8 AND 1000 THEN
     RAISE EXCEPTION 'a bounded decision reason is required' USING ERRCODE = '22023';
   END IF;
@@ -574,6 +603,8 @@ BEGIN
      OR requested_evidence ->> 'challenge' IS DISTINCT FROM source_row.signing_challenge
      OR requested_evidence ->> 'repository' IS DISTINCT FROM source_row.repository
      OR requested_evidence ->> 'repositoryId' IS NULL
+     OR (source_row.repository_id IS NOT NULL
+       AND source_row.repository_id IS DISTINCT FROM requested_evidence ->> 'repositoryId')
      OR requested_evidence ->> 'commit' IS NULL
      OR clean_reason IS NULL OR pg_catalog.length(clean_reason) NOT BETWEEN 8 AND 1000 THEN
     RAISE EXCEPTION 'GitHub control evidence is incomplete' USING ERRCODE = '42501';
@@ -624,6 +655,69 @@ CREATE UNIQUE INDEX greenfield_publisher_signing_grants_current_idx
   WHERE closed_at IS NULL;
 CREATE INDEX greenfield_publisher_signing_grants_history_idx
   ON public.greenfield_publisher_signing_grants (publisher_id, account_id, created_at DESC);
+
+-- The API may edit ordinary profile text, but cannot lift a suspended profile
+-- back into signing eligibility by changing its status directly.
+CREATE FUNCTION public.greenfield_signing_profile_guard()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status
+     AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
+    RAISE EXCEPTION 'developer profile status requires independent governance' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER greenfield_signing_profile_guard
+  BEFORE UPDATE ON public.greenfield_developer_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.greenfield_signing_profile_guard();
+
+-- Once a builder has a live publisher grant, a shared API login cannot add
+-- that builder to another product-owning organisation under that publisher.
+-- Existing invitations remain possible; activating them requires governance.
+CREATE FUNCTION public.greenfield_signing_organisation_member_guard()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE activating BOOLEAN;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    activating := NEW.state = 'ACTIVE';
+  ELSE
+    activating := NEW.state = 'ACTIVE'
+      AND (NEW.state IS DISTINCT FROM OLD.state OR NEW.role IS DISTINCT FROM OLD.role);
+  END IF;
+  IF TG_OP = 'UPDATE' AND (
+    NEW.membership_id IS DISTINCT FROM OLD.membership_id
+    OR NEW.organisation_id IS DISTINCT FROM OLD.organisation_id
+    OR NEW.account_id IS DISTINCT FROM OLD.account_id
+  ) THEN
+    RAISE EXCEPTION 'organisation membership identity cannot be repointed' USING ERRCODE = '42501';
+  END IF;
+  IF activating
+     AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY')
+     AND EXISTS (
+       SELECT 1 FROM public.greenfield_publisher_signing_grants AS signing_grant
+       WHERE signing_grant.account_id = NEW.account_id
+         AND signing_grant.state = 'ACTIVE' AND signing_grant.closed_at IS NULL
+         AND signing_grant.valid_from <= pg_catalog.clock_timestamp()
+         AND signing_grant.valid_until > pg_catalog.clock_timestamp()
+         AND (
+           EXISTS (SELECT 1 FROM public.greenfield_publisher_owners AS owner
+             WHERE owner.publisher_id = signing_grant.publisher_id
+               AND owner.organisation_id = NEW.organisation_id)
+           OR EXISTS (SELECT 1 FROM public.greenfield_developer_products AS product
+             WHERE product.publisher_id = signing_grant.publisher_id
+               AND product.owner_organisation_id = NEW.organisation_id
+               AND product.state = 'ACTIVE')
+         )
+     ) THEN
+    RAISE EXCEPTION 'organisation signing access requires independent governance' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER greenfield_signing_organisation_member_guard
+  BEFORE INSERT OR UPDATE ON public.greenfield_developer_organisation_memberships
+  FOR EACH ROW EXECUTE FUNCTION public.greenfield_signing_organisation_member_guard();
 
 ALTER TABLE public.greenfield_publisher_release_jobs
   ADD CONSTRAINT greenfield_release_signing_grant_fk
@@ -732,6 +826,10 @@ BEGIN
   IF NEW.signing_request_id IS NOT NULL
      AND NEW.state IN ('signing', 'signature_pending_verification', 'signature_verified',
        'ready_for_review', 'publishing', 'published')
+     AND (TG_OP = 'INSERT' OR NEW.state IS DISTINCT FROM OLD.state
+       OR NEW.signing_request_id IS DISTINCT FROM OLD.signing_request_id
+       OR NEW.signing_grant_id IS DISTINCT FROM OLD.signing_grant_id
+       OR NEW.signing_product_epoch IS DISTINCT FROM OLD.signing_product_epoch)
      AND NOT public.greenfield_signing_job_authorized(NEW.job_id) THEN
     RAISE EXCEPTION 'online release lost its bound signing authorization' USING ERRCODE = '42501';
   END IF;
@@ -959,6 +1057,12 @@ RETURNS BOOLEAN LANGUAGE SQL STABLE SECURITY DEFINER SET search_path = pg_catalo
       AND principal.database_role <> SESSION_USER::NAME
       AND pg_catalog.pg_has_role(SESSION_USER::NAME, authority_role.rolname, 'member')
   )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.greenfield_publisher_release_authority_principals AS principal
+    WHERE principal.database_role = SESSION_USER::NAME
+      AND principal.active AND principal.revoked_at IS NULL
+      AND principal.authority <> 'SIGNING_AUTHORIZATION_AUTHORITY'
+  )
   AND NOT pg_catalog.pg_has_role(SESSION_USER::NAME, 'modula_api', 'member')
   AND NOT pg_catalog.pg_has_role(SESSION_USER::NAME, 'modula_worker', 'member')
   AND NOT pg_catalog.pg_has_role(SESSION_USER::NAME, 'modula_migrator', 'member')
@@ -1014,6 +1118,12 @@ BEGIN
         WHERE interruption.grant_id = first_grant.grant_id
           AND interruption.event_type IN ('signing_authorization_suspended',
             'signing_authorization_revoked')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.greenfield_programme_governance_events AS interruption
+        WHERE interruption.account_id = requested_account_id
+          AND interruption.occurred_at >= first_grant.valid_from
+          AND interruption.state <> 'ACTIVE'
       )
   ) THEN
     RAISE EXCEPTION 'a third-party builder must complete the first 30-day probation before a standard grant'

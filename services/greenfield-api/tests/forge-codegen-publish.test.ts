@@ -178,6 +178,8 @@ function draftInput(overrides: Record<string, unknown> = {}) {
 describeIfDb('forge codegen + publish', () => {
   let app: FastifyInstance
   let db: ModulaDb
+  let trustDb: ModulaDb
+  let isolatedTrustUrl: string
   const forgeGithub = new ForgeGithubFixture()
   let keys: {privateKey: KeyObject; publicKeyPem: string}
   let n = 0
@@ -283,8 +285,8 @@ describeIfDb('forge codegen + publish', () => {
     // CREATE DATABASE needs CREATEDB, which the restricted test role lacks
     // in CI; use the admin (superuser) connection when set, falling back
     // to the derived maintenance URL for local runs.
-    const maintenanceUrl = process.env.MODULA_TEST_ADMIN_DATABASE_URL
-      ? new URL(process.env.MODULA_TEST_ADMIN_DATABASE_URL)
+    const maintenanceUrl = process.env.MODULA_TEST_DATABASE_ADMIN_URL
+      ? new URL(process.env.MODULA_TEST_DATABASE_ADMIN_URL)
       : new URL(sharedUrl)
     maintenanceUrl.pathname = '/postgres'
     // The isolated DB must belong to the test role (sibling suites use
@@ -314,23 +316,34 @@ describeIfDb('forge codegen + publish', () => {
         .values({account_id: accountId, primary_handle: handle, status: 'active', created_at: new Date(), updated_at: new Date()})
         .execute()
     }
-    // Migration 147 reserves namespace verification to publisher governance.
-    // This isolated disposable suite uses its test administrator for that
-    // authority before the historical Forge fixtures are prepared.
+    // The Forge database is isolated from the shared CI database. Bind a
+    // separate publisher-trust login here; the migrator never acts as that
+    // authority, even for disposable namespace fixtures.
+    const trustBase = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
+    if (!trustBase) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required for Forge fixtures')
+    const trustUrl = new URL(trustBase)
+    trustUrl.pathname = `/${isolatedName}`
+    isolatedTrustUrl = trustUrl.toString()
+    if (!/^[a-z][a-z0-9_]*$/.test(trustUrl.username)) throw new Error('Invalid disposable publisher trust role')
+    const trustRole = trustUrl.username
     await sql`INSERT INTO greenfield_publisher_release_authority_principals
       (database_role, authority, account_id, active, revoked_at)
-      VALUES (SESSION_USER::NAME, 'PUBLISHER_TRUST_AUTHORITY', ${adminId}, TRUE, NULL)
+      VALUES (${trustRole}, 'PUBLISHER_TRUST_AUTHORITY', ${otherId}, TRUE, NULL)
       ON CONFLICT (database_role, authority) DO UPDATE
         SET account_id = EXCLUDED.account_id, active = TRUE, revoked_at = NULL`.execute(db)
-    await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'digital.modula')
+    await sql.raw(`GRANT USAGE ON SCHEMA public TO "${trustRole}"`).execute(db)
+    await sql.raw(`GRANT EXECUTE ON FUNCTION public.greenfield_namespace_authority_verify(TEXT, TEXT, TEXT),
+      public.greenfield_publisher_owner_authority_link(TEXT, TEXT, TEXT, TEXT) TO "${trustRole}"`).execute(db)
+    trustDb = createDb(isolatedTrustUrl)
+    await authorizeFirstPartyPublisherFixture(db, 'modula', 'Modula', 'digital.modula', isolatedTrustUrl)
     // The reference browser-extension draft lives under modula.reference
     // (test 14 below); authorise that namespace for publisher `modula` too.
     await db.insertInto('greenfield_publisher_namespaces').values({namespace: 'modula.reference', publisher_id: 'modula',
       verification_method: 'testFixturePolicy', verification_evidence: {fixture: 'forge-codegen-publish'},
       verified_at: null, revoked_at: null, created_at: new Date(),
     }).onConflict(oc => oc.column('namespace').doNothing()).execute()
-    await sql`SELECT public.greenfield_namespace_authority_verify(${adminId}, 'modula.reference',
-      'Disposable Forge reference namespace review')`.execute(db)
+    await sql`SELECT public.greenfield_namespace_authority_verify(${otherId}, 'modula.reference',
+      'Disposable Forge reference namespace review')`.execute(trustDb)
     await grantTestReleaseAuthorities(db, adminId)
     keys = (() => {
       const pair = generateKeyPairSync('ed25519')
@@ -350,6 +363,7 @@ describeIfDb('forge codegen + publish', () => {
 
   afterAll(async () => {
     await app?.close()
+    await trustDb?.destroy()
     await db?.destroy()
   })
 
@@ -422,8 +436,8 @@ describeIfDb('forge codegen + publish', () => {
     forgeGithub.tag = tag
     forgeGithub.commit = generated.manifest.source.commit
     forgeGithub.assets = new Map([[packageFile, archive], [`${tag}.provenance.json`, provenance]])
-    await sql`SELECT public.greenfield_publisher_owner_authority_link(${adminId}, 'modula', ${ownerId},
-      'Disposable Forge release owner review')`.execute(db)
+    await sql`SELECT public.greenfield_publisher_owner_authority_link(${otherId}, 'modula', ${ownerId},
+      'Disposable Forge release owner review')`.execute(trustDb)
     const now = new Date()
     await db.insertInto('greenfield_developer_products').values({product_id: generated.manifest.moduleId,
       publisher_id: 'modula', owner_account_id: ownerId, owner_organisation_id: null,
@@ -961,8 +975,8 @@ describeIfDb('forge codegen + publish', () => {
       revoked_at: null,
       created_at: now,
     }).onConflict(oc => oc.column('namespace').doNothing()).execute()
-    await sql`SELECT public.greenfield_namespace_authority_verify(${adminId}, ${namespace},
-      'Disposable verified publisher namespace review')`.execute(db)
+    await sql`SELECT public.greenfield_namespace_authority_verify(${otherId}, ${namespace},
+      'Disposable verified publisher namespace review')`.execute(trustDb)
     await registerTestSigningKey(db, publisherId, keyId, publicKeyPem, adminId)
 
     const manifest = browserExtensionManifest(moduleId, version)

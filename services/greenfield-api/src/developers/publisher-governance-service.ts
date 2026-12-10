@@ -50,8 +50,9 @@ export class PublisherGovernanceService {
     return {requests, events}
   }
 
-  async decide(operatorId: string, requestId: string, approve: boolean, reasonInput: unknown) {
+  async decide(operatorId: string, requestId: string, approve: unknown, reasonInput: unknown) {
     await this.requireAdmin(operatorId)
+    if (approve !== true && approve !== false) throw moduleError('VALIDATION_FAILED', 'An explicit approval decision is required')
     const reason = requiredReason(reasonInput)
     await this.withGovernance(async authorityDb => {
       await sql`SELECT public.greenfield_product_governance_decide(${operatorId}, ${requestId}, ${approve}, ${reason})`.execute(authorityDb)
@@ -108,8 +109,13 @@ export class PublisherGovernanceService {
     if (!repository) throw moduleError('VALIDATION_FAILED', 'GitHub repository must be owner/name or a canonical GitHub URL')
     const repo = await githubJson<{id: number; full_name: string; default_branch: string}>(`repos/${repository}`)
     if (repo.full_name.toLowerCase() !== repository.toLowerCase()) throw moduleError('FORBIDDEN', 'GitHub repository redirect changed the claimed source')
+    if (source.repository_id !== null && source.repository_id !== String(repo.id)) {
+      throw moduleError('FORBIDDEN', 'GitHub repository identity changed after the source claim')
+    }
+    const commit = await githubJson<{sha: string}>(`repos/${repository}/commits/${encodeURIComponent(source.default_branch)}`)
+    if (!/^[0-9a-f]{40}$/.test(commit.sha)) throw moduleError('FORBIDDEN', 'GitHub did not return an immutable source commit')
     const proof = await githubJson<{type: string; size: number; encoding: string; content: string}>(
-      `repos/${repository}/contents/.well-known/modula-signing-source.json?ref=${encodeURIComponent(source.default_branch)}`)
+      `repos/${repository}/contents/.well-known/modula-signing-source.json?ref=${commit.sha}`)
     if (proof.type !== 'file' || proof.encoding !== 'base64' || proof.size > 4096) {
       throw moduleError('FORBIDDEN', 'GitHub control proof must be a small repository file')
     }
@@ -120,15 +126,15 @@ export class PublisherGovernanceService {
       || statement.challenge !== source.signing_challenge) {
       throw moduleError('FORBIDDEN', 'GitHub control proof does not match the stored challenge')
     }
-    const commit = await githubJson<{sha: string}>(`repos/${repository}/commits/${encodeURIComponent(source.default_branch)}`)
-    if (!/^[0-9a-f]{40}$/.test(commit.sha)) throw moduleError('FORBIDDEN', 'GitHub did not return an immutable source commit')
     const evidence = {repository: source.repository, repositoryId: String(repo.id), commit: commit.sha,
       challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'}
     await this.withGovernance(async authorityDb => {
       await sql`SELECT public.greenfield_source_authority_verify(${operatorId}, ${sourceId}, ${JSON.stringify(evidence)}::jsonb, ${reason})`
         .execute(authorityDb)
     })
-    return this.db.selectFrom('greenfield_developer_source_connections').selectAll()
+    return this.db.selectFrom('greenfield_developer_source_connections')
+      .select(['source_connection_id', 'product_id', 'provider', 'repository', 'repository_id',
+        'default_branch', 'state', 'signing_verified_at', 'signing_verified_by_account_id'])
       .where('source_connection_id', '=', sourceId).executeTakeFirstOrThrow()
   }
 

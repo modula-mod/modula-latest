@@ -92,11 +92,17 @@ INSERT INTO public.greenfield_publisher_release_authority_principals (
 ) VALUES
   (:'grantor_andrei_role', 'SIGNING_AUTHORIZATION_AUTHORITY', :'grantor_andrei_account_id', TRUE, pg_catalog.clock_timestamp(), NULL),
   (:'grantor_muse_role', 'SIGNING_AUTHORIZATION_AUTHORITY', :'grantor_muse_account_id', TRUE, pg_catalog.clock_timestamp(), NULL)
-ON CONFLICT (database_role, authority) DO UPDATE
-  SET account_id = EXCLUDED.account_id,
-      active = TRUE,
-      granted_at = pg_catalog.clock_timestamp(),
-      revoked_at = NULL;
+ON CONFLICT (database_role, authority) DO NOTHING;
+
+-- Re-running provisioning must never rebind an operator or reactivate a
+-- revoked principal. A mismatch aborts this transaction instead.
+SELECT 1 / (SELECT CASE WHEN pg_catalog.count(*) = 2 THEN 1 ELSE 0 END
+  FROM public.greenfield_publisher_release_authority_principals
+  WHERE active AND revoked_at IS NULL
+    AND (database_role, authority, account_id) IN (
+      (:'grantor_andrei_role', 'SIGNING_AUTHORIZATION_AUTHORITY', :'grantor_andrei_account_id'),
+      (:'grantor_muse_role', 'SIGNING_AUTHORIZATION_AUTHORITY', :'grantor_muse_account_id')
+    )) AS grantor_principal_assertion;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM :"grantor_andrei_role", :"grantor_muse_role";
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM :"grantor_andrei_role", :"grantor_muse_role";

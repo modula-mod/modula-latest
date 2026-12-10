@@ -7,6 +7,7 @@ import {DeveloperService} from './service.js'
 import {PublisherGovernanceService} from './publisher-governance-service.js'
 import {DeveloperBuildCoordinator} from './build-coordinator.js'
 import {GreenfieldGubicService} from '../modules/gubic-service.js'
+import {requireStepUp} from '../auth/step-up/http.js'
 
 export async function registerDeveloperRoutes(
   app: FastifyInstance,
@@ -25,9 +26,10 @@ export async function registerDeveloperRoutes(
     if (!auth) reply.code(401).send(failureEnvelope('UNAUTHENTICATED', 'Authentication required', request.id))
     return auth
   }
-  const action = (handler: (accountId: string, request: any) => Promise<unknown>, created = false) => async (request: any, reply: any) => {
+  const action = (handler: (accountId: string, request: any) => Promise<unknown>, created = false, sensitive = false) => async (request: any, reply: any) => {
     const auth = await authenticate(request, reply)
     if (!auth) return
+    if (sensitive && !requireStepUp('publisher_governance_admin', auth, reply, request.id)) return
     try {
       return reply.code(created ? 201 : 200).send(successEnvelope(await handler(auth.accountId, request), request.id))
     } catch (error: any) {
@@ -47,21 +49,21 @@ export async function registerDeveloperRoutes(
   app.post('/v1/developer/publishers/:publisherId/namespaces', routeConfig.writeConfig, action((accountId, request) => developers.claimNamespace(accountId, String(request.params.publisherId), request.body?.namespace), true))
   app.post('/v1/developer/agreements/:agreementId/:version/accept', routeConfig.writeConfig, action((accountId, request) => developers.acceptAgreement(accountId, String(request.params.agreementId), String(request.params.version), String(request.body?.documentHash ?? '')), true))
   app.post('/v1/developer/programme/enrol', routeConfig.writeConfig, action((accountId) => developers.enrol(accountId), true))
-  app.patch('/v1/admin/developer/programme/:accountId', routeConfig.writeConfig, action((operatorAccountId, request) => governance.setProgrammeState(operatorAccountId, String(request.params.accountId), String(request.body?.state), request.body?.reason)))
+  app.patch('/v1/admin/developer/programme/:accountId', routeConfig.writeConfig, action((operatorAccountId, request) => governance.setProgrammeState(operatorAccountId, String(request.params.accountId), String(request.body?.state), request.body?.reason), false, true))
   app.get('/v1/admin/developer/programme', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listProgrammeEnrolments(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/organisations', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminOrganisations(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/publishers', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminPublishers(operatorAccountId, request.query ?? {})))
-  app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => governance.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true))
+  app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => governance.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true, true))
   app.get('/v1/admin/developer/products', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminProducts(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/codes', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminInstallCodes(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/codes/:codeId/revoke', routeConfig.writeConfig, action((operatorAccountId, request) => developers.revokeInstallCodeAsAdmin(operatorAccountId, String(request.params.codeId))))
-  app.post('/v1/admin/developer/namespaces/:namespace/verify', routeConfig.writeConfig, action((operatorAccountId, request) => governance.verifyNamespace(operatorAccountId, String(request.params.namespace), request.body?.reason)))
+  app.post('/v1/admin/developer/namespaces/:namespace/verify', routeConfig.writeConfig, action((operatorAccountId, request) => governance.verifyNamespace(operatorAccountId, String(request.params.namespace), request.body?.reason), false, true))
   app.get('/v1/admin/developer/product-governance', routeConfig.profileConfig,
     action((operatorAccountId, request) => governance.listRequests(operatorAccountId, String(request.query?.publisherId ?? ''))))
   app.post('/v1/admin/developer/product-governance/:requestId/decide', routeConfig.writeConfig,
-    action((operatorAccountId, request) => governance.decide(operatorAccountId, String(request.params.requestId), request.body?.approve === true, request.body?.reason)))
+    action((operatorAccountId, request) => governance.decide(operatorAccountId, String(request.params.requestId), request.body?.approve, request.body?.reason), false, true))
   app.post('/v1/admin/developer/products/:productId/sources/:sourceId/verify-signing', routeConfig.writeConfig,
-    action((operatorAccountId, request) => governance.verifyGithubSource(operatorAccountId, String(request.params.productId), String(request.params.sourceId), request.body?.reason)))
+    action((operatorAccountId, request) => governance.verifyGithubSource(operatorAccountId, String(request.params.productId), String(request.params.sourceId), request.body?.reason), false, true))
   app.put('/v1/admin/developer/build-services/:serviceId', routeConfig.writeConfig, action((operatorAccountId, request) => developers.registerBuildService(operatorAccountId, {...(request.body ?? {}), serviceId: String(request.params.serviceId)})))
   app.put('/v1/developer/gubic/games/:gameId', routeConfig.writeConfig, action((accountId, request) => gubic.upsertCatalogueEntry(accountId, String(request.params.gameId), request.body ?? {})))
   app.post('/v1/admin/gubic/games/:gameId/review', routeConfig.writeConfig, action((accountId, request) => gubic.reviewCatalogueEntry(accountId, String(request.params.gameId), request.body ?? {})))

@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {sql} from 'kysely'
+import {sql, type Transaction} from 'kysely'
 import {resolveCanonicalModuleId, moduleIdFamily} from '@modula/greenfield-contracts'
 import type {
   CreatePublisherReleaseJobRequest,
@@ -18,6 +18,7 @@ import type {
 } from '@modula/greenfield-module-registry-contracts'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
+import type {Database} from '../database/types.js'
 import {DeveloperService} from '../developers/service.js'
 import {normalizeRepository, normalizeTag, type GithubReleaseSource} from '../modules/github-release-sync-service.js'
 import {GreenfieldPublisherSigningKeyService} from '../modules/release-signing.js'
@@ -234,7 +235,8 @@ export class PublisherReleaseConsoleService {
 
   // ---- mutations -------------------------------------------------------
 
-  async createJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined, idempotencyKey: string | null): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
+  async createJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined,
+    idempotencyKey: string | null, onCreated?: (trx: Transaction<Database>, jobId: string) => Promise<void>): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
     const owned = await this.requireOwnedModule(accountId, moduleId)
     let repository: string
     let releaseTag: string
@@ -281,6 +283,7 @@ export class PublisherReleaseConsoleService {
           created_at: now, updated_at: now, published_at: null, cancelled_at: null,
         } as never).execute()
         await appendLog(trx, jobId, 'info', 'create', `Release job created for ${repository}@${releaseTag}`)
+        if (onCreated) await onCreated(trx, jobId)
       })
     } catch (error) {
       if (isUniqueViolation(error)) {

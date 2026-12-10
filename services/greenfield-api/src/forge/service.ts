@@ -337,7 +337,8 @@ export class ForgeService {
     if (row.status !== 'approved' || row.template_pin !== FORGE_TEMPLATE_PIN) {
       throw new ForgeCodegenError('FORGE_NOT_APPROVED', 'An approved draft on the current template is required')
     }
-    const approval = (await this.loadReviews(draftId)).find(review => review.decision === 'approved' && review.package_sha256 === row.package_sha256)
+    const approval = (await this.loadReviews(draftId)).find(review => review.decision === 'approved'
+      && review.package_sha256 === row.package_sha256 && review.reviewer_account_id !== ownerAccountId)
     if (!approval) throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'Forge review does not cover the current candidate')
     const {input, generated} = await this.rederive(row)
     if (input.contributionType !== 'module' || generated.contributionType !== 'module'
@@ -371,22 +372,31 @@ export class ForgeService {
       if (existing.owner_account_id !== ownerAccountId || existing.forge_review_id !== approval.review_id) {
         throw new ForgeCodegenError('FORGE_APPROVAL_STALE', 'The existing submission has different review evidence')
       }
-      return {job: await console.validate(ownerAccountId, existing.job_id), replayed: true}
+      const job = await console.getJob(ownerAccountId, existing.job_id)
+      return {job: job.state === 'created' ? await console.validate(ownerAccountId, existing.job_id) : job, replayed: true}
     }
     const created = await console.createJob(ownerAccountId, moduleGenerated.manifest.moduleId, {
       sourceRepository: repository, releaseTag,
-    }, `forge:${draftId}:${releasePackageSha256}`)
+    }, `forge:${draftId}:${releasePackageSha256}`, async (trx, jobId) => {
+      await trx.insertInto('greenfield_forge_release_job_links').values({
+        job_id: jobId, draft_id: draftId, forge_review_id: approval.review_id,
+        owner_account_id: ownerAccountId, forge_package_sha256: moduleGenerated.packageSha256,
+        release_package_sha256: verified.packageSha256,
+        product_manifest_sha256: moduleGenerated.productManifestSha256,
+        frontend_sha256: moduleGenerated.frontendSha256, source_commit: commit,
+        submitted_at: new Date(),
+      }).execute()
+    })
     if (created.replayed) {
+      const raced = await this.db.selectFrom('greenfield_forge_release_job_links').selectAll()
+        .where('job_id', '=', created.job.jobId).executeTakeFirst()
+      if (raced?.draft_id === draftId && raced.owner_account_id === ownerAccountId
+        && raced.forge_review_id === approval.review_id && raced.release_package_sha256 === releasePackageSha256) {
+        const job = await console.getJob(ownerAccountId, raced.job_id)
+        return {job: job.state === 'created' ? await console.validate(ownerAccountId, raced.job_id) : job, replayed: true}
+      }
       throw new ForgeCodegenError('FORGE_RELEASE_JOB_CONFLICT', 'A release job already owns this tag; it cannot be claimed by Forge')
     }
-    await this.db.insertInto('greenfield_forge_release_job_links').values({
-      job_id: created.job.jobId, draft_id: draftId, forge_review_id: approval.review_id,
-      owner_account_id: ownerAccountId, forge_package_sha256: moduleGenerated.packageSha256,
-      release_package_sha256: verified.packageSha256,
-      product_manifest_sha256: moduleGenerated.productManifestSha256,
-      frontend_sha256: moduleGenerated.frontendSha256, source_commit: commit,
-      submitted_at: new Date(),
-    }).execute()
     return {job: await console.validate(ownerAccountId, created.job.jobId), replayed: false}
   }
 

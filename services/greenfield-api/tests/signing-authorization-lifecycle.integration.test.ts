@@ -111,8 +111,10 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     } as AppConfig
     app = Fastify({logger: false})
     const sessions = {resolveAccess: async (token: string) => ({
-      accountId: token === 'andrei' ? andreiId : token === 'muse' ? museId
+      accountId: token === 'andrei' || token === 'andrei-stale' ? andreiId : token === 'muse' ? museId
         : token === 'recipient' ? halfId : token === 'operator' ? trustId : builderId,
+      recentAuthenticationAt: token === 'andrei-stale' ? null : new Date(),
+      authenticationStrength: 'strong',
     })} as GreenfieldSessionService
     await registerSigningGrantRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
     await registerDeveloperRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
@@ -156,7 +158,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
     }).returning('signing_challenge').executeTakeFirstOrThrow()
     await sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${sourceId},
-      ${JSON.stringify({repository, repositoryId: 'disposable-repository', commit: 'a'.repeat(40), challenge: source.signing_challenge})}::jsonb,
+      ${JSON.stringify({repository, repositoryId: '42', commit: 'a'.repeat(40), challenge: source.signing_challenge})}::jsonb,
       'Disposable repository challenge review')`.execute(trust)
     const requested = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
       ${productId}, ${builderId}, 'ACTIVATE', NULL, 'Disposable owner activation request'
@@ -186,7 +188,18 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     expect((await postIssue('andrei', issueBody(builderId, false, false))).statusCode).toBe(403)
     expect((await postIssue('andrei', issueBody(builderId, false, true, otherPublisherId))).statusCode).toBe(403)
     expect((await postIssue('builder', issueBody())).statusCode).toBe(403)
+    const stale = await postIssue('andrei-stale', issueBody())
+    expect(stale.statusCode).toBe(401)
+    expect(stale.json().error.code).toBe('STEP_UP_REQUIRED')
     expect((await app.inject({method: 'POST', url: '/v1/admin/signing/grants', payload: issueBody()})).statusCode).toBe(401)
+    await expect(api.updateTable('greenfield_developer_source_connections').set({product_id: 'invalid-product'})
+      .where('source_connection_id', '=', sourceId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_publisher_namespaces').set({namespace: `different.${suffix}`})
+      .where('namespace', '=', namespace).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_programme_memberships').set({account_id: halfId})
+      .where('account_id', '=', builderId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_programme_memberships').set({state: 'PENDING'})
+      .where('account_id', '=', builderId).execute()).rejects.toMatchObject({code: '42501'})
     await expect(sql`SELECT public.greenfield_signing_grant_issue(${museId}, ${publisherId}, ${builderId}, FALSE, TRUE,
       'Disposable connection reuse impersonation')`.execute(andrei)).rejects.toMatchObject({code: '42501'})
   })
@@ -215,6 +228,25 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     const otherGrants = await app.inject({method: 'GET', url: '/v1/developer/signing-grants',
       headers: {authorization: 'Bearer recipient'}})
     expect(otherGrants.json().data).toEqual([])
+    await expect(api.updateTable('greenfield_developer_profiles').set({status: 'SUSPENDED'})
+      .where('account_id', '=', builderId).execute()).rejects.toMatchObject({code: '42501'})
+    const organisationId = `signing-org-${suffix}`
+    await api.insertInto('greenfield_developer_organisations').values({organisation_id: organisationId,
+      slug: `signing-org-${suffix}`, display_name: 'Disposable signing organisation', status: 'ACTIVE',
+      created_by_account_id: builderId, created_at: new Date(), updated_at: new Date()}).execute()
+    await api.insertInto('greenfield_publisher_owners').values({publisher_owner_id: randomUUID(),
+      publisher_id: publisherId, owner_type: 'ORGANISATION', account_id: null,
+      organisation_id: organisationId, created_at: new Date()}).execute()
+    const organisationMembershipId = randomUUID()
+    await api.insertInto('greenfield_developer_organisation_memberships').values({
+      membership_id: organisationMembershipId, organisation_id: organisationId, account_id: builderId,
+      role: 'DEVELOPER', state: 'INVITED', invited_by_account_id: halfId,
+      created_at: new Date(), updated_at: new Date(),
+    }).execute()
+    await expect(api.updateTable('greenfield_developer_organisation_memberships').set({state: 'ACTIVE'})
+      .where('membership_id', '=', organisationMembershipId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_organisation_memberships').set({account_id: halfId})
+      .where('membership_id', '=', organisationMembershipId).execute()).rejects.toMatchObject({code: '42501'})
     const audit = await admin.selectFrom('greenfield_publisher_signing_grant_events').selectAll()
       .where('grant_id', '=', grantId).executeTakeFirstOrThrow()
     expect(audit).toMatchObject({event_type: 'signing_authorization_granted', actor_account_id: andreiId,
@@ -279,6 +311,17 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   it('refuses inherited signing authority and keeps the bound grant unusable while suspended or revoked', async () => {
     const grantorRole = new URL(required('MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL')).username
     const runnerRole = new URL(required('MODULA_SIGNING_RUNNER_DATABASE_URL')).username
+    await admin.insertInto('greenfield_publisher_release_authority_principals').values({
+      database_role: grantorRole, authority: 'TRUST_VERIFIER', account_id: null,
+      active: true, granted_at: new Date(), revoked_at: null,
+    }).execute()
+    try {
+      await expect(sql`SELECT public.greenfield_signing_grant_change(${andreiId}, ${grantId}, 'SUSPEND',
+        'Disposable same-principal authority overlap denial')`.execute(andrei)).rejects.toMatchObject({code: '42501'})
+    } finally {
+      await admin.deleteFrom('greenfield_publisher_release_authority_principals')
+        .where('database_role', '=', grantorRole).where('authority', '=', 'TRUST_VERIFIER').execute()
+    }
     await superuser.query(`GRANT "${runnerRole}" TO "${grantorRole}"`)
     try {
       await expect(sql`SELECT public.greenfield_signing_grant_change(${andreiId}, ${grantId}, 'SUSPEND',
@@ -318,6 +361,11 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     expect(request.statusCode, request.body).toBe(201)
     const requestId = request.json().data.request_id as string
     const decideUrl = `/v1/admin/developer/product-governance/${requestId}/decide`
+    await expect(sql`SELECT public.greenfield_product_governance_decide(${trustId}, ${requestId}, NULL::BOOLEAN,
+      'Disposable null decision denial')`.execute(trust)).rejects.toMatchObject({code: '22023'})
+    const malformed = await app.inject({method: 'POST', url: decideUrl, headers: {authorization: 'Bearer operator'},
+      payload: {approve: 'yes', reason: 'Disposable malformed decision denial'}})
+    expect(malformed.statusCode).toBe(400)
     expect((await app.inject({method: 'POST', url: decideUrl, headers: {authorization: 'Bearer operator'},
       payload: {approve: true, reason: 'Disposable premature transfer approval'}})).statusCode).toBe(403)
     expect((await app.inject({method: 'POST', url: `/v1/developer/product-transfers/${requestId}/accept`,
@@ -348,7 +396,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       const path = String(input)
       if (path.endsWith(`/repos/${repository}`)) return new Response(JSON.stringify({id: 42, full_name: repository,
         default_branch: 'main'}), {status: 200})
-      if (path.includes('/contents/.well-known/modula-signing-source.json?ref=main')) {
+      if (path.includes(`/contents/.well-known/modula-signing-source.json?ref=${'a'.repeat(40)}`)) {
         const content = Buffer.from(JSON.stringify({productId, sourceConnectionId: sourceId,
           challenge: source.signing_challenge})).toString('base64')
         return new Response(JSON.stringify({type: 'file', size: content.length, encoding: 'base64', content}), {status: 200})

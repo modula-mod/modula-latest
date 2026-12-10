@@ -40,8 +40,8 @@ import {
   type FixtureSigner,
 } from './helpers/builder-release-fixture.js'
 
-const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
-const adminDatabaseUrl = process.env.MODULA_TEST_DATABASE_ADMIN_URL ?? databaseUrl
+let databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+let adminDatabaseUrl = process.env.MODULA_TEST_DATABASE_ADMIN_URL ?? databaseUrl
 const describeIfDb = databaseUrl ? describe : describe.skip
 const suffix = randomUUID().slice(0, 8)
 
@@ -49,6 +49,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let setupDb: Awaited<ReturnType<typeof createDb>>
+  let apiRoleDb: Awaited<ReturnType<typeof createDb>>
   let owner: {accountId: string; token: string}
   let otherPublisher: {accountId: string; token: string}
   let founderAdmin: {accountId: string; token: string}
@@ -62,6 +63,8 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   let onlineIdentityLifecycle: PublisherOnlineSigningIdentityService
   let authorityRoles: AuthorizedPublicationRoleFixture
   let authorityAdminPool: pg.Pool
+  let isolatedMaintenanceUrl: string
+  let isolatedDbName: string
   let offlineSigningIdentityId: string
   let approverDb: ReturnType<typeof createDb>
   let signingRunnerDb: ReturnType<typeof createDb>
@@ -137,10 +140,35 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   }
 
   beforeAll(async () => {
-    configureRegistryTestEnv(process.env.MODULA_API_DATABASE_URL ?? databaseUrl!, '4063')
+    // This suite creates fixed publisher/namespace fixtures and restricted
+    // authority logins. Its own database prevents cross-suite collisions and
+    // makes role assertions independent of unrelated migration suites.
+    if (!databaseUrl || !adminDatabaseUrl) throw new Error('Disposable database URLs are required')
+    const shared = new URL(databaseUrl)
+    isolatedDbName = `${shared.pathname.slice(1)}_builder_${suffix}`
+    if (!/^[a-z][a-z0-9_]{0,62}$/.test(isolatedDbName)) throw new Error('Invalid disposable Builder database name')
+    const adminUrl = new URL(adminDatabaseUrl)
+    adminUrl.pathname = '/postgres'
+    isolatedMaintenanceUrl = adminUrl.toString()
+    const maintenance = new pg.Client({connectionString: isolatedMaintenanceUrl})
+    await maintenance.connect()
+    try {
+      const ownerRole = decodeURIComponent(shared.username).replaceAll('"', '""')
+      await maintenance.query(`CREATE DATABASE "${isolatedDbName}" OWNER "${ownerRole}"`)
+    } finally { await maintenance.end() }
+    shared.pathname = `/${isolatedDbName}`
+    databaseUrl = shared.toString()
+    adminUrl.pathname = `/${isolatedDbName}`
+    adminDatabaseUrl = adminUrl.toString()
+    configureRegistryTestEnv(databaseUrl, '4063')
     process.env.MODULA_ADMIN_HANDLES = adminHandle
     await migrateUp(databaseUrl!)
     setupDb = createDb(databaseUrl!, undefined, {max: 1, applicationName: 'builder-fixture-setup'})
+    const apiRoleUrl = process.env.MODULA_API_DATABASE_URL
+    if (!apiRoleUrl) throw new Error('MODULA_API_DATABASE_URL is required for product governance fixtures')
+    const scopedApiUrl = new URL(apiRoleUrl)
+    scopedApiUrl.pathname = `/${isolatedDbName}`
+    apiRoleDb = createDb(scopedApiUrl.toString(), undefined, {max: 1, applicationName: 'builder-governance-requester'})
     source = new FixtureGithubSource()
     const bootstrapDb = createDb(databaseUrl!, undefined, {applicationName: 'builder-authority-bootstrap'})
     if (!adminDatabaseUrl) throw new Error('MODULA_TEST_DATABASE_ADMIN_URL is required for authority role fixtures')
@@ -269,9 +297,16 @@ describeIfDb('BUILDER-01 publisher release console', () => {
     await app?.close()
     await db?.destroy()
     await setupDb?.destroy()
+    await apiRoleDb?.destroy()
     await Promise.all([approverDb, signingRunnerDb, trustVerifierDb, publicationAuthorityDb].filter(Boolean).map(authorityDb => authorityDb.destroy()))
     if (authorityAdminPool && authorityRoles) await dropAuthorizedPublicationRoles(authorityAdminPool, authorityRoles)
     await authorityAdminPool?.end()
+    if (isolatedMaintenanceUrl && isolatedDbName) {
+      const maintenance = new pg.Client({connectionString: isolatedMaintenanceUrl})
+      await maintenance.connect()
+      try { await maintenance.query(`DROP DATABASE "${isolatedDbName}" WITH (FORCE)`) }
+      finally { await maintenance.end() }
+    }
     logWrite?.mockRestore()
     network.mockRestore()
   })
@@ -784,7 +819,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
           'Disposable builder repository control review')`.execute(trust)
         const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
           ${BUILDER_TEST_MODULE_ID}, ${owner.accountId}, 'ACTIVATE', NULL,
-          'Disposable builder owner activation request') AS request_id`.execute(db)
+          'Disposable builder owner activation request') AS request_id`.execute(apiRoleDb)
         await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
           'Disposable builder independent activation')`.execute(trust)
       } finally { await trust.destroy() }
