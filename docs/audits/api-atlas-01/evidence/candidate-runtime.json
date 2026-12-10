@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T21:38:43.474Z",
+  "capturedAt": "2026-12-10T22:03:15.121Z",
   "source": {
-    "branch": "feat/finance-bookkeeping",
-    "headAtCapture": "0fdbadc9b86b6e64581e97b556cd82b70dbdc100",
+    "branch": "feat/finance-invoice-sharing",
+    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "2ff71557ec14277fc60684a7b24135d71f107bfdc6d0fed0b41f5beeab7bbe42"
+    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
   },
   "runtimeRoutes": [
     {
@@ -30223,6 +30223,123 @@
             "today": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/finance/invoices/:invoiceId/share",
+      "path": "/v1/me/finance/invoices/:invoiceId/share",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "invoiceId"
+          ],
+          "properties": {
+            "invoiceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "expiresInDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/finance/invoices/:invoiceId/share",
+      "path": "/v1/me/finance/invoices/:invoiceId/share",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "invoiceId"
+          ],
+          "properties": {
+            "invoiceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "today": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/finance/invoices/share/:token",
+      "path": "/v1/finance/invoices/share/:token",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token"
+          ],
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/finance/invoices/share/:token",
+      "path": "/v1/finance/invoices/share/:token",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token"
+          ],
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           }
         }

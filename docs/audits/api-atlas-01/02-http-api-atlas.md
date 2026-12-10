@@ -1,15 +1,15 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T21:38:43.474Z for branch `feat/finance-bookkeeping`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-10T22:03:15.121Z for branch `feat/finance-invoice-sharing`; this does not claim deployment.
 
-- Runtime method routes: 1755
-- Application routes: 1250
-- Automatically generated HEAD routes: 504
+- Runtime method routes: 1759
+- Application routes: 1253
+- Automatically generated HEAD routes: 505
 - Framework CORS routes: 1
 - Source-only: 0
 - Runtime-only: 0
-- Reconciliation: `1755 = 1250 application + 505 framework-derived`
+- Reconciliation: `1759 = 1253 application + 506 framework-derived`
 
 Every selected runtime-evidence method route is either represented below or explicitly listed as framework-derived in `api-atlas.json`. The JSON file is canonical for machine use.
 
@@ -17,10 +17,10 @@ Every selected runtime-evidence method route is either represented below or expl
 
 | Source | Runtime | Public edge | Status | Count |
 | --- | --- | --- | --- | ---: |
-| yes | yes | not yet | candidate-registered | 1250 |
+| yes | yes | not yet | candidate-registered | 1253 |
 | yes | no | no | source-only | 0 |
 | no | yes | not yet | dynamically registered / investigate | 0 |
-| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 505 |
+| framework | yes | edge-dependent | explicitly excluded Fastify/CORS route | 506 |
 
 ## Error contract
 
@@ -572,6 +572,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Reactions | POST | `/v1/feeds/:feedId/like` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1944` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/feeds/:feedId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1930` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/feeds/:feedId/pin` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1913` | candidate-registered-not-production-probed |
+| Sharing | GET | `/v1/finance/invoices/share/:token` | PUBLIC | none | `services/greenfield-api/src/app/register-finance-routes.ts:446` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/follow-requests/:requestId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2881` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/follow-requests/:requestId/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2857` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/follow-requests/:requestId/reject` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2869` | candidate-registered-not-production-probed |
@@ -779,27 +780,29 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/me/entitlements` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:79` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/entitlements/:capabilityId` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:85` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/export` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-account-export-routes.ts:49` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/activity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:161` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/creator` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:412` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/creator/entries` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:424` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/finance/data` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:447` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/entries` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:183` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:229` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:199` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:209` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/export` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:436` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/invoices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:242` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/invoices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:261` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:311` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:278` | candidate-registered-not-production-probed |
-| Platform | PATCH | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:291` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/invoices/:invoiceId/payments` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:363` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/invoices/:invoiceId/payments/:paymentId/void` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:388` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/invoices/:invoiceId/send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:325` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/finance/invoices/:invoiceId/void` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:344` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/overview` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:120` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/finance/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:134` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/me/finance/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:142` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/activity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:162` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/creator` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:465` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/creator/entries` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:477` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/finance/data` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:500` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/entries` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:184` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:230` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:200` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/me/finance/entries/:entryId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:210` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/export` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:489` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/invoices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:243` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/invoices` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:262` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:312` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:279` | candidate-registered-not-production-probed |
+| Platform | PATCH | `/v1/me/finance/invoices/:invoiceId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:292` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/invoices/:invoiceId/payments` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:364` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/invoices/:invoiceId/payments/:paymentId/void` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:389` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/invoices/:invoiceId/send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:326` | candidate-registered-not-production-probed |
+| Sharing | DELETE | `/v1/me/finance/invoices/:invoiceId/share` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:427` | candidate-registered-not-production-probed |
+| Sharing | POST | `/v1/me/finance/invoices/:invoiceId/share` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:409` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/finance/invoices/:invoiceId/void` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:345` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/overview` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:121` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/finance/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:135` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/me/finance/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-finance-routes.ts:143` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/goals` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-goals-routes.ts:97` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/goals` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-goals-routes.ts:78` | candidate-registered-not-production-probed |
 | Platform | DELETE | `/v1/me/goals/:goalId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-goals-routes.ts:172` | candidate-registered-not-production-probed |
@@ -27650,6 +27653,55 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>GET /v1/finance/invoices/share/:token</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Sharing
+- Method: GET
+- Effective route: `/v1/finance/invoices/share/:token`
+- Public URL: `https://api.modula.digital/v1/finance/invoices/share/:token`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:446`
+- Handler: inline
+- Controller/service calls: `finance.sharedInvoice`
+- Authentication: none
+- Authorization: PUBLIC
+- Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
+- Workspace rule: none observed
+- Capability/permission: none observed
+- Rate limit: none registered
+- Request params: `{token: string}`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `404`, `500`
+- Database reads: `greenfield_finance_invoice_lines`, `greenfield_finance_invoice_payments`, `greenfield_finance_invoice_shares`, `greenfield_finance_invoices`
+- Database writes: `greenfield_finance_invoice_shares`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/finance.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Sharing
+- Contract authentication: none
+- Contract authorization: PUBLIC
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 404, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
 <summary><code>DELETE /v1/follow-requests/:requestId</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Platform
@@ -37800,7 +37852,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/activity`
 - Public URL: `https://api.modula.digital/v1/me/finance/activity`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:161`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:162`
 - Handler: inline
 - Controller/service calls: `finance.activity`
 - Authentication: legacy or bridged bearer session
@@ -37849,7 +37901,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/creator`
 - Public URL: `https://api.modula.digital/v1/me/finance/creator`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:412`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:465`
 - Handler: inline
 - Controller/service calls: `finance.creator`
 - Authentication: legacy or bridged bearer session
@@ -37898,7 +37950,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/creator/entries`
 - Public URL: `https://api.modula.digital/v1/me/finance/creator/entries`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:424`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:477`
 - Handler: inline
 - Controller/service calls: `finance.activity`
 - Authentication: legacy or bridged bearer session
@@ -37947,7 +37999,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/data`
 - Public URL: `https://api.modula.digital/v1/me/finance/data`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:447`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:500`
 - Handler: inline
 - Controller/service calls: `finance.deleteData`
 - Authentication: legacy or bridged bearer session
@@ -37996,7 +38048,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/entries`
 - Public URL: `https://api.modula.digital/v1/me/finance/entries`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:183`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:184`
 - Handler: inline
 - Controller/service calls: `finance.createEntry`
 - Authentication: legacy or bridged bearer session
@@ -38045,7 +38097,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/entries/:entryId`
 - Public URL: `https://api.modula.digital/v1/me/finance/entries/:entryId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:229`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:230`
 - Handler: inline
 - Controller/service calls: `finance.deleteEntry`
 - Authentication: legacy or bridged bearer session
@@ -38094,7 +38146,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/entries/:entryId`
 - Public URL: `https://api.modula.digital/v1/me/finance/entries/:entryId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:199`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:200`
 - Handler: inline
 - Controller/service calls: `finance.getEntry`
 - Authentication: legacy or bridged bearer session
@@ -38143,7 +38195,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/entries/:entryId`
 - Public URL: `https://api.modula.digital/v1/me/finance/entries/:entryId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:209`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:210`
 - Handler: inline
 - Controller/service calls: `finance.updateEntry`
 - Authentication: legacy or bridged bearer session
@@ -38192,7 +38244,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/export`
 - Public URL: `https://api.modula.digital/v1/me/finance/export`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:436`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:489`
 - Handler: inline
 - Controller/service calls: `finance.exportData`
 - Authentication: legacy or bridged bearer session
@@ -38241,7 +38293,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:242`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:243`
 - Handler: inline
 - Controller/service calls: `finance.listInvoices`
 - Authentication: legacy or bridged bearer session
@@ -38290,7 +38342,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:261`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:262`
 - Handler: inline
 - Controller/service calls: `finance.createInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38339,7 +38391,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:311`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:312`
 - Handler: inline
 - Controller/service calls: `finance.deleteInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38388,7 +38440,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:278`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:279`
 - Handler: inline
 - Controller/service calls: `finance.getInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38437,7 +38489,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:291`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:292`
 - Handler: inline
 - Controller/service calls: `finance.updateInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38486,7 +38538,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId/payments`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/payments`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:363`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:364`
 - Handler: inline
 - Controller/service calls: `finance.recordPayment`
 - Authentication: legacy or bridged bearer session
@@ -38535,7 +38587,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:388`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:389`
 - Handler: inline
 - Controller/service calls: `finance.voidPayment`
 - Authentication: legacy or bridged bearer session
@@ -38584,7 +38636,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId/send`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/send`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:325`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:326`
 - Handler: inline
 - Controller/service calls: `finance.sendInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38626,6 +38678,104 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 </details>
 
 <details>
+<summary><code>DELETE /v1/me/finance/invoices/:invoiceId/share</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Sharing
+- Method: DELETE
+- Effective route: `/v1/me/finance/invoices/:invoiceId/share`
+- Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/share`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:427`
+- Handler: inline
+- Controller/service calls: `finance.revokeShare`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: `social:read`
+- Rate limit: none registered
+- Request params: `{invoiceId: string}`
+- Request query: none observed
+- Request body: none observed
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_finance_invoice_lines`, `greenfield_finance_invoice_payments`, `greenfield_finance_invoice_shares`, `greenfield_finance_invoices`
+- Database writes: `greenfield_finance_invoice_shares`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/finance.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Sharing
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
+<summary><code>POST /v1/me/finance/invoices/:invoiceId/share</code> — candidate-registered-not-production-probed</summary>
+
+- Domain: Sharing
+- Method: POST
+- Effective route: `/v1/me/finance/invoices/:invoiceId/share`
+- Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/share`
+- API version: v1
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:409`
+- Handler: inline
+- Controller/service calls: `finance.createShare`
+- Authentication: legacy or bridged bearer session
+- Authorization: AUTHENTICATED
+- Ownership rule: authenticated account id is passed into the service/repository scope
+- Workspace rule: none observed
+- Capability/permission: `social:read`
+- Rate limit: none registered
+- Request params: `{invoiceId: string}`
+- Request query: none observed
+- Request body: `{expiresInDays?: number} | null)?.expiresInDays, contextFor(request))`
+- Pagination: none observed
+- Response schema: not declared in Fastify
+- Success codes: `200`
+- Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
+- Database reads: `greenfield_finance_invoices`
+- Database writes: `greenfield_finance_invoice_shares`
+- Storage: none observed
+- Events produced: none observed
+- Jobs produced: none observed
+- External integrations: none observed
+- Known clients: none observed
+- Tests: `services/greenfield-api/tests/finance.integration.test.ts`
+- Runtime registration: yes
+- Live probe: not executed
+- Status: candidate-registered-not-production-probed
+- Contract purpose: no mission-specific override; static/runtime record is authoritative
+- Contract owner: Sharing
+- Contract authentication: legacy or bridged bearer session
+- Contract authorization: AUTHENTICATED
+- Contract request: see static request evidence above
+- Contract success: status 200; see response evidence above
+- Contract errors: 400, 401, 403, 404, 409, 500
+- Contract pagination/filtering: none observed
+- Idempotency/concurrency: not separately declared; implementation semantics remain authoritative
+- Versioning/compatibility: HTTP v1; no mission-specific compatibility override
+- Notes: Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.
+
+</details>
+
+<details>
 <summary><code>POST /v1/me/finance/invoices/:invoiceId/void</code> — candidate-registered-not-production-probed</summary>
 
 - Domain: Platform
@@ -38633,7 +38783,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/invoices/:invoiceId/void`
 - Public URL: `https://api.modula.digital/v1/me/finance/invoices/:invoiceId/void`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:344`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:345`
 - Handler: inline
 - Controller/service calls: `finance.voidInvoice`
 - Authentication: legacy or bridged bearer session
@@ -38682,7 +38832,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/overview`
 - Public URL: `https://api.modula.digital/v1/me/finance/overview`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:120`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:121`
 - Handler: inline
 - Controller/service calls: `finance.overview`
 - Authentication: legacy or bridged bearer session
@@ -38731,7 +38881,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/settings`
 - Public URL: `https://api.modula.digital/v1/me/finance/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:134`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:135`
 - Handler: inline
 - Controller/service calls: `finance.settings`
 - Authentication: legacy or bridged bearer session
@@ -38780,7 +38930,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/finance/settings`
 - Public URL: `https://api.modula.digital/v1/me/finance/settings`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:142`
+- Source file: `services/greenfield-api/src/app/register-finance-routes.ts:143`
 - Handler: inline
 - Controller/service calls: `finance.updateSettings`
 - Authentication: legacy or bridged bearer session
