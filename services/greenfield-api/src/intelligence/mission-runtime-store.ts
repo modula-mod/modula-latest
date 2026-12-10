@@ -73,6 +73,8 @@ export class GreenfieldMissionRuntimeStore implements MissionRuntimeStore {
       mission_id: mission.id,
       owner_account_id: mission.userId,
       workspace_id: mission.workspaceId ?? null,
+      objective_id: mission.objectiveId ?? null,
+      grant_id: mission.grantId ?? null,
       objective: mission.objective,
       status: mission.status,
       correlation_id: mission.correlationId,
@@ -328,6 +330,8 @@ export class GreenfieldMissionRuntimeStore implements MissionRuntimeStore {
         authorization_state: decision.authorization,
         allowed_capabilities: jsonb(decision.allowedCapabilities),
         constraints: jsonb(decision.constraints),
+        tier: decision.tier ?? null,
+        policy_version: decision.policyVersion ?? null,
         created_at: new Date(decision.createdAt),
       }).execute()
       await this.flushEvents(trx, pending)
@@ -608,6 +612,8 @@ function toMission(row: Database['intelligence_missions']): IntelligenceMission 
     id: row.mission_id,
     userId: row.owner_account_id,
     workspaceId: row.workspace_id ?? undefined,
+    objectiveId: row.objective_id ?? undefined,
+    grantId: row.grant_id ?? undefined,
     objective: row.objective,
     status: row.status,
     correlationId: row.correlation_id,
@@ -665,6 +671,8 @@ function toGovernorDecision(row: Database['intelligence_governor_decisions']): G
     allowedCapabilities: strings(row.allowed_capabilities),
     constraints: strings(row.constraints),
     akiDecisionId: row.aki_decision_id,
+    tier: row.tier ?? undefined,
+    policyVersion: row.policy_version ?? undefined,
     createdAt: row.created_at.toISOString(),
   }
 }

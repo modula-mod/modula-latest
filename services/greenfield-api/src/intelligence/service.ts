@@ -21,13 +21,18 @@ const BLOCKED_WITHOUT_THROW = new Set([
   'AKI_ABSTAINED',
 ])
 
+type MissionCreateInput = {objective?: unknown; workspaceId?: unknown; objectiveId?: unknown; grantId?: unknown; correlationId?: string}
+
 export class GovernedIntelligenceService {
   private readonly repository: IntelligenceRepository
   private readonly router: IntelligenceRouter
   private readonly runtime: MissionRuntime
   private readonly store: GreenfieldMissionRuntimeStore
 
-  constructor(private readonly db: ModulaDb, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'>, options?: {providers?: IntelligenceProviderRegistry}) {
+  private readonly governanceEnabled: boolean
+
+  constructor(private readonly db: ModulaDb, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}, options?: {providers?: IntelligenceProviderRegistry}) {
+    this.governanceEnabled = config?.intelligence?.governanceEnabled ?? false
     this.repository = new IntelligenceRepository(db)
     this.router = createGovernedIntelligenceRouter(options?.providers).router
     const bound = getOrCreateGreenfieldMissionRuntime(db, config, {providers: options?.providers})
@@ -35,7 +40,7 @@ export class GovernedIntelligenceService {
     this.store = bound.store
   }
 
-  async createMission(accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
+  async createMission(accountId: string, input: MissionCreateInput) {
     return this.repository.createMission(await this.prepareMission(this.db, accountId, input))
   }
 
@@ -46,16 +51,47 @@ export class GovernedIntelligenceService {
    * row locks across this insert, so the mission it records is the mission
    * its checks actually authorised. Nothing is started either way.
    */
-  async createMissionInTransaction(trx: Transaction<Database>, accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
+  async createMissionInTransaction(trx: Transaction<Database>, accountId: string, input: MissionCreateInput) {
     return this.repository.createMissionInTransaction(trx, await this.prepareMission(trx, accountId, input))
   }
 
-  private async prepareMission(db: ModulaDb | Transaction<Database>, accountId: string, input: {objective?: unknown; workspaceId?: unknown; correlationId?: string}) {
+  private async prepareMission(db: ModulaDb | Transaction<Database>, accountId: string, input: MissionCreateInput) {
     const objective = typeof input.objective === 'string' ? input.objective.trim() : ''
     if (!objective || objective.length > 8000) throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'Objective must contain 1 to 8000 characters')
     const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId ? input.workspaceId : undefined
     if (workspaceId && !(await this.hasWorkspaceAccess(db, accountId, workspaceId))) throw new IntelligenceError('MISSION_ACCESS_DENIED', 'Workspace access is required')
-    return {accountId, workspaceId, objective, correlationId: input.correlationId ?? uuidv7()}
+    const objectiveId = citationId(input.objectiveId, 'objectiveId')
+    const grantId = citationId(input.grantId, 'grantId')
+    if (objectiveId || grantId) await this.requireCitations(db, accountId, workspaceId, objectiveId, grantId)
+    return {accountId, workspaceId, objectiveId, grantId, objective, correlationId: input.correlationId ?? uuidv7()}
+  }
+
+  /**
+   * Objective and grant citations are owner-checked and must match the
+   * mission workspace exactly; foreign records answer as not found. A
+   * grant revoked or expired after this check is still caught fresh at
+   * authorisation and at Command revalidation, and an objective is
+   * attribution only, so no race here can widen autonomy.
+   */
+  private async requireCitations(db: ModulaDb | Transaction<Database>, accountId: string, workspaceId: string | undefined, objectiveId?: string, grantId?: string): Promise<void> {
+    if (!this.governanceEnabled) {
+      throw new IntelligenceError('CAPABILITY_DENIED', 'Intelligence governance is disabled', {reasonCode: 'GOVERNANCE_DISABLED'})
+    }
+    if (objectiveId) {
+      const row = await db.selectFrom('intelligence_objectives').selectAll()
+        .where('objective_id', '=', objectiveId).where('owner_account_id', '=', accountId).executeTakeFirst()
+      if (!row || (row.workspace_id ?? undefined) !== workspaceId) throw new IntelligenceError('MISSION_NOT_FOUND', 'Objective not found')
+      if (row.status !== 'active') {
+        throw new IntelligenceError('INVALID_MISSION_STATE', 'Only an active objective can be cited', {reasonCode: 'OBJECTIVE_NOT_ACTIVE'})
+      }
+    }
+    if (grantId) {
+      const row = await db.selectFrom('intelligence_autonomy_grants').selectAll()
+        .where('grant_id', '=', grantId).where('owner_account_id', '=', accountId).executeTakeFirst()
+      if (!row || (row.workspace_id ?? undefined) !== workspaceId) throw new IntelligenceError('MISSION_NOT_FOUND', 'Autonomy grant not found')
+      if (row.revoked_at) throw new IntelligenceError('INVALID_MISSION_STATE', 'Autonomy grant is revoked', {reasonCode: 'GRANT_REVOKED'})
+      if (row.expires_at.getTime() <= Date.now()) throw new IntelligenceError('INVALID_MISSION_STATE', 'Autonomy grant has expired', {reasonCode: 'GRANT_EXPIRED'})
+    }
   }
 
   listMissions(accountId: string) {
@@ -187,6 +223,14 @@ export class GovernedIntelligenceService {
     const row = await db.selectFrom('greenfield_developer_organisation_memberships').select('membership_id').where('organisation_id', '=', workspaceId).where('account_id', '=', accountId).where('state', '=', 'ACTIVE').executeTakeFirst()
     return Boolean(row)
   }
+}
+
+function citationId(value: unknown, key: string): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 200) {
+    throw new IntelligenceError('INVALID_ACTION_SCHEMA', `${key} must be an identifier`)
+  }
+  return value
 }
 
 function intelligenceCode(error: unknown): string {

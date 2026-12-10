@@ -9,7 +9,7 @@ import {GovernedIntelligenceService} from './service.js'
 
 type RouteConfig = Record<string, unknown>
 
-export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'>) {
+export async function registerIntelligenceRoutes(app: FastifyInstance, db: ModulaDb, sessions: GreenfieldSessionService, routeConfig: {profileConfig: RouteConfig; writeConfig: RouteConfig}, config?: Pick<AppConfig, 'environment' | 'moduleAllowUntrustedDevelopmentReleases'> & {intelligence?: AppConfig['intelligence']}) {
   const intelligence = new GovernedIntelligenceService(db, config)
   const cancelRuntime = createGreenfieldCancelRuntime(db)
 
@@ -18,7 +18,7 @@ export async function registerIntelligenceRoutes(app: FastifyInstance, db: Modul
     if (!auth) return
     try {
       const body = record(request.body)
-      return reply.code(201).send(successEnvelope(await intelligence.createMission(auth.accountId, {objective: body.objective, workspaceId: body.workspaceId, correlationId: request.id}), request.id))
+      return reply.code(201).send(successEnvelope(await intelligence.createMission(auth.accountId, {objective: body.objective, workspaceId: body.workspaceId, objectiveId: body.objectiveId, grantId: body.grantId, correlationId: request.id}), request.id))
     } catch (error) { return sendIntelligenceError(reply, error, request.id) }
   })
 

@@ -160,7 +160,7 @@ describeIfDb('Feeds Phase 1 service', () => {
 
   it('applies migration 124 (tip 160), keeps greenfield_feed_pins and admits feed contributions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('177')
+    expect(version.value).toBe('178')
     const table = await db.selectFrom('greenfield_feed_pins').select(({fn}) => fn.countAll<number>().as('count')).executeTakeFirstOrThrow()
     expect(Number(table.count)).toBeGreaterThanOrEqual(0)
     // PR 3 migration 124: the feed likes table exists alongside the pins table.

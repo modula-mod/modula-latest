@@ -1,3 +1,5 @@
+import type {GovernanceTier} from './governance-tiers.js'
+
 export type IntelligenceMissionStatus =
   | 'draft'
   | 'planning'
@@ -14,6 +16,10 @@ export type IntelligenceMission = {
   id: string
   userId: string
   workspaceId?: string
+  /** Persistent objective this mission cites, when any. Attribution only. */
+  objectiveId?: string
+  /** Autonomy grant this mission cites, when any. Narrowing only. */
+  grantId?: string
   objective: string
   status: IntelligenceMissionStatus
   correlationId: string
@@ -78,6 +84,13 @@ export type GaiaAvailableAction = {
    * declared fields; the boundary revalidates them at verify/execute time.
    */
   fields?: GaiaAvailableActionField[]
+  /**
+   * Upgrade only: present when the manifest entry explicitly declares
+   * sensitivity: 'sensitive'. Absence means ordinary, and no declaration
+   * can downgrade anything. A sensitive read classifies T2 and requires
+   * approval; reading is not automatically T0.
+   */
+  sensitivity?: 'sensitive'
 }
 
 export type GaiaPlanningInput = {
@@ -169,6 +182,9 @@ export type GovernorDecision = {
   allowedCapabilities: string[]
   constraints: string[]
   akiDecisionId: string
+  /** Governance tier at authorisation. Absent on pre-tier decisions. */
+  tier?: GovernanceTier
+  policyVersion?: string
   createdAt: string
 }
 

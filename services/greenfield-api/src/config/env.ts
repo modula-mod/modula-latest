@@ -178,6 +178,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform(v => v === 'true'),
+  /** Intelligence objectives and autonomy-grant routes. Tier classification in the mission path is not behind this flag. Off by default. */
+  MODULA_INTELLIGENCE_GOVERNANCE_ENABLED: z
+    .string()
+    .optional()
+    .transform(v => v === 'true'),
   /** Mark a conversation unread (per member). Off by default; enabled only when set to exactly 'true'. */
   MODULA_MESSAGING_MARK_UNREAD_ENABLED: z
     .string()
@@ -559,6 +564,8 @@ export type AppConfig = {
     knowledgeEnabled: boolean
     /** MODULA_INTELLIGENCE_CIRCUITS_ENABLED, default off; routes answer CAPABILITY_DISABLED while off. */
     circuitsEnabled: boolean
+    /** MODULA_INTELLIGENCE_GOVERNANCE_ENABLED, default off; objectives/grants routes answer CAPABILITY_DISABLED while off. */
+    governanceEnabled: boolean
   }
   messaging: {
     /** Photo/video message kinds; voice notes are always available. */
@@ -919,7 +926,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .map(h => h.trim().toLowerCase())
       .filter(Boolean),
     gubic: {playEnabled: Boolean(raw.MODULA_GUBIC_PLAY_ENABLED)},
-    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED)},
+    intelligence: {knowledgeEnabled: Boolean(raw.MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED), circuitsEnabled: Boolean(raw.MODULA_INTELLIGENCE_CIRCUITS_ENABLED), governanceEnabled: Boolean(raw.MODULA_INTELLIGENCE_GOVERNANCE_ENABLED)},
     messaging: {mediaEnabled: Boolean(raw.MODULA_MESSAGING_MEDIA_ENABLED)},
     e2ee: {enabled: Boolean(raw.MODULA_E2EE_DMS_ENABLED)},
     e2eePq: {enabled: Boolean(raw.MODULA_E2EE_PQ_ENABLED), kem: 'ML-KEM-1024' as const},

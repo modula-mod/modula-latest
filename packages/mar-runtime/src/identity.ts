@@ -19,6 +19,9 @@ export type VerifiedPrincipal = {
 export type MissionRequest = {
   objective: string
   correlationId: string
+  /** Citations only; ownership is checked by the adapter and grant port. */
+  objectiveId?: string
+  grantId?: string
 }
 
 export function assertVerifiedPrincipal(value: unknown): asserts value is VerifiedPrincipal {
@@ -59,7 +62,17 @@ export function parseMissionRequest(body: unknown): MissionRequest {
   if (typeof record.correlationId !== 'string' || !/^[A-Za-z0-9:._/-]{8,200}$/.test(record.correlationId)) {
     throw new IntelligenceError('INVALID_ACTION_SCHEMA', 'correlationId must be 8 to 200 safe characters and is the mission idempotency key')
   }
-  return {objective, correlationId: record.correlationId}
+  for (const key of ['objectiveId', 'grantId'] as const) {
+    if (record[key] !== undefined && !isIdentifier(record[key])) {
+      throw new IntelligenceError('INVALID_ACTION_SCHEMA', `${key} must be an identifier`)
+    }
+  }
+  return {
+    objective,
+    correlationId: record.correlationId,
+    objectiveId: record.objectiveId as string | undefined,
+    grantId: record.grantId as string | undefined,
+  }
 }
 
 function isIdentifier(value: unknown): value is string {

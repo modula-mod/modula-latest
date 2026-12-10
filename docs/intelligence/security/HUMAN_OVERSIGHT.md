@@ -27,11 +27,14 @@ what a person delegates, explicitly and revocably.
 
 ## Proposal
 
-T0–T4 tiers would formalise the scaling: existing permissions at T0,
-deterministic validation at T1, contextual verification and authorisation at
-T2, strong verification and approval at T3, and independent review with
-explicit authority at T4. Tiers are risk-based, not verb-based — sensitive
-reading can require more oversight than a routine reversible write. See
+Implemented in this change, not deployed by it: T0–T4 tiers formalise the
+scaling and can only narrow autonomy. Sensitive and wide-scope reading now
+require approval, uncertainty escalates, and T4 is blocked by default because
+no authority holder exists; independent review with explicit T4 authority
+remains a founder decision. Revocable autonomy grants bound a cited mission
+and are re-checked at Command revalidation, where the tier is also
+recomputed fresh for every mission: sensitivity that appears after
+authorisation asks the person rather than running on the stale decision. See
 [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md).
 
 ## Future work

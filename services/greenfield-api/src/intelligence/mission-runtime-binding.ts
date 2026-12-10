@@ -15,6 +15,7 @@ import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {IntelligenceActionBoundary} from './action-boundary.js'
+import {IntelligenceGovernanceService} from './governance/service.js'
 import {GreenfieldMissionRuntimeStore} from './mission-runtime-store.js'
 
 /**
@@ -93,6 +94,7 @@ export function createGreenfieldMissionRuntimePorts(
   const planner = new DynamicPlanner(uuidv7)
   const decisions = new DeterministicAkiDecisionFabric()
   const governor = new GovernorV0()
+  const governance = new IntelligenceGovernanceService(db)
   const trace: MissionRuntimePortTrace = {
     capabilitiesList: 0,
     planner: 0,
@@ -119,6 +121,11 @@ export function createGreenfieldMissionRuntimePorts(
         trace.governor += 1
         return governor.decide(input)
       },
+    },
+    // Fresh, owner-scoped grant reads at authorisation and again at
+    // Command revalidation, so revocation stops dispatch.
+    autonomyGrants: {
+      read: (accountId, grantId) => governance.readGrant(accountId, grantId),
     },
     capabilities: {
       list: async accountId => {

@@ -31,8 +31,20 @@ v0 never produces. The Command Layer already treats `supervised` like
 `human_required` (a current approved approval is required), so the reserved
 value cannot become a quiet path around approval.
 
-What v0 is not: it holds no objectives between missions, manages no policy
-lifecycle, evaluates no performance, promotes no knowledge, and governs no
+Implemented in this change, not deployed by it (migration 178): the Governor
+also takes an optional T0–T4 tier decision and an optional cited autonomy
+grant assessment, and both can only narrow the mapping above — T2/T3 raise an
+otherwise autonomous proposal to `human_required`, T4 and any grant violation
+block with reason codes, and an absent tier preserves exact v0 behaviour.
+Decisions persist the tier and policy version (`tiers-v1`); pre-tier rows stay
+null. Persistent objectives exist as user-owned statements missions cite, with
+no scheduling or autonomous pursuit. A decision records the tier
+authorisation saw, never a standing one: dispatch recomputes the tier fresh
+at Command revalidation, so a descriptor that gains sensitivity afterwards
+parks for approval and a fresh T4 blocks.
+
+What v0 is not: it manages no policy lifecycle beyond the versioned tier
+policy, evaluates no performance, promotes no knowledge, and governs no
 deployment. It is an authorisation function with the right invariants.
 
 ## Future work
@@ -48,6 +60,8 @@ oversight that scales with risk rather than with convenience. See
 *Proposal.* Constitutionally, the Governor is the governance and authorisation
 institution, and its limitation is absolute: it must never override an AKI
 rejection, escalate its own permissions, or conceal actions. AKI `deny`
-blocks; `abstain` requires a human. Proposed T0–T4 tiers and T4 constitutional
-amendment are in [../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md);
-neither exists in code today.
+blocks; `abstain` requires a human. T0–T4 tiers are implemented in this
+change and T4 is blocked by default; the T4 constitutional amendment process
+and authority holder in
+[../INTELLIGENCE_CONSTITUTION.md](../INTELLIGENCE_CONSTITUTION.md) do not
+exist in code and remain Andrei's decision.
