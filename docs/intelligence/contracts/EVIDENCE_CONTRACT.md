@@ -22,6 +22,26 @@
 - Evidence stores references and metadata, not fabricated support, and never
   secrets. Ledger payloads redact secrets-shaped keys before persistence.
 
+- Knowledge evidence, implemented in this change: Implemented in this change (migration 176, routes under
+  `/v1/intelligence/knowledge/claims`, `MODULA_INTELLIGENCE_KNOWLEDGE_ENABLED`
+  default off, so every route answers `CAPABILITY_DISABLED` until enabled; not
+  deployed by this change): personal and workspace claims as first-class scoped
+  records with structured subject, predicate, value and polarity; server-written
+  intake provenance plus evidence for and against; deterministic AKI assessment
+  (`packages/intelligence-governance/src/knowledge.ts`) over normalised
+  subject and predicate within one scope; the lifecycle observed or hypothesised,
+  incubating, validated, canonical, quarantined, rejected, superseded, expired,
+  guarded identically in code and PostgreSQL; canonical promotion only as an
+  explicit human act by the owner, re-assessed inside the transaction; challenge,
+  supersession relations, lazy expiry on first touch (no worker sweep), and hard
+  deletion leaving a content-free append-only event carrying the claim hash.
+  Confidence is `null`: no calibrated method exists. Platform and public scope,
+  `local-only` intake and permission delegations are rejected; delegations are
+  authority records, not knowledge. URLs are recorded, never fetched. No model
+  call, no deliberation, no source-quality scoring, no free-text semantic
+  contradiction, and no change to the mission evidence path or the live AKI
+  action verdicts.
+
 Detail: [../aki/EVIDENCE.md](../aki/EVIDENCE.md).
 
 ## Proposal

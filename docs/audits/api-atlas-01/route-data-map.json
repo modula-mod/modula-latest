@@ -10420,6 +10420,346 @@
       "services/greenfield-api/src/intelligence/service.ts#approvalsQueue"
     ]
   },
+  "GET /v1/intelligence/knowledge/claims": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claims"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#activeWorkspaceIds",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#listClaims",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#createClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#insertEvidence",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "DELETE /v1/intelligence/knowledge/claims/:claimId": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claims"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#deleteClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "GET /v1/intelligence/knowledge/claims/:claimId": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/assess": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/challenge": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#challenge",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#insertEvidence",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "GET /v1/intelligence/knowledge/claims/:claimId/events": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#events",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/evidence": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#addEvidence",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#insertEvidence",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/promote": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#promote",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/quarantine": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#ownerTransition",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#quarantine",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/reject": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#ownerTransition",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#reject",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/supersede": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claim_relations",
+      "intelligence_claims"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#supersede",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
+  "POST /v1/intelligence/knowledge/claims/:claimId/validate": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "intelligence_claim_relations",
+      "intelligence_claims",
+      "intelligence_knowledge_evidence"
+    ],
+    "writes": [
+      "intelligence_claim_events",
+      "intelligence_claims",
+      "only"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#assessment",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#detail",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#expireIfDue",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#getClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#hasWorkspaceAccess",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#requireOwner",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#setState",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#touchClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#validate",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#visibleClaim",
+      "services/greenfield-api/src/intelligence/knowledge/service.ts#writeEvent"
+    ]
+  },
   "GET /v1/intelligence/missions": {
     "reads": [],
     "writes": [],
