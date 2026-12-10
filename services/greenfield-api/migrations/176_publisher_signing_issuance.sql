@@ -17,6 +17,34 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Capacity for future independent human release approvers. These are handle
+-- reservations only: no accounts, mailboxes, credentials or approval roles
+-- are created. A named human must later claim a slot and verify their own
+-- email and strong authentication.
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.greenfield_handles AS claimed
+    WHERE claimed.status = 'active'
+      AND claimed.handle IN (
+        SELECT 'modula-approver-' || pg_catalog.lpad(slot::TEXT, 2, '0')
+        FROM pg_catalog.generate_series(1, 15) AS slot
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM public.greenfield_reserved_handles AS prior
+    WHERE prior.handle IN (
+      SELECT 'modula-approver-' || pg_catalog.lpad(slot::TEXT, 2, '0')
+      FROM pg_catalog.generate_series(1, 15) AS slot
+    ) AND prior.reason <> 'signing-approver-slot:unassigned'
+  ) THEN
+    RAISE EXCEPTION 'a reserved signing approver handle is already claimed' USING ERRCODE = '23505';
+  END IF;
+END $$;
+INSERT INTO public.greenfield_reserved_handles (handle, reason)
+SELECT 'modula-approver-' || pg_catalog.lpad(slot::TEXT, 2, '0'),
+  'signing-approver-slot:unassigned'
+FROM pg_catalog.generate_series(1, 15) AS slot
+ON CONFLICT (handle) DO NOTHING;
+
 ALTER TABLE public.greenfield_publisher_release_authority_principals
   DROP CONSTRAINT greenfield_publisher_release_authority_principals_authority_check,
   DROP CONSTRAINT greenfield_publisher_release_authority_principals_account_check;

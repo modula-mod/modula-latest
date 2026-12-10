@@ -174,6 +174,10 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   })
 
   it('refuses self-grant, half-onboarded builders, third-party elevation, cross-publisher grants, and unauthenticated callers', async () => {
+    const approverSlots = await admin.selectFrom('greenfield_reserved_handles').select('handle')
+      .where('reason', '=', 'signing-approver-slot:unassigned').orderBy('handle').execute()
+    expect(approverSlots.map(slot => slot.handle)).toEqual(Array.from({length: 15}, (_, index) =>
+      `modula-approver-${String(index + 1).padStart(2, '0')}`))
     const reservedNamespace = `modula.${suffix}`
     await api.insertInto('greenfield_publisher_namespaces').values({namespace: reservedNamespace,
       publisher_id: otherPublisherId, verification_method: 'developerClaim', verification_evidence: {},

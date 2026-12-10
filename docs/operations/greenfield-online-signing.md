@@ -91,7 +91,13 @@ read the Vault public key again at execution; register only its public half;
 record the authority event and independently verify the fingerprint. No
 private key or Vault token belongs in this evidence.
 
-Disposable acceptance uses a fresh PostgreSQL instance migrated through 147,
+Migration 176 reserves `modula-approver-01` through `modula-approver-15` as
+inactive handle slots only. It creates no accounts, mailboxes, credentials or
+approval authority. Each slot needs a separately identified human, their own
+verified email and strong authentication, and a reviewed claim and authority
+assignment before it can approve a release.
+
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 176,
 the eight original authority roles and the two new grantor logins. Seed the
 test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
