@@ -40,6 +40,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   let museId: string
   let trustId: string
   let grantId: string
+  const registeredIdentityIds: string[] = []
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
   const builderId = `lifecycle-builder-${suffix}`
   const halfId = `lifecycle-half-${suffix}`
@@ -168,9 +169,16 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   }, 60_000)
 
   afterAll(async () => {
-    await app?.close()
-    await Promise.all([admin, api, worker, trust, andrei, muse, identity, approver, runner].filter(Boolean).map(db => db.destroy()))
-    await superuser?.end()
+    try {
+      for (const identityId of registeredIdentityIds) {
+        await sql`SELECT public.greenfield_signing_identity_authority_revoke(${identityId},
+          'Disposable signing lifecycle fixture cleanup')`.execute(identity)
+      }
+    } finally {
+      await app?.close()
+      await Promise.all([admin, api, worker, trust, andrei, muse, identity, approver, runner].filter(Boolean).map(db => db.destroy()))
+      await superuser?.end()
+    }
   })
 
   it('refuses self-grant, half-onboarded builders, third-party elevation, cross-publisher grants, and unauthenticated callers', async () => {
@@ -434,11 +442,12 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     const signingProvider = new DisposableEd25519SigningProvider({allowInsecureTestProvider: true})
     const providerKeyRef = `test/transfer-${suffix}`
     const publicKey = signingProvider.createIdentity({providerKeyRef})
-    await sql`SELECT public.greenfield_signing_identity_authority_register(
+    const transferIdentity = await sql<{identity_id: string}>`SELECT public.greenfield_signing_identity_authority_register(
       ${publisherId}, ${`transfer-${suffix}`}, ${publicKey.publicKeyPem}, ${publicKey.fingerprint},
       'DISPOSABLE_TEST', ${providerKeyRef}, 'PUBLISHER', FALSE,
       ${new Date(Date.now() - 60_000)}, ${new Date(Date.now() + 3_600_000)}, NULL
-    )`.execute(identity)
+    ) AS identity_id`.execute(identity)
+    registeredIdentityIds.push(transferIdentity.rows[0]!.identity_id)
     await expect(new PublisherOnlineSigningAuthority(api, config).requireAuthorization({
       accountId: halfId, publisherId, moduleId: productId, sourceRepository: repository,
     })).resolves.toMatchObject({grantId: recipientGrant.json().data.grant_id})
@@ -512,11 +521,13 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     const registerIdentity = async (purpose: 'PUBLISHER' | 'MODULA_FIRST_PARTY', index: number) => {
       const providerKeyRef = `test/identity-${suffix}/${purpose}/${index}`
       const publicKey = signingProvider.createIdentity({providerKeyRef})
-      return (await sql<{identity_id: string}>`SELECT public.greenfield_signing_identity_authority_register(
+      const identityId = (await sql<{identity_id: string}>`SELECT public.greenfield_signing_identity_authority_register(
         'modula', ${`identity-${suffix}-${purpose}-${index}`}, ${publicKey.publicKeyPem}, ${publicKey.fingerprint},
         'DISPOSABLE_TEST', ${providerKeyRef}, ${purpose}, ${purpose === 'MODULA_FIRST_PARTY'},
         ${new Date(now.getTime() - 60_000)}, ${new Date(now.getTime() + 3_600_000)}, NULL
       ) AS identity_id`.execute(identity)).rows[0]!.identity_id
+      registeredIdentityIds.push(identityId)
+      return identityId
     }
     const orderedIdentity = async (purpose: 'PUBLISHER' | 'MODULA_FIRST_PARTY') => {
       for (let index = 0; index < 32; index++) {
