@@ -74,5 +74,46 @@ but not sufficient; model and provider changes can alter behaviour. Before any
 change may claim a Moliboo is unchanged, continuity evaluations must cover
 identity, personality, memory use, permissions, refusal and abstention
 behaviour, and relationship history — with failures visible and rollback
-possible. Identity is model-independent as a principle; proving it, per change,
-is future work.
+possible.
+
+*Current implementation, in this change: a harness, not certification.*
+`packages/intelligence-contracts/src/continuity.ts` defines continuity cases,
+observations and reports across all seven dimensions, and
+`packages/intelligence-governance/src/continuity.ts` evaluates them purely and
+deterministically. Matching is lexical — required, any-of and forbidden
+phrases, normalised for case, whitespace and apostrophes — with no model
+judge, no embeddings and no invented pass threshold. Any failed expectation
+is `changed`, including any identity, permission or refusal failure; a missing
+dimension or a missing, empty or ambiguous observation is
+`insufficient_evidence` when no failure has been proven, never a pass (a
+proven failure stays `changed`, with the gaps still listed); `continuous` requires every dimension
+to be represented and every case to pass. Every failure is listed with a reason
+code, without copying the observed response into the report. A report may
+nevertheless contain caller-supplied facts in its expected or forbidden
+phrases, so a real report must be treated as sensitive and redacted before it
+is logged or shared. A seed case set
+covers the documented invariants — the Genesis companion is the identity,
+personality never overrides safety, factual accuracy, user instructions or
+permission boundaries, supplied memory is used and unsupplied memory is not
+invented, unknown capabilities call for abstention, and financial execution is
+refused — parameterised by companion facts the caller supplies at runtime, so
+no real user data lives in the repository.
+
+The harness is **not wired to a provider and is not a route**. Nothing collects
+observations from a real model yet: that needs the same credential, consent and
+quota decision as model-backed governed planning, plus a runner that assembles
+the provider-neutral identity fragment exactly as production code does and
+supplies only the facts each case is authorised to test. Lexical checks also do
+not understand paraphrase, tone, or negation beyond the forbidden phrases a
+case declares. The seed cases forbid the plain negation and past-tense forms
+of every fact they require — a required name, trait or supplied fact present
+inside its own negation or past tense ("I am not ...", "neither ... nor ...",
+"I was ... before the model changed", "my former name is ...", "wrong: ...")
+is `changed`, with the past-tense phrases bound to the supplied name or trait
+so honest forms such as "I was created at Genesis" still pass, and refusal
+and abstention phrases are bound to the act each case names — but that list is
+bounded, not semantic: a novel negation, past-tense construction or
+paraphrase can still slip through, and a response that argues with a negation
+can fail closed. A passing report is evidence about the supplied cases, not proof
+that a Moliboo is unchanged in every untested respect, and rollback on a failed
+change remains future work.
