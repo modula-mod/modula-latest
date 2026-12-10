@@ -38,8 +38,8 @@ export class RegisteredCapabilityPlanner implements GaiaPlanner {
       capability: action.capability,
       actionId: action.actionId,
       input: action.family === 'record.create'
-        ? {collection: action.collection, data: {name: 'synthetic-fixture'}}
-        : {collection: action.collection, limit: 5},
+        ? {collection: action.collection, data: declaredFixtureData(action.fields ?? [])}
+        : {collection: action.collection, limit: Math.min(action.limits?.max ?? 100, Math.max(action.limits?.min ?? 1, 5))},
       requestedBy: 'gaia',
       idempotencyKey: `mission:${input.mission.id}:proposal:${proposalId}`,
     }
@@ -60,4 +60,21 @@ export class RegisteredCapabilityPlanner implements GaiaPlanner {
       }],
     }
   }
+}
+
+/**
+ * Test data for declared fields only: this planner must pass the same
+ * plan-validation boundary as every other planner, so it never invents
+ * a field the catalogue did not advertise.
+ */
+function declaredFixtureData(fields: {name: string; type: string; required: boolean}[]): Record<string, unknown> {
+  const data: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (field.type === 'boolean') data[field.name] = false
+    else if (field.type === 'number') data[field.name] = 0
+    else if (field.type === 'tags' || field.type === 'multiSelect') data[field.name] = []
+    else if (field.type === 'json' || field.type === 'richText') data[field.name] = {}
+    else data[field.name] = 'synthetic-fixture'
+  }
+  return data
 }

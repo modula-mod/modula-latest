@@ -17,7 +17,7 @@ import type {
   ModulaActionProposal,
 } from '@modula/intelligence-contracts'
 import {IntelligenceError, isTerminalMissionStatus} from '@modula/intelligence-contracts'
-import {assertCommandBoundary, classifyActionRisk} from '@modula/intelligence-governance'
+import {assertCommandBoundary, classifyActionRisk, validateGaiaPlan} from '@modula/intelligence-governance'
 import {assertVerifiedPrincipal, parseMissionRequest, type MissionRequest, type VerifiedPrincipal} from './identity.js'
 import {assessProposal, isProposalRejection} from './proposal.js'
 import {redact, redactRecord} from './redact.js'
@@ -373,7 +373,9 @@ export class MissionRuntime {
     if (await this.wasCancelled(cycle)) return 'stop'
     await this.enforceDeadline(cycle, mission)
     if (actions.length === 0 && plan.steps.length === 0) {
-      await this.rememberPlan(cycle, mission, plan, stored ? 'plan.revised' : 'plan.created')
+      // Module absence as a waiting planning state, not a plan: nothing is
+      // persisted, so recovery replans against the live catalogue and no
+      // unvalidated plan ever reaches the store.
       return 'stop'
     }
     if (plan.steps.length > this.budget.maxPlanSteps) {
@@ -386,6 +388,24 @@ export class MissionRuntime {
     }
     if (plan.steps.length === 0) {
       await this.fail(cycle, mission, new IntelligenceError('EXECUTION_FAILED', 'Planner returned no proposal', {reason: 'EMPTY_PLAN'}))
+      throw new Error('unreachable')
+    }
+    // The plan-validation boundary: whoever produced the plan, it must
+    // match the advertised catalogue exactly (or be the single named
+    // declined step) before anything is persisted. An invalid plan blocks
+    // the mission with the validation reason codes in the Ledger and zero
+    // executions — a later step can no longer be discovered invalid after
+    // an earlier one has already run.
+    const validation = validateGaiaPlan(plan, actions, mission)
+    if (!validation.valid) {
+      const denied = validation.reasonCodes.some(code => code === 'FORBIDDEN_CAPABILITY' || code === 'FORBIDDEN_INPUT_FIELD')
+      await this.block(
+        cycle,
+        denied ? 'CAPABILITY_DENIED' : 'INVALID_ACTION_SCHEMA',
+        'Planner output failed the plan-validation boundary',
+        undefined,
+        {reasonCodes: validation.reasonCodes},
+      )
       throw new Error('unreachable')
     }
     // GAI-02: bind every step before any of them runs. A hard refusal
@@ -738,14 +758,14 @@ export class MissionRuntime {
     throw error
   }
 
-  private async block(cycle: Cycle, code: IntelligenceErrorCode, message: string, proposalId?: string): Promise<never> {
+  private async block(cycle: Cycle, code: IntelligenceErrorCode, message: string, proposalId?: string, details: Record<string, unknown> = {}): Promise<never> {
     const latest = await this.owned(cycle.principal, cycle.missionId)
     if (!isTerminalMissionStatus(latest.status)) {
       const blocked = await this.commit(cycle, 'blocked')
-      await this.record(cycle, blocked, 'execution.blocked', {reasonCode: code}, {proposalId})
-      await this.record(cycle, blocked, 'mission.blocked', {reasonCode: code}, {proposalId})
+      await this.record(cycle, blocked, 'execution.blocked', {reasonCode: code, ...details}, {proposalId})
+      await this.record(cycle, blocked, 'mission.blocked', {reasonCode: code, ...details}, {proposalId})
     }
-    throw new IntelligenceError(code, message, proposalId ? {proposalId} : {})
+    throw new IntelligenceError(code, message, {...(proposalId ? {proposalId} : {}), ...details})
   }
 
   private async owned(principal: VerifiedPrincipal, missionId: string): Promise<IntelligenceMission> {
