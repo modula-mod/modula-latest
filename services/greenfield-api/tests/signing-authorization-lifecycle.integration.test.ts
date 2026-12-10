@@ -95,17 +95,19 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     museId = await actorFor(museUrl, 'SIGNING_AUTHORIZATION_AUTHORITY')
     trustId = await actorFor(trustUrl, 'PUBLISHER_TRUST_AUTHORITY')
     const handles = await admin.selectFrom('greenfield_accounts').select(['account_id', 'primary_handle'])
-      .where('account_id', 'in', [andreiId, museId]).execute()
+      .where('account_id', 'in', [andreiId, museId, trustId]).execute()
     expect(handles).toEqual(expect.arrayContaining([
       expect.objectContaining({account_id: andreiId, primary_handle: 'modula.digital'}),
       expect.objectContaining({account_id: museId, primary_handle: 'muse'}),
     ]))
+    const trustHandle = handles.find(account => account.account_id === trustId)?.primary_handle
+    if (!trustHandle) throw new Error('Missing publisher governance operator handle')
     config = {
       databaseUrl: apiUrl,
       signingGrantorAndreiDatabaseUrl: andreiUrl,
       signingGrantorMuseDatabaseUrl: museUrl,
       publisherGovernanceDatabaseUrl: trustUrl,
-      adminHandles: ['modula.digital', 'muse', 'r3a-publisher-trust-account'],
+      adminHandles: ['modula.digital', 'muse', trustHandle.toLowerCase()],
     } as AppConfig
     app = Fastify({logger: false})
     const sessions = {resolveAccess: async (token: string) => ({
