@@ -40,6 +40,7 @@ function syntheticActions(): GaiaAvailableAction[] {
       capability: `records:module.${SYNTHETIC_MODULE_ID}.widget:write`,
       moduleId: SYNTHETIC_MODULE_ID,
       collection: 'widget',
+      fields: [{name: 'name', type: 'text', required: false}],
     },
   ]
 }
@@ -680,24 +681,71 @@ describe('multi-step missions (GAI-02)', () => {
     expect(tools.executions[1]).toMatchObject({id: 'proposal-step-2', family: 'record.create'})
   })
 
-  it('blocks a later denied step after the first step executed, with zero executions for the denied step', async () => {
+  it('blocks a mixed executable-and-declined plan before persisting it, with zero executions', async () => {
+    // The plan-validation boundary changes this deliberately: a later
+    // declined step used to be discovered by AKI after the first step had
+    // already executed. Now the whole plan is invalid at planning, so
+    // nothing is persisted and nothing runs.
     const [queryAction] = syntheticActions()
     const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
       {...proposalFor(input.mission.id, queryAction!, {collection: 'widget', limit: 5}), id: 'proposal-step-1'},
-      {...proposalFor(input.mission.id, queryAction!, {collection: 'widget'}), id: 'proposal-step-2', family: 'financial.fixture', capability: 'financial.fixture', moduleId: undefined},
+      {...proposalFor(input.mission.id, queryAction!, {}), id: 'proposal-step-2', family: 'financial.fixture', capability: 'financial.fixture', moduleId: undefined},
     ]))
     const tools = new StepAwareTools()
     const {runtime, store} = harness({planner, tools, unregisteredCapabilities: 'verify'})
     const created = await runtime.createMission(principal, {...request, correlationId: 'corr-multi-deny-001'})
-    await expect(runtime.start(principal, created.id)).rejects.toMatchObject({code: 'AKI_DENIED'})
+    await expect(runtime.start(principal, created.id)).rejects.toMatchObject({
+      code: 'INVALID_ACTION_SCHEMA',
+      details: {reasonCodes: expect.arrayContaining(['MIXED_DECLINED_AND_EXECUTABLE'])},
+    })
     expect((await store.readMission(created.id))?.status).toBe('blocked')
-    expect(tools.executions).toHaveLength(1)
-    expect(tools.executions[0]?.id).toBe('proposal-step-1')
-    const types = (await runtime.events(principal, created.id)).map(event => event.type)
-    expect(types.filter(item => item === 'execution.started')).toHaveLength(1)
-    expect(types).toEqual(expect.arrayContaining(['execution.completed', 'aki.decision_created', 'governor.authorization_created', 'mission.blocked']))
+    expect(tools.executions).toHaveLength(0)
+    expect(await store.listExecutions(created.id)).toHaveLength(0)
+    expect(await store.listProposals(created.id)).toHaveLength(0)
+    expect(await store.readPlan(created.id)).toBeUndefined()
+    const events = await runtime.events(principal, created.id)
+    expect(events.map(event => event.type)).not.toContain('execution.started')
+    expect(events.map(event => event.type)).not.toContain('proposal.created')
+    expect(events.find(event => event.type === 'mission.blocked')?.payload).toMatchObject({
+      reasonCode: 'INVALID_ACTION_SCHEMA',
+      reasonCodes: expect.arrayContaining(['MIXED_DECLINED_AND_EXECUTABLE']),
+    })
   })
 
+  it('blocks an invented capability or undeclared field at planning with zero executions', async () => {
+    const [queryAction, createAction] = syntheticActions()
+    const cases = [
+      {
+        correlationId: 'corr-plan-invented-capability',
+        reasonCode: 'UNADVERTISED_ACTION',
+        proposal: (missionId: string) => ({
+          ...proposalFor(missionId, queryAction!, {collection: 'widget', limit: 5}),
+          capability: 'records:module.invented.widget:read',
+        }),
+      },
+      {
+        correlationId: 'corr-plan-undeclared-field',
+        reasonCode: 'FIELD_UNDECLARED',
+        proposal: (missionId: string) =>
+          proposalFor(missionId, createAction!, {collection: 'widget', data: {name: 'x', nickname: 'y'}}),
+      },
+    ]
+    for (const {correlationId, reasonCode, proposal} of cases) {
+      const planner = new ScriptedPlanner(input => planWith(input.mission.id, [proposal(input.mission.id)]))
+      const {runtime, tools, store} = harness({planner, unregisteredCapabilities: 'verify'})
+      const created = await runtime.createMission(principal, {...request, correlationId})
+      await expect(runtime.start(principal, created.id)).rejects.toMatchObject({
+        code: 'INVALID_ACTION_SCHEMA',
+        details: {reasonCodes: expect.arrayContaining([reasonCode])},
+      })
+      expect((await store.readMission(created.id))?.status).toBe('blocked')
+      expect(tools.executions).toHaveLength(0)
+      expect(await store.listProposals(created.id)).toHaveLength(0)
+      const events = await runtime.events(principal, created.id)
+      expect(events.find(event => event.type === 'mission.blocked')?.payload.reasonCodes)
+        .toEqual(expect.arrayContaining([reasonCode]))
+    }
+  })
   it('rejects executing a proposal that is not the current step', async () => {
     const [queryAction, createAction] = syntheticActions()
     const planner = new ScriptedPlanner(input => planWith(input.mission.id, [
