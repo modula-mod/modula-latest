@@ -824,7 +824,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `expires_at`, `created_at`, `updated_at`, `completed_at`, `cancelled_at`
 - Migration introduced: `050_greenfield_backend_v1_account_data_orchestration.sql`
-- Routes reading: `POST /v1/account/data-exports`, `GET /v1/account/data-requests/:requestId`, `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/account/data-requests/:requestId/artifacts`, `POST /v1/account/data-requests/:requestId/cancel`, `POST /v1/account/deletion-requests`, `GET /v1/account/deletion-requests/current`, `POST /v1/backend/products/:productId/data-request-domains/:domainId/complete`, `POST /v1/backend/products/:productId/data-requests/claim`
+- Routes reading: `POST /v1/account/data-exports`, `GET /v1/account/data-exports/current`, `GET /v1/account/data-requests/:requestId`, `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/account/data-requests/:requestId/artifacts`, `POST /v1/account/data-requests/:requestId/cancel`, `POST /v1/account/deletion-requests`, `GET /v1/account/deletion-requests/current`, `POST /v1/backend/products/:productId/data-request-domains/:domainId/complete`, `POST /v1/backend/products/:productId/data-requests/claim`
 - Routes writing: `POST /v1/account/data-exports`, `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/account/data-requests/:requestId/cancel`, `POST /v1/account/deletion-requests`, `POST /v1/backend/products/:productId/data-request-domains/:domainId/complete`
 - API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`

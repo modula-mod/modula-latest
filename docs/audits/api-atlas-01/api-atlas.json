@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "server/goals-domain",
-      "sourceSha256": "ea899dbad3162ab6a274acc3c9f0141a8a37c6455158bd09a0700a2adf87a5e8",
-      "capturedAt": "2026-12-09T21:59:00.052Z",
-      "routeCount": 1682
+      "branch": "fix/data-export-status",
+      "sourceSha256": "7c2baafbce3567e62c8e2666ea5104693361fe9eeae7e3526daafaf6b8b21070",
+      "capturedAt": "2026-12-10T19:42:53.853Z",
+      "routeCount": 1684
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1682,
-    "applicationRuntimeRoutes": 1196,
-    "mappedApplicationRoutes": 1196,
+    "runtimeMethodRoutes": 1684,
+    "applicationRuntimeRoutes": 1197,
+    "mappedApplicationRoutes": 1197,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1196,
+    "sourceRoutes": 1197,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 486,
+    "explicitlyExcludedFrameworkRoutes": 487,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2356,6 +2356,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/account/data-exports/current",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/account/data-requests/:requestId",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2456,7 +2461,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1682 = 1196 application + 486 framework-derived"
+    "equation": "1684 = 1197 application + 487 framework-derived"
   },
   "routes": [
     {
@@ -2770,6 +2775,103 @@
       "contract": null
     },
     {
+      "id": "GET /v1/account/data-exports/current",
+      "domain": "Account",
+      "method": "GET",
+      "effectiveRoute": "/v1/account/data-exports/current",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/account/data-exports/current",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/account-data/routes.ts",
+        "line": 46
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.currentExport"
+      ],
+      "authentication": "greenfield bearer access session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "greenfield bearer access session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_account_data_requests"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/account-data/service.ts#currentExport"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": []
+      },
+      "automatedTest": false,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
       "id": "GET /v1/account/data-requests/:requestId",
       "domain": "Account",
       "method": "GET",
@@ -2779,7 +2881,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/account-data/routes.ts",
-        "line": 46
+        "line": 47
       },
       "handler": "inline",
       "controllerServices": [
@@ -2878,7 +2980,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/account-data/routes.ts",
-        "line": 48
+        "line": 49
       },
       "handler": "inline",
       "controllerServices": [
@@ -3036,7 +3138,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/account-data/routes.ts",
-        "line": 47
+        "line": 48
       },
       "handler": "inline",
       "controllerServices": [
@@ -3138,7 +3240,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/account-data/routes.ts",
-        "line": 52
+        "line": 53
       },
       "handler": "inline",
       "controllerServices": [
@@ -3325,7 +3427,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/account-data/service.ts"
+        ],
         "tests": [
           "scripts/verify-greenfield-backend-v1-account-data.mjs",
           "services/greenfield-api/tests/settings-v2.integration.test.ts"
@@ -3425,7 +3529,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/account-data/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/settings-v2.integration.test.ts"
         ]
@@ -148475,6 +148581,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-exports",
+        "GET /v1/account/data-exports/current",
         "GET /v1/account/data-requests/:requestId",
         "POST /v1/account/data-requests/:requestId/advance",
         "GET /v1/account/data-requests/:requestId/artifacts",

@@ -7,10 +7,11 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/oauth/atproto/native-client-metadata.json` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:478` |
 | GET | `/oauth/atproto/web-client-metadata.json` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:474` |
 | POST | `/v1/account/data-exports` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:38` |
-| GET | `/v1/account/data-requests/:requestId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:46` |
-| POST | `/v1/account/data-requests/:requestId/advance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:48` |
-| GET | `/v1/account/data-requests/:requestId/artifacts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:47` |
-| POST | `/v1/account/data-requests/:requestId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:52` |
+| GET | `/v1/account/data-exports/current` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:46` |
+| GET | `/v1/account/data-requests/:requestId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:47` |
+| POST | `/v1/account/data-requests/:requestId/advance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:49` |
+| GET | `/v1/account/data-requests/:requestId/artifacts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:48` |
+| POST | `/v1/account/data-requests/:requestId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:53` |
 | POST | `/v1/account/deletion-requests` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/account-data/routes.ts:42` |
 | GET | `/v1/account/deletion-requests/current` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:71` |
 | GET | `/v1/accounts/:accountId/handle-history` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:791` |
