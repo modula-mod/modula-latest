@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "88b0f9d03e0973abf999b33c2a413ace372c26e9",
-    "migrationTip": "180_publisher_signing_issuance",
-    "migrationCount": 180,
+    "migrationTip": "181_publisher_signing_issuance",
+    "migrationCount": 181,
     "counts": {
-      "tables": 576,
+      "tables": 582,
       "byPrivacy": {
         "public": 106,
-        "account-private": 273,
-        "secret": 29,
+        "account-private": 278,
+        "secret": 30,
         "internal": 168
       },
       "byReplication": {
-        "replicable": 153,
+        "replicable": 158,
         "metadata-only": 94,
-        "non-replicable": 329
+        "non-replicable": 330
       },
       "byWriter": {
-        "greenfield-api": 443,
+        "greenfield-api": 449,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 37
@@ -32,7 +32,7 @@
         "ai": 20,
         "atproto": 8,
         "auth": 17,
-        "billing": 22,
+        "billing": 28,
         "calls": 8,
         "connections": 8,
         "data-platform": 8,
@@ -2920,8 +2920,86 @@
       "notes": "Pins are personal curation; they do not move (the pinned feed item may move under its own rule)."
     },
     {
+      "table": "greenfield_finance_entries",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-finance",
+      "classificationSource": "rule",
+      "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
+    },
+    {
+      "table": "greenfield_finance_invoice_lines",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-finance",
+      "classificationSource": "rule",
+      "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
+    },
+    {
+      "table": "greenfield_finance_invoice_payments",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-finance",
+      "classificationSource": "rule",
+      "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
+    },
+    {
+      "table": "greenfield_finance_invoice_shares",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-finance-shares",
+      "classificationSource": "rule",
+      "notes": "Invoice share-link token hashes (migration 180): hashes only, never exported, never replicated; links are re-issued, not moved."
+    },
+    {
+      "table": "greenfield_finance_invoices",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-finance",
+      "classificationSource": "rule",
+      "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
+    },
+    {
+      "table": "greenfield_finance_settings",
+      "introducedIn": "180_finance.sql",
+      "source": "migration",
+      "owner": "billing",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-finance",
+      "classificationSource": "rule",
+      "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
+    },
+    {
       "table": "greenfield_forge_release_job_links",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "modules",
       "writer": "greenfield-api",
@@ -5011,7 +5089,7 @@
     },
     {
       "table": "greenfield_product_governance_events",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5024,7 +5102,7 @@
     },
     {
       "table": "greenfield_product_governance_requests",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5101,7 +5179,7 @@
     },
     {
       "table": "greenfield_programme_governance_events",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5127,7 +5205,7 @@
     },
     {
       "table": "greenfield_publisher_governance_events",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
@@ -5280,7 +5358,7 @@
     },
     {
       "table": "greenfield_publisher_signing_grant_events",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
@@ -5293,7 +5371,7 @@
     },
     {
       "table": "greenfield_publisher_signing_grants",
-      "introducedIn": "180_publisher_signing_issuance.sql",
+      "introducedIn": "181_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",

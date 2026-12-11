@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 180 ordered up migrations, latest `180_publisher_signing_issuance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `181_publisher_signing_issuance.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 576
-- Tables with API/worker source references: 551
+- Production tables: 582
+- Tables with API/worker source references: 557
 - Orphan candidates requiring manual confirmation: 25
 - Write-only candidates: 46
 - Read-only candidates: 40
@@ -416,10 +416,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `attached_at`, `created_at`, `updated_at`
 - Migration introduced: `057_post04_attachment_platform.sql`
-- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/attachments/:attachmentId`, `GET /v1/attachments/:attachmentId/content`, `PUT /v1/attachments/uploads/:uploadId/content`, `POST /v1/comments/:commentId/replies`, `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `POST /v1/communities/:communityId/events`, `PATCH /v1/communities/:communityId/events/:eventId`, `GET /v1/discover`, `GET /v1/feed/home`, `GET /v1/feed/profile/:profileId`, `GET /v1/me/export`, `GET /v1/media/:mediaFile`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `POST /v1/posts`, `GET /v1/posts/:postId`, `GET /v1/posts/:postId/article`, `PATCH /v1/posts/:postId/article`, `POST /v1/posts/:postId/comments`, `DELETE /v1/posts/:postId/like`, `POST /v1/posts/:postId/like`, `DELETE /v1/posts/:postId/repost`, `POST /v1/posts/:postId/repost`, `DELETE /v1/posts/:postId/save`, `POST /v1/posts/:postId/save`, `GET /v1/profiles/:handle/likes`, `GET /v1/profiles/:handle/posts`, `DELETE /v1/profiles/me/avatar`, `POST /v1/profiles/me/avatar`, `DELETE /v1/profiles/me/cover`, `POST /v1/profiles/me/cover`, `GET /v1/reels`, `GET /v1/reels/:id`, `POST /v1/stories`, `DELETE /v1/stories/items/:itemId`
-- Routes writing: `DELETE /v1/attachments/:attachmentId`, `POST /v1/attachments/uploads`, `PUT /v1/attachments/uploads/:uploadId/content`, `POST /v1/comments/:commentId/replies`, `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `POST /v1/communities/:communityId/events`, `PATCH /v1/communities/:communityId/events/:eventId`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `POST /v1/posts`, `POST /v1/posts/:postId/comments`, `DELETE /v1/profiles/me/avatar`, `POST /v1/profiles/me/avatar`, `DELETE /v1/profiles/me/cover`, `POST /v1/profiles/me/cover`, `POST /v1/stories`, `DELETE /v1/stories/items/:itemId`
-- API/worker source reads: `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/comments/media.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/discovery/repository.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/repository.ts`, `services/greenfield-api/src/domains/posts/scheduling.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/profiles/writes.ts`, `services/greenfield-api/src/domains/stories/service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-worker/src/media/cleanup.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/comments/media.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/profiles/writes.ts`, `services/greenfield-api/src/domains/stories/service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/media/cleanup.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
+- Routes reading: `DELETE /v1/attachments/:attachmentId`, `GET /v1/attachments/:attachmentId`, `GET /v1/attachments/:attachmentId/content`, `PUT /v1/attachments/uploads/:uploadId/content`, `POST /v1/comments/:commentId/replies`, `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `POST /v1/communities/:communityId/events`, `PATCH /v1/communities/:communityId/events/:eventId`, `GET /v1/discover`, `GET /v1/feed/home`, `GET /v1/feed/profile/:profileId`, `GET /v1/me/export`, `GET /v1/me/finance/activity`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/creator/entries`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/export`, `GET /v1/me/finance/overview`, `GET /v1/media/:mediaFile`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `POST /v1/posts`, `GET /v1/posts/:postId`, `GET /v1/posts/:postId/article`, `PATCH /v1/posts/:postId/article`, `POST /v1/posts/:postId/comments`, `DELETE /v1/posts/:postId/like`, `POST /v1/posts/:postId/like`, `DELETE /v1/posts/:postId/repost`, `POST /v1/posts/:postId/repost`, `DELETE /v1/posts/:postId/save`, `POST /v1/posts/:postId/save`, `GET /v1/profiles/:handle/likes`, `GET /v1/profiles/:handle/posts`, `DELETE /v1/profiles/me/avatar`, `POST /v1/profiles/me/avatar`, `DELETE /v1/profiles/me/cover`, `POST /v1/profiles/me/cover`, `GET /v1/reels`, `GET /v1/reels/:id`, `POST /v1/stories`, `DELETE /v1/stories/items/:itemId`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/attachments/:attachmentId`, `POST /v1/attachments/uploads`, `PUT /v1/attachments/uploads/:uploadId/content`, `POST /v1/comments/:commentId/replies`, `POST /v1/communities`, `PATCH /v1/communities/:communityId`, `POST /v1/communities/:communityId/events`, `PATCH /v1/communities/:communityId/events/:eventId`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`, `POST /v1/modules/:moduleId/records/:collection/:recordId/media`, `POST /v1/posts`, `POST /v1/posts/:postId/comments`, `DELETE /v1/profiles/me/avatar`, `POST /v1/profiles/me/avatar`, `DELETE /v1/profiles/me/cover`, `POST /v1/profiles/me/cover`, `POST /v1/stories`, `DELETE /v1/stories/items/:itemId`
+- API/worker source reads: `services/greenfield-api/src/app/register-attachment-routes.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/comments/media.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/discovery/repository.ts`, `services/greenfield-api/src/domains/drafts/attachment-binding.ts`, `services/greenfield-api/src/domains/drafts/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/repository.ts`, `services/greenfield-api/src/domains/posts/scheduling.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/profiles/writes.ts`, `services/greenfield-api/src/domains/stories/service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-worker/src/media/cleanup.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/attachments/service.ts`, `services/greenfield-api/src/domains/comments/media.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/communities/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/posts/articles.ts`, `services/greenfield-api/src/domains/posts/writes.ts`, `services/greenfield-api/src/domains/profiles/writes.ts`, `services/greenfield-api/src/domains/stories/service.ts`, `services/greenfield-api/src/modules/media-binding-service.ts`, `services/greenfield-worker/src/mail/inbound-poller.ts`, `services/greenfield-worker/src/media/cleanup.ts`, `services/greenfield-worker/src/scheduled-posts/publish.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `audit_events`
@@ -2354,9 +2354,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `147_creator_monetisation.sql`
-- Routes reading: `POST /v1/live/streams/:streamId/gifts`, `POST /v1/monetisation/webhooks/stripe`, `GET /v1/posts/:postId/gifts`, `POST /v1/posts/:postId/gifts`
+- Routes reading: `POST /v1/live/streams/:streamId/gifts`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/overview`, `POST /v1/monetisation/webhooks/stripe`, `GET /v1/posts/:postId/gifts`, `POST /v1/posts/:postId/gifts`
 - Routes writing: `POST /v1/live/streams/:streamId/gifts`, `POST /v1/monetisation/webhooks/stripe`, `POST /v1/posts/:postId/gifts`
-- API/worker source reads: `services/greenfield-api/src/domains/monetisation/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/monetisation/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -2371,9 +2371,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `occurred_at`, `created_at`
 - Migration introduced: `063_settings_backend_v2.sql`
-- Routes reading: `GET /v1/creator/monetisation`, `GET /v1/creator/payouts`, `POST /v1/creator/payouts`, `GET /v1/me/export`, `POST /v1/monetisation/webhooks/stripe`
+- Routes reading: `GET /v1/creator/monetisation`, `GET /v1/creator/payouts`, `POST /v1/creator/payouts`, `GET /v1/me/export`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/export`, `GET /v1/me/finance/overview`, `POST /v1/monetisation/webhooks/stripe`
 - Routes writing: `POST /v1/ads/report`, `POST /v1/creator/payouts`, `POST /v1/monetisation/webhooks/stripe`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/activity.ts`, `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/ads/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -2388,9 +2388,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `147_creator_monetisation.sql`
-- Routes reading: `GET /v1/creator/payouts`, `POST /v1/creator/payouts`
+- Routes reading: `GET /v1/creator/payouts`, `POST /v1/creator/payouts`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/export`
 - Routes writing: `POST /v1/creator/payouts`
-- API/worker source reads: `services/greenfield-api/src/domains/monetisation/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`, `services/greenfield-api/src/settings-v2/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/monetisation/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -2439,9 +2439,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `147_creator_monetisation.sql`
-- Routes reading: `GET /v1/creator/monetisation`, `POST /v1/creator/payout-account`, `POST /v1/creator/payouts`, `POST /v1/creator/subscriptions`, `POST /v1/creator/tips`, `POST /v1/live/streams/:streamId/gifts`, `POST /v1/posts/:postId/gifts`
+- Routes reading: `GET /v1/creator/monetisation`, `POST /v1/creator/payout-account`, `POST /v1/creator/payouts`, `POST /v1/creator/subscriptions`, `POST /v1/creator/tips`, `POST /v1/live/streams/:streamId/gifts`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/overview`, `POST /v1/posts/:postId/gifts`
 - Routes writing: `POST /v1/creator/monetisation/enable`, `POST /v1/creator/payout-account`
-- API/worker source reads: `services/greenfield-api/src/domains/monetisation/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/monetisation/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -2473,9 +2473,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `147_creator_monetisation.sql`
-- Routes reading: `GET /v1/creator/tips`, `POST /v1/creator/tips`, `POST /v1/monetisation/webhooks/stripe`
+- Routes reading: `GET /v1/creator/tips`, `POST /v1/creator/tips`, `GET /v1/me/finance/creator`, `GET /v1/me/finance/overview`, `POST /v1/monetisation/webhooks/stripe`
 - Routes writing: `POST /v1/creator/tips`, `POST /v1/monetisation/webhooks/stripe`
-- API/worker source reads: `services/greenfield-api/src/domains/monetisation/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/finance/service.ts`, `services/greenfield-api/src/domains/monetisation/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/monetisation/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -3635,6 +3635,108 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/domains/feeds/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_finance_entries`
+
+- Purpose: application state for greenfield finance entries
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`, `GET /v1/me/finance/export`, `GET /v1/me/finance/overview`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/entries`, `DELETE /v1/me/finance/entries/:entryId`, `PATCH /v1/me/finance/entries/:entryId`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/activity.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_finance_invoice_lines`
+
+- Purpose: application state for greenfield finance invoice lines
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/finance/export`, `GET /v1/me/finance/invoices`, `POST /v1/me/finance/invoices`, `DELETE /v1/me/finance/invoices/:invoiceId`, `GET /v1/me/finance/invoices/:invoiceId`, `PATCH /v1/me/finance/invoices/:invoiceId`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`, `POST /v1/me/finance/invoices/:invoiceId/send`, `POST /v1/me/finance/invoices/:invoiceId/void`, `GET /v1/me/finance/overview`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/invoices`, `PATCH /v1/me/finance/invoices/:invoiceId`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_finance_invoice_payments`
+
+- Purpose: application state for greenfield finance invoice payments
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/finance/export`, `GET /v1/me/finance/invoices`, `POST /v1/me/finance/invoices`, `DELETE /v1/me/finance/invoices/:invoiceId`, `GET /v1/me/finance/invoices/:invoiceId`, `PATCH /v1/me/finance/invoices/:invoiceId`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`, `POST /v1/me/finance/invoices/:invoiceId/send`, `POST /v1/me/finance/invoices/:invoiceId/void`, `GET /v1/me/finance/overview`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/activity.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_finance_invoice_shares`
+
+- Purpose: application state for greenfield finance invoice shares
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `GET /v1/me/finance/export`, `GET /v1/me/finance/invoices`, `POST /v1/me/finance/invoices`, `DELETE /v1/me/finance/invoices/:invoiceId`, `GET /v1/me/finance/invoices/:invoiceId`, `PATCH /v1/me/finance/invoices/:invoiceId`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`, `POST /v1/me/finance/invoices/:invoiceId/send`, `POST /v1/me/finance/invoices/:invoiceId/void`, `GET /v1/me/finance/overview`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/invoices/:invoiceId/void`
+- API/worker source reads: `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_finance_invoices`
+
+- Purpose: application state for greenfield finance invoices
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `DELETE /v1/me/finance/data`, `GET /v1/me/finance/export`, `GET /v1/me/finance/invoices`, `POST /v1/me/finance/invoices`, `DELETE /v1/me/finance/invoices/:invoiceId`, `GET /v1/me/finance/invoices/:invoiceId`, `PATCH /v1/me/finance/invoices/:invoiceId`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`, `POST /v1/me/finance/invoices/:invoiceId/send`, `POST /v1/me/finance/invoices/:invoiceId/void`, `GET /v1/me/finance/overview`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/invoices`, `DELETE /v1/me/finance/invoices/:invoiceId`, `PATCH /v1/me/finance/invoices/:invoiceId`, `POST /v1/me/finance/invoices/:invoiceId/payments`, `POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void`, `POST /v1/me/finance/invoices/:invoiceId/send`, `POST /v1/me/finance/invoices/:invoiceId/void`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/activity.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_finance_settings`
+
+- Purpose: application state for greenfield finance settings
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `180_finance.sql`
+- Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `GET /v1/me/export`, `GET /v1/me/finance/export`, `POST /v1/me/finance/invoices/:invoiceId/send`, `GET /v1/me/finance/overview`, `GET /v1/me/finance/settings`
+- Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/finance/data`, `POST /v1/me/finance/invoices/:invoiceId/send`, `PUT /v1/me/finance/settings`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/domains/finance/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_forge_release_job_links`
 
 - Purpose: application state for greenfield forge release job links
@@ -3645,7 +3747,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: `POST /v1/forge/drafts/:id/submit-release-job`
 - Routes writing: `POST /v1/forge/drafts/:id/submit-release-job`
 - API/worker source reads: `services/greenfield-api/src/forge/service.ts`
@@ -6467,7 +6569,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6484,7 +6586,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/developer/product-governance`, `POST /v1/admin/developer/product-governance/:requestId/decide`, `POST /v1/developer/product-transfers/:requestId/accept`, `POST /v1/developer/products/:productId/governance-requests`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/publisher-governance-service.ts`
@@ -6586,7 +6688,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6620,7 +6722,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: none observed
@@ -6824,7 +6926,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/publisher/signing-grant-service.ts`
@@ -6841,7 +6943,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `180_publisher_signing_issuance.sql`
+- Migration introduced: `181_publisher_signing_issuance.sql`
 - Routes reading: `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `GET /v1/developer/signing-grants`, `POST /v1/publisher/release-jobs/:jobId/sign`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/publisher/release-job-service.ts`, `services/greenfield-api/src/publisher/signing-authority.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`

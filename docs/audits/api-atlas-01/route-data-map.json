@@ -65,6 +65,11 @@
       "greenfield_developer_products",
       "greenfield_developer_profiles",
       "greenfield_entitlements",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings",
       "greenfield_module_records",
       "greenfield_sessions",
       "greenfield_usage_events",
@@ -73,6 +78,7 @@
     ],
     "writes": [
       "actors",
+      "attachments",
       "greenfield_account_data_artifacts",
       "greenfield_account_data_request_domains",
       "greenfield_account_data_requests",
@@ -90,6 +96,12 @@
       "greenfield_developer_profiles",
       "greenfield_email_verifications",
       "greenfield_external_identities",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings",
       "greenfield_module_records",
       "greenfield_passkeys",
       "greenfield_password_credentials",
@@ -12601,6 +12613,11 @@
       "greenfield_conversations",
       "greenfield_creator_ledger_entries",
       "greenfield_extension_installations",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings",
       "greenfield_handles",
       "greenfield_mentions",
       "greenfield_message_pins",
@@ -12644,6 +12661,452 @@
       "services/greenfield-api/src/domains/account-export/service.ts#getAccountExport",
       "services/greenfield-api/src/domains/account-export/service.ts#profileToJson",
       "services/greenfield-api/src/domains/account-export/service.ts#readMoliboo"
+    ]
+  },
+  "GET /v1/me/finance/activity": {
+    "reads": [
+      "attachments"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#activity",
+      "services/greenfield-api/src/domains/finance/service.ts#activityItem",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
+    ]
+  },
+  "GET /v1/me/finance/creator": {
+    "reads": [
+      "attachments",
+      "greenfield_creator_gifts",
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_payouts",
+      "greenfield_creator_profiles",
+      "greenfield_creator_tips"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#activity",
+      "services/greenfield-api/src/domains/finance/service.ts#activityItem",
+      "services/greenfield-api/src/domains/finance/service.ts#creator",
+      "services/greenfield-api/src/domains/finance/service.ts#creatorProfile",
+      "services/greenfield-api/src/domains/finance/service.ts#ledgerBalances",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutDto",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutsEnabled",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutsReason",
+      "services/greenfield-api/src/domains/finance/service.ts#pendingCreator",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
+    ]
+  },
+  "GET /v1/me/finance/creator/entries": {
+    "reads": [
+      "attachments"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#activity",
+      "services/greenfield-api/src/domains/finance/service.ts#activityItem",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
+    ]
+  },
+  "DELETE /v1/me/finance/data": {
+    "reads": [
+      "greenfield_finance_entries",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "attachments",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#deleteData",
+      "services/greenfield-api/src/domains/finance/service.ts#unbindReceipt"
+    ]
+  },
+  "POST /v1/me/finance/entries": {
+    "reads": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "writes": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#bindReceipt",
+      "services/greenfield-api/src/domains/finance/service.ts#createEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#entryDto",
+      "services/greenfield-api/src/domains/finance/service.ts#getEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
+    ]
+  },
+  "DELETE /v1/me/finance/entries/:entryId": {
+    "reads": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "writes": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#deleteEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#entryDto",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById",
+      "services/greenfield-api/src/domains/finance/service.ts#unbindReceipt"
+    ]
+  },
+  "GET /v1/me/finance/entries/:entryId": {
+    "reads": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#entryDto",
+      "services/greenfield-api/src/domains/finance/service.ts#getEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById"
+    ]
+  },
+  "PATCH /v1/me/finance/entries/:entryId": {
+    "reads": [
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "writes": [
+      "Finance",
+      "attachments",
+      "greenfield_finance_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#bindReceipt",
+      "services/greenfield-api/src/domains/finance/service.ts#entryDto",
+      "services/greenfield-api/src/domains/finance/service.ts#getEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedEntry",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById",
+      "services/greenfield-api/src/domains/finance/service.ts#unbindReceipt",
+      "services/greenfield-api/src/domains/finance/service.ts#updateEntry"
+    ]
+  },
+  "GET /v1/me/finance/export": {
+    "reads": [
+      "attachments",
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_payouts",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#entryDto",
+      "services/greenfield-api/src/domains/finance/service.ts#exportData",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById",
+      "services/greenfield-api/src/domains/finance/service.ts#settings",
+      "services/greenfield-api/src/domains/finance/service.ts#settingsDto"
+    ]
+  },
+  "GET /v1/me/finance/invoices": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#listInvoices"
+    ]
+  },
+  "POST /v1/me/finance/invoices": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoices"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#createInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceValues",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#replaceLines"
+    ]
+  },
+  "DELETE /v1/me/finance/invoices/:invoiceId": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoices"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#deleteInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice"
+    ]
+  },
+  "GET /v1/me/finance/invoices/:invoiceId": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice"
+    ]
+  },
+  "PATCH /v1/me/finance/invoices/:invoiceId": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoices",
+      "invoice"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceValues",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#replaceLines",
+      "services/greenfield-api/src/domains/finance/service.ts#updateInvoice"
+    ]
+  },
+  "POST /v1/me/finance/invoices/:invoiceId/payments": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoices"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#recordPayment"
+    ]
+  },
+  "POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoices"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#voidPayment"
+    ]
+  },
+  "POST /v1/me/finance/invoices/:invoiceId/send": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings"
+    ],
+    "writes": [
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#sendInvoice"
+    ]
+  },
+  "POST /v1/me/finance/invoices/:invoiceId/void": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#voidInvoice"
+    ]
+  },
+  "GET /v1/me/finance/overview": {
+    "reads": [
+      "attachments",
+      "greenfield_creator_gifts",
+      "greenfield_creator_ledger_entries",
+      "greenfield_creator_profiles",
+      "greenfield_creator_tips",
+      "greenfield_finance_entries",
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices",
+      "greenfield_finance_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#activity",
+      "services/greenfield-api/src/domains/finance/service.ts#activityItem",
+      "services/greenfield-api/src/domains/finance/service.ts#creatorProfile",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ledgerBalances",
+      "services/greenfield-api/src/domains/finance/service.ts#overview",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutsEnabled",
+      "services/greenfield-api/src/domains/finance/service.ts#payoutsReason",
+      "services/greenfield-api/src/domains/finance/service.ts#pendingCreator",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptDto",
+      "services/greenfield-api/src/domains/finance/service.ts#receiptsById",
+      "services/greenfield-api/src/domains/finance/service.ts#settings",
+      "services/greenfield-api/src/domains/finance/service.ts#settingsDto"
+    ]
+  },
+  "GET /v1/me/finance/settings": {
+    "reads": [
+      "greenfield_finance_settings"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#settings",
+      "services/greenfield-api/src/domains/finance/service.ts#settingsDto"
+    ]
+  },
+  "PUT /v1/me/finance/settings": {
+    "reads": [],
+    "writes": [
+      "greenfield_finance_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#settingsDto",
+      "services/greenfield-api/src/domains/finance/service.ts#updateSettings"
     ]
   },
   "GET /v1/me/goals": {

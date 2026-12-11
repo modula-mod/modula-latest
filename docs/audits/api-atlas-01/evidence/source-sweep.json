@@ -471,6 +471,13 @@
       "excerpt": "throw new Error(issues.join('; '))"
     },
     {
+      "file": "services/greenfield-api/src/domains/finance/money.ts",
+      "line": 138,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/gifs/service.ts",
       "line": 4,
       "marker": "placeholder",
@@ -1641,7 +1648,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 407,
+      "line": 417,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"
@@ -4435,6 +4442,13 @@
       "excerpt": "throw new Error(issues.join('; '))"
     },
     {
+      "file": "services/greenfield-api/src/domains/finance/money.ts",
+      "line": 138,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "|| Number.isNaN(new Date(parsed.ts).getTime())) throw new Error('shape')"
+    },
+    {
       "file": "services/greenfield-api/src/domains/gifs/service.ts",
       "line": 4,
       "marker": "placeholder",
@@ -5605,7 +5619,7 @@
     },
     {
       "file": "services/greenfield-api/src/settings-v2/service.ts",
-      "line": 407,
+      "line": 417,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!this.sessions) throw new Error('sessions unavailable')"

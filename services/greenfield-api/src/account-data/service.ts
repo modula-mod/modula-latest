@@ -112,7 +112,17 @@ export class GreenfieldAccountDataService {
       this.db.selectFrom('greenfield_entitlements').selectAll().where('owner_account_id', '=', accountId).execute(),
       this.db.selectFrom('greenfield_usage_events').selectAll().where('account_id', '=', accountId).execute(),
     ])
-    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage}))
+    // Finance bookkeeping (migration 180), share token hashes and
+    // idempotency material excluded by column selection.
+    const [financeSettings, financeEntries, financeInvoices, financePayments] = await Promise.all([
+      this.db.selectFrom('greenfield_finance_settings').select(['default_currency','business_name','business_email','business_address','tax_id','invoice_prefix','next_invoice_number','created_at','updated_at']).where('account_id', '=', accountId).executeTakeFirst(),
+      this.db.selectFrom('greenfield_finance_entries').select(['entry_id','kind','amount_minor','currency','occurred_on','title','counterparty','category','note','receipt_attachment_id','version','created_at','updated_at']).where('account_id', '=', accountId).where('deleted_at', 'is', null).execute(),
+      this.db.selectFrom('greenfield_finance_invoices').select(['invoice_id','state','invoice_number','currency','client_name','client_email','client_address','issue_date','due_date','tax_rate_bps','discount_minor','notes','internal_note','issuer_json','sent_at','voided_at','version','created_at','updated_at']).where('account_id', '=', accountId).where('deleted_at', 'is', null).execute(),
+      this.db.selectFrom('greenfield_finance_invoice_payments').select(['payment_id','invoice_id','amount_minor','paid_on','method','reference','voided_at','created_at']).where('account_id', '=', accountId).execute(),
+    ])
+    const financeLines = financeInvoices.length ? await this.db.selectFrom('greenfield_finance_invoice_lines').selectAll().where('invoice_id', 'in', financeInvoices.map(row => row.invoice_id)).execute() : []
+    const finance = {settings: financeSettings ?? null, entries: financeEntries, invoices: financeInvoices, invoiceLines: financeLines, invoicePayments: financePayments}
+    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage, finance}))
   }
 
   private async exportRecords(requestId: string, domain: Database['greenfield_account_data_request_domains'], accountId: string) {
@@ -183,6 +193,20 @@ export class GreenfieldAccountDataService {
       await trx.updateTable('greenfield_session_tokens').set({revoked_at: now}).where('session_id', 'in', trx.selectFrom('greenfield_sessions').select('session_id').where('account_id', '=', accountId)).execute()
       await trx.updateTable('greenfield_developer_profiles').set({biography: '', website: null, status: 'CLOSED', updated_at: now}).where('account_id', '=', accountId).execute()
       await trx.updateTable('greenfield_developer_products').set({state: 'ARCHIVED', updated_at: now}).where('owner_account_id', '=', accountId).execute()
+      // Finance bookkeeping and shares are hard-deleted and receipts
+      // unbound (attachment bytes follow the existing platform gap).
+      // The creator ledger and payouts are retained as financial
+      // records; the retention policy is Andrei's call, flagged in the
+      // Finance PR rather than decided here.
+      const financeReceipts = await trx.selectFrom('greenfield_finance_entries').select('receipt_attachment_id').where('account_id', '=', accountId).where('receipt_attachment_id', 'is not', null).execute()
+      for (const receipt of financeReceipts) await trx.updateTable('attachments').set({attached_at: null, updated_at: now}).where('attachment_id', '=', receipt.receipt_attachment_id!).where('owner_account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_finance_invoice_shares').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_finance_invoice_payments').where('account_id', '=', accountId).execute()
+      const financeInvoiceIds = (await trx.selectFrom('greenfield_finance_invoices').select('invoice_id').where('account_id', '=', accountId).execute()).map(row => row.invoice_id)
+      if (financeInvoiceIds.length) await trx.deleteFrom('greenfield_finance_invoice_lines').where('invoice_id', 'in', financeInvoiceIds).execute()
+      await trx.deleteFrom('greenfield_finance_invoices').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_finance_entries').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_finance_settings').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_email_verifications').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_tokens').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_codes').where('account_id', '=', accountId).execute()

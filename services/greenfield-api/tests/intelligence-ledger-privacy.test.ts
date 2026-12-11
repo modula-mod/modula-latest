@@ -207,9 +207,9 @@ describeIfDb('Intelligence ledger privacy integration', () => {
   beforeEach(async () => { await db.deleteFrom('greenfield_auth_rate_limits').execute() })
   afterAll(async () => { await app?.close(); await db?.destroy() })
 
-  it('runs the migration chain to 179 and requires authentication', async () => {
+  it('runs the migration chain to 180 and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('180')
+    expect(version.value).toBe('181')
     expect((await app.inject({method: 'GET', url: `${missions}/${randomUUID()}/erasure`})).statusCode).toBe(401)
     expect((await app.inject({method: 'POST', url: `${missions}/${randomUUID()}/erasure`})).statusCode).toBe(401)
     // The application roles can never edit or withdraw a tombstone.

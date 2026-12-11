@@ -152,6 +152,7 @@ import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
+import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
 import {registerPostComposerRoutes} from './register-post-composer-routes.js'
@@ -4038,6 +4039,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const monetisationProvider = options.monetisationProvider ?? createPaymentProvider(config.monetisation)
   await registerSettingsV2Routes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {monetisationProvider})
   await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
+  await registerFinanceRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed, monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   return {publisherReleaseJobRunner}
 }
