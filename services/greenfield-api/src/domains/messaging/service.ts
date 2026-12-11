@@ -23,6 +23,17 @@ export type ConversationDto = {
   id: string
   /** `group` conversations carry `group`; pending invites and DM requests are `request`. */
   kind: 'direct' | 'request' | 'group'
+  /**
+   * Viewer-relative request state (C17). `pending` when the viewer is
+   * still pending, or when the other side of a direct conversation is
+   * not active; otherwise `active`. A declined, left or removed other
+   * side deliberately collapses to `pending`, and blocks are never
+   * consulted here, so this field can never disclose a decline or a
+   * block to the sender. Groups reflect only the viewer: one invitee
+   * still deciding does not make an active member's group pending, and
+   * other members' states are not exposed through this field.
+   */
+  requestState: 'active' | 'pending'
   participants: ParticipantDto[]
   group?: GroupSummaryDto | null
   lastMessage: MessagePreviewDto | null
@@ -750,6 +761,35 @@ export class MessagingService {
     return map
   }
 
+  /**
+   * Request state of direct conversations for an active viewer, from
+   * the other side's membership. Only `active` reads as active: pending,
+   * declined, left, removed and even a missing other row all read as
+   * `pending`, so the sender of a request is never told it was declined
+   * (C17). Blocks are deliberately not consulted — a block must not
+   * change what this field says either. One query for a whole page.
+   */
+  private async directRequestStates(conversationIds: string[], viewer: string): Promise<Map<string, 'active' | 'pending'>> {
+    const map = new Map<string, 'active' | 'pending'>(conversationIds.map(id => [id, 'pending' as const]))
+    if (conversationIds.length === 0) return map
+    const rows = await this.db
+      .selectFrom('greenfield_conversation_members')
+      .select(['conversation_id', 'state'])
+      .where('conversation_id', 'in', conversationIds)
+      .where('actor_id', '!=', viewer)
+      .execute()
+    const states = new Map<string, string[]>()
+    for (const row of rows) {
+      const list = states.get(row.conversation_id) ?? []
+      list.push(row.state)
+      states.set(row.conversation_id, list)
+    }
+    for (const [id, others] of states) {
+      if (others.length > 0 && others.every(state => state === 'active')) map.set(id, 'active')
+    }
+    return map
+  }
+
   private async latestMessages(conversationIds: string[], hiddenSenders: string[] = []) {
     const map = new Map<string, {message_id: string; body: string; created_at: Date; sender_actor_id: string | null; sender_mail_address: string | null; send_status: 'queued' | 'sending' | 'sent' | 'failed' | null; send_error: string | null; deleted_at: Date | null; message_kind: MessageKind}>()
     if (conversationIds.length === 0) return map
@@ -1063,11 +1103,14 @@ export class MessagingService {
     const {page, hasMore, nextCursor} = await this.listForViewer(viewer, 'chat', 'active', cursor, limit, archived === 'true' || archived === true)
     const ids = page.map(row => row.conversation_id)
     const groupIds = page.filter(row => row.kind === 'group').map(row => row.conversation_id)
-    const [others, latest, unread, counts] = await Promise.all([
+    const [others, latest, unread, counts, requestStates] = await Promise.all([
       this.otherMembers(ids, viewer),
       this.latestPreviews(page, viewer),
       this.unreadCounts(page, viewer),
       this.activeMemberCounts(groupIds),
+      // The list only carries active viewers, so a group is active and
+      // only a direct conversation can still be a pending request.
+      this.directRequestStates(page.filter(row => row.kind !== 'group').map(row => row.conversation_id), viewer),
     ])
     const people = await this.participants([...others.values()].flat())
     const items = page.map(row => {
@@ -1076,6 +1119,7 @@ export class MessagingService {
       return {
         id: row.conversation_id,
         kind: isGroup ? 'group' as const : 'direct' as const,
+        requestState: isGroup ? 'active' as const : requestStates.get(row.conversation_id) ?? 'pending' as const,
         participants: (others.get(row.conversation_id) ?? []).map(id => people.get(id)!),
         group: isGroup ? {title: row.title ?? 'Group', description: row.description ?? null, memberCount: counts.get(row.conversation_id) ?? 1, myRole: row.role} : null,
         lastMessage: lastRow
@@ -1229,9 +1273,15 @@ export class MessagingService {
     const lastRow = latest.get(conversationId)
     const isGroup = member.kind === 'group'
     const counts = isGroup ? await this.activeMemberCounts([conversationId]) : new Map<string, number>()
+    const requestState = member.state === 'pending'
+      ? 'pending' as const
+      : isGroup
+        ? 'active' as const
+        : (await this.directRequestStates([conversationId], viewer)).get(conversationId) ?? 'pending' as const
     return {
       id: conversationId,
       kind: member.state === 'pending' ? 'request' : isGroup ? 'group' : 'direct',
+      requestState,
       participants: (others.get(conversationId) ?? []).map(id => people.get(id)!),
       group: isGroup ? {title: member.title ?? 'Group', description: member.description ?? null, memberCount: counts.get(conversationId) ?? 1, myRole: member.role} : null,
       lastMessage: lastRow
@@ -2530,31 +2580,51 @@ export class MessagingService {
     return {items}
   }
 
-  private async pendingRequest(viewer: string, requestId: string) {
-    const member = await this.membership(requestId, viewer, 'chat')
-    if (member.state !== 'pending') fail('NOT_FOUND', 'Request not found')
-    return member
+  /**
+   * Answer a request exactly once (C17). The old shape checked `pending`
+   * and then updated unconditionally, so a concurrent accept and decline
+   * could both succeed and the last writer silently won. The transition
+   * itself is now the gate: one conditional update that only matches a
+   * still-pending membership, so of any number of racing answers exactly
+   * one updates a row and every other one is a 409.
+   *
+   * The read before it only chooses the error, from the viewer's OWN
+   * membership: no membership, a non-chat conversation, or a membership
+   * that left or was removed stays a 404 (ids never confirm existence to
+   * a stranger or a former member), while an own membership that is
+   * already active or declined is a 409 — the request was already
+   * answered, possibly on another device. Nothing here tells the other
+   * side anything; the sender still reads `pending` (see requestState).
+   */
+  private async answerRequest(viewer: string, requestId: string, next: 'active' | 'declined'): Promise<void> {
+    const member = await this.db
+      .selectFrom('greenfield_conversation_members as m')
+      .innerJoin('greenfield_conversations as c', 'c.conversation_id', 'm.conversation_id')
+      .select(['m.state', 'c.kind'])
+      .where('m.conversation_id', '=', requestId)
+      .where('m.actor_id', '=', viewer)
+      .executeTakeFirst()
+    if (!member || (member.kind !== 'direct' && member.kind !== 'group') || member.state === 'left' || member.state === 'removed') {
+      fail('NOT_FOUND', 'Request not found')
+    }
+    if (member!.state !== 'pending') fail('CONFLICT', 'This request has already been answered')
+    const updated = await this.db
+      .updateTable('greenfield_conversation_members')
+      .set({state: next, updated_at: new Date()})
+      .where('conversation_id', '=', requestId)
+      .where('actor_id', '=', viewer)
+      .where('state', '=', 'pending')
+      .executeTakeFirst()
+    if (Number(updated.numUpdatedRows) !== 1) fail('CONFLICT', 'This request has already been answered')
   }
 
   async acceptRequest(viewer: string, requestId: string): Promise<ConversationDto> {
-    await this.pendingRequest(viewer, requestId)
-    await this.db
-      .updateTable('greenfield_conversation_members')
-      .set({state: 'active', updated_at: new Date()})
-      .where('conversation_id', '=', requestId)
-      .where('actor_id', '=', viewer)
-      .execute()
+    await this.answerRequest(viewer, requestId, 'active')
     return this.conversationFor(viewer, requestId)
   }
 
   async declineRequest(viewer: string, requestId: string): Promise<void> {
-    await this.pendingRequest(viewer, requestId)
-    await this.db
-      .updateTable('greenfield_conversation_members')
-      .set({state: 'declined', updated_at: new Date()})
-      .where('conversation_id', '=', requestId)
-      .where('actor_id', '=', viewer)
-      .execute()
+    await this.answerRequest(viewer, requestId, 'declined')
   }
 
   // ---- In-Mail ---------------------------------------------------------
