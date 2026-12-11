@@ -11,6 +11,7 @@ const AUTH_ERROR_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   AUTH_METHOD_UNAVAILABLE: 'Authentication method unavailable',
   ACCOUNT_SUSPENDED: 'Account suspended',
   EMAIL_VERIFICATION_REQUIRED: 'Email verification required',
+  CONFLICT: 'That authentication method is already set up',
 }
 
 export class AuthDomainError extends Error {

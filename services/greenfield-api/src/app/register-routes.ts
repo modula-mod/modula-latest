@@ -818,6 +818,19 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
 
+  // Own-account only (the account comes from the session, never a
+  // parameter). Under /v1/auth/ so the credential-route no-store hook
+  // covers it. No step-up: this is the read the Security Center needs to
+  // decide which action to offer, and it carries no secret.
+  app.get('/v1/auth/totp/status', profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply)
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope(await totp.status(auth.accountId), request.id))
+    } catch (error) {
+      return mapDomainError(reply, error, request.id, 'TOTP status failed')
+    }
+  })
   app.post('/v1/auth/totp/enroll', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
