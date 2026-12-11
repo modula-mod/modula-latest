@@ -1266,7 +1266,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `expires_at`, `verified_at`, `consumed_at`, `superseded_at`, `last_attempt_at`, `created_at`
 - Migration introduced: `031_phase7i_f5_auth_domain.sql`
-- Routes reading: `POST /v1/auth/passkeys/registration/verify`, `POST /v1/auth/totp/verify`, `POST /v1/sessions/passkey`
+- Routes reading: `POST /v1/auth/passkeys/registration/verify`, `GET /v1/auth/totp/status`, `POST /v1/auth/totp/verify`, `POST /v1/sessions/passkey`
 - Routes writing: `POST /v1/auth/totp/verify`
 - API/worker source reads: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/passkeys/service.ts`
 - API/worker source writes: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`
@@ -7896,7 +7896,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `confirmed_at`, `last_used_at`, `created_at`, `updated_at`, `revoked_at`
 - Migration introduced: `031_phase7i_f5_auth_domain.sql`
-- Routes reading: `POST /v1/auth/step-up/totp`, `POST /v1/auth/totp/disable`, `POST /v1/auth/totp/verify`
+- Routes reading: `POST /v1/auth/step-up/totp`, `POST /v1/auth/totp/disable`, `POST /v1/auth/totp/enroll`, `GET /v1/auth/totp/status`, `POST /v1/auth/totp/verify`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/auth/step-up/totp`, `POST /v1/auth/totp/disable`, `POST /v1/auth/totp/enroll`, `POST /v1/auth/totp/verify`
 - API/worker source reads: `services/greenfield-api/src/auth/mfa/totp.ts`
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`
