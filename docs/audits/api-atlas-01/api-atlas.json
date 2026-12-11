@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/intelligence-ledger-privacy",
-      "sourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34",
-      "capturedAt": "2026-12-10T21:02:12.051Z",
+      "branch": "fix/comms-request-state-race",
+      "sourceSha256": "66311c73902730ffc71be04d6860482b516196e9f40237bd8618351ed4424eb6",
+      "capturedAt": "2026-12-11T04:44:55.282Z",
       "routeCount": 1725
     },
     "status": "PASS"
@@ -65688,7 +65688,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -65790,7 +65791,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -65896,7 +65898,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -66001,7 +66004,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -66106,7 +66110,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -66211,7 +66216,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
@@ -66315,7 +66321,8 @@
         "tests": [
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/messaging-features-4.integration.test.ts",
-          "services/greenfield-api/tests/messaging-v3.integration.test.ts"
+          "services/greenfield-api/tests/messaging-v3.integration.test.ts",
+          "services/greenfield-api/tests/messaging.integration.test.ts"
         ]
       },
       "automatedTest": true,
