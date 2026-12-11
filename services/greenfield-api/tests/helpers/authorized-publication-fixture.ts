@@ -5,7 +5,9 @@ import {fileURLToPath} from 'node:url'
 import pg from 'pg'
 import {sql} from 'kysely'
 import {expect} from 'vitest'
+import {loadConfig} from '../../src/config/env.js'
 import {createDb, type ModulaDb} from '../../src/database/client.js'
+import {PublisherGovernanceService} from '../../src/developers/publisher-governance-service.js'
 import {GreenfieldEntitlementService} from '../../src/entitlements/service.js'
 import {GreenfieldModuleReleaseService} from '../../src/modules/release-service.js'
 import {GreenfieldRegistryAuthorityService, type RegistryAuthorityConfig} from '../../src/modules/registry-authority-service.js'
@@ -398,6 +400,29 @@ export async function setAuthorizedPublisherTrust(input: {
   } finally {
     await authority.destroy()
   }
+}
+
+/** Use the bound publisher-trust actor for current-schema governance fixtures. */
+export async function publisherGovernanceFixture(
+  db: ModulaDb,
+  databaseUrl: string,
+  authorityUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL,
+) {
+  if (!authorityUrl) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required')
+  const principal = new URL(authorityUrl).username
+  const actor = await db.selectFrom('greenfield_publisher_release_authority_principals')
+    .select('account_id').where('database_role', '=', principal)
+    .where('authority', '=', 'PUBLISHER_TRUST_AUTHORITY').where('active', '=', true)
+    .executeTakeFirstOrThrow()
+  const account = await db.selectFrom('greenfield_accounts').select('primary_handle')
+    .where('account_id', '=', actor.account_id).executeTakeFirstOrThrow()
+  const config = loadConfig({
+    ...process.env,
+    MODULA_DATABASE_URL: databaseUrl,
+    MODULA_ADMIN_HANDLES: account.primary_handle,
+    MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: authorityUrl,
+  })
+  return {actorId: actor.account_id, service: new PublisherGovernanceService(db, config)}
 }
 
 /**

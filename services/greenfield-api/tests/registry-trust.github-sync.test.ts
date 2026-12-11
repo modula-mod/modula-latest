@@ -24,6 +24,7 @@ import {
   configureAuthorizedRegistryAuthorityEnv,
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
+  publisherGovernanceFixture,
   registerAuthorizedSigningIdentity,
   revokeAuthorizedRelease,
   revokeAuthorizedSigningIdentity,
@@ -232,6 +233,7 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let adminPool: pg.Pool | null = null
   let authorities: AuthorizedPublicationRoleFixture | null = null
+  let governance: Awaited<ReturnType<typeof publisherGovernanceFixture>>
   let n = 0
   const nextId = () => `digital.modula.sync-${suffix}-${++n}`
   const identityIds = new Map<string, {identityId: string; publisherId: string}>()
@@ -296,6 +298,7 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     app = created.app
     db = created.db
     await app.ready()
+    governance = await publisherGovernanceFixture(db, databaseUrl!, authorities.urls.publisherTrustAuthority)
   })
 
   afterAll(async () => {
@@ -738,8 +741,9 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     }).execute()
     await db.insertInto('greenfield_publisher_namespaces').values({
       namespace, publisher_id: publisherId, verification_method: 'operatorReview',
-      verification_evidence: {test: 'gubic-external-publisher'}, verified_at: now, revoked_at: null, created_at: now,
+      verification_evidence: {test: 'gubic-external-publisher'}, verified_at: null, revoked_at: null, created_at: now,
     }).execute()
+    await governance.service.verifyNamespace(governance.actorId, namespace, 'Independent GUBIC publisher namespace review')
 
     const keys = generateKeyPairSync('ed25519')
     const keyId = `gubic-${suffix}`
@@ -952,11 +956,9 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     // test.modula.* is owned by the seeded first-party fixture publisher `modula`.
     const gameId = `test.modula.gubic-p2-${suffix}.reference-tap`
     const owner = await registerAccount(app, `gubic-p2-owner-${suffix}@example.invalid`, `gubicp2owner${suffix}`, db)
-    const now = new Date()
-    await db.insertInto('greenfield_publisher_owners').values({
-      publisher_owner_id: randomUUID(), publisher_id: 'modula', owner_type: 'ACCOUNT',
-      account_id: owner.accountId, organisation_id: null, created_at: now,
-    }).execute()
+    await governance.service.linkPublisherOwner(governance.actorId, 'modula', {
+      accountId: owner.accountId, reason: 'Independent GUBIC game owner review',
+    })
     const keys = generateKeyPairSync('ed25519')
     const keyId = `gubic-p2-${suffix}`
     await registerKey('modula', keyId, keys.publicKey.export({format: 'pem', type: 'spki'}).toString())
@@ -1192,10 +1194,9 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
   // (which owns the test.modula namespace). Keys are generated per test, in memory.
   async function testModulaGamePublisher(label: string) {
     const owner = await registerAccount(app, `gubic-${label}-owner-${suffix}@example.invalid`, `gubic${label}owner${suffix}`, db)
-    await db.insertInto('greenfield_publisher_owners').values({
-      publisher_owner_id: randomUUID(), publisher_id: 'modula', owner_type: 'ACCOUNT',
-      account_id: owner.accountId, organisation_id: null, created_at: new Date(),
-    }).execute()
+    await governance.service.linkPublisherOwner(governance.actorId, 'modula', {
+      accountId: owner.accountId, reason: 'Independent GUBIC test game owner review',
+    })
     const keys = generateKeyPairSync('ed25519')
     const keyId = `gubic-${label}-${suffix}`
     await registerKey('modula', keyId, keys.publicKey.export({format: 'pem', type: 'spki'}).toString())
