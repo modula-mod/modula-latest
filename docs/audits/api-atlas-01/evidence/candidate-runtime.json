@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T21:02:12.051Z",
+  "capturedAt": "2026-12-11T14:40:23.302Z",
   "source": {
-    "branch": "feat/intelligence-ledger-privacy",
-    "headAtCapture": "34fdedec50d8307dba73e42ad4a3f5eef0b941cf",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34"
+    "branch": "fix/phone1211-identity-summary",
+    "headAtCapture": "412cf72a36c3b7ce2a9616f260f089d969ddfdfe",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "53231910e8af9625b672391e15924b90ba9e3087df15ce1f0f65a4c5a56929e7"
   },
   "runtimeRoutes": [
     {
@@ -20802,6 +20802,24 @@
       "method": "HEAD",
       "url": "/v1/me/identities",
       "path": "/v1/me/identities",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/identities/:actorId/summary",
+      "path": "/v1/me/identities/:actorId/summary",
       "prefix": "",
       "schema": null,
       "config": null,

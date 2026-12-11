@@ -202,6 +202,22 @@ export class IdentityTransferService {
     return created.identities.find(item => item.actorId === actorId)!
   }
 
+  /** GET /v1/me/identities/:actorId/summary — what an identity this
+   * account owns holds, in the exact shape the transfer deed records.
+   * The native identity detail has called this since PR #525; the route
+   * was never built, so every summary 404d. Owner-only: a foreign or
+   * missing actor is NOT_FOUND, never another account's counts. */
+  async identitySummary(accountId: string, actorId: string) {
+    const actor = await this.db
+      .selectFrom('actors')
+      .select(['id', 'account_id'])
+      .where('id', '=', actorId)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!actor || actor.account_id !== accountId) throw domainError('NOT_FOUND', 'Identity not found')
+    return {actorId, summary: await this.summaryForActor(this.db, actorId)}
+  }
+
   // ------------------------------------------------------------- transfers
 
   private async summaryForActor(db: ModulaDb, actorId: string, pageEffects?: {revokedRoles: Array<{personActorId: string; handle: string | null; role: string}>; cancelledAffiliationInvites: number}) {

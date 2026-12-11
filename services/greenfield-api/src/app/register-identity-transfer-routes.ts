@@ -25,6 +25,7 @@ function mutationsDisabledError(): Error & {code: string} {
  *
  *   POST   /v1/me/identities                              create a secondary identity
  *   GET    /v1/me/identities                              my identities (primary first)
+ *   GET    /v1/me/identities/:actorId/summary             what an owned identity holds
  *   POST   /v1/me/identities/:actorId/transfers           initiate a transfer (step-up)
  *   GET    /v1/me/identity-transfers/incoming             transfers offered to me
  *   GET    /v1/me/identity-transfers                      my transfers, both directions
@@ -77,6 +78,9 @@ export async function registerIdentityTransferRoutes(
     userWrite(request, reply, (auth) => service.createIdentity(auth.accountId, request.body ?? {}), 'Unable to create the identity', 201))
   app.get('/v1/me/identities', read(), async (request: any, reply: any) =>
     userRead(request, reply, (auth) => service.listIdentities(auth.accountId), 'Unable to list your identities'))
+
+  app.get('/v1/me/identities/:actorId/summary', read(), async (request: any, reply: any) =>
+    userRead(request, reply, (auth) => service.identitySummary(auth.accountId, request.params.actorId), 'Unable to load what this identity holds'))
 
   app.post('/v1/me/identities/:actorId/transfers', write(), async (request: any, reply: any) => {
     if (!options.mutationsAllowed) return mapError(reply, mutationsDisabledError(), request.id, 'Mutations disabled')
