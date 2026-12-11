@@ -1748,5 +1748,74 @@ REVOKE ALL ON FUNCTION public.greenfield_builder_publish_paid(TEXT),
   public.greenfield_forge_release_link_guard(),
   public.greenfield_forge_job_digest_guard() FROM PUBLIC;
 
+-- The browser approval surface may only exercise the restricted approver
+-- principal for its own authenticated account. The principal lookup is bound
+-- to SESSION_USER; an API caller cannot supply a different actor identity.
+CREATE FUNCTION public.greenfield_release_approver_record_authenticated(
+  requested_actor_id TEXT, requested_job_id TEXT, expected_candidate_sha256 TEXT,
+  requested_evidence_reference TEXT
+)
+RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF requested_actor_id IS DISTINCT FROM public.greenfield_publisher_authority_actor('RELEASE_APPROVER')
+     OR pg_catalog.has_function_privilege(SESSION_USER::NAME,
+       'public.greenfield_signing_grant_issue(text,text,text,boolean,boolean,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated approver does not match the restricted principal'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN public.greenfield_release_approver_record(
+    requested_job_id, expected_candidate_sha256, 'signing-human-review-v1',
+    requested_evidence_reference, 'GOVERNANCE_DECISION'
+  );
+END;
+$$;
+CREATE FUNCTION public.greenfield_release_approver_invalidate_authenticated(
+  requested_actor_id TEXT, requested_job_id TEXT, requested_reason TEXT
+)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF requested_actor_id IS DISTINCT FROM public.greenfield_publisher_authority_actor('RELEASE_APPROVER')
+     OR pg_catalog.has_function_privilege(SESSION_USER::NAME,
+       'public.greenfield_signing_grant_issue(text,text,text,boolean,boolean,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated approver does not match the restricted principal'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN public.greenfield_release_approver_invalidate(requested_job_id, requested_reason);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.greenfield_release_approver_record_authenticated(TEXT,TEXT,TEXT,TEXT),
+  public.greenfield_release_approver_invalidate_authenticated(TEXT,TEXT,TEXT)
+  FROM PUBLIC, modula_api, modula_worker;
+
+CREATE TABLE public.greenfield_release_approver_principal_events (
+  event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  database_role NAME NOT NULL,
+  account_id TEXT NOT NULL REFERENCES public.greenfield_accounts(account_id) ON DELETE RESTRICT,
+  event_type TEXT NOT NULL CHECK (event_type IN ('BOUND', 'REVOKED')),
+  actor_database_role NAME NOT NULL,
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp()
+);
+CREATE FUNCTION public.greenfield_release_approver_principal_event_guard()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'approver principal history is append-only'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NEW.actor_database_role IS DISTINCT FROM SESSION_USER::NAME THEN
+    RAISE EXCEPTION 'approver principal history is append-only and migrator-owned'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER greenfield_release_approver_principal_event_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.greenfield_release_approver_principal_events
+  FOR EACH ROW EXECUTE FUNCTION public.greenfield_release_approver_principal_event_guard();
+REVOKE ALL ON TABLE public.greenfield_release_approver_principal_events
+  FROM PUBLIC, modula_api, modula_worker;
+GRANT SELECT ON TABLE public.greenfield_release_approver_principal_events TO modula_backup;
+REVOKE ALL ON FUNCTION public.greenfield_release_approver_principal_event_guard() FROM PUBLIC;
+
 INSERT INTO public.schema_metadata (key, value) VALUES ('schema_version', '181')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = pg_catalog.now();

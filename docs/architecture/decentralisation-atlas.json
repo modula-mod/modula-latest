@@ -9,23 +9,23 @@
     "migrationTip": "181_publisher_signing_issuance",
     "migrationCount": 181,
     "counts": {
-      "tables": 582,
+      "tables": 583,
       "byPrivacy": {
         "public": 106,
         "account-private": 278,
         "secret": 30,
-        "internal": 168
+        "internal": 169
       },
       "byReplication": {
         "replicable": 158,
         "metadata-only": 94,
-        "non-replicable": 330
+        "non-replicable": 331
       },
       "byWriter": {
         "greenfield-api": 449,
         "greenfield-worker": 27,
         "api+worker": 69,
-        "system": 37
+        "system": 38
       },
       "byOwner": {
         "accounts": 27,
@@ -49,7 +49,7 @@
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
-        "registry": 44,
+        "registry": 45,
         "search": 7,
         "social": 105,
         "safety": 3,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 65
+      "writerFromFallback": 66
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -5363,7 +5363,7 @@
       "owner": "registry",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Migration 180 grantor authority functions append authentic events.",
+      "writerFallbackReason": "Migration 181 grantor authority functions append authentic events.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-pub-general",
@@ -5376,7 +5376,7 @@
       "owner": "registry",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Migration 180 restricted grantor authority functions create and transition episodes; no direct application DML.",
+      "writerFallbackReason": "Migration 181 restricted grantor authority functions create and transition episodes; no direct application DML.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-pub-general",
@@ -5671,6 +5671,19 @@
       "writer": "greenfield-api",
       "writerSource": "fallback",
       "writerFallbackReason": "Migration backfills a row (1 INSERT); runtime decisions are recorded by the API release flow.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-release-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_release_approver_principal_events",
+      "introducedIn": "181_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 181 operator bootstrap script appends the restricted human approver principal binding; ordinary API and worker roles cannot write it.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-release-general",

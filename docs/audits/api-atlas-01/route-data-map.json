@@ -2993,6 +2993,54 @@
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
     ]
   },
+  "GET /v1/admin/signing/approval-candidates/:jobId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods",
+      "greenfield_publisher_release_jobs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#candidate",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover"
+    ]
+  },
+  "POST /v1/admin/signing/approval-candidates/:jobId/approve": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#approve",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#withApprover"
+    ]
+  },
+  "POST /v1/admin/signing/approval-candidates/:jobId/invalidate": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#invalidate",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#withApprover"
+    ]
+  },
   "GET /v1/admin/signing/grants": {
     "reads": [
       "greenfield_accounts",

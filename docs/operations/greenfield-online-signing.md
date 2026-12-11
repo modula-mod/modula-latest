@@ -65,10 +65,15 @@ grants, audit events, product state or verified source evidence. All values
 must be supplied from the environment's secret source; report presence and
 database role identity only.
 
-The `sign.modula.digital` grant page is a separate frontend deliverable. This
-backend exposes authenticated admin list, issue, suspend, resume and revoke
-routes under `/v1/admin/signing/grants`; do not infer a deployed admin UI from
-those routes. Product owners can request activation, suspension and transfer;
+The `sign.modula.digital` page is built in the separate `modula-native-web`
+repository and must be reviewed and deployed independently. This backend
+exposes authenticated admin list, issue, suspend, resume and revoke routes
+under `/v1/admin/signing/grants`. The new human review routes under
+`/v1/admin/signing/approval-candidates/:jobId` disclose the exact candidate
+facts to the configured independent account and record or invalidate approval
+through a dedicated restricted database principal. A strong recent session
+(passkey or password plus TOTP) is required for every write. Product owners
+can request activation, suspension and transfer;
 the recipient accepts a transfer; an independent operator decides it. A
 transfer suspends the product, invalidates jobs, rotates its source challenge
 and requires new source verification before reactivation. Source verification
@@ -97,6 +102,20 @@ inactive handle slots only. It creates no accounts, mailboxes, credentials or
 approval authority. Each slot needs a separately identified human, their own
 verified email and strong authentication, and a reviewed claim and authority
 assignment before it can approve a release.
+
+For the first independent approver, set
+`MODULA_RELEASE_APPROVER_HUMAN_ACCOUNT_ID` to the verified human account and
+`MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL` to a separate
+`r2_release_approver_human` login. Provision it only after that account has
+its own verified email and active passkey or TOTP, using
+`ops/security/provision-independent-release-approver.sql` with the account ID,
+handle and expected email. The script refuses authority overlap, rebinds and
+inherited role memberships; it appends a principal-binding event. The API
+holds this credential while enabled, which adds a privileged secret to the API
+process; independent security review must evaluate that residual risk before
+the pilot. A human must still review the immutable candidate and supply a
+review evidence reference. A dummy account, shared credentials or an agent
+attestation cannot replace that human act.
 
 Disposable acceptance uses a fresh PostgreSQL instance migrated through 181,
 the eight original authority roles and the two new grantor logins. Seed the
@@ -162,7 +181,8 @@ credential in this document, source control, an image, or a shared process
 environment:
 
 - `MODULA_SIGNING_RUNNER_DATABASE_URL` (`r2_signing_runner`)
-- `MODULA_RELEASE_APPROVER_DATABASE_URL` (`r2_release_approver`)
+- `MODULA_RELEASE_APPROVER_DATABASE_URL` (`r2_release_approver`, original CLI authority)
+- `MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL` (`r2_release_approver_human`, optional until independent account is provisioned)
 - `MODULA_TRUST_VERIFIER_DATABASE_URL` (`r2_trust_verifier`)
 - `MODULA_PUBLICATION_AUTHORITY_DATABASE_URL` (`r2_publication_authority`)
 - `MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL` (`r3a_publisher_trust_authority`)

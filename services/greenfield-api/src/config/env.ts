@@ -33,6 +33,8 @@ const envSchema = z.object({
   MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
   MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL: z.string().min(1).optional(),
   MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL: z.string().min(1).optional(),
+  MODULA_RELEASE_APPROVER_HUMAN_ACCOUNT_ID: z.string().min(1).optional(),
   MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: z.string().min(1).optional(),
   MODULA_TRUST_VERIFIER_DATABASE_URL: z.string().min(1).optional(),
   MODULA_PUBLICATION_AUTHORITY_DATABASE_URL: z.string().min(1).optional(),
@@ -485,6 +487,8 @@ export type AppConfig = {
   signingIdentityAuthorityDatabaseUrl: string | null
   signingGrantorAndreiDatabaseUrl: string | null
   signingGrantorMuseDatabaseUrl: string | null
+  releaseApproverHumanDatabaseUrl?: string | null
+  releaseApproverHumanAccountId?: string | null
   publisherGovernanceDatabaseUrl: string | null
   /** Dedicated fixed-operation credential for independent external-signature settlement. */
   trustVerifierDatabaseUrl: string | null
@@ -869,6 +873,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     signingIdentityAuthorityDatabaseUrl: raw.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL ?? null,
     signingGrantorAndreiDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL ?? null,
     signingGrantorMuseDatabaseUrl: raw.MODULA_SIGNING_GRANTOR_MUSE_DATABASE_URL ?? null,
+    releaseApproverHumanDatabaseUrl: raw.MODULA_RELEASE_APPROVER_HUMAN_DATABASE_URL ?? null,
+    releaseApproverHumanAccountId: raw.MODULA_RELEASE_APPROVER_HUMAN_ACCOUNT_ID ?? null,
     publisherGovernanceDatabaseUrl: raw.MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL ?? null,
     trustVerifierDatabaseUrl: raw.MODULA_TRUST_VERIFIER_DATABASE_URL ?? null,
     publicationAuthorityDatabaseUrl: raw.MODULA_PUBLICATION_AUTHORITY_DATABASE_URL ?? null,

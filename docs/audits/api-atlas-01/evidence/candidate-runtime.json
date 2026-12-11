@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-11T18:13:48.642Z",
+  "capturedAt": "2026-12-11T19:50:57.114Z",
   "source": {
     "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "4c1ec1337fdcc95fb12383821d2fb18b21809df9",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "a4d4d8fe269775db8b18562fb5e53891c53fae4a29058ecb33fee8edee7307e4"
+    "headAtCapture": "997e179a83a6a565c0a97ee326e09ec5718f8a6a",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "be7f14d9a9180d195b968723b28f8fa42b52c0cd351cd06fa0f0c0df53ef0ace"
   },
   "runtimeRoutes": [
     {
@@ -30718,6 +30718,42 @@
       "method": "PUT",
       "url": "/v1/providers/:capabilityRole/default",
       "path": "/v1/providers/:capabilityRole/default",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/signing/approval-candidates/:jobId",
+      "path": "/v1/admin/signing/approval-candidates/:jobId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/signing/approval-candidates/:jobId",
+      "path": "/v1/admin/signing/approval-candidates/:jobId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/approval-candidates/:jobId/approve",
+      "path": "/v1/admin/signing/approval-candidates/:jobId/approve",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/approval-candidates/:jobId/invalidate",
+      "path": "/v1/admin/signing/approval-candidates/:jobId/invalidate",
       "prefix": "",
       "schema": null,
       "config": null,
