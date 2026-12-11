@@ -42,9 +42,13 @@ function mapError(reply: FastifyReply, error: unknown, requestId: string, fallba
  * is the existing POST /v1/accounts/me/handle (now step-up, cooldown,
  * locked re-resolve) — there is no new claim, reservation or hold path.
  *
- * The durable per-account/day/IP check limits live in the service; the
- * Fastify configs here are only the coarse in-memory backstop every
- * route carries.
+ * The durable per-account/day/IP limits live in the service and cover
+ * the check AND the watchlist PUT (both resolve an arbitrary handle).
+ * Those two routes therefore carry a coarse in-memory config ABOVE the
+ * durable limits, so the durable limiter is the one that governs: the
+ * 30/min-per-IP write config pre-empted the designed 60/min durable IP
+ * backstop and made two people behind one NAT share one person's
+ * minute. DELETE resolves nothing and keeps the write config.
  *
  * Pinned contract (native #605): every answer is the standard envelope
  * with NON-NULL data, PUT/DELETE watchlist included; invalid check is
@@ -55,10 +59,10 @@ function mapError(reply: FastifyReply, error: unknown, requestId: string, fallba
 export async function registerHandlesRoutes(
   app: FastifyInstance,
   db: ModulaDb,
-  options: {profileConfig: RateConfig; writeConfig: RateConfig; mutationsAllowed: boolean},
+  options: {profileConfig: RateConfig; writeConfig: RateConfig; handleCheckConfig: RateConfig; mutationsAllowed: boolean},
 ): Promise<void> {
   const handles = new HandleMarketplaceService(db)
-  const {profileConfig, writeConfig, mutationsAllowed} = options
+  const {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed} = options
   const mutationGate = (reply: FastifyReply, requestId: string) => {
     if (mutationsAllowed) return true
     sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', requestId)
@@ -66,7 +70,7 @@ export async function registerHandlesRoutes(
   }
 
   app.post('/v1/handles/check', {
-    ...writeConfig,
+    ...handleCheckConfig,
     schema: {body: {
       type: 'object', additionalProperties: false, required: ['handle'],
       properties: {handle: {type: 'string', maxLength: 64}},
@@ -88,13 +92,13 @@ export async function registerHandlesRoutes(
     } catch (error) { return mapError(reply, error, request.id, 'Unable to load your watchlist') }
   })
 
-  app.put('/v1/me/handle-watchlist/:handle', {...writeConfig, schema: {params: handleParams}}, async (request, reply) => {
+  app.put('/v1/me/handle-watchlist/:handle', {...handleCheckConfig, schema: {params: handleParams}}, async (request, reply) => {
     if (!mutationGate(reply, request.id)) return
     const auth = requireCapability(request, reply, 'social:read')
     if (!auth) return
     try {
       const {handle} = request.params as {handle: string}
-      return reply.send(successEnvelope(await handles.watch(auth.accountId, handle), request.id))
+      return reply.send(successEnvelope(await handles.watch(auth.accountId, handle, request.ip ?? null), request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to watch that handle') }
   })
 

@@ -24,7 +24,18 @@ import {handleRarity, type HandleRarity} from './handle-rarity.js'
  * (greenfield_auth_rate_limits, the password-throttle precedent):
  * in-memory Fastify limits reset on deploy and do not survive a second
  * instance. Searched strings are intent data — only counts are stored,
- * keyed by account and by a hash of the IP, never the handle.
+ * keyed by account and by a hash of the IP, never the handle. Expired
+ * handle-limit rows are pruned opportunistically on every charge, so a
+ * hashed-IP key (unsalted SHA-256, dictionary-reversible for IPv4)
+ * outlives its window by at most the retention below rather than
+ * forever; there is no general server secret in config to salt with,
+ * and inventing a new deploy-time secret for this alone was not worth
+ * it. The watchlist PUT spends the SAME budget as the check: it
+ * freshly resolves an arbitrary exact handle and returns the full
+ * signed-in answer, so leaving it on the in-memory write limit alone
+ * made PUT/DELETE cycling an unmetered status oracle past 300/day
+ * (independent review of #441, blocker 2). Normal use — check, then
+ * watch — costs two of 300.
  *
  * DEFAULTS FLAGGED FOR ANDREI (design 2.9.5): 30 checks/min and
  * 300/day per account, 60/min per IP backstop, watchlist cap 25.
@@ -75,6 +86,15 @@ export class HandleMarketplaceService {
   }
 
   private async enforceCheckLimits(accountId: string, ip: string | null): Promise<void> {
+    // Retention: the longest window is a day, so a row whose window
+    // started over 48h ago is expired for every purpose here and its
+    // last use was over a day ago. Handle purposes only — auth rows in
+    // the shared table are not this service's to delete.
+    await this.db
+      .deleteFrom('greenfield_auth_rate_limits')
+      .where('purpose', 'like', 'handle_check%')
+      .where('window_started_at', '<', new Date(this.clock().getTime() - 48 * 60 * 60 * 1000))
+      .execute()
     await this.countCheck(`account:${accountId}`, 'handle_check_minute', HANDLE_CHECK_PER_MINUTE, 60)
     await this.countCheck(`account:${accountId}`, 'handle_check_day', HANDLE_CHECK_PER_DAY, 24 * 60 * 60)
     if (ip) {
@@ -131,7 +151,14 @@ export class HandleMarketplaceService {
     return {items}
   }
 
-  async watch(accountId: string, raw: string): Promise<HandleCheckResult & {addedAt: string}> {
+  async watch(accountId: string, raw: string, ip: string | null): Promise<HandleCheckResult & {addedAt: string}> {
+    // Charged before validation and resolution, exactly like the check:
+    // this route returns the same truthful status for an arbitrary
+    // handle, so every attempt spends the shared durable budget and an
+    // exhausted budget refuses with 429 before anything is resolved or
+    // written. The charge is outside the watchlist transaction on
+    // purpose — a refused or rolled-back watch still spent the budget.
+    await this.enforceCheckLimits(accountId, ip)
     const handle = canonicalHandle(raw)
     if (handleInvalidReason(handle) !== null) throw domainError('VALIDATION_FAILED', 'That is not a valid handle')
     return this.db.transaction().execute(async trx => {

@@ -208,7 +208,9 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     // Private: the other account's watchlist is empty, not shared.
     expect((await authed(other.accessToken, 'GET', '/v1/me/handle-watchlist')).json().data.items).toEqual([])
 
-    // Cap: fill to 25, the 26th is a clean conflict.
+    // Cap: fill to 25, the 26th is a clean conflict. Limits cleared
+    // first — PUTs spend the check budget now, and this test is the cap.
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
     for (let i = 0; i < 24; i++) {
       const res = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h(`w${i}x`)}`)
       expect(res.statusCode, res.body).toBe(200)
@@ -262,6 +264,96 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
       .where('purpose', 'like', 'handle_check%').execute()
     expect(rows.length).toBeGreaterThan(0)
     expect(JSON.stringify(rows)).not.toContain('probe')
+  })
+
+
+  it('watchlist PUT is not a free oracle: it spends and obeys the same durable budget as the check', async () => {
+    const user = await createVerifiedUser(h('hn'), 'Handle N')
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    for (let i = 0; i < 29; i++) {
+      const res = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h(`oracle${i}`)})
+      expect(res.statusCode, res.body).toBe(200)
+    }
+    // The 30th unit of the minute may be a PUT, and it answers normally.
+    const watched = h('oraclewatch')
+    const put = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${watched}`)
+    expect(put.statusCode, put.body).toBe(200)
+    expect(put.json().data).toMatchObject({handle: watched, status: 'available', watching: true})
+    // Budget spent: PUT/DELETE cycling buys no more answers. The refused
+    // PUT resolves nothing, writes nothing, and carries Retry-After.
+    expect((await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${watched}`)).statusCode).toBe(200)
+    const refused = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h('oraclenext')}`)
+    expect(refused.statusCode).toBe(429)
+    expect(refused.json().error.code).toBe('RATE_LIMITED')
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
+    expect(refused.json().data ?? null).toBeNull()
+    const rows = await db.selectFrom('greenfield_handle_watchlist').selectAll()
+      .where('account_id', '=', user.accountId).execute()
+    expect(rows).toEqual([])
+    // And the check sees the same spent budget — one budget, not two.
+    expect((await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h('oraclelast')})).statusCode).toBe(429)
+  })
+
+  it('the 300/day window refuses check and PUT alike, resets when expired, and old rows are pruned', async () => {
+    const user = await createVerifiedUser(h('ho'), 'Handle O')
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    const now = new Date()
+    // A spent day with a fresh minute: only the day window can refuse.
+    await db.insertInto('greenfield_auth_rate_limits').values({
+      rate_limit_key: `account:${user.accountId}`, purpose: 'handle_check_day',
+      window_started_at: now, attempt_count: 300, blocked_until: null, updated_at: now,
+    }).execute()
+    // A long-expired hashed-IP row and an equally old auth row: the prune
+    // takes the handle row only.
+    const ancient = new Date(now.getTime() - 72 * 60 * 60 * 1000)
+    await db.insertInto('greenfield_auth_rate_limits').values([
+      {rate_limit_key: 'ip:ancient-handle-row', purpose: 'handle_check_ip_minute',
+        window_started_at: ancient, attempt_count: 7, blocked_until: null, updated_at: ancient},
+      {rate_limit_key: 'ip:ancient-auth-row', purpose: 'password_login',
+        window_started_at: ancient, attempt_count: 7, blocked_until: null, updated_at: ancient},
+    ]).execute()
+    const check = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h('dayprobe')})
+    expect(check.statusCode).toBe(429)
+    expect(check.json().error.code).toBe('RATE_LIMITED')
+    // Retry-After is the day window's, not the minute's.
+    expect(Number(check.headers['retry-after'])).toBeGreaterThan(60 * 60)
+    expect((await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h('daywatch')}`)).statusCode).toBe(429)
+    const remaining = await db.selectFrom('greenfield_auth_rate_limits').select(['rate_limit_key'])
+      .where('rate_limit_key', 'like', 'ip:ancient%').execute()
+    expect(remaining.map(row => row.rate_limit_key)).toEqual(['ip:ancient-auth-row'])
+    // Window expired (started over a day ago): the same account checks again.
+    await db.updateTable('greenfield_auth_rate_limits')
+      .set({window_started_at: new Date(now.getTime() - 25 * 60 * 60 * 1000)})
+      .where('rate_limit_key', '=', `account:${user.accountId}`)
+      .where('purpose', '=', 'handle_check_day').execute()
+    const after = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h('dayprobe')})
+    expect(after.statusCode, after.body).toBe(200)
+    expect(after.json().data.status).toBe('available')
+  })
+
+  it('a separator variant of a verified primary handle is blocked generically, never for the holder', async () => {
+    const star = await createVerifiedUser(h('vstar'), 'Verified Star')
+    const other = await createVerifiedUser(h('hp'), 'Handle P')
+    const variant = `${star.handle.slice(0, 2)}.${star.handle.slice(2)}`
+    // Unverified, the variant is simply available.
+    const before = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: variant})
+    expect(before.json().data.status).toBe('available')
+    const now = new Date()
+    await db.insertInto('greenfield_verification_statuses').values({
+      account_id: star.accountId, state: 'verified', verification_type: 'person',
+      active_application_id: null, effective_at: now, reverification_due_at: null,
+      revision: 1, updated_at: now, verified_via: 'application', verified_by_org_id: null,
+    } as never)
+      .onConflict(oc => oc.column('account_id').doUpdateSet({state: 'verified' as never, updated_at: now}))
+      .execute()
+    const blocked = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: variant})
+    expect(blocked.json().data).toMatchObject({handle: variant, status: 'blocked', reasonCode: 'not_allowed', rarity: null})
+    // Generic only: nothing says who is verified, and claiming it fails too.
+    expect(JSON.stringify(blocked.json().data)).not.toContain(star.accountId)
+    expect((await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: variant})).statusCode).toBe(409)
+    // The holder's own verified handle never blocks the holder.
+    const own = await authed(star.accessToken, 'POST', '/v1/handles/check', {handle: variant})
+    expect(own.json().data.status).toBe('available')
   })
 
   async function createVerifiedUser(handle: string, displayName: string) {

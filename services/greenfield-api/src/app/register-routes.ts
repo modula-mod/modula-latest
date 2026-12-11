@@ -371,6 +371,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const feedConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 60, timeWindow: '1 minute'}}} : {}
   const profileConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const writeConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 30, timeWindow: '1 minute'}}} : {}
+  // Handles check + watchlist PUT: the DURABLE limits in the service
+  // govern (30/min + 300/day per account, 60/min per IP); this in-memory
+  // backstop sits at twice the durable IP limit so it never pre-empts
+  // them or makes a NAT share one person's minute.
+  const handleCheckConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const profileIdWriteConfig = {
     ...writeConfig,
     schema: {params: {type: 'object', additionalProperties: false, required: ['profileId'], properties: {profileId: {type: 'string', minLength: 1, maxLength: 200}}}},
@@ -398,7 +403,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
-  await registerHandlesRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
+  await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
