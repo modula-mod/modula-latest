@@ -956,6 +956,7 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
     // test.modula.* is owned by the seeded first-party fixture publisher `modula`.
     const gameId = `test.modula.gubic-p2-${suffix}.reference-tap`
     const owner = await registerAccount(app, `gubic-p2-owner-${suffix}@example.invalid`, `gubicp2owner${suffix}`, db)
+    const now = new Date()
     await governance.service.linkPublisherOwner(governance.actorId, 'modula', {
       accountId: owner.accountId, reason: 'Independent GUBIC game owner review',
     })
