@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-11T22:24:16.228Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
+    "branch": "feat/handle-marketplace-v1",
+    "headAtCapture": "b805a6dc0ef10dd4887ae301d83a49cc298a1f7b",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "apiSourceSha256": "dca8bfd2b6c4f8ea031e756a6b5fba8f123fd70363a58a078b7c21c517e8efe7"
   },
   "runtimeRoutes": [
     {
@@ -3345,6 +3345,95 @@
             "expectedVersion": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/handles/check",
+      "path": "/v1/handles/check",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         }
