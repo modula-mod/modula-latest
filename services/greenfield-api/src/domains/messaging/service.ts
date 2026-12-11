@@ -355,7 +355,7 @@ export type ComposeInMailOptions = {
   allowSelfSend?: boolean
   /**
    * Optional Idempotency-Key (from the `Idempotency-Key` header or the
-   * body). Only the external send-as path honours it; the Newsroom
+   * body). Internal and external compose both honour it; the Newsroom
    * fan-out never passes one.
    */
   idempotencyKey?: string
@@ -531,10 +531,14 @@ function buildReplyThreading(sidecar: {
  * retention, request-hash check on reuse, response replay.
  *
  * The native client sends one UUID `Idempotency-Key` per submit (PR #364)
- * and reuses it across the 401 retry; the server honours it on the two
- * external send paths (compose + reply). Internal In-Mail compose/reply
- * create no mail job and ignore the key. The key is optional: without it
- * the request behaves exactly as before (no dedup).
+ * and reuses it across the 401 retry, and a failed reply card keeps its
+ * key for Retry (native #575); the server honours it on all four send
+ * paths, internal and external compose + reply. Internal sends create no
+ * mail job, but a response lost after the commit is exactly the case the
+ * key exists for, so they reserve in the same ledger. The key is
+ * optional: without it the request behaves exactly as before (no dedup).
+ * Mutable gates (membership, block, mailbox) still run before the replay
+ * check, as they always have on the external paths.
  *
  * Semantics, mirroring the stories reply:
  * - scope: per actor, namespaced per operation (`inmail-compose:` /
@@ -546,9 +550,16 @@ function buildReplyThreading(sidecar: {
  * - the same key with a different request is a 409 CONFLICT;
  * - a retry while the first attempt is still in flight is a 409
  *   CONFLICT ("still in progress");
- * - the reservation lives in the same transaction as the message + mail
- *   job inserts, so a failed attempt rolls the reservation back and the
- *   key stays usable.
+ * - the reservation lives in the same transaction as the message (+ mail
+ *   job, when there is one) inserts, so a failed attempt rolls the
+ *   reservation back and the key stays usable;
+ * - the request hash covers only what the caller asked for. A defaulted
+ *   external reply's recipients are derived from the thread's latest
+ *   sidecar, so hashing them would let a new inbound between a lost
+ *   response and its retry turn the replay into a permanent 409; the
+ *   hash records that the recipients were defaulted instead. Keys stored
+ *   under the old derived-recipients hash still replay while the derived
+ *   recipients are unchanged (the legacy hash is accepted on read).
  */
 const INMAIL_IDEMPOTENCY_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
@@ -571,6 +582,8 @@ async function reserveInMailIdempotency(
   actorId: string,
   ledgerKey: string,
   requestHash: string,
+  /** Hashes an earlier build may have stored for this same request; read-only acceptance, never written. */
+  legacyRequestHashes: string[] = [],
 ): Promise<InMailIdempotencyReservation> {
   // Serialise concurrent duplicates (the 85 ms double-submit): the loser
   // blocks here until the winner's transaction commits, then sees the
@@ -583,7 +596,7 @@ async function reserveInMailIdempotency(
     .where('key', '=', ledgerKey)
     .executeTakeFirst()
   if (previous) {
-    if (previous.request_hash !== requestHash) {
+    if (previous.request_hash !== requestHash && !legacyRequestHashes.includes(previous.request_hash)) {
       fail('CONFLICT', 'In-Mail idempotency key was reused with a different request')
     }
     if (previous.response_status === null || previous.response_body === null) {
@@ -836,6 +849,14 @@ export class MessagingService {
       ttlSeconds?: number | null
       /** Internal-only (Drafts Sync S2): runs inside the insert transaction; throwing rolls the insert back. */
       finalizeInTransaction?: (trx: Transaction<Database>, messageId: string, now: Date) => Promise<void>
+      /**
+       * Internal-only (In-Mail idempotency): runs first inside the insert
+       * transaction. Returning a message id replays that already-committed
+       * message and inserts nothing (no row, no attachment claim, no
+       * conversation touch, no finalize); returning null proceeds, and any
+       * reservation it wrote commits or rolls back with the insert.
+       */
+      replayInTransaction?: (trx: Transaction<Database>) => Promise<string | null>
     } = {},
   ) {
     const now = new Date()
@@ -846,7 +867,11 @@ export class MessagingService {
       .where('conversation_id', '=', conversationId)
       .executeTakeFirst()
     assertConversationAcceptsPlaintext(conversation?.encryption)
-    await this.db.transaction().execute(async trx => {
+    const replayMessageId = await this.db.transaction().execute(async trx => {
+      if (extra.replayInTransaction) {
+        const replay = await extra.replayInTransaction(trx)
+        if (replay) return replay
+      }
       await trx
         .insertInto('greenfield_conversation_messages')
         .values({
@@ -892,8 +917,9 @@ export class MessagingService {
         .where('actor_id', '=', sender)
         .execute()
       if (extra.finalizeInTransaction) await extra.finalizeInTransaction(trx, messageId, now)
+      return null
     })
-    return {messageId, now}
+    return {messageId: replayMessageId ?? messageId, now, created: replayMessageId === null}
   }
 
   /**
@@ -2666,7 +2692,27 @@ export class MessagingService {
     const draftAttachments = opts.draftAttachments ?? []
     const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
     if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
-    await this.db.transaction().execute(async trx => {
+    // The same ledger as the external compose, in this transaction: a
+    // response lost after the commit replays this thread instead of
+    // creating a second one. Send-from-draft already passes a per-draft
+    // key, and its caller treats a replay without the finalize hook as the
+    // winning send, exactly as on the external path.
+    const idempotencyKey = normalizeInMailIdempotencyKey(opts.idempotencyKey)
+    const ledgerKey = idempotencyKey ? `inmail-compose:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({internal: true, recipient, subject, body, attachments: draftAttachments, broadcastCategory: opts.broadcastCategory ?? null})
+      : null
+    const outcome = await this.db.transaction().execute(async trx => {
+      let reservationId: string | null = null
+      if (ledgerKey && requestHash) {
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        if ('replay' in reserved) {
+          const replayThreadId = parseStoredInMailId(reserved.replay, 'threadId')
+          if (!replayThreadId) fail('CONFLICT', 'In-Mail retry is still in progress')
+          return {threadId: replayThreadId, created: false}
+        }
+        reservationId = reserved.reservationId
+      }
       await trx
         .insertInto('greenfield_conversations')
         .values({conversation_id: threadId, kind: 'inmail', subject, direct_key: null, created_by_actor_id: viewer, created_at: now, updated_at: now, last_message_at: now})
@@ -2697,8 +2743,12 @@ export class MessagingService {
         await this.bindDraftAttachmentsInTransaction(trx, senderAccountId!, messageId, draftAttachments, now)
       }
       if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId})
+      if (reservationId) {
+        await storeInMailIdempotencyResponse(trx, reservationId, {threadId})
+      }
+      return {threadId, created: true}
     })
-    return {thread: await this.threadDto(viewer, threadId, false), created: true}
+    return {thread: await this.threadDto(viewer, outcome.threadId, false), created: outcome.created}
   }
 
   private async accountIdForViewer(viewer: string): Promise<string | null> {
@@ -2915,22 +2965,58 @@ export class MessagingService {
     const draftAttachments = opts.draftAttachments ?? []
     const senderAccountId = draftAttachments.length > 0 ? await this.accountIdForViewer(viewer) : null
     if (draftAttachments.length > 0 && !senderAccountId) fail('NOT_FOUND', 'Account not found')
-    const {messageId, now} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
+    // The same ledger as the external reply, inside insertMessage's
+    // transaction (native #575's prerequisite): a reply that landed with
+    // its response lost replays on Retry instead of posting a second copy.
+    // The hash is the caller's request only — thread, words, reply linkage
+    // and attachments — never anything derived from the thread's current
+    // state, so nothing that happens between attempts can 409 the retry.
+    const idempotencyKey = normalizeInMailIdempotencyKey(opts.idempotencyKey)
+    const ledgerKey = idempotencyKey ? `inmail-reply:${idempotencyKey}` : null
+    const requestHash = idempotencyKey
+      ? inMailRequestHash({internal: true, threadId, body, replyTo: opts.draftReplyToMessageId ?? null, attachments: draftAttachments})
+      : null
+    let reservationId: string | null = null
+    const {messageId, now, created} = await this.insertMessage(threadId, viewer, body, subject, opts.draftReplyToMessageId ?? null, {
       attachments: draftAttachments.map(attachmentId => ({attachmentId, durationMs: null, waveform: null})),
       senderAccountId: senderAccountId ?? undefined,
-      finalizeInTransaction: opts.draftFinalize
-        ? (trx, insertedMessageId) => opts.draftFinalize!(trx, {threadId, messageId: insertedMessageId})
+      replayInTransaction: ledgerKey && requestHash
+        ? async trx => {
+            const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+            if ('replay' in reserved) {
+              const replayMessageId = parseStoredInMailId(reserved.replay, 'messageId')
+              if (!replayMessageId) fail('CONFLICT', 'In-Mail retry is still in progress')
+              return replayMessageId
+            }
+            reservationId = reserved.reservationId
+            return null
+          }
         : undefined,
+      finalizeInTransaction: async (trx, insertedMessageId) => {
+        if (opts.draftFinalize) await opts.draftFinalize(trx, {threadId, messageId: insertedMessageId})
+        if (reservationId) await storeInMailIdempotencyResponse(trx, reservationId, {messageId: insertedMessageId})
+      },
     })
     const people = await this.participants([viewer])
-    return {
-      message: this.messageDto(
-        {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
-        viewer,
-        people,
-      ),
-      created: true,
+    if (created) {
+      return {
+        message: this.messageDto(
+          {message_id: messageId, conversation_id: threadId, sender_actor_id: viewer, subject, body, created_at: now},
+          viewer,
+          people,
+        ),
+        created: true,
+      }
     }
+    // Replay: rebuild the DTO from the stored message, in this thread.
+    const existing = await this.db
+      .selectFrom('greenfield_conversation_messages')
+      .selectAll()
+      .where('message_id', '=', messageId)
+      .where('conversation_id', '=', threadId)
+      .executeTakeFirst()
+    if (!existing) fail('CONFLICT', 'In-Mail retry target is no longer available')
+    return {message: this.messageDto(existing, viewer, people), created: false}
   }
 
   private async latestThreadSidecar(db: ModulaDb | Transaction<Database>, threadId: string) {
@@ -3054,15 +3140,26 @@ export class MessagingService {
     const sendBody = quotedHistory ? `${body}\n\n${quotedHistory}` : body
     const idempotencyKey = normalizeInMailIdempotencyKey(idempotencyKeyValue)
     const ledgerKey = idempotencyKey ? `inmail-reply:${idempotencyKey}` : null
+    // Supplied recipients are the caller's request and stay in the hash
+    // (unchanged shape). Defaulted recipients are derived from the latest
+    // sidecar, so they are recorded as defaulted: a new inbound between a
+    // lost response and its retry must replay, not 409 the key forever.
+    // A key stored by the old build under the derived hash still replays
+    // while the derived recipients are the same.
     const requestHash = idempotencyKey
-      ? inMailRequestHash({threadId, to: recipients.to, cc: recipients.cc, subject, body})
+      ? inMailRequestHash(supplied
+          ? {threadId, to: recipients.to, cc: recipients.cc, subject, body}
+          : {threadId, to: null, cc: null, subject, body})
       : null
+    const legacyRequestHashes = idempotencyKey && !supplied
+      ? [inMailRequestHash({threadId, to: recipients.to, cc: recipients.cc, subject, body})]
+      : []
     const messageId = randomUUID()
     const now = new Date()
     const outcome = await this.db.transaction().execute(async trx => {
       let reservationId: string | null = null
       if (ledgerKey && requestHash) {
-        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash)
+        const reserved = await reserveInMailIdempotency(trx, viewer, ledgerKey, requestHash, legacyRequestHashes)
         if ('replay' in reserved) {
           const replayMessageId = parseStoredInMailId(reserved.replay, 'messageId')
           if (!replayMessageId) fail('CONFLICT', 'In-Mail retry is still in progress')
@@ -3160,6 +3257,7 @@ export class MessagingService {
       .selectFrom('greenfield_conversation_messages')
       .selectAll()
       .where('message_id', '=', outcome.messageId)
+      .where('conversation_id', '=', threadId)
       .executeTakeFirst()
     if (!existing) fail('CONFLICT', 'In-Mail retry target is no longer available')
     return {message: this.messageDto(existing, viewer, people), created: false}
