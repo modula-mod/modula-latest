@@ -18,7 +18,8 @@ import {authorizedRegistryAuthorityFromEnv, registerAuthorizedSigningIdentity, r
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 const suffix = randomUUID().slice(0, 8)
-const adminHandle = `molibooadmin${suffix}`.slice(0, 20)
+// Not molibooadmin: brand+official compounds are blocked handles (182).
+const adminHandle = `packkeeper${suffix}`.slice(0, 20)
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 
 function digest(bytes: Buffer) { return createHash('sha256').update(bytes).digest('hex') }
