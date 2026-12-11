@@ -90,7 +90,8 @@ function rejectUnknownBody(allowed: readonly string[]) {
  * reads do not belong in a cache). There is no Finance feature flag —
  * bookkeeping works with no payment provider connected, and the creator
  * section reports monetisation's own flags honestly. Invoice sharing
- * (the public surface) ships in its own PR; no route here is public.
+ * Invoice sharing adds exactly one public route, token-gated and silent
+ * in the logs so the token in its path is never written down.
  *
  * Registered after the monetisation provider is resolved so Finance and
  * monetisation always agree on whether a provider is configured. Finance
@@ -403,6 +404,58 @@ export async function registerFinanceRoutes(
         financeToday(queryOf(request).today), contextFor(request))
       return noStore(reply).send(successEnvelope({invoice}, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to void invoice payment') }
+  })
+
+  app.post('/v1/me/finance/invoices/:invoiceId/share', {
+    ...writeConfig,
+    preValidation: rejectUnknownBody(['expiresInDays']),
+    schema: {params: idParams('invoiceId'),
+      body: {type: 'object', additionalProperties: false,
+        properties: {expiresInDays: {type: 'integer', minimum: 1, maximum: 90}}}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {invoiceId} = request.params as {invoiceId: string}
+      const share = await finance.createShare(auth.accountId, invoiceId,
+        (request.body as {expiresInDays?: number} | null)?.expiresInDays, contextFor(request))
+      return noStore(reply).code(201).send(successEnvelope(share, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to share invoice') }
+  })
+
+  app.delete('/v1/me/finance/invoices/:invoiceId/share', {
+    ...writeConfig, schema: {params: idParams('invoiceId'),
+      querystring: {type: 'object', additionalProperties: false, properties: todayQuery}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      const {invoiceId} = request.params as {invoiceId: string}
+      const invoice = await finance.revokeShare(auth.accountId, invoiceId,
+        financeToday(queryOf(request).today), contextFor(request))
+      return noStore(reply).send(successEnvelope({invoice}, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to unshare invoice') }
+  })
+
+  // The one public Finance route. The write rate limit (30/min) is the
+  // tighter limit a money document deserves, and logLevel silent is
+  // load-bearing: the default request logger writes the URL, and this
+  // URL carries the token. no-store and noindex for the same reason.
+  app.get('/v1/finance/invoices/share/:token', {
+    ...writeConfig, logLevel: 'silent',
+    schema: {params: {type: 'object', additionalProperties: false, required: ['token'],
+      properties: {token: {type: 'string', minLength: 1, maxLength: 100}}}},
+  }, async (request, reply) => {
+    try {
+      const {token} = request.params as {token: string}
+      const invoice = await finance.sharedInvoice(token)
+      return noStore(reply).header('X-Robots-Tag', 'noindex').send(successEnvelope(invoice, request.id))
+    } catch (error) {
+      reply.header('X-Robots-Tag', 'noindex').header('Cache-Control', 'no-store')
+      return mapError(reply, error, request.id, 'Unable to load this shared invoice')
+    }
   })
 
   const creatorQuery = {type: 'object', additionalProperties: false, properties: {

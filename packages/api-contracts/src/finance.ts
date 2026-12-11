@@ -292,3 +292,31 @@ export type FinanceExportDto = {
   }[]
   payouts: FinancePayoutDto[]
 }
+
+/** Share creation: the token exists on the wire exactly once. */
+export type FinanceInvoiceShareCreatedDto = {url: string; token: string; expiresAt: string}
+
+/**
+ * The public shared invoice. An allowlist, not a filtered DTO: no ids,
+ * no client email or address, no internal note, no payment detail, and
+ * nothing about the account. Unknown, expired and revoked tokens are
+ * the same 404.
+ */
+export type FinanceSharedInvoiceDto = {
+  number: string
+  status: FinanceInvoiceStatus
+  currency: string
+  clientName: string
+  issueDate: string | null
+  dueDate: string | null
+  lines: {description: string; quantityThousandths: number; unitPriceMinor: number; lineTotalMinor: number}[]
+  subtotalMinor: number
+  discountMinor: number
+  taxRateBps: number
+  taxMinor: number
+  totalMinor: number
+  paidMinor: number
+  remainingMinor: number
+  notes: string | null
+  issuer: FinanceIssuerDto | null
+}

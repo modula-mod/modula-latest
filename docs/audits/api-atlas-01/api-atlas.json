@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/finance-bookkeeping",
-      "sourceSha256": "2ff71557ec14277fc60684a7b24135d71f107bfdc6d0fed0b41f5beeab7bbe42",
-      "capturedAt": "2026-12-10T21:38:43.474Z",
-      "routeCount": 1755
+      "branch": "feat/finance-invoice-sharing",
+      "sourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced",
+      "capturedAt": "2026-12-10T22:03:15.121Z",
+      "routeCount": 1759
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1755,
-    "applicationRuntimeRoutes": 1250,
-    "mappedApplicationRoutes": 1250,
+    "runtimeMethodRoutes": 1759,
+    "applicationRuntimeRoutes": 1253,
+    "mappedApplicationRoutes": 1253,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1250,
+    "sourceRoutes": 1253,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 505,
+    "explicitlyExcludedFrameworkRoutes": 506,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2526,6 +2526,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/finance/invoices/share/:token",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/me/finance/creator",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2551,7 +2556,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1755 = 1250 application + 505 framework-derived"
+    "equation": "1759 = 1253 application + 506 framework-derived"
   },
   "routes": [
     {
@@ -63140,6 +63145,114 @@
       "contract": null
     },
     {
+      "id": "GET /v1/finance/invoices/share/:token",
+      "domain": "Sharing",
+      "method": "GET",
+      "effectiveRoute": "/v1/finance/invoices/share/:token",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/finance/invoices/share/:token",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-finance-routes.ts",
+        "line": 446
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "finance.sharedInvoice"
+      ],
+      "authentication": "none",
+      "authorization": {
+        "visibility": "PUBLIC",
+        "anonymousAllowed": true,
+        "optionalSession": false,
+        "sessionRequired": false,
+        "sessionKind": "none",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{token: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_finance_invoice_lines",
+          "greenfield_finance_invoice_payments",
+          "greenfield_finance_invoice_shares",
+          "greenfield_finance_invoices"
+        ],
+        "writes": [
+          "greenfield_finance_invoice_shares"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+          "services/greenfield-api/src/domains/finance/service.ts#sharedInvoice"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/finance/service.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/finance.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "DELETE /v1/follow-requests/:requestId",
       "domain": "Platform",
       "method": "DELETE",
@@ -85564,7 +85677,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 161
+        "line": 162
       },
       "handler": "inline",
       "controllerServices": [
@@ -85669,7 +85782,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 412
+        "line": 465
       },
       "handler": "inline",
       "controllerServices": [
@@ -85786,7 +85899,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 424
+        "line": 477
       },
       "handler": "inline",
       "controllerServices": [
@@ -85889,7 +86002,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 447
+        "line": 500
       },
       "handler": "inline",
       "controllerServices": [
@@ -86006,7 +86119,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 183
+        "line": 184
       },
       "handler": "inline",
       "controllerServices": [
@@ -86123,7 +86236,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 229
+        "line": 230
       },
       "handler": "inline",
       "controllerServices": [
@@ -86239,7 +86352,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 199
+        "line": 200
       },
       "handler": "inline",
       "controllerServices": [
@@ -86348,7 +86461,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 209
+        "line": 210
       },
       "handler": "inline",
       "controllerServices": [
@@ -86469,7 +86582,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 436
+        "line": 489
       },
       "handler": "inline",
       "controllerServices": [
@@ -86586,7 +86699,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 242
+        "line": 243
       },
       "handler": "inline",
       "controllerServices": [
@@ -86692,7 +86805,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 261
+        "line": 262
       },
       "handler": "inline",
       "controllerServices": [
@@ -86810,7 +86923,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 311
+        "line": 312
       },
       "handler": "inline",
       "controllerServices": [
@@ -86924,7 +87037,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 278
+        "line": 279
       },
       "handler": "inline",
       "controllerServices": [
@@ -87033,7 +87146,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 291
+        "line": 292
       },
       "handler": "inline",
       "controllerServices": [
@@ -87154,7 +87267,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 363
+        "line": 364
       },
       "handler": "inline",
       "controllerServices": [
@@ -87272,7 +87385,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 388
+        "line": 389
       },
       "handler": "inline",
       "controllerServices": [
@@ -87388,7 +87501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 325
+        "line": 326
       },
       "handler": "inline",
       "controllerServices": [
@@ -87498,6 +87611,233 @@
       "contract": null
     },
     {
+      "id": "DELETE /v1/me/finance/invoices/:invoiceId/share",
+      "domain": "Sharing",
+      "method": "DELETE",
+      "effectiveRoute": "/v1/me/finance/invoices/:invoiceId/share",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/finance/invoices/:invoiceId/share",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-finance-routes.ts",
+        "line": 427
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "finance.revokeShare"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{invoiceId: string}"
+        ],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_finance_invoice_lines",
+          "greenfield_finance_invoice_payments",
+          "greenfield_finance_invoice_shares",
+          "greenfield_finance_invoices"
+        ],
+        "writes": [
+          "greenfield_finance_invoice_shares"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/finance/service.ts#audit",
+          "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+          "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+          "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+          "services/greenfield-api/src/domains/finance/service.ts#revokeShare"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/finance.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
+      "id": "POST /v1/me/finance/invoices/:invoiceId/share",
+      "domain": "Sharing",
+      "method": "POST",
+      "effectiveRoute": "/v1/me/finance/invoices/:invoiceId/share",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/finance/invoices/:invoiceId/share",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-finance-routes.ts",
+        "line": 409
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "finance.createShare"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{invoiceId: string}"
+        ],
+        "query": [],
+        "body": [
+          "{expiresInDays?: number} | null)?.expiresInDays, contextFor(request))"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_finance_invoices"
+        ],
+        "writes": [
+          "greenfield_finance_invoice_shares"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/finance/service.ts#audit",
+          "services/greenfield-api/src/domains/finance/service.ts#createShare",
+          "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/finance.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/me/finance/invoices/:invoiceId/void",
       "domain": "Platform",
       "method": "POST",
@@ -87507,7 +87847,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 344
+        "line": 345
       },
       "handler": "inline",
       "controllerServices": [
@@ -87625,7 +87965,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 120
+        "line": 121
       },
       "handler": "inline",
       "controllerServices": [
@@ -87749,7 +88089,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 134
+        "line": 135
       },
       "handler": "inline",
       "controllerServices": [
@@ -87852,7 +88192,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-finance-routes.ts",
-        "line": 142
+        "line": 143
       },
       "handler": "inline",
       "controllerServices": [
@@ -170917,6 +171257,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/finance/invoices/share/:token",
         "GET /v1/me/export",
         "GET /v1/me/finance/export",
         "GET /v1/me/finance/invoices",
@@ -170927,6 +171268,7 @@
         "POST /v1/me/finance/invoices/:invoiceId/payments",
         "POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void",
         "POST /v1/me/finance/invoices/:invoiceId/send",
+        "DELETE /v1/me/finance/invoices/:invoiceId/share",
         "POST /v1/me/finance/invoices/:invoiceId/void",
         "GET /v1/me/finance/overview"
       ],
@@ -170967,6 +171309,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/finance/invoices/share/:token",
         "GET /v1/me/export",
         "GET /v1/me/finance/export",
         "GET /v1/me/finance/invoices",
@@ -170977,6 +171320,7 @@
         "POST /v1/me/finance/invoices/:invoiceId/payments",
         "POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void",
         "POST /v1/me/finance/invoices/:invoiceId/send",
+        "DELETE /v1/me/finance/invoices/:invoiceId/share",
         "POST /v1/me/finance/invoices/:invoiceId/void",
         "GET /v1/me/finance/overview"
       ],
@@ -171013,6 +171357,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
+        "GET /v1/finance/invoices/share/:token",
         "GET /v1/me/finance/export",
         "GET /v1/me/finance/invoices",
         "POST /v1/me/finance/invoices",
@@ -171022,12 +171367,16 @@
         "POST /v1/me/finance/invoices/:invoiceId/payments",
         "POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void",
         "POST /v1/me/finance/invoices/:invoiceId/send",
+        "DELETE /v1/me/finance/invoices/:invoiceId/share",
         "POST /v1/me/finance/invoices/:invoiceId/void",
         "GET /v1/me/finance/overview"
       ],
       "routeWrites": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/finance/invoices/share/:token",
         "DELETE /v1/me/finance/data",
+        "DELETE /v1/me/finance/invoices/:invoiceId/share",
+        "POST /v1/me/finance/invoices/:invoiceId/share",
         "POST /v1/me/finance/invoices/:invoiceId/void"
       ],
       "orphanCandidate": false,
@@ -171061,6 +171410,7 @@
       "jobWrites": [],
       "routeReads": [
         "POST /v1/account/data-requests/:requestId/advance",
+        "GET /v1/finance/invoices/share/:token",
         "GET /v1/me/export",
         "DELETE /v1/me/finance/data",
         "GET /v1/me/finance/export",
@@ -171072,6 +171422,8 @@
         "POST /v1/me/finance/invoices/:invoiceId/payments",
         "POST /v1/me/finance/invoices/:invoiceId/payments/:paymentId/void",
         "POST /v1/me/finance/invoices/:invoiceId/send",
+        "DELETE /v1/me/finance/invoices/:invoiceId/share",
+        "POST /v1/me/finance/invoices/:invoiceId/share",
         "POST /v1/me/finance/invoices/:invoiceId/void",
         "GET /v1/me/finance/overview"
       ],

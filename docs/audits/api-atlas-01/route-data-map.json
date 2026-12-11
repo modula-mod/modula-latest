@@ -9204,6 +9204,24 @@
       "services/greenfield-api/src/domains/feeds/service.ts#pinFeed"
     ]
   },
+  "GET /v1/finance/invoices/share/:token": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_shares"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#sharedInvoice"
+    ]
+  },
   "DELETE /v1/follow-requests/:requestId": {
     "reads": [],
     "writes": [
@@ -12856,6 +12874,43 @@
       "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
       "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
       "services/greenfield-api/src/domains/finance/service.ts#sendInvoice"
+    ]
+  },
+  "DELETE /v1/me/finance/invoices/:invoiceId/share": {
+    "reads": [
+      "greenfield_finance_invoice_lines",
+      "greenfield_finance_invoice_payments",
+      "greenfield_finance_invoice_shares",
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_shares"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#getInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#invoiceDtos",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice",
+      "services/greenfield-api/src/domains/finance/service.ts#revokeShare"
+    ]
+  },
+  "POST /v1/me/finance/invoices/:invoiceId/share": {
+    "reads": [
+      "greenfield_finance_invoices"
+    ],
+    "writes": [
+      "greenfield_finance_invoice_shares"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/finance/service.ts#audit",
+      "services/greenfield-api/src/domains/finance/service.ts#createShare",
+      "services/greenfield-api/src/domains/finance/service.ts#ownedInvoice"
     ]
   },
   "POST /v1/me/finance/invoices/:invoiceId/void": {
