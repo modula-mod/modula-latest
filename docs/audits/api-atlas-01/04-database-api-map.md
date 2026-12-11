@@ -1301,7 +1301,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Timestamps: `window_started_at`, `updated_at`
 - Migration introduced: `031_phase7i_f5_auth_domain.sql`
 - Routes reading: `POST /v1/auth/step-up/totp`, `POST /v1/sessions`
-- Routes writing: `POST /v1/auth/step-up/totp`, `POST /v1/handles/check`, `POST /v1/sessions`
+- Routes writing: `POST /v1/auth/step-up/totp`, `POST /v1/handles/check`, `PUT /v1/me/handle-watchlist/:handle`, `POST /v1/sessions`
 - API/worker source reads: `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
 - API/worker source writes: `services/greenfield-api/src/accounts/handle-marketplace-service.ts`, `services/greenfield-api/src/auth/challenges/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/password-login-throttle.ts`
 - Disposition: active read/write or ledger/schema table

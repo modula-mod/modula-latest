@@ -13182,12 +13182,16 @@
       "greenfield_handle_watchlist"
     ],
     "writes": [
+      "SET",
+      "greenfield_auth_rate_limits",
       "greenfield_handle_watchlist"
     ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#countCheck",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#enforceCheckLimits",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watch"
     ]

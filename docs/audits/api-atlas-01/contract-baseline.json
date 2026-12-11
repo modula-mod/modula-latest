@@ -44619,7 +44619,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "6d6426859f3e051095cfcaa374ab9139bc36e75050202e9d9ec54da76f00681c"
+      "sourceContractSha256": "c61327212faf02075ef0af437524235797400c5f54dfd38b0ddcc95fba6430aa"
     },
     {
       "id": "GET /v1/me/identities",
