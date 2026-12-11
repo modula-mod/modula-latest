@@ -1,0 +1,277 @@
+import {rm} from 'node:fs/promises'
+import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {createServer} from '../src/app/create-server.js'
+import {loadConfig} from '../src/config/env.js'
+import {migrateUp} from '../src/database/migrate.js'
+
+const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+const describeIfDb = databaseUrl ? describe : describe.skip
+
+/**
+ * Handles v1 + namespace fixes (migration 182; design 2026-12-11
+ * Part 1.6 findings, Part 2.8 slices A+B) on disposable Postgres:
+ * the whole namespace in one resolver, locked claim paths, primary-only
+ * change, released hold, step-up + cooldown, truthful signed-in check,
+ * rarity only when available, watchlist cap/idempotency/privacy, and
+ * durable rate limits. No price, listing or owner field anywhere.
+ */
+describeIfDb('Handles v1 + namespace (migration 182)', () => {
+  let app: Awaited<ReturnType<typeof createServer>>['app']
+  let db: Awaited<ReturnType<typeof createServer>>['db']
+  let suffix = ''
+  const mediaRoot = `/tmp/modula-handles-${process.pid}`
+
+  beforeAll(async () => {
+    process.env.NODE_ENV = 'test'
+    process.env.MODULA_ENVIRONMENT = 'development'
+    process.env.MODULA_TEST_INBAND_AUTH_TOKENS = '1'
+    process.env.MODULA_API_HOST = '127.0.0.1'
+    process.env.MODULA_API_PORT = '4042'
+    process.env.MODULA_PUBLIC_API_URL = 'http://127.0.0.1:4042'
+    process.env.MODULA_DATABASE_URL = databaseUrl!
+    process.env.MODULA_DATABASE_MIGRATOR_URL = databaseUrl!
+    process.env.MODULA_ALLOWED_ORIGINS = 'https://modula.digital,http://localhost:8081'
+    process.env.MODULA_PREVIEW_WRITES_ENABLED = 'true'
+    process.env.MODULA_INVITE_ONLY = 'true'
+    process.env.MODULA_REGISTRATION_INVITE_CODES = 'test-invite'
+    process.env.MODULA_ATPROTO_ENABLED = 'false'
+    process.env.MODULA_RATE_LIMIT_ENABLED = 'false'
+    process.env.MODULA_MEDIA_ROOT = mediaRoot
+    await migrateUp(databaseUrl!)
+    const created = await createServer(loadConfig())
+    app = created.app
+    db = created.db
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    await app.ready()
+    suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  })
+
+  afterAll(async () => {
+    await app?.close()
+    await db?.destroy()
+    await rm(mediaRoot, {recursive: true, force: true})
+  })
+
+  const h = (name: string) => `${name}${suffix}`.slice(0, 28)
+
+  it('one namespace: page and bot handles are claimed everywhere, a bot cannot be admin', async () => {
+    const owner = await createVerifiedUser(h('ha'), 'Handle A')
+    const other = await createVerifiedUser(h('hb'), 'Handle B')
+    const pageHandle = h('page')
+    const botHandle = h('bot')
+    const page = await authed(owner.accessToken, 'POST', '/v1/me/identities',
+      {kind: 'organisation', handle: pageHandle, displayName: 'A Page'})
+    expect(page.statusCode, page.body).toBe(201)
+    const bot = await authed(owner.accessToken, 'POST', '/v1/bots', {handle: botHandle, displayName: 'A Bot'})
+    expect(bot.statusCode, bot.body).toBe(201)
+
+    for (const taken of [pageHandle, botHandle, owner.handle]) {
+      const check = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: taken})
+      expect(check.statusCode, check.body).toBe(200)
+      const data = check.json().data
+      expect(data).toMatchObject({handle: taken, status: 'claimed', rarity: null, watching: false})
+      // No owner identity, no kind, no since-when, no money.
+      expect(Object.keys(data).sort()).toEqual(['handle', 'me', 'rarity', 'status', 'watching'])
+      const publicCheck = await app.inject({method: 'GET', url: `/v1/accounts/handles/${taken}/availability`})
+      expect(publicCheck.json().data).toEqual({handle: taken, available: false, reason: 'unavailable'})
+    }
+
+    // Claiming a page/bot handle is a clean conflict, never a 500.
+    const stealPage = await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: pageHandle})
+    expect(stealPage.statusCode, stealPage.body).toBe(409)
+    const stealBot = await authed(other.accessToken, 'POST', '/v1/me/identities',
+      {kind: 'team', handle: botHandle, displayName: 'Steal'})
+    expect(stealBot.statusCode, stealBot.body).toBe(409)
+    const adminBot = await authed(owner.accessToken, 'POST', '/v1/bots', {handle: 'admin', displayName: 'Admin'})
+    expect(adminBot.statusCode, adminBot.body).toBe(409)
+    const underscoreBot = await authed(owner.accessToken, 'POST', '/v1/bots', {handle: '_sneaky_', displayName: 'Sneaky'})
+    expect(underscoreBot.statusCode).toBe(400)
+
+    // Registration cannot take a page handle either.
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    const register = await app.inject({method: 'POST', url: '/v1/accounts/register',
+      payload: {email: `${h('reg')}@example.com`, password: 'secure-pass-word-1', handle: pageHandle,
+        displayName: 'Late', acceptedTerms: true, inviteCode: 'test-invite'}})
+    expect(register.statusCode, register.body).toBe(409)
+  })
+
+  it('statuses are truthful: invalid codes, blocked generic, reserved, current, available with rarity', async () => {
+    const user = await createVerifiedUser(h('hc'), 'Handle C')
+    const check = async (handle: string) => {
+      const res = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle})
+      expect(res.statusCode, res.body).toBe(200)
+      return res.json().data
+    }
+    expect(await check('ab')).toMatchObject({status: 'invalid', reasonCode: 'too_short', rarity: null})
+    expect(await check('nova!')).toMatchObject({status: 'invalid', reasonCode: 'bad_characters'})
+    expect(await check('modula.support')).toMatchObject({status: 'blocked', reasonCode: 'not_allowed', rarity: null})
+    expect(await check('m0dula')).toMatchObject({status: 'blocked', reasonCode: 'not_allowed'})
+    expect(await check('moliboo')).toMatchObject({status: 'reserved', reasonCode: 'system', rarity: null})
+    expect(await check('admin')).toMatchObject({status: 'reserved', reasonCode: 'system'})
+    expect(await check(user.handle)).toMatchObject({status: 'claimed', isCurrent: true, rarity: null})
+    const free = await check(h('free'))
+    expect(free.status).toBe('available')
+    expect(free.rarity.rarityVersion).toBe(1)
+    expect(free.rarity.factors.reduce((sum: number, f: any) => sum + f.points, 0)).toBe(free.rarity.score)
+    expect(free.me).toEqual({handle: user.handle, nextChangeAt: null})
+    // Signed-in only; oversized bodies are the schema's job.
+    expect((await app.inject({method: 'POST', url: '/v1/handles/check', payload: {handle: 'nova'}})).statusCode).toBe(401)
+    expect((await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: 'x'.repeat(65)})).statusCode).toBe(400)
+  })
+
+  it('change is primary-only, held for 90 days, reclaimable only by the holder, cooldown after the first', async () => {
+    const user = await createVerifiedUser(h('hd'), 'Handle D')
+    const other = await createVerifiedUser(h('he'), 'Handle E')
+    const pageHandle = h('dpage')
+    expect((await authed(user.accessToken, 'POST', '/v1/me/identities',
+      {kind: 'organisation', handle: pageHandle, displayName: 'D Page'})).statusCode).toBe(201)
+
+    // First change exempt from cooldown; the page handle is untouched
+    // (the old flow failed outright here).
+    const next = h('hdnew')
+    const changed = await authed(user.accessToken, 'POST', '/v1/accounts/me/handle', {handle: next})
+    expect(changed.statusCode, changed.body).toBe(200)
+    const pageProfile = await db.selectFrom('profiles').select('handle').where('handle', '=', pageHandle).executeTakeFirst()
+    expect(pageProfile?.handle).toBe(pageHandle)
+
+    // Released handle: held, no date disclosed, not claimable by others.
+    const held = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: user.handle})
+    expect(held.json().data).toMatchObject({status: 'reserved', reasonCode: 'recently_released', rarity: null})
+    expect(Object.keys(held.json().data)).not.toContain('holdUntil')
+    expect((await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: user.handle})).statusCode).toBe(409)
+    // The previous holder sees it as available to reclaim.
+    const own = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: user.handle})
+    expect(own.json().data.status).toBe('available')
+    expect(own.json().data.me.nextChangeAt).not.toBeNull()
+
+    // Second change inside 30 days: stable cooldown refusal + date.
+    const tooSoon = await authed(user.accessToken, 'POST', '/v1/accounts/me/handle', {handle: h('hdthird')})
+    expect(tooSoon.statusCode, tooSoon.body).toBe(409)
+    expect(tooSoon.json().error.details).toMatchObject({reason: 'handle_change_cooldown'})
+    expect(tooSoon.json().error.details.nextChangeAt).toBeTruthy()
+
+    // Hold expired: claimable by somebody else (update, not PK trap).
+    await db.updateTable('greenfield_handles').set({hold_until: new Date(Date.now() - 1000)})
+      .where('handle', '=', user.handle).execute()
+    const reclaimed = await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: user.handle})
+    expect(reclaimed.statusCode, reclaimed.body).toBe(200)
+    const row = await db.selectFrom('greenfield_handles').selectAll().where('handle', '=', user.handle).executeTakeFirstOrThrow()
+    expect(row).toMatchObject({account_id: other.accountId, status: 'active', hold_until: null})
+  })
+
+  it('step-up: a stale session cannot rename', async () => {
+    const user = await createVerifiedUser(h('hf'), 'Handle F')
+    await db.updateTable('greenfield_sessions')
+      .set({recent_authentication_at: new Date(Date.now() - 60 * 60 * 1000)})
+      .where('account_id', '=', user.accountId).execute()
+    const res = await authed(user.accessToken, 'POST', '/v1/accounts/me/handle', {handle: h('hfnew')})
+    expect(res.statusCode, res.body).toBe(401)
+    expect(res.json().error.code).toBe('STEP_UP_REQUIRED')
+  })
+
+  it('concurrent claim of one handle via two paths: exactly one wins', async () => {
+    const a = await createVerifiedUser(h('hg'), 'Handle G')
+    const b = await createVerifiedUser(h('hh'), 'Handle H')
+    const contested = h('race')
+    const [identity, bot] = await Promise.all([
+      authed(a.accessToken, 'POST', '/v1/me/identities', {kind: 'team', handle: contested, displayName: 'Race Team'}),
+      authed(b.accessToken, 'POST', '/v1/bots', {handle: contested, displayName: 'Race Bot'}),
+    ])
+    expect([identity.statusCode, bot.statusCode].sort()).toEqual([201, 409])
+  })
+
+  it('watchlist: idempotent, capped, private, freshly resolved, no claim conferred', async () => {
+    const user = await createVerifiedUser(h('hi'), 'Handle I')
+    const other = await createVerifiedUser(h('hj'), 'Handle J')
+    const wanted = h('wanted')
+    const added = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${wanted}`)
+    expect(added.statusCode, added.body).toBe(200)
+    expect(added.json().data).toMatchObject({handle: wanted, status: 'available', watching: true})
+    const again = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${wanted}`)
+    expect(again.statusCode).toBe(200)
+    expect(again.json().data.addedAt).toBe(added.json().data.addedAt)
+
+    expect((await authed(user.accessToken, 'PUT', '/v1/me/handle-watchlist/modula.support')).statusCode).toBe(403)
+    expect((await authed(user.accessToken, 'PUT', '/v1/me/handle-watchlist/ab')).statusCode).toBe(400)
+    expect((await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${user.handle}`)).statusCode).toBe(409)
+
+    // Watching confers nothing: somebody else simply claims it, and the
+    // watchlist read tells the truth with no rarity and no owner.
+    expect((await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: wanted})).statusCode).toBe(200)
+    const list = await authed(user.accessToken, 'GET', '/v1/me/handle-watchlist')
+    expect(list.json().data.cap).toBe(25)
+    expect(list.json().data.items).toHaveLength(1)
+    expect(list.json().data.items[0]).toMatchObject({handle: wanted, status: 'claimed', rarity: null})
+    // Private: the other account's watchlist is empty, not shared.
+    expect((await authed(other.accessToken, 'GET', '/v1/me/handle-watchlist')).json().data.items).toEqual([])
+
+    // Cap: fill to 25, the 26th is a clean conflict.
+    for (let i = 0; i < 24; i++) {
+      const res = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h(`w${i}x`)}`)
+      expect(res.statusCode, res.body).toBe(200)
+    }
+    const capped = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h('onemore')}`)
+    expect(capped.statusCode).toBe(409)
+    expect(capped.json().error.details).toMatchObject({reason: 'watchlist_cap_reached', cap: 25})
+
+    const removed = await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${wanted}`)
+    expect(removed.json().data).toEqual({handle: wanted, watching: false})
+    expect((await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${wanted}`)).statusCode).toBe(200)
+  })
+
+  it('claimed beats reserved and blocked; blocked table rows are generic', async () => {
+    const user = await createVerifiedUser(h('hk'), 'Handle K')
+    const other = await createVerifiedUser(h('hl'), 'Handle L')
+    // A reserved word seeded after the claim never steals the name.
+    await db.insertInto('greenfield_reserved_identifiers').values({
+      identifier: user.handle, registry_version: 'test', applies_to: ['handle'], reason: 'test',
+    }).execute()
+    await db.insertInto('greenfield_blocked_handles').values({
+      handle: h('badword'), category: 'abuse', source: 'test-reviewed', created_by: 'test',
+    }).execute()
+    const claimed = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: user.handle})
+    expect(claimed.json().data.status).toBe('claimed')
+    const blocked = await authed(other.accessToken, 'POST', '/v1/handles/check', {handle: h('badword')})
+    expect(blocked.json().data).toMatchObject({status: 'blocked', reasonCode: 'not_allowed'})
+    expect(JSON.stringify(blocked.json().data)).not.toContain('abuse')
+  })
+
+  it('durable rate limits: 30 checks a minute, then 429 with Retry-After, counts not strings', async () => {
+    const user = await createVerifiedUser(h('hm'), 'Handle M')
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    for (let i = 0; i < 30; i++) {
+      const res = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h(`probe${i}`)})
+      expect(res.statusCode, res.body).toBe(200)
+    }
+    const limited = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: h('probe31')})
+    expect(limited.statusCode).toBe(429)
+    expect(limited.json().error.code).toBe('RATE_LIMITED')
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0)
+    const rows = await db.selectFrom('greenfield_auth_rate_limits').selectAll()
+      .where('purpose', 'like', 'handle_check%').execute()
+    expect(rows.length).toBeGreaterThan(0)
+    expect(JSON.stringify(rows)).not.toContain('probe')
+  })
+
+  async function createVerifiedUser(handle: string, displayName: string) {
+    const password = 'secure-pass-word-1'
+    const email = `${handle}@example.com`
+    await db.deleteFrom('greenfield_auth_rate_limits').execute()
+    const register = await app.inject({method: 'POST', url: '/v1/accounts/register',
+      payload: {email, password, handle, displayName, acceptedTerms: true, inviteCode: 'test-invite'}})
+    expect(register.statusCode, register.body).toBe(201)
+    const verified = await app.inject({method: 'POST', url: '/v1/accounts/verify-email',
+      payload: {token: register.json().data.verificationToken}})
+    expect(verified.statusCode).toBe(200)
+    const session = await app.inject({method: 'POST', url: '/v1/sessions', payload: {email, password}})
+    expect([200, 201]).toContain(session.statusCode)
+    const accessToken = session.json().data.accessToken as string
+    const account = await app.inject({method: 'GET', url: '/v1/accounts/me', headers: {authorization: `Bearer ${accessToken}`}})
+    return {accountId: account.json().data.accountId as string, accessToken, handle}
+  }
+
+  async function authed(accessToken: string, method: string, url: string, payload?: unknown) {
+    return app.inject({method: method as any, url, headers: {authorization: `Bearer ${accessToken}`},
+      ...(payload === undefined ? {} : {payload})})
+  }
+})

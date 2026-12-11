@@ -15,7 +15,18 @@ import {CredentialRegistryService} from '../auth/credentials/service.js'
 import {SecurityEventService} from '../auth/security-events/service.js'
 import {ChallengeService} from '../auth/challenges/service.js'
 import {authError} from '../auth/errors.js'
-import {assertHandleAvailable, canonicalHandle, validateHandle} from './handle.js'
+import {
+  assertHandleAvailable,
+  canonicalHandle,
+  claimPrimaryHandleRow,
+  handleChangeNextAllowedAt,
+  handleConflict,
+  isUniqueViolation,
+  lockHandleForClaim,
+  releaseHoldUntil,
+  resolveHandle,
+  validateHandle,
+} from './handle.js'
 import {TEEN_SAFETY_DEFAULTS} from '../config/env.js'
 import {ageGroupForDateOfBirth, defaultTeenSettingsValues, isUsableDateOfBirth, parseDateOfBirth} from '../domains/teen-safety/policy.js'
 import {
@@ -111,6 +122,11 @@ export class AccountService {
     let verificationChallengeExpiresAt = verificationExpiresAt
 
     await this.db.transaction().execute(async trx => {
+      // One namespace, one lock (Handles v1 design 2.2): re-resolve
+      // inside the per-handle advisory lock so signup can never race a
+      // page, a bot or a handle change to the same name.
+      await lockHandleForClaim(trx, handle)
+      await assertHandleAvailable(trx, handle)
       await trx
         .insertInto('greenfield_accounts')
         .values({
@@ -122,10 +138,9 @@ export class AccountService {
           updated_at: now,
         })
         .execute()
-      await trx
-        .insertInto('greenfield_handles')
-        .values({handle, account_id: accountId, status: 'active', created_at: now})
-        .execute()
+      // A released row whose hold has expired is claimed by update,
+      // not insert — the primary key used to make it unclaimable forever.
+      await claimPrimaryHandleRow(trx, handle, accountId, now)
       await trx
         .insertInto('greenfield_handle_history')
         .values({history_id: uuidv7(), account_id: accountId, handle, action: 'claimed', created_at: now})
@@ -647,65 +662,78 @@ export class AccountService {
   }
 
   async changeHandle(accountId: string, requested: string): Promise<{handle: string; accountId: string}> {
-    const handle = await assertHandleAvailable(this.db, requested)
+    const handle = validateHandle(requested)
     const now = new Date()
-    await this.db.transaction().execute(async trx => {
-      const account = await trx
-        .selectFrom('greenfield_accounts')
-        .select('primary_handle')
-        .where('account_id', '=', accountId)
-        .executeTakeFirstOrThrow()
-      await trx
-        .updateTable('greenfield_handles')
-        .set({status: 'released'})
-        .where('handle', '=', account.primary_handle)
-        .execute()
-      await trx
-        .insertInto('greenfield_handles')
-        .values({handle, account_id: accountId, status: 'active', created_at: now})
-        .execute()
-      await trx
-        .updateTable('greenfield_accounts')
-        .set({primary_handle: handle, updated_at: now})
-        .where('account_id', '=', accountId)
-        .execute()
-      const actors = await trx
-        .selectFrom('actors')
-        .select('id')
-        .where('account_id', '=', accountId)
-        .where('deleted_at', 'is', null)
-        .execute()
-      const actorIds = actors.map(actor => actor.id)
-      if (actorIds.length > 0) {
+    try {
+      await this.db.transaction().execute(async trx => {
+        // Lock first, resolve inside (design 2.2): the old flow checked
+        // availability outside the transaction, saw neither pages nor
+        // bots, and 500'd on the profiles unique index.
+        await lockHandleForClaim(trx, handle)
+        const account = await trx
+          .selectFrom('greenfield_accounts')
+          .select('primary_handle')
+          .where('account_id', '=', accountId)
+          .forUpdate()
+          .executeTakeFirstOrThrow()
+        if (account.primary_handle === handle) throw handleConflict()
+        const nextChangeAt = await handleChangeNextAllowedAt(trx, accountId, now)
+        if (nextChangeAt) {
+          throw Object.assign(new Error('Handle was changed too recently'), {
+            code: 'CONFLICT',
+            details: {reason: 'handle_change_cooldown', nextChangeAt: nextChangeAt.toISOString()},
+          })
+        }
+        await assertHandleAvailable(trx, handle, {forAccountId: accountId, allowOwnReclaim: true, now})
+        await trx
+          .updateTable('greenfield_handles')
+          .set({status: 'released', released_at: now, hold_until: releaseHoldUntil(now)})
+          .where('handle', '=', account.primary_handle)
+          .where('account_id', '=', accountId)
+          .where('status', '=', 'active')
+          .execute()
+        await claimPrimaryHandleRow(trx, handle, accountId, now)
+        await trx
+          .updateTable('greenfield_accounts')
+          .set({primary_handle: handle, updated_at: now})
+          .where('account_id', '=', accountId)
+          .execute()
+        // PRIMARY actor only. The old flow set every profile on the
+        // account to the new handle, so any page/secondary identity
+        // made the change fail on the unique index — and conceptually
+        // it would have clobbered page handles.
         await trx
           .updateTable('profiles')
           .set({handle, updated_at: now})
-          .where('actor_id', 'in', actorIds)
+          .where('actor_id', '=', `actor-${accountId}`)
           .where('deleted_at', 'is', null)
           .execute()
-      }
-      await trx
-        .insertInto('greenfield_handle_history')
-        .values({history_id: uuidv7(), account_id: accountId, handle, action: 'changed', created_at: now})
-        .execute()
-      await new AuditRepository(trx).append(
-        'handle.changed',
-        {from: account.primary_handle, to: handle},
-        {type: 'greenfield_account', id: accountId, actorId: null},
-        {accountId},
-      )
-    })
+        await trx
+          .insertInto('greenfield_handle_history')
+          .values({history_id: uuidv7(), account_id: accountId, handle, action: 'changed', created_at: now})
+          .execute()
+        await new AuditRepository(trx).append(
+          'handle.changed',
+          {from: account.primary_handle, to: handle},
+          {type: 'greenfield_account', id: accountId, actorId: null},
+          {accountId},
+        )
+      })
+    } catch (error) {
+      if (isUniqueViolation(error)) throw handleConflict()
+      throw error
+    }
     return {handle, accountId}
   }
 
-  async handleAvailability(requested: string): Promise<{handle: string; available: boolean; reason?: string}> {
-    try {
-      const handle = validateHandle(requested)
-      await assertHandleAvailable(this.db, handle)
-      return {handle, available: true}
-    } catch (error: any) {
-      return {handle: canonicalHandle(requested), available: false, reason: error?.message ?? 'unavailable'}
-    }
+  async handleAvailability(requested: string): Promise<{handle: string; available: boolean; reason?: 'invalid' | 'unavailable'}> {
+    // Same shape for signup/native compatibility, reimplemented on the
+    // one resolver — and no message-grade reasons to unauthenticated
+    // callers: reserved, blocked, claimed and held are all simply
+    // "unavailable" here. The truthful status needs a signed-in check.
+    const resolution = await resolveHandle(this.db, canonicalHandle(requested))
+    if (resolution.status === 'available') return {handle: resolution.handle, available: true}
+    return {handle: resolution.handle, available: false, reason: resolution.status === 'invalid' ? 'invalid' : 'unavailable'}
   }
 
   async handleHistory(accountId: string) {
