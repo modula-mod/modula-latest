@@ -525,7 +525,9 @@ export async function publishAuthorizedRegistryFixture(input: {
       created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
     }).returning('signing_challenge').executeTakeFirstOrThrow()
     await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${sourceId},
-      ${JSON.stringify({repository, repositoryId: 'listing-disposable-repository', commit: sourceCommit, challenge: source.signing_challenge})}::jsonb,
+      ${JSON.stringify({sourceConnectionId: sourceId, productId: input.moduleId, sourceBranch: 'main',
+        repository, repositoryId: 'listing-disposable-repository', commit: sourceCommit,
+        challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
       'Disposable listing repository control review')`.execute(trust)
     const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
       ${input.moduleId}, ${builderId}, 'ACTIVATE', NULL, 'Disposable listing owner activation request'

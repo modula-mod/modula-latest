@@ -812,10 +812,13 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'ACTIVE',
           'Disposable builder membership approval')`.execute(trust)
         const source = await db.selectFrom('greenfield_developer_source_connections')
-          .select(['source_connection_id', 'repository', 'signing_challenge'])
+          .select(['source_connection_id', 'product_id', 'repository', 'default_branch', 'signing_challenge'])
           .where('product_id', '=', BUILDER_TEST_MODULE_ID).executeTakeFirstOrThrow()
         await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${source.source_connection_id},
-          ${JSON.stringify({repository: source.repository, repositoryId: 'builder-disposable-repository', commit: BUILDER_TEST_COMMIT, challenge: source.signing_challenge})}::jsonb,
+          ${JSON.stringify({sourceConnectionId: source.source_connection_id, productId: source.product_id,
+            sourceBranch: source.default_branch, repository: source.repository,
+            repositoryId: 'builder-disposable-repository', commit: BUILDER_TEST_COMMIT,
+            challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
           'Disposable builder repository control review')`.execute(trust)
         const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
           ${BUILDER_TEST_MODULE_ID}, ${owner.accountId}, 'ACTIVATE', NULL,

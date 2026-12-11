@@ -68,6 +68,10 @@ export class PublisherOnlineSigningAuthority {
     }
 
     const firstParty = publisher.trust_level === 'firstParty'
+    if (!firstParty && publisher.trust_level !== 'verifiedPublisher'
+      && publisher.trust_level !== 'reviewedCommunity') {
+      consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Publisher trust has not been independently reviewed')
+    }
     if ((firstParty && getNamespacePrefix(input.moduleId) !== 'digital.modula')
       || (!firstParty && usesReservedNamespace(input.moduleId))) {
       consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The publisher does not own the required signing namespace')

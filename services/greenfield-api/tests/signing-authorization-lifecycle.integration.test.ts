@@ -159,7 +159,9 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
     }).returning('signing_challenge').executeTakeFirstOrThrow()
     await sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${sourceId},
-      ${JSON.stringify({repository, repositoryId: '42', commit: 'a'.repeat(40), challenge: source.signing_challenge})}::jsonb,
+      ${JSON.stringify({sourceConnectionId: sourceId, productId, sourceBranch: 'main', repository,
+        repositoryId: '42', commit: 'a'.repeat(40), challenge: source.signing_challenge,
+        proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
       'Disposable repository challenge review')`.execute(trust)
     const requested = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
       ${productId}, ${builderId}, 'ACTIVATE', NULL, 'Disposable owner activation request'
@@ -194,6 +196,11 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       'Disposable reserved namespace refusal')`.execute(trust)).rejects.toMatchObject({code: '22023'})
     await expect(sql`SELECT public.greenfield_publisher_owner_authority_link(${trustId}, ${publisherId}, ${trustId},
       'Disposable self owner link denial')`.execute(trust)).rejects.toMatchObject({code: '42501'})
+    await sql`SELECT public.greenfield_publisher_trust_authority_set(${publisherId},
+      'verifiedPublisher', 'untrustedManifest', 'Disposable publisher trust downgrade')`.execute(trust)
+    expect((await postIssue('andrei', issueBody(builderId, false, true))).statusCode).toBe(403)
+    await sql`SELECT public.greenfield_publisher_trust_authority_set(${publisherId},
+      'untrustedManifest', 'verifiedPublisher', 'Disposable independent trust review')`.execute(trust)
     expect((await postIssue('andrei', issueBody(andreiId))).statusCode).toBe(403)
     expect((await postIssue('andrei', issueBody(halfId))).statusCode).toBe(403)
     expect((await postIssue('andrei', issueBody(builderId, true))).statusCode).toBe(403)
@@ -206,6 +213,8 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     expect((await app.inject({method: 'POST', url: '/v1/admin/signing/grants', payload: issueBody()})).statusCode).toBe(401)
     await expect(api.updateTable('greenfield_developer_source_connections').set({product_id: 'invalid-product'})
       .where('source_connection_id', '=', sourceId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_source_connections').set({created_by_account_id: halfId})
+      .where('source_connection_id', '=', sourceId).execute()).rejects.toMatchObject({code: '42501'})
     await expect(api.updateTable('greenfield_publisher_namespaces').set({namespace: `different.${suffix}`})
       .where('namespace', '=', namespace).execute()).rejects.toMatchObject({code: '42501'})
     await expect(api.updateTable('greenfield_developer_programme_memberships').set({account_id: halfId})
@@ -214,6 +223,37 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       .where('account_id', '=', builderId).execute()).rejects.toMatchObject({code: '42501'})
     await expect(sql`SELECT public.greenfield_signing_grant_issue(${museId}, ${publisherId}, ${builderId}, FALSE, TRUE,
       'Disposable connection reuse impersonation')`.execute(andrei)).rejects.toMatchObject({code: '42501'})
+
+    const changedSourceId = randomUUID()
+    const changedRepository = `lifecycle-test/branch-${suffix}`
+    const changedSource = await api.insertInto('greenfield_developer_source_connections').values({
+      source_connection_id: changedSourceId, product_id: productId, provider: 'github',
+      repository: changedRepository, repository_id: null, default_branch: 'main',
+      credential_ref: null, state: 'PENDING', created_by_account_id: builderId,
+      created_at: new Date(), updated_at: new Date(), revoked_at: null,
+    }).returning('signing_challenge').executeTakeFirstOrThrow()
+    const proof = {sourceConnectionId: changedSourceId, productId, sourceBranch: 'main',
+      repository: changedRepository, repositoryId: '43', commit: 'b'.repeat(40),
+      challenge: changedSource.signing_challenge, proofPath: '.well-known/modula-signing-source.json'}
+    await expect(sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${changedSourceId},
+      ${JSON.stringify({...proof, sourceBranch: 'other'})}::jsonb,
+      'Disposable mismatched branch proof denial')`.execute(trust)).rejects.toMatchObject({code: '42501'})
+    await sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${changedSourceId},
+      ${JSON.stringify(proof)}::jsonb, 'Disposable exact branch proof review')`.execute(trust)
+    await expect(api.updateTable('greenfield_developer_source_connections').set({default_branch: 'other'})
+      .where('source_connection_id', '=', changedSourceId).execute()).rejects.toMatchObject({code: '42501'})
+    await api.updateTable('greenfield_developer_source_connections').set({state: 'ERROR'})
+      .where('source_connection_id', '=', changedSourceId).execute()
+    const departed = await api.selectFrom('greenfield_developer_source_connections')
+      .select(['signing_verified_at', 'signing_challenge']).where('source_connection_id', '=', changedSourceId)
+      .executeTakeFirstOrThrow()
+    expect(departed.signing_verified_at).toBeNull()
+    expect(departed.signing_challenge).not.toBe(changedSource.signing_challenge)
+    await api.updateTable('greenfield_developer_source_connections').set({state: 'ACTIVE'})
+      .where('source_connection_id', '=', changedSourceId).execute()
+    await expect(sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${changedSourceId},
+      ${JSON.stringify(proof)}::jsonb, 'Disposable stale source proof denial')`.execute(trust))
+      .rejects.toMatchObject({code: '42501'})
   })
 
   it('issues through the authenticated operator route, preserves an authentic audit, and denies direct SQL writes', async () => {
@@ -506,8 +546,10 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       created_by_account_id: museId, created_at: now, updated_at: now, revoked_at: null,
     }).returning('signing_challenge').executeTakeFirstOrThrow()
     await sql`SELECT public.greenfield_source_authority_verify(${trustId}, ${sourceId},
-      ${JSON.stringify({repository: firstPartyRepository, repositoryId: 'disposable-first-party',
-        commit: sourceCommit, challenge: source.signing_challenge})}::jsonb,
+      ${JSON.stringify({sourceConnectionId: sourceId, productId: moduleId, sourceBranch: 'main',
+        repository: firstPartyRepository, repositoryId: 'disposable-first-party',
+        commit: sourceCommit, challenge: source.signing_challenge,
+        proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
       'Disposable first-party source review')`.execute(trust)
     const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
       ${moduleId}, ${museId}, 'ACTIVATE', NULL, 'Disposable first-party activation request'

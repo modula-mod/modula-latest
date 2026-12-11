@@ -234,6 +234,8 @@ CREATE TRIGGER greenfield_product_state_guard
 
 CREATE FUNCTION public.greenfield_source_signing_guard()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+  leaving_verified_source BOOLEAN;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.signing_verified_at IS NOT NULL OR NEW.signing_verified_by_account_id IS NOT NULL
@@ -243,20 +245,35 @@ BEGIN
     NEW.signing_challenge := pg_catalog.gen_random_uuid()::TEXT;
     RETURN NEW;
   END IF;
-  IF NEW.product_id IS DISTINCT FROM OLD.product_id THEN
-    RAISE EXCEPTION 'a source connection cannot be moved to another product' USING ERRCODE = '42501';
+  IF NEW.source_connection_id IS DISTINCT FROM OLD.source_connection_id
+     OR NEW.product_id IS DISTINCT FROM OLD.product_id
+     OR NEW.created_by_account_id IS DISTINCT FROM OLD.created_by_account_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'source connection identity and creator cannot be changed' USING ERRCODE = '42501';
   END IF;
-  IF TG_OP = 'UPDATE' AND (
+  IF OLD.signing_verified_at IS NOT NULL AND (
+    NEW.repository IS DISTINCT FROM OLD.repository
+    OR NEW.provider IS DISTINCT FROM OLD.provider
+    OR NEW.repository_id IS DISTINCT FROM OLD.repository_id
+    OR NEW.default_branch IS DISTINCT FROM OLD.default_branch
+  ) THEN
+    RAISE EXCEPTION 'a verified source must be revoked before its repository or branch changes' USING ERRCODE = '42501';
+  END IF;
+  leaving_verified_source := OLD.signing_verified_at IS NOT NULL
+    AND NEW.state IS DISTINCT FROM OLD.state AND NEW.state <> 'ACTIVE';
+  IF leaving_verified_source THEN
+    NEW.signing_verified_at := NULL;
+    NEW.signing_verified_by_account_id := NULL;
+    NEW.signing_verification_evidence := NULL;
+    NEW.signing_challenge := pg_catalog.gen_random_uuid()::TEXT;
+  END IF;
+  IF (
     NEW.signing_verified_at IS DISTINCT FROM OLD.signing_verified_at
     OR NEW.signing_verified_by_account_id IS DISTINCT FROM OLD.signing_verified_by_account_id
     OR NEW.signing_verification_evidence IS DISTINCT FROM OLD.signing_verification_evidence
     OR NEW.signing_challenge IS DISTINCT FROM OLD.signing_challenge
-    OR (OLD.signing_verified_at IS NOT NULL AND (
-      NEW.repository IS DISTINCT FROM OLD.repository
-      OR NEW.provider IS DISTINCT FROM OLD.provider
-      OR NEW.repository_id IS DISTINCT FROM OLD.repository_id
-    ))
-  ) AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
+  ) AND NOT leaving_verified_source
+    AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
     RAISE EXCEPTION 'source signing verification requires independent governance' USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
@@ -628,12 +645,17 @@ BEGIN
      OR source_row.provider <> 'github' OR source_row.state NOT IN ('PENDING', 'ACTIVE')
      OR actor_id = source_row.created_by_account_id
      OR requested_evidence IS NULL OR pg_catalog.jsonb_typeof(requested_evidence) <> 'object'
+     OR requested_evidence ->> 'sourceConnectionId' IS DISTINCT FROM source_row.source_connection_id
+     OR requested_evidence ->> 'productId' IS DISTINCT FROM source_row.product_id
+     OR requested_evidence ->> 'sourceBranch' IS DISTINCT FROM source_row.default_branch
      OR requested_evidence ->> 'challenge' IS DISTINCT FROM source_row.signing_challenge
      OR requested_evidence ->> 'repository' IS DISTINCT FROM source_row.repository
      OR requested_evidence ->> 'repositoryId' IS NULL
      OR (source_row.repository_id IS NOT NULL
        AND source_row.repository_id IS DISTINCT FROM requested_evidence ->> 'repositoryId')
      OR requested_evidence ->> 'commit' IS NULL
+     OR requested_evidence ->> 'commit' !~ '^[0-9a-f]{40}$'
+     OR requested_evidence ->> 'proofPath' IS DISTINCT FROM '.well-known/modula-signing-source.json'
      OR clean_reason IS NULL OR pg_catalog.length(clean_reason) NOT BETWEEN 8 AND 1000 THEN
     RAISE EXCEPTION 'GitHub control evidence is incomplete' USING ERRCODE = '42501';
   END IF;
@@ -791,7 +813,7 @@ RETURNS BOOLEAN LANGUAGE SQL VOLATILE SECURITY DEFINER SET search_path = pg_cata
       AND (
         (publisher.trust_level = 'firstParty' AND signing_grant.first_party_authorized
           AND namespace.namespace = 'digital.modula')
-        OR (publisher.trust_level IS DISTINCT FROM 'firstParty'
+        OR (publisher.trust_level IN ('verifiedPublisher', 'reviewedCommunity')
           AND NOT signing_grant.first_party_authorized
           AND NOT public.greenfield_signing_reserved_module(job.module_id))
       )
@@ -1029,7 +1051,7 @@ CREATE FUNCTION public.greenfield_signing_grant_eligible(
       AND publisher.revoked_at IS NULL
       AND (
         (requested_first_party AND publisher.trust_level = 'firstParty')
-        OR (NOT requested_first_party AND publisher.trust_level IS DISTINCT FROM 'firstParty')
+        OR (NOT requested_first_party AND publisher.trust_level IN ('verifiedPublisher', 'reviewedCommunity'))
       )
       AND EXISTS (
         SELECT 1 FROM public.greenfield_publisher_owners AS owner
@@ -1528,7 +1550,7 @@ BEGIN
         AND identity.first_party_authorized
         AND signing_grant.first_party_authorized)
       OR
-      (publisher.trust_level IS DISTINCT FROM 'firstParty'
+      (publisher.trust_level IN ('verifiedPublisher', 'reviewedCommunity')
         AND identity.purpose = 'PUBLISHER')
     )
     AND public.greenfield_signing_job_authorized(release_job.job_id)

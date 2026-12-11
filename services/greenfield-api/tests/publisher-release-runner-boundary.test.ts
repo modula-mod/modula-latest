@@ -226,7 +226,9 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
     }).returning(['signing_challenge']).executeTakeFirstOrThrow()
     await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${sourceId},
-      ${JSON.stringify({repository, repositoryId: 'disposable-repository', commit: sourceCommit, challenge: source.signing_challenge})}::jsonb,
+      ${JSON.stringify({sourceConnectionId: sourceId, productId: moduleId, sourceBranch: 'main',
+        repository, repositoryId: 'disposable-repository', commit: sourceCommit,
+        challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
       'Disposable canonical signing boundary source proof')`.execute(publisherTrust)
     const activation = await sql<{request_id: string}>`
       SELECT public.greenfield_product_governance_request(${moduleId}, ${builderId}, 'ACTIVATE', NULL,

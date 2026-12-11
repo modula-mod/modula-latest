@@ -126,8 +126,10 @@ export class PublisherGovernanceService {
       || statement.challenge !== source.signing_challenge) {
       throw moduleError('FORBIDDEN', 'GitHub control proof does not match the stored challenge')
     }
-    const evidence = {repository: source.repository, repositoryId: String(repo.id), commit: commit.sha,
-      challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'}
+    const evidence = {sourceConnectionId: source.source_connection_id, productId: source.product_id,
+      sourceBranch: source.default_branch, repository: source.repository, repositoryId: String(repo.id),
+      commit: commit.sha, challenge: source.signing_challenge,
+      proofPath: '.well-known/modula-signing-source.json'}
     await this.withGovernance(async authorityDb => {
       await sql`SELECT public.greenfield_source_authority_verify(${operatorId}, ${sourceId}, ${JSON.stringify(evidence)}::jsonb, ${reason})`
         .execute(authorityDb)

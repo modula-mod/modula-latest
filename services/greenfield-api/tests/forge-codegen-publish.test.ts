@@ -282,6 +282,7 @@ describeIfDb('forge codegen + publish', () => {
     // the shared test DB. So Forge runs on <db>_forge, created on demand.
     const sharedUrl = new URL(databaseUrl!)
     const isolatedName = `${sharedUrl.pathname.replace(/^\//, '')}_forge`
+    if (!isolatedName.includes('test')) throw new Error('Forge isolation requires a disposable test database name')
     // CREATE DATABASE needs CREATEDB, which the restricted test role lacks
     // in CI; use the admin (superuser) connection when set, falling back
     // to the derived maintenance URL for local runs.
@@ -299,9 +300,10 @@ describeIfDb('forge codegen + publish', () => {
     const maintenance = new Client({connectionString: maintenanceUrl.toString()})
     await maintenance.connect()
     try {
+      // Recreate this suite-owned database so a previous local run cannot
+      // carry an obsolete migration checksum or authority fixture forward.
+      await maintenance.query(`DROP DATABASE IF EXISTS "${isolatedName}" WITH (FORCE)`)
       await maintenance.query(`CREATE DATABASE "${isolatedName}"${ownerClause}`)
-    } catch (error) {
-      if ((error as {code?: string}).code !== '42P04') throw error
     } finally {
       await maintenance.end()
     }
