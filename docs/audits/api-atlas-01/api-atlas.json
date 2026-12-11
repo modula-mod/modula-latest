@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/greenfield-online-signing-issuance-20261205",
-      "sourceSha256": "c62f0243e46458b89b39c9b7675c875e8437dc36ca6c865e696a9734f8bd6823",
-      "capturedAt": "2026-12-10T21:36:21.007Z",
+      "sourceSha256": "e311e51d21e7bafb98fdd95209d7a47b4ab5ba54660d4479028e2602d7842303",
+      "capturedAt": "2026-12-11T04:38:03.456Z",
       "routeCount": 1738
     },
     "status": "PASS"
