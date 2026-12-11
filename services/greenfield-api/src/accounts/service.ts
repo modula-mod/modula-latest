@@ -679,9 +679,11 @@ export class AccountService {
         if (account.primary_handle === handle) throw handleConflict()
         const nextChangeAt = await handleChangeNextAllowedAt(trx, accountId, now)
         if (nextChangeAt) {
+          // Pinned code (native #605): HANDLE_CHANGE_COOLDOWN 409,
+          // nextChangeAt for the caller's own account only.
           throw Object.assign(new Error('Handle was changed too recently'), {
-            code: 'CONFLICT',
-            details: {reason: 'handle_change_cooldown', nextChangeAt: nextChangeAt.toISOString()},
+            code: 'HANDLE_CHANGE_COOLDOWN',
+            details: {nextChangeAt: nextChangeAt.toISOString()},
           })
         }
         await assertHandleAvailable(trx, handle, {forAccountId: accountId, allowOwnReclaim: true, now})

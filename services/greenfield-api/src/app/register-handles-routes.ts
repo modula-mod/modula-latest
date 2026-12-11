@@ -24,7 +24,10 @@ function mapError(reply: FastifyReply, error: unknown, requestId: string, fallba
     }
     return sendError(reply, code, (error as Error).message || fallback, requestId)
   }
-  if (['VALIDATION_FAILED', 'NOT_FOUND', 'FORBIDDEN', 'CONFLICT', 'UNAUTHENTICATED'].includes(code ?? '')) {
+  // Deliberately no NOT_FOUND: no Handles route ever answers an
+  // envelope 404 for a handle state (native #605 pinned), so a 404
+  // can only mean the route is not on that server build.
+  if (['VALIDATION_FAILED', 'FORBIDDEN', 'CONFLICT', 'WATCHLIST_FULL', 'UNAUTHENTICATED'].includes(code ?? '')) {
     const details = (error as {details?: Record<string, unknown>})?.details
     return sendError(reply, code, (error as Error).message || fallback, requestId, details)
   }
@@ -42,6 +45,12 @@ function mapError(reply: FastifyReply, error: unknown, requestId: string, fallba
  * The durable per-account/day/IP check limits live in the service; the
  * Fastify configs here are only the coarse in-memory backstop every
  * route carries.
+ *
+ * Pinned contract (native #605): every answer is the standard envelope
+ * with NON-NULL data, PUT/DELETE watchlist included; invalid check is
+ * 200 status invalid; no envelope 404 for any handle state; cap is
+ * 409 WATCHLIST_FULL; cooldown (accounts route) 409
+ * HANDLE_CHANGE_COOLDOWN; check/watchlist shapes exactly design 2.5.
  */
 export async function registerHandlesRoutes(
   app: FastifyInstance,

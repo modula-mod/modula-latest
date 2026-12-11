@@ -71,7 +71,7 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
       const data = check.json().data
       expect(data).toMatchObject({handle: taken, status: 'claimed', rarity: null, watching: false})
       // No owner identity, no kind, no since-when, no money.
-      expect(Object.keys(data).sort()).toEqual(['handle', 'me', 'rarity', 'status', 'watching'])
+      expect(Object.keys(data).sort()).toEqual(['handle', 'rarity', 'status', 'watching'])
       const publicCheck = await app.inject({method: 'GET', url: `/v1/accounts/handles/${taken}/availability`})
       expect(publicCheck.json().data).toEqual({handle: taken, available: false, reason: 'unavailable'})
     }
@@ -113,7 +113,9 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     expect(free.status).toBe('available')
     expect(free.rarity.rarityVersion).toBe(1)
     expect(free.rarity.factors.reduce((sum: number, f: any) => sum + f.points, 0)).toBe(free.rarity.score)
-    expect(free.me).toEqual({handle: user.handle, nextChangeAt: null})
+    // Exactly design 2.5 / native #605 pinned shape, non-null data.
+    expect(Object.keys(free).sort()).toEqual(['handle', 'rarity', 'status', 'watching'])
+    expect(Object.keys(free.rarity).sort()).toEqual(['factors', 'rarityVersion', 'score', 'tier'])
     // Signed-in only; oversized bodies are the schema's job.
     expect((await app.inject({method: 'POST', url: '/v1/handles/check', payload: {handle: 'nova'}})).statusCode).toBe(401)
     expect((await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: 'x'.repeat(65)})).statusCode).toBe(400)
@@ -142,12 +144,11 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     // The previous holder sees it as available to reclaim.
     const own = await authed(user.accessToken, 'POST', '/v1/handles/check', {handle: user.handle})
     expect(own.json().data.status).toBe('available')
-    expect(own.json().data.me.nextChangeAt).not.toBeNull()
 
     // Second change inside 30 days: stable cooldown refusal + date.
     const tooSoon = await authed(user.accessToken, 'POST', '/v1/accounts/me/handle', {handle: h('hdthird')})
     expect(tooSoon.statusCode, tooSoon.body).toBe(409)
-    expect(tooSoon.json().error.details).toMatchObject({reason: 'handle_change_cooldown'})
+    expect(tooSoon.json().error.code).toBe('HANDLE_CHANGE_COOLDOWN')
     expect(tooSoon.json().error.details.nextChangeAt).toBeTruthy()
 
     // Hold expired: claimable by somebody else (update, not PK trap).
@@ -187,6 +188,7 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     const added = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${wanted}`)
     expect(added.statusCode, added.body).toBe(200)
     expect(added.json().data).toMatchObject({handle: wanted, status: 'available', watching: true})
+    expect(added.json().data).not.toBeNull()
     const again = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${wanted}`)
     expect(again.statusCode).toBe(200)
     expect(again.json().data.addedAt).toBe(added.json().data.addedAt)
@@ -199,7 +201,8 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     // watchlist read tells the truth with no rarity and no owner.
     expect((await authed(other.accessToken, 'POST', '/v1/accounts/me/handle', {handle: wanted})).statusCode).toBe(200)
     const list = await authed(user.accessToken, 'GET', '/v1/me/handle-watchlist')
-    expect(list.json().data.cap).toBe(25)
+    expect(Object.keys(list.json().data)).toEqual(['items'])
+    expect(list.json().data.items[0].addedAt).toBeTruthy()
     expect(list.json().data.items).toHaveLength(1)
     expect(list.json().data.items[0]).toMatchObject({handle: wanted, status: 'claimed', rarity: null})
     // Private: the other account's watchlist is empty, not shared.
@@ -212,11 +215,19 @@ describeIfDb('Handles v1 + namespace (migration 182)', () => {
     }
     const capped = await authed(user.accessToken, 'PUT', `/v1/me/handle-watchlist/${h('onemore')}`)
     expect(capped.statusCode).toBe(409)
-    expect(capped.json().error.details).toMatchObject({reason: 'watchlist_cap_reached', cap: 25})
+    expect(capped.json().error.code).toBe('WATCHLIST_FULL')
+    expect(capped.json().error.details).toMatchObject({cap: 25})
 
     const removed = await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${wanted}`)
     expect(removed.json().data).toEqual({handle: wanted, watching: false})
-    expect((await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${wanted}`)).statusCode).toBe(200)
+    // Idempotent and never an envelope 404: deleting a handle that is
+    // not watched (or does not exist) is still 200 with non-null data.
+    const removedAgain = await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${wanted}`)
+    expect(removedAgain.statusCode).toBe(200)
+    expect(removedAgain.json().data).toEqual({handle: wanted, watching: false})
+    const unknown = await authed(user.accessToken, 'DELETE', `/v1/me/handle-watchlist/${h('neverexisted')}`)
+    expect(unknown.statusCode).toBe(200)
+    expect(unknown.json().data.watching).toBe(false)
   })
 
   it('claimed beats reserved and blocked; blocked table rows are generic', async () => {

@@ -192,6 +192,7 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
     code === 'PASSKEY_NOT_FOUND' ||
     code === 'AUTH_METHOD_UNAVAILABLE' ||
     code === 'ACCOUNT_SUSPENDED' ||
+    code === 'HANDLE_CHANGE_COOLDOWN' ||
     code === 'CAPABILITY_DISABLED'
   ) {
     // Structured details ride along when a domain error carries them

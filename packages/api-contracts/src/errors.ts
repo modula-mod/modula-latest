@@ -64,8 +64,13 @@ export type ApiErrorCode =
   | 'APPROVAL_REJECTED'
   | 'EXECUTION_ALREADY_COMPLETED'
   | 'EXECUTION_FAILED'
+  | 'WATCHLIST_FULL'
+  | 'HANDLE_CHANGE_COOLDOWN'
 
-/** Frozen v1 HTTP mapping. Changes require a versioned contract amendment. */
+/** Frozen v1 HTTP mapping. Changes require a versioned contract amendment.
+ * Amendment (Handles v1, 2026-12-11, native #605 pinned contract):
+ * WATCHLIST_FULL and HANDLE_CHANGE_COOLDOWN, both 409 — a bare CONFLICT
+ * cannot tell the client which refusal it is showing. */
 export const API_ERROR_HTTP_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   BAD_REQUEST: 400,
   VALIDATION_FAILED: 400,
@@ -132,6 +137,8 @@ export const API_ERROR_HTTP_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   APPROVAL_REJECTED: 409,
   EXECUTION_ALREADY_COMPLETED: 409,
   EXECUTION_FAILED: 500,
+  WATCHLIST_FULL: 409,
+  HANDLE_CHANGE_COOLDOWN: 409,
 }
 
 /** Legacy names accepted for wire compatibility; servers emit the canonical code. */

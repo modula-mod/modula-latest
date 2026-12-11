@@ -3,7 +3,6 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {
   canonicalHandle,
-  handleChangeNextAllowedAt,
   handleInvalidReason,
   resolveHandle,
   type HandleResolution,
@@ -94,18 +93,6 @@ export class HandleMarketplaceService {
     }
   }
 
-  /** The caller's own line for the screen: current handle, and their cooldown only. */
-  async me(accountId: string): Promise<{handle: string; nextChangeAt: string | null}> {
-    const account = await this.db
-      .selectFrom('greenfield_accounts')
-      .select('primary_handle')
-      .where('account_id', '=', accountId)
-      .executeTakeFirst()
-    if (!account) throw domainError('NOT_FOUND', 'Account not found')
-    const next = await handleChangeNextAllowedAt(this.db, accountId, this.clock())
-    return {handle: account.primary_handle, nextChangeAt: next?.toISOString() ?? null}
-  }
-
   /**
    * Exact-handle check. Invalid input is an answer (200, status
    * invalid), not an error; the route schema rejects only non-string /
@@ -113,7 +100,7 @@ export class HandleMarketplaceService {
    * the limiter is what makes enumeration slow, and exempting invalid
    * strings would not change that, only complicate it.
    */
-  async check(accountId: string, raw: string, ip: string | null): Promise<HandleCheckResult & {me: {handle: string; nextChangeAt: string | null}}> {
+  async check(accountId: string, raw: string, ip: string | null): Promise<HandleCheckResult> {
     await this.enforceCheckLimits(accountId, ip)
     const resolution = await resolveHandle(this.db, raw, {forAccountId: accountId, allowOwnReclaim: true, now: this.clock()})
     const watched = await this.db
@@ -122,7 +109,9 @@ export class HandleMarketplaceService {
       .where('account_id', '=', accountId)
       .where('handle', '=', resolution.handle)
       .executeTakeFirst()
-    return {...this.present(resolution, Boolean(watched)), me: await this.me(accountId)}
+    // Exactly the design 2.5 shape (native #605 pinned): handle,
+    // status, reasonCode?, isCurrent?, rarity|null, watching.
+    return this.present(resolution, Boolean(watched))
   }
 
   async watchlist(accountId: string) {
@@ -139,7 +128,7 @@ export class HandleMarketplaceService {
       const resolution = await resolveHandle(this.db, row.handle, {forAccountId: accountId, allowOwnReclaim: true, now: this.clock()})
       items.push({...this.present(resolution, true), addedAt: row.created_at.toISOString()})
     }
-    return {items, cap: HANDLE_WATCHLIST_CAP, me: await this.me(accountId)}
+    return {items}
   }
 
   async watch(accountId: string, raw: string): Promise<HandleCheckResult & {addedAt: string}> {
@@ -165,8 +154,10 @@ export class HandleMarketplaceService {
         .where('account_id', '=', accountId)
         .executeTakeFirst()
       if ((count?.count ?? 0) >= HANDLE_WATCHLIST_CAP) {
-        throw domainError('CONFLICT', `You can watch at most ${HANDLE_WATCHLIST_CAP} handles`, {
-          details: {reason: 'watchlist_cap_reached', cap: HANDLE_WATCHLIST_CAP},
+        // Pinned code (native #605): WATCHLIST_FULL, not a bare
+        // CONFLICT the client cannot tell from any other refusal.
+        throw domainError('WATCHLIST_FULL', `You can watch at most ${HANDLE_WATCHLIST_CAP} handles`, {
+          details: {cap: HANDLE_WATCHLIST_CAP},
         })
       }
       const now = this.clock()
