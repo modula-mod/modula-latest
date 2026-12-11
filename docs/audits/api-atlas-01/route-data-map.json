@@ -12730,6 +12730,26 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#attachPublisherToIdentity"
     ]
   },
+  "GET /v1/me/identities/:actorId/summary": {
+    "reads": [
+      "actors",
+      "follows",
+      "greenfield_broadcast_channels",
+      "greenfield_communities",
+      "greenfield_publisher_owners",
+      "posts",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#identitySummary",
+      "services/greenfield-api/src/domains/identity-transfer/service.ts#summaryForActor"
+    ]
+  },
   "POST /v1/me/identities/:actorId/transfers": {
     "reads": [
       "actors",

@@ -8,21 +8,21 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/intelligence-ledger-privacy",
-      "sourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34",
-      "capturedAt": "2026-12-10T21:02:12.051Z",
-      "routeCount": 1725
+      "branch": "fix/phone1211-identity-summary",
+      "sourceSha256": "53231910e8af9625b672391e15924b90ba9e3087df15ce1f0f65a4c5a56929e7",
+      "capturedAt": "2026-12-11T14:40:23.302Z",
+      "routeCount": 1727
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1725,
-    "applicationRuntimeRoutes": 1229,
-    "mappedApplicationRoutes": 1229,
+    "runtimeMethodRoutes": 1727,
+    "applicationRuntimeRoutes": 1230,
+    "mappedApplicationRoutes": 1230,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1229,
+    "sourceRoutes": 1230,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 496,
+    "explicitlyExcludedFrameworkRoutes": 497,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2016,6 +2016,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/me/identities/:actorId/summary",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/me/identity-transfers/incoming",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2506,7 +2511,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1725 = 1229 application + 496 framework-derived"
+    "equation": "1727 = 1230 application + 497 framework-derived"
   },
   "routes": [
     {
@@ -7993,7 +7998,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 130
+        "line": 134
       },
       "handler": "inline",
       "controllerServices": [],
@@ -8091,7 +8096,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 137
+        "line": 141
       },
       "handler": "inline",
       "controllerServices": [
@@ -86282,7 +86287,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 78
+        "line": 79
       },
       "handler": "inline",
       "controllerServices": [
@@ -86360,7 +86365,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86386,7 +86393,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 76
+        "line": 77
       },
       "handler": "inline",
       "controllerServices": [
@@ -86470,7 +86477,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86583,7 +86592,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86696,7 +86707,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86804,7 +86817,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86830,7 +86845,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 116
+        "line": 120
       },
       "handler": "inline",
       "controllerServices": [
@@ -86912,7 +86927,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -86938,7 +86955,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 114
+        "line": 118
       },
       "handler": "inline",
       "controllerServices": [
@@ -87020,7 +87037,122 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
+        "tests": [
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/identity-transfer.integration.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. No Fastify request/response schema is registered; validation, if present, is handler/service-level.",
+      "contract": null
+    },
+    {
+      "id": "GET /v1/me/identities/:actorId/summary",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/me/identities/:actorId/summary",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/identities/:actorId/summary",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
+        "line": 82
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "service.identitySummary"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "social:read"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [],
+        "body": [],
+        "explicitFastifySchema": false,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        401,
+        403,
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "actors",
+          "follows",
+          "greenfield_broadcast_channels",
+          "greenfield_communities",
+          "greenfield_publisher_owners",
+          "posts",
+          "profiles",
+          "the"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts#identitySummary",
+          "services/greenfield-api/src/domains/identity-transfer/service.ts#summaryForActor"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -87046,7 +87178,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 81
+        "line": 85
       },
       "handler": "inline",
       "controllerServices": [
@@ -87138,7 +87270,9 @@
       "externalIntegrations": [],
       "callers": {
         "clients": [],
-        "server": [],
+        "server": [
+          "services/greenfield-api/src/domains/identity-transfer/service.ts"
+        ],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
@@ -87164,7 +87298,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 95
+        "line": 99
       },
       "handler": "inline",
       "controllerServices": [
@@ -87273,7 +87407,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 98
+        "line": 102
       },
       "handler": "inline",
       "controllerServices": [
@@ -87395,7 +87529,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 111
+        "line": 115
       },
       "handler": "inline",
       "controllerServices": [
@@ -87507,7 +87641,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 109
+        "line": 113
       },
       "handler": "inline",
       "controllerServices": [
@@ -87619,7 +87753,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-identity-transfer-routes.ts",
-        "line": 93
+        "line": 97
       },
       "handler": "inline",
       "controllerServices": [
@@ -146804,6 +146938,7 @@
         "POST /v1/me/identities/:actorId/page",
         "DELETE /v1/me/identities/:actorId/publishers",
         "POST /v1/me/identities/:actorId/publishers",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "PATCH /v1/me/membership/badge-visibility",
@@ -151363,6 +151498,7 @@
         "GET /v1/feed/home",
         "POST /v1/me/close-friends",
         "GET /v1/me/export",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "GET /v1/me/recap/:year",
@@ -155985,6 +156121,7 @@
         "POST /v1/channels/:channelId/messages/:messageId/poll/vote",
         "POST /v1/channels/:channelId/messages/:messageId/react",
         "GET /v1/channels/:channelId/messages/:messageId/reactions",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "GET /v1/pages/:actorId/communities"
@@ -157672,6 +157809,7 @@
         "PATCH /v1/communities/:communityId/settings",
         "DELETE /v1/connections/:connectionId",
         "POST /v1/connections/:connectionId/refresh",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "GET /v1/pages/:actorId/communities",
@@ -183745,6 +183883,7 @@
         "POST /v1/developer/publishers/:publisherId/namespaces",
         "DELETE /v1/me/identities/:actorId/publishers",
         "POST /v1/me/identities/:actorId/publishers",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "POST /v1/miniapps/:id/publish",
@@ -196483,6 +196622,7 @@
         "GET /v1/hashtags/suggest",
         "GET /v1/me/digest/daily",
         "GET /v1/me/export",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
         "GET /v1/me/recap/:year",
@@ -197170,6 +197310,7 @@
         "GET /v1/me/export",
         "GET /v1/me/identities",
         "POST /v1/me/identities",
+        "GET /v1/me/identities/:actorId/summary",
         "POST /v1/me/identities/:actorId/transfers",
         "GET /v1/me/identity-transfers",
         "POST /v1/me/identity-transfers/:transferId/accept",
