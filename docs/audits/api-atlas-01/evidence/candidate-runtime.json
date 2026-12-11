@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T21:02:12.051Z",
+  "capturedAt": "2026-12-11T04:43:07.406Z",
   "source": {
-    "branch": "feat/intelligence-ledger-privacy",
-    "headAtCapture": "34fdedec50d8307dba73e42ad4a3f5eef0b941cf",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34"
+    "branch": "feat/security-status-endpoint",
+    "headAtCapture": "46203b9351c585ff173010a908405f635399f9e5",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "d8c924b00329d513cbd35f821a3eb1adabd894d8c778de738dd170f2db940593"
   },
   "runtimeRoutes": [
     {
@@ -9114,6 +9114,24 @@
       "method": "DELETE",
       "url": "/v1/accounts/me/sessions",
       "path": "/v1/accounts/me/sessions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/auth/totp/status",
+      "path": "/v1/auth/totp/status",
       "prefix": "",
       "schema": null,
       "config": null,

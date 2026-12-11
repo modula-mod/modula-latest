@@ -4320,7 +4320,8 @@
   },
   "POST /v1/auth/totp/enroll": {
     "reads": [
-      "greenfield_accounts"
+      "greenfield_accounts",
+      "greenfield_totp_credentials"
     ],
     "writes": [
       "greenfield_authentication_methods",
@@ -4334,6 +4335,19 @@
       "services/greenfield-api/src/auth/mfa/totp.ts#executeWrite",
       "services/greenfield-api/src/auth/mfa/totp.ts#forDb",
       "services/greenfield-api/src/auth/mfa/totp.ts#getActiveAccount"
+    ]
+  },
+  "GET /v1/auth/totp/status": {
+    "reads": [
+      "greenfield_auth_challenges",
+      "greenfield_totp_credentials"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/auth/mfa/totp.ts#status"
     ]
   },
   "POST /v1/auth/totp/verify": {
