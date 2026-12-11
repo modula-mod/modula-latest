@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T21:02:12.051Z",
+  "capturedAt": "2026-12-11T04:45:13.645Z",
   "source": {
-    "branch": "feat/intelligence-ledger-privacy",
-    "headAtCapture": "34fdedec50d8307dba73e42ad4a3f5eef0b941cf",
+    "branch": "server/audit-comms-mail-idempotency",
+    "headAtCapture": "ebe4e4310a5bbe358c0daf575bdfbbd0be0a22f7",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "20afd812c43712077fc4b2ea879767abac90d7d95a88008230f2cdfc66573a34"
+    "apiSourceSha256": "d442dbff0dc1c4f74f6085b3a216e765dc3af15bdd97909ce5c4c440431a5431"
   },
   "runtimeRoutes": [
     {
