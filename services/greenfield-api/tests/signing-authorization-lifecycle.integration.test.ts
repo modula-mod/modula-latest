@@ -5,6 +5,7 @@ import pg from 'pg'
 import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest'
 import type {AppConfig} from '../src/config/index.js'
 import {createDb, type ModulaDb} from '../src/database/client.js'
+import {GreenfieldAccountDataService} from '../src/account-data/service.js'
 import {registerDeveloperRoutes} from '../src/developers/routes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {approvalFactsSha256, buildPublisherReleaseApprovalFacts} from '../src/modules/release-signing.js'
@@ -622,4 +623,35 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
         .where('job_id', '=', jobId).execute()
     }
   }, 60_000)
+
+  it('lets an authenticated deletion close a builder profile and archive owned products without restoring signing', async () => {
+    await expect(api.deleteFrom('greenfield_developer_profiles').where('account_id', '=', halfId)
+      .execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_profiles').set({status: 'CLOSED'})
+      .where('account_id', '=', halfId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_products').set({state: 'ARCHIVED'})
+      .where('product_id', '=', productId).execute()).rejects.toMatchObject({code: '42501'})
+    const before = await api.selectFrom('greenfield_developer_products').select('signing_epoch')
+      .where('product_id', '=', productId).executeTakeFirstOrThrow()
+    const accountData = new GreenfieldAccountDataService(api)
+    const request = await accountData.requestDeletion(halfId, `signing-closure-${suffix}`,
+      {at: new Date(), strength: 'strong'}, true)
+    await api.updateTable('greenfield_account_data_requests').set({not_before: new Date(0)})
+      .where('data_request_id', '=', request.data_request_id).execute()
+    const completed = await accountData.advance(halfId, request.data_request_id)
+    expect(completed.request.state).toBe('COMPLETED')
+    expect((await api.selectFrom('greenfield_developer_profiles').select('status')
+      .where('account_id', '=', halfId).executeTakeFirstOrThrow()).status).toBe('CLOSED')
+    const archived = await api.selectFrom('greenfield_developer_products').select(['state', 'signing_epoch'])
+      .where('product_id', '=', productId).executeTakeFirstOrThrow()
+    expect(archived.state).toBe('ARCHIVED')
+    expect(Number(archived.signing_epoch)).toBe(Number(before.signing_epoch) + 1)
+    await expect(api.updateTable('greenfield_developer_profiles').set({status: 'ACTIVE'})
+      .where('account_id', '=', halfId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(api.updateTable('greenfield_developer_products').set({state: 'ACTIVE'})
+      .where('product_id', '=', productId).execute()).rejects.toMatchObject({code: '42501'})
+    await expect(new PublisherOnlineSigningAuthority(api, config).requireAuthorization({
+      accountId: halfId, publisherId, moduleId: productId, sourceRepository: repository,
+    })).rejects.toMatchObject({code: 'SIGNING_AUTHORIZATION_REQUIRED'})
+  })
 })

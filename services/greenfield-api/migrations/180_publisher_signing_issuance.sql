@@ -207,6 +207,25 @@ CREATE TRIGGER greenfield_product_governance_event_guard
   BEFORE INSERT OR UPDATE OR DELETE ON public.greenfield_product_governance_events
   FOR EACH ROW EXECUTE FUNCTION public.greenfield_product_governance_event_guard();
 
+-- Account deletion is a separate, step-up authenticated terminal lifecycle.
+-- Its account-data service may close signing eligibility only while the matching
+-- deletion request is actually being processed after the retention window.
+CREATE FUNCTION public.greenfield_signing_account_closure_pending(requested_account_id TEXT)
+RETURNS BOOLEAN LANGUAGE SQL VOLATILE SECURITY DEFINER SET search_path = pg_catalog AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.greenfield_account_data_requests AS request
+    JOIN public.greenfield_account_data_request_domains AS core
+      ON core.data_request_id = request.data_request_id
+     AND core.domain_kind = 'GREENFIELD_CORE' AND core.state = 'PENDING'
+    WHERE request.account_id = requested_account_id
+      AND request.requested_by_account_id = requested_account_id
+      AND request.request_type = 'DELETE' AND request.state = 'DELETING'
+      AND request.recent_auth_strength IS NOT NULL AND request.recent_auth_strength <> 'low'
+      AND request.not_before <= pg_catalog.clock_timestamp()
+      AND request.cancelled_at IS NULL
+  );
+$$;
+
 CREATE FUNCTION public.greenfield_product_state_guard()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
@@ -214,6 +233,17 @@ BEGIN
     IF NEW.state <> 'DRAFT' OR NEW.signing_epoch <> 0 THEN
       RAISE EXCEPTION 'new developer products begin in DRAFT' USING ERRCODE = '42501';
     END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.state = 'ARCHIVED' AND OLD.state <> 'ARCHIVED'
+     AND SESSION_USER::NAME = 'modula_api'::NAME
+     AND OLD.owner_account_id IS NOT NULL
+     AND NEW.owner_account_id IS NOT DISTINCT FROM OLD.owner_account_id
+     AND NEW.owner_organisation_id IS NOT DISTINCT FROM OLD.owner_organisation_id
+     AND NEW.publisher_id IS NOT DISTINCT FROM OLD.publisher_id
+     AND NEW.signing_epoch IS NOT DISTINCT FROM OLD.signing_epoch
+     AND public.greenfield_signing_account_closure_pending(OLD.owner_account_id) THEN
+    NEW.signing_epoch := OLD.signing_epoch + 1;
     RETURN NEW;
   END IF;
   IF TG_OP = 'UPDATE' AND (
@@ -711,6 +741,18 @@ CREATE INDEX greenfield_publisher_signing_grants_history_idx
 CREATE FUNCTION public.greenfield_signing_profile_guard()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
+  IF NEW.account_id IS DISTINCT FROM OLD.account_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'developer profile identity cannot be changed' USING ERRCODE = '42501';
+  END IF;
+  IF OLD.status = 'CLOSED' AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'closed developer profiles cannot be reactivated' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.status = 'CLOSED' AND OLD.status <> 'CLOSED'
+     AND SESSION_USER::NAME = 'modula_api'::NAME
+     AND public.greenfield_signing_account_closure_pending(OLD.account_id) THEN
+    RETURN NEW;
+  END IF;
   IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status
      AND NOT public.greenfield_publisher_authority_has('PUBLISHER_TRUST_AUTHORITY') THEN
     RAISE EXCEPTION 'developer profile status requires independent governance' USING ERRCODE = '42501';
@@ -721,6 +763,9 @@ $$;
 CREATE TRIGGER greenfield_signing_profile_guard
   BEFORE UPDATE ON public.greenfield_developer_profiles
   FOR EACH ROW EXECUTE FUNCTION public.greenfield_signing_profile_guard();
+-- Deleting and reinserting an ACTIVE profile would otherwise erase CLOSED
+-- and bypass the terminal status guard while a publisher grant still exists.
+REVOKE DELETE ON public.greenfield_developer_profiles FROM modula_api, modula_worker;
 
 -- Once a builder has a live publisher grant, a shared API login cannot add
 -- that builder to another product-owning organisation under that publisher.
@@ -1388,6 +1433,7 @@ REVOKE ALL ON FUNCTION public.greenfield_product_governance_event_guard() FROM P
 REVOKE ALL ON FUNCTION public.greenfield_programme_event_guard() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.greenfield_publisher_governance_event_guard() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.greenfield_product_state_guard() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.greenfield_signing_account_closure_pending(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.greenfield_source_signing_guard() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.greenfield_programme_state_guard() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.greenfield_namespace_state_guard() FROM PUBLIC;
