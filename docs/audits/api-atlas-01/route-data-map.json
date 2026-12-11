@@ -10193,7 +10193,6 @@
   },
   "POST /v1/handles/check": {
     "reads": [
-      "greenfield_accounts",
       "greenfield_handle_watchlist"
     ],
     "writes": [
@@ -10207,7 +10206,6 @@
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#check",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#countCheck",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#enforceCheckLimits",
-      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#me",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present"
     ]
   },
@@ -13155,7 +13153,6 @@
   },
   "GET /v1/me/handle-watchlist": {
     "reads": [
-      "greenfield_accounts",
       "greenfield_handle_watchlist"
     ],
     "writes": [],
@@ -13163,7 +13160,6 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#me",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present",
       "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watchlist"
     ]
@@ -13182,6 +13178,7 @@
   },
   "PUT /v1/me/handle-watchlist/:handle": {
     "reads": [
+      "any",
       "greenfield_handle_watchlist"
     ],
     "writes": [
