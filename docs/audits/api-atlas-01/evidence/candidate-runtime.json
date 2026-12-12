@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T16:14:28.125Z",
+  "capturedAt": "2026-12-12T16:42:30.989Z",
   "source": {
-    "branch": "feat/product-page-metadata-1212",
-    "headAtCapture": "78a710c7103a17663f20994d8ce2a5284f96edac",
+    "branch": "feat/find29-gubic-home-1212",
+    "headAtCapture": "66f46915abb76523aabcc95581d3dd1368d3ba27",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "7ca17a979a8f61f8d8393bc10938879fb81ba4f7038341114127d94f825f68b2"
+    "apiSourceSha256": "b2bb0fd088c00f5e805da8a785979e252ce9a43f16314b5a1b5cdb3d96cc2e1b"
   },
   "runtimeRoutes": [
     {
@@ -28804,6 +28804,33 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/gubic/me/activity-sharing",
+      "path": "/v1/gubic/me/activity-sharing",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
