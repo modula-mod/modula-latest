@@ -268,6 +268,16 @@ export type PostArticleSummaryDto = {
 export type PostArticleDto = PostArticleSummaryDto & {
   postId: string
   body: ArticleBlock[]
+  /**
+   * Find 226: resolved URLs for attachment-backed images (header and
+   * in-body), keyed by attachmentId. A side map, never a `url` injected
+   * into a block: the input contract is attachmentId XOR url, so blocks
+   * must round-trip through a patch unchanged. Omitted when the article
+   * has no attachment images. No new disclosure — these are the same
+   * URLs `renderedHtml` and `headerImageUrl` already carry, behind the
+   * same audience check.
+   */
+  imageUrls?: Record<string, string>
   /** Server-rendered from the blocks (escaped, http(s) links only). */
   renderedHtml: string
   version: number

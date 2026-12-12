@@ -393,4 +393,62 @@ describeIfDb('Posts P12 long-form posts', () => {
     })
     expect(res.statusCode, res.body).toBe(400)
   })
+
+  it('find 226: maps attachment image URLs beside raw blocks, audience check first', async () => {
+    const author = await createVerifiedUser(`art-img-${suffix}`, 'Article Images')
+    const other = await createVerifiedUser(`art-img-oth-${suffix}`, 'Article Images Other')
+    const headerId = await uploadReadyImage(author)
+    const inBodyId = await uploadReadyImage(author)
+    const postId = await createPost(author, {
+      text: '',
+      audience: 'private',
+      article: {
+        title: 'Pictures',
+        headerImageAttachmentId: headerId,
+        body: [
+          {type: 'paragraph', spans: [{text: 'Before the picture.'}]},
+          {type: 'image', attachmentId: inBodyId, altText: 'Uploaded', caption: 'Mine'},
+          {type: 'image', url: 'https://example.com/external.png', altText: 'External'},
+        ],
+      },
+    })
+
+    // Non-viewers are refused before any URL exists in the response.
+    for (const refused of [await authed(other, 'GET', `/v1/posts/${postId}/article`), await anon('GET', `/v1/posts/${postId}/article`)]) {
+      expect(refused.statusCode, refused.body).toBe(404)
+      expect(refused.body).not.toContain(inBodyId)
+      expect(refused.body).not.toContain('imageUrls')
+    }
+
+    const article = await authed(author, 'GET', `/v1/posts/${postId}/article`)
+    expect(article.statusCode, article.body).toBe(200)
+    const data = article.json().data
+    // Header and in-body attachments both resolve, keyed by attachmentId,
+    // to exactly the URLs renderedHtml / headerImageUrl already carried.
+    expect(Object.keys(data.imageUrls).sort()).toEqual([headerId, inBodyId].sort())
+    expect(data.imageUrls[inBodyId]).toContain(`/v1/attachments/${inBodyId}/content`)
+    expect(data.imageUrls[headerId]).toBe(data.headerImageUrl)
+    expect(data.renderedHtml).toContain(data.imageUrls[inBodyId])
+    // Blocks stay raw: attachment blocks gain no url (a patch round-trip
+    // must not trip attachmentId XOR url), external blocks are untouched
+    // and never enter the map.
+    expect(data.body[1]).toEqual({type: 'image', attachmentId: inBodyId, altText: 'Uploaded', caption: 'Mine'})
+    expect(data.body[2]).toEqual({type: 'image', url: 'https://example.com/external.png', altText: 'External'})
+
+    // The raw blocks really do round-trip through a patch.
+    const patched = await authed(author, 'PATCH', `/v1/posts/${postId}/article`, {
+      expectedVersion: data.version,
+      body: data.body,
+    })
+    expect(patched.statusCode, patched.body).toBe(200)
+    expect(patched.json().data.imageUrls[inBodyId]).toBe(data.imageUrls[inBodyId])
+
+    // No attachment images: the additive field is simply absent, so old
+    // clients see the payload they always saw.
+    const plainId = await createPost(author, {text: '', article: articleBody({title: 'No Uploads'})})
+    const plain = await authed(author, 'GET', `/v1/posts/${plainId}/article`)
+    expect(plain.statusCode, plain.body).toBe(200)
+    expect(plain.json().data).not.toHaveProperty('imageUrls')
+    expect(plain.json().data.body).toHaveLength(7)
+  })
 })
