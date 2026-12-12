@@ -9900,7 +9900,9 @@
       "greenfield_gubic_activity_sharing",
       "greenfield_gubic_library_items",
       "greenfield_gubic_play_sessions",
-      "profiles"
+      "on",
+      "profiles",
+      "the"
     ],
     "writes": [],
     "emits": [],

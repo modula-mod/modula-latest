@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T03:22:11.999Z for branch `feat/find29-gubic-home-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T04:30:14.253Z for branch `feat/find29-gubic-home-1212`; this does not claim deployment.
 
 - Runtime method routes: 1762
 - Application routes: 1255
@@ -29785,7 +29785,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `actors`, `blocks`, `follows`, `greenfield_accounts`, `greenfield_actor_presence`, `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`, `greenfield_gubic_activity_sharing`, `greenfield_gubic_library_items`, `greenfield_gubic_play_sessions`, `profiles`
+- Database reads: `actors`, `blocks`, `follows`, `greenfield_accounts`, `greenfield_actor_presence`, `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`, `greenfield_gubic_activity_sharing`, `greenfield_gubic_library_items`, `greenfield_gubic_play_sessions`, `on`, `profiles`, `the`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed

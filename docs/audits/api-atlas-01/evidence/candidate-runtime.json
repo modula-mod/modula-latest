@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T03:22:11.999Z",
+  "capturedAt": "2026-12-12T04:30:14.253Z",
   "source": {
     "branch": "feat/find29-gubic-home-1212",
-    "headAtCapture": "4b3b4fc37554309287f2dc88d538e1e43a4cacdd",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "e0cf808156aad87070a58ca1aad3608cab2a9592c4a5da9e9648b86289be29ea"
+    "headAtCapture": "6fe6995bcf4f190f6cf6057091db85fa6f4b9cbc",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "289ab47d4f3a63afe84ef8c88ba7dd2e81d08ffddff052e91250bf33d7323cf7"
   },
   "runtimeRoutes": [
     {

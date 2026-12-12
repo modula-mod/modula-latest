@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/find29-gubic-home-1212",
-      "sourceSha256": "e0cf808156aad87070a58ca1aad3608cab2a9592c4a5da9e9648b86289be29ea",
-      "capturedAt": "2026-12-12T03:22:11.999Z",
+      "sourceSha256": "289ab47d4f3a63afe84ef8c88ba7dd2e81d08ffddff052e91250bf33d7323cf7",
+      "capturedAt": "2026-12-12T04:30:14.253Z",
       "routeCount": 1762
     },
     "status": "PASS"
@@ -67908,7 +67908,9 @@
           "greenfield_gubic_activity_sharing",
           "greenfield_gubic_library_items",
           "greenfield_gubic_play_sessions",
-          "profiles"
+          "on",
+          "profiles",
+          "the"
         ],
         "writes": [],
         "evidence": [
