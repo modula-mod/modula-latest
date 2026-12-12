@@ -63,7 +63,7 @@ describeIfDb('GUBIC play platform (library, sessions, lobbies, achievements, sub
     // Registry publication is covered by registry suites; stub the published projection here.
     const game = {gameId: GAME, title: 'Orbit Tap', release: {version: '1.0.0'}} as any
     play.catalogue.getGame = async (id: string) => { if (id !== GAME) throw Object.assign(new Error('Published game not found'), {code: 'NOT_FOUND'}); return game }
-    play.catalogue.listGames = async () => ({items: [game], nextCursor: null})
+    play.catalogue.allGames = async () => [game]
   })
 
   afterAll(async () => {
