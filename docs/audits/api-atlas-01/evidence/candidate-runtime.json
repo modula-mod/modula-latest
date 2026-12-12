@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T17:06:17.936Z",
+  "capturedAt": "2026-12-12T17:31:20.495Z",
   "source": {
-    "branch": "feat/forge-checklist-answer-provenance-1212",
-    "headAtCapture": "754350c25eefadfe80eb7377e48044f68b143d56",
+    "branch": "feat/explainable-notifications-1212",
+    "headAtCapture": "a3fe400a9ce466f9fdf71784b0ea7d26a9083d14",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "97edc02b9ea7090eab6e97072269f0c06567c5c4ec43f23780fced09b7e5c243"
+    "apiSourceSha256": "32cbc387932da38d06030abe6a16dccc57a6fc908f2c9d5ee2684d0180b440fc"
   },
   "runtimeRoutes": [
     {
@@ -11217,6 +11217,42 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/priority-rules",
+      "path": "/v1/notifications/priority-rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/priority-rules",
+      "path": "/v1/notifications/priority-rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/priority-correction",
+      "path": "/v1/notifications/:notificationId/priority-correction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/notifications/priority-rules/:ruleId",
+      "path": "/v1/notifications/priority-rules/:ruleId",
       "prefix": "",
       "schema": null,
       "config": null,
