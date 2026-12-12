@@ -574,7 +574,7 @@ export class AccountExportService {
         .execute(),
     ])
 
-    // Handle watchlist (migration 182): private intent data, exported
+    // Handle watchlist (migration 181): private intent data, exported
     // to its owner like everything else here; deletion is the FK cascade.
     const handleWatchlist = await this.db
       .selectFrom('greenfield_handle_watchlist')

@@ -8,14 +8,14 @@ const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
 
 /**
- * Handles v1 + namespace fixes (migration 182; design 2026-12-11
+ * Handles v1 + namespace fixes (migration 181; design 2026-12-11
  * Part 1.6 findings, Part 2.8 slices A+B) on disposable Postgres:
  * the whole namespace in one resolver, locked claim paths, primary-only
  * change, released hold, step-up + cooldown, truthful signed-in check,
  * rarity only when available, watchlist cap/idempotency/privacy, and
  * durable rate limits. No price, listing or owner field anywhere.
  */
-describeIfDb('Handles v1 + namespace (migration 182)', () => {
+describeIfDb('Handles v1 + namespace (migration 181)', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
   let suffix = ''

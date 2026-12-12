@@ -1,8 +1,6 @@
 -- Handles v1 + the namespace fixes it must not ship without (design
--- 2026-12-11, Part 2.2/2.3/2.6). Numbered 182 because 181 is held by an
--- open draft PR; the ordering guard will report the gap until 181 lands
--- or this branch is renumbered at merge time — that is deliberate, not
--- an oversight, and merge order is Andrei's call.
+-- 2026-12-11, Part 2.2/2.3/2.6). Renumbered 182 -> 181 on 2026-12-12
+-- on Andrei's instruction, closing the gap after 180.
 --
 -- 1. Released handles get a hold. Until now `handle` being the primary
 --    key made every released handle permanently unclaimable while
@@ -61,7 +59,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM greenfield_handles WHERE handle = word AND status = 'active')
        OR EXISTS (SELECT 1 FROM profiles WHERE lower(handle) = word AND deleted_at IS NULL)
        OR EXISTS (SELECT 1 FROM greenfield_bots WHERE lower(handle) = word) THEN
-      RAISE NOTICE '182_handle_marketplace: reserved word % is already claimed; skipped, not overridden', word;
+      RAISE NOTICE '181_handle_marketplace: reserved word % is already claimed; skipped, not overridden', word;
     ELSE
       INSERT INTO greenfield_reserved_identifiers (identifier, registry_version, applies_to, reason)
       VALUES (word, '2026-12-11.handles-v1', ARRAY['handle', 'mail_local_part'], 'brand-reserved')
@@ -74,5 +72,5 @@ GRANT SELECT ON greenfield_blocked_handles TO modula_api;
 GRANT SELECT, INSERT, DELETE ON greenfield_handle_watchlist TO modula_api;
 GRANT SELECT ON greenfield_blocked_handles, greenfield_handle_watchlist TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '182')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '181')
 ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=NOW();
