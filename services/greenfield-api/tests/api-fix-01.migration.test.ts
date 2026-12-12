@@ -227,6 +227,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '183_gubic_activity_sharing',
       '184_forge_checklist_answer_provenance',
       '185_explainable_notifications',
+      '186_moliboo_inventory_scrolls',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -234,7 +235,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('185')
+    expect(version.rows[0]?.value).toBe('186')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -243,7 +244,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
 
   it('applies the full migration chain to a fresh database', async () => {
     const applied = await migrateUp(freshUrl)
-    expect(applied.at(-1)).toBe('185_explainable_notifications')
+    expect(applied.at(-1)).toBe('186_moliboo_inventory_scrolls')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
     const table = await client.query(`SELECT to_regclass('public.follow_requests') AS name`)
@@ -260,11 +261,14 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     `)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     const canonicalMolibooItems = await client.query(`
-      SELECT count(*)::int AS count, count(*) FILTER (WHERE item_type = 'cosmetic')::int AS cosmetics
+      SELECT count(*)::int AS count, count(*) FILTER (WHERE item_type = 'cosmetic')::int AS cosmetics,
+             count(*) FILTER (WHERE item_type = 'scroll')::int AS scrolls
       FROM greenfield_moliboo_items
     `)
     expect(canonicalMolibooItems.rows[0]?.count).toBeGreaterThan(0)
-    expect(canonicalMolibooItems.rows[0]?.cosmetics).toBe(canonicalMolibooItems.rows[0]?.count)
+    // I1 (186) adds exactly one scroll definition to the cosmetic catalogue.
+    expect(canonicalMolibooItems.rows[0]?.scrolls).toBe(1)
+    expect(canonicalMolibooItems.rows[0]?.cosmetics + canonicalMolibooItems.rows[0]?.scrolls).toBe(canonicalMolibooItems.rows[0]?.count)
     // 098 runs outside the runner transaction: the CONCURRENTLY build must leave a valid index.
     const expiryIndex = await client.query(`
       SELECT i.indisvalid, i.indisready, pg_get_indexdef(i.indexrelid) AS definition
@@ -312,6 +316,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // 172 is reversible (Forge universal codegen): the next migrateDown rolls it back to 171;
     // 171 is reversible (post edit text cap): the next migrateDown rolls it back to 170,
     // and the sequence below then walks the chain back through 170, 169, 168 and on to 136.
+    expect(await migrateDown(freshUrl)).toBe('186_moliboo_inventory_scrolls')
     expect(await migrateDown(freshUrl)).toBe('185_explainable_notifications')
     expect(await migrateDown(freshUrl)).toBe('184_forge_checklist_answer_provenance')
     expect(await migrateDown(freshUrl)).toBe('183_gubic_activity_sharing')
@@ -757,6 +762,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '183_gubic_activity_sharing',
       '184_forge_checklist_answer_provenance',
       '185_explainable_notifications',
+      '186_moliboo_inventory_scrolls',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -771,7 +777,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('185')
+    expect(version.rows[0]?.value).toBe('186')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

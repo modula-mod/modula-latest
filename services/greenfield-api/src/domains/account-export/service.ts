@@ -1162,7 +1162,13 @@ export class AccountExportService {
       .select(['instance_id', 'registry_id', 'character_id', 'name', 'origin', 'bond', 'transfer_status', 'born_at', 'revealed_at', 'created_at', 'updated_at'])
       .where('account_id', '=', accountId)
       .executeTakeFirst()
-    if (!instance) return null
+    if (!instance) {
+      // An account can hold a granted scroll before a companion exists;
+      // the export still carries it, without birthing anyone.
+      const held = await this.readMolibooInventory(accountId)
+      const inventory = held.inventory as Record<string, unknown[]>
+      return Object.values(inventory).some(rows => rows.length > 0) ? held : null
+    }
     const [dna, certificates] = await Promise.all([
       this.db
         .selectFrom('greenfield_moliboo_genesis_dna')
@@ -1217,6 +1223,61 @@ export class AccountExportService {
         verifiedAt: iso(certificate.verified_at),
         createdAt: iso(certificate.created_at),
         updatedAt: iso(certificate.updated_at),
+      })),
+      ...(await this.readMolibooInventory(accountId)),
+    }
+  }
+
+  /**
+   * I1 inventory read for the export: stacks, instances, grants, the
+   * append-only ledger, entitlements and private name history. Plain
+   * selects scoped to the account; the ledger carries no names by design
+   * and the history is the owner's own.
+   */
+  private async readMolibooInventory(accountId: string): Promise<Record<string, unknown>> {
+    const [stacks, instances, grants, ledger, entitlements, nameHistory] = await Promise.all([
+      this.db.selectFrom('greenfield_moliboo_inventory_stacks').selectAll()
+        .where('account_id', '=', accountId).orderBy('item_id', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_instances').selectAll()
+        .where('account_id', '=', accountId).orderBy('acquired_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_grants').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_ledger').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'desc').execute(),
+      this.db.selectFrom('greenfield_moliboo_inventory_entitlements').selectAll()
+        .where('account_id', '=', accountId).orderBy('entitlement_key', 'asc').execute(),
+      this.db.selectFrom('greenfield_moliboo_name_history').selectAll()
+        .where('account_id', '=', accountId).orderBy('created_at', 'asc').execute(),
+    ])
+    return {
+      inventory: {
+        stacks: stacks.map(row => ({
+          itemId: row.item_id, bound: row.bound, quantity: row.quantity,
+          createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
+        })),
+        instances: instances.map(row => ({
+          inventoryInstanceId: row.inventory_instance_id, itemId: row.item_id, bound: row.bound,
+          enhancementLevel: row.enhancement_level, provenance: row.provenance,
+          acquiredAt: iso(row.acquired_at), consumedAt: iso(row.consumed_at), revokedAt: iso(row.revoked_at),
+        })),
+        grants: grants.map(row => ({
+          grantId: row.grant_id, itemId: row.item_id, quantity: row.quantity, bound: row.bound,
+          source: row.source, sourceRef: row.source_ref, createdAt: iso(row.created_at),
+        })),
+        ledger: ledger.map(row => ({
+          ledgerId: row.ledger_id, itemId: row.item_id, entryType: row.entry_type,
+          effectKind: row.effect_kind, quantityDelta: row.quantity_delta, bound: row.bound,
+          inventoryInstanceId: row.inventory_instance_id, undoesLedgerId: row.undoes_ledger_id,
+          undoUntil: iso(row.undo_until), createdAt: iso(row.created_at),
+        })),
+        entitlements: entitlements.map(row => ({
+          entitlementKey: row.entitlement_key, version: row.version, sourceItemId: row.source_item_id,
+          grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at),
+        })),
+      },
+      nameHistory: nameHistory.map(row => ({
+        historyId: row.history_id, kind: row.kind, previousName: row.previous_name,
+        newName: row.new_name, createdAt: iso(row.created_at),
       })),
     }
   }

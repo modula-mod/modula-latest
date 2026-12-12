@@ -3,6 +3,7 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {MolibooGenesisService} from '../domains/moliboo-genesis/service.js'
+import {MolibooInventoryService} from '../domains/moliboo-inventory/service.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -40,6 +41,7 @@ export async function registerMolibooGenesisRoutes(
   options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>},
 ): Promise<void> {
   const genesis = new MolibooGenesisService(db)
+  const inventory = new MolibooInventoryService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
   const handle = (
@@ -66,6 +68,10 @@ export async function registerMolibooGenesisRoutes(
     }
   }))
 
+  // I1: first naming free, configured free correction(s), then a Name
+  // Change Scroll through its own use route. This route never spends a
+  // scroll silently; the safety rename lives in the inventory routes and
+  // is always free. Response shape is the same companion as before.
   app.post('/v1/me/moliboo/genesis/name', write({
     schema: {
       body: {
@@ -74,7 +80,7 @@ export async function registerMolibooGenesisRoutes(
       },
     },
   }), handle('profile:customize', 'Unable to name your Moliboo', (accountId, request) =>
-    genesis.nameCompanion(accountId, (request.body as any)?.name)))
+    inventory.nameCompanion(accountId, (request.body as any)?.name)))
 
   // The reveal acknowledgement: the FirstRun reveal flow calls this when
   // the owner has seen their companion. It stamps revealed_at exactly

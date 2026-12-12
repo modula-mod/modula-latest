@@ -105,6 +105,7 @@ import {registerMolibooGameRoutes} from './register-moliboo-game-routes.js'
 import {registerMolibooBondingRoutes} from './register-moliboo-bonding-routes.js'
 import {registerMolibooCelebrationRoutes} from './register-moliboo-celebration-routes.js'
 import {registerMolibooGenesisRoutes} from './register-moliboo-genesis-routes.js'
+import {registerMolibooInventoryRoutes} from './register-moliboo-inventory-routes.js'
 import {registerAccountExportRoutes} from './register-account-export-routes.js'
 import {registerDailyDigestRoutes} from './register-daily-digest-routes.js'
 import {registerRecapRoutes} from './register-recap-routes.js'
@@ -4059,6 +4060,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerPremiumRoutes(app, db, config, {profileConfig, writeConfig}, {appleVerifier: options.premiumAppleVerifier})
   await registerMolibooGameRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooGenesisRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerMolibooInventoryRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooBondingRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooCelebrationRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAccountExportRoutes(app, db, config, {feedConfig})

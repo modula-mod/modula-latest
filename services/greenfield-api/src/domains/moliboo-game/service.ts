@@ -85,7 +85,7 @@ export class MolibooGameService {
     const nowMs = this.options.now ? this.options.now() : Date.now()
     if (this.cache && nowMs - this.cacheLoadedAt < ttlMs) return this.cache
     const [items, sets, buffs, quests] = await Promise.all([
-      sql<ItemRow>`SELECT * FROM greenfield_moliboo_items ORDER BY sort_order, item_id`.execute(this.exec),
+      sql<ItemRow>`SELECT * FROM greenfield_moliboo_items WHERE item_type <> 'scroll' ORDER BY sort_order, item_id`.execute(this.exec),
       sql<SetRow>`SELECT * FROM greenfield_moliboo_outfit_sets WHERE active ORDER BY sort_order, set_id`.execute(this.exec),
       sql<any>`SELECT * FROM greenfield_moliboo_buff_definitions`.execute(this.exec),
       sql<QuestRow>`SELECT * FROM greenfield_moliboo_quests WHERE active ORDER BY sort_order, quest_id`.execute(this.exec),

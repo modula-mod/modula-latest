@@ -14,6 +14,7 @@ import {buildMolibooIdentityFragment, MOLIBOO_IDENTITY_GUARDRAIL} from '../src/a
 import {loadMolibooIdentityFragment, molibooIdentityForCompanion} from '../src/ai/moliboo-companion-loader.js'
 import {deriveDna, newGenesisRegistryId} from '../src/domains/moliboo-genesis/dna.js'
 import {MolibooGenesisService, type GenesisCompanion} from '../src/domains/moliboo-genesis/service.js'
+import {MolibooInventoryService} from '../src/domains/moliboo-inventory/service.js'
 import {uuidv7} from '../src/lib/uuidv7.js'
 import {stageVerifiedRelease} from './helpers/registry-fixtures.js'
 import {authorizedReleaseServiceFromEnv} from './helpers/authorized-publication-fixture.js'
@@ -188,7 +189,7 @@ describeIfDb('Moliboo identity runtime (Genesis companion → AI gateway)', () =
     // The companion account's Genesis companion, named.
     const born = await genesis.ensureGenesisForAccount(companionAccountId)
     expect(born.created).toBe(true)
-    const named = await genesis.nameCompanion(companionAccountId, 'Nebbi')
+    const named = await new MolibooInventoryService(db).nameCompanion(companionAccountId, 'Nebbi')
     companionRegistryId = named.registryId
     expect(named.name).toBe('Nebbi')
     // The corrupt account: an instance row with no DNA or certificate rows,
