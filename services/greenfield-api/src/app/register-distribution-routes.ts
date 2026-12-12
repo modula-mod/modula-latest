@@ -84,7 +84,11 @@ export async function registerDistributionRoutes(
     const origin = embeddingOrigin({origin: request.headers.origin, referer: request.headers.referer})
     const resolved = await distribution.resolveEmbed(token, origin)
     if (!resolved) return notFound(reply)
+    // Helmet defaults (X-Frame-Options SAMEORIGIN, CORP same-origin) would
+    // block the very iframe the owner allowlisted; frame-ancestors governs.
+    reply.removeHeader('x-frame-options')
     return reply
+      .header('Cross-Origin-Resource-Policy', 'cross-origin')
       .header('Content-Security-Policy', `${HTML_CSP}; frame-ancestors ${resolved.allowedOrigins.join(' ')}`)
       .header('X-Content-Type-Options', 'nosniff')
       .header('X-Robots-Tag', 'noindex')

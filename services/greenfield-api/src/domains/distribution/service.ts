@@ -30,6 +30,7 @@ export class DistributionService {
   private baseQuery() {
     return this.db
       .selectFrom('profiles')
+      .innerJoin('actors', 'actors.id', 'profiles.actor_id')
       .leftJoin('greenfield_public_identity_settings', 'greenfield_public_identity_settings.actor_id', 'profiles.actor_id')
       .leftJoin('greenfield_teen_safety_settings', 'greenfield_teen_safety_settings.actor_id', 'profiles.actor_id')
       .select([
@@ -52,6 +53,7 @@ export class DistributionService {
         'greenfield_teen_safety_settings.allow_public_profile as teenAllowsPublic',
       ])
       .where('profiles.deleted_at', 'is', null)
+      .where('actors.deleted_at', 'is', null)
   }
 
   private async project(row: Awaited<ReturnType<ReturnType<DistributionService['baseQuery']>['execute']>>[number] | undefined) {
