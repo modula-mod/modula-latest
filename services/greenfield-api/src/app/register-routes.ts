@@ -146,6 +146,7 @@ import {createPaymentProvider} from '../domains/monetisation/providers/index.js'
 import type {PaymentProvider} from '../domains/monetisation/providers/types.js'
 import {registerIntelligenceRoutes} from '../intelligence/index.js'
 import {registerNodusKaizenRoutes} from '../intelligence/kaizen/routes.js'
+import {registerMolibooCoreRoutes} from '../domains/moliboo-core/routes.js'
 import {registerFoundryRoutes} from '../intelligence/foundry/routes.js'
 import {registerIntelligenceKnowledgeRoutes} from '../intelligence/knowledge/routes.js'
 import {registerIntelligenceCircuitRoutes} from '../intelligence/circuits/routes.js'
@@ -812,6 +813,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerModuleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerIntelligenceRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, config)
   await registerNodusKaizenRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
+  await registerMolibooCoreRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, config)
   await registerFoundryRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerIntelligenceKnowledgeRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, {enabled: config.intelligence.knowledgeEnabled})
   await registerIntelligenceCircuitRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig}, {enabled: config.intelligence.circuitsEnabled, config})
