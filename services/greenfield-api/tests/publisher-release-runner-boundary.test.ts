@@ -914,6 +914,14 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
 
     expect(await migrateDown(adminUrl!)).toBe('185_explainable_notifications')
 
+    expect(await migrateDown(adminUrl!)).toBe('184_forge_checklist_answer_provenance')
+
+    expect(await migrateDown(adminUrl!)).toBe('183_gubic_activity_sharing')
+
+    expect(await migrateDown(adminUrl!)).toBe('182_product_page_metadata')
+
+    expect(await migrateDown(adminUrl!)).toBe('181_handle_marketplace')
+
     expect(await migrateDown(adminUrl!)).toBe('180_finance')
 
     expect(await migrateDown(adminUrl!)).toBe('179_intelligence_ledger_privacy')

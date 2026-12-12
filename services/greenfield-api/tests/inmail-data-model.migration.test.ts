@@ -170,6 +170,14 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
 
     expect(await migrateDown(url)).toBe('185_explainable_notifications')
 
+    expect(await migrateDown(url)).toBe('184_forge_checklist_answer_provenance')
+
+    expect(await migrateDown(url)).toBe('183_gubic_activity_sharing')
+
+    expect(await migrateDown(url)).toBe('182_product_page_metadata')
+
+    expect(await migrateDown(url)).toBe('181_handle_marketplace')
+
     expect(await migrateDown(url)).toBe('180_finance')
 
     expect(await migrateDown(url)).toBe('179_intelligence_ledger_privacy')
