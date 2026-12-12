@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9890997f4497393437ba74f6c9bc0f95436e2d17",
-    "migrationTip": "180_finance",
-    "migrationCount": 180,
+    "migrationsTreeSha": "6697cd0749b7aeacdb4dd2eff983ac6b0b84329e",
+    "migrationTip": "182_product_page_metadata",
+    "migrationCount": 181,
     "counts": {
-      "tables": 575,
+      "tables": 577,
       "byPrivacy": {
-        "public": 106,
+        "public": 107,
         "account-private": 278,
         "secret": 30,
-        "internal": 161
+        "internal": 162
       },
       "byReplication": {
-        "replicable": 158,
+        "replicable": 159,
         "metadata-only": 94,
-        "non-replicable": 323
+        "non-replicable": 324
       },
       "byWriter": {
-        "greenfield-api": 449,
+        "greenfield-api": 451,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -49,7 +49,7 @@
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
-        "registry": 41,
+        "registry": 43,
         "search": 7,
         "social": 105,
         "safety": 3,
@@ -5087,6 +5087,19 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_product_page_revisions",
+      "introducedIn": "182_product_page_metadata.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-product-page-revisions",
+      "classificationSource": "rule",
+      "notes": "Reviewed product-page metadata (182): pending and rejected rows plus reviewer identity and reasons are node-local moderation state; only the approved page is served, through the API."
+    },
+    {
       "table": "greenfield_product_privacy_declarations",
       "introducedIn": "054_greenfield_mps_v1_product_contract.sql",
       "source": "migration",
@@ -5711,6 +5724,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-reserved-identifiers",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_review_developer_responses",
+      "introducedIn": "182_product_page_metadata.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "replicable",
+      "classificationRule": "R-review-developer-responses",
+      "classificationSource": "rule",
+      "notes": "Developer responses to public reviews (182); hidden rows are moderated out at read time, like greenfield_module_reviews."
     },
     {
       "table": "greenfield_runtime_session_events",

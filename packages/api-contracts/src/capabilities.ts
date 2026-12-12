@@ -27,6 +27,7 @@ export type BackendCapability =
   | 'admin:ops'
   | 'nodus:backup'
   | 'moduleReviews'
+  | 'productPage'
   | 'moliboo:bonding'
   | 'family-centre:manage'
 
@@ -56,6 +57,7 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'atproto:import',
   'nodus:backup',
   'moduleReviews',
+  'productPage',
   'moliboo:bonding',
   'family-centre:manage',
 ]
