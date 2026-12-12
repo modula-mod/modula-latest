@@ -67,7 +67,7 @@ describeIfDb('GreenField goals domain (migration 175)', () => {
     expect(goal).toMatchObject({
       title: 'Run 100 km', unit: 'km', targetAmount: 100, currentAmount: 0,
       progressPercent: 0, progressUpdatedAt: null, status: 'active', completedAt: null,
-      streakCurrentDays: 0, version: 1,
+      streakCurrentDays: 0, progressDays: 0, streakLongestDays: 0, version: 1,
     })
     expect(goal.id).toMatch(/^goal_/)
 
@@ -128,7 +128,7 @@ describeIfDb('GreenField goals domain (migration 175)', () => {
 
   it('percent is never client-settable: smuggled fact fields are rejected on every write', async () => {
     const owner = await createVerifiedUser(`gd${runSuffix}`.slice(0, 20), 'Goal Fence')
-    for (const field of ['progressPercent', 'currentAmount', 'status', 'completedAt', 'streakCurrentDays']) {
+    for (const field of ['progressPercent', 'currentAmount', 'status', 'completedAt', 'streakCurrentDays', 'progressDays', 'streakLongestDays']) {
       const res = await authed(owner.accessToken, 'POST', '/v1/me/goals',
         {title: 'Fenced', targetAmount: 10, [field]: field === 'status' ? 'completed' : 100})
       expect(res.statusCode, `${field}: ${res.body}`).toBe(400)
@@ -254,6 +254,10 @@ describeIfDb('GreenField goals domain (migration 175)', () => {
     await setEntryTime(deadEntry.json().data.entry.id, utcDay(-4, 10, 0))
     const deadGet = await authed(owner.accessToken, 'GET', `/v1/me/goals/${dead.json().data.goal.id}`)
     expect(deadGet.json().data.goal.streakCurrentDays).toBe(0)
+    // Find 58: the miss ends the current streak, it does not erase the
+    // history that was actually recorded.
+    expect(deadGet.json().data.goal.progressDays).toBe(1)
+    expect(deadGet.json().data.goal.streakLongestDays).toBe(1)
 
     // No preferences row at all: UTC applies.
     const plain = await createVerifiedUser(`gh${runSuffix}`.slice(0, 20), 'Goal Plain')
