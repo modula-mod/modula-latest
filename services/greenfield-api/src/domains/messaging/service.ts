@@ -2198,9 +2198,22 @@ export class MessagingService {
   // ---- full history search ---------------------------------------------
 
   /**
-   * Search every direct and group conversation the viewer is an active
-   * member of. Unsent messages, declined requests, left groups and group
-   * content from blocked actors never match.
+   * Search every plaintext direct and group conversation the viewer is
+   * an active member of. Unsent messages, declined requests, left groups
+   * and group content from blocked actors never match.
+   *
+   * Find 181a: encrypted conversations never match, outright. An e2ee
+   * conversation can still hold plaintext rows from before encryption
+   * was turned on (or from a mixed-mode violation), and the native
+   * thread guard deliberately refuses to show those words; search
+   * returning them as snippets would surface exactly what the guard
+   * hides, in the in-chat list and the global inbox search alike (both
+   * are this one endpoint). The predicate is plaintext-only rather than
+   * not-e2ee, so any future encryption state is excluded by default
+   * until search is designed for it. A conversation-scoped search of an
+   * encrypted chat the viewer belongs to returns an empty page, not an
+   * error: membership is still re-checked first, so this discloses
+   * nothing the viewer does not already know about their own chat.
    */
   async searchMessages(viewer: string, query: {q?: unknown; conversationId?: unknown; cursor?: unknown; limit?: unknown}): Promise<Page<SearchHitDto>> {
     const q = typeof query.q === 'string' ? query.q.trim() : ''
@@ -2219,6 +2232,8 @@ export class MessagingService {
       .select(['msg.message_id', 'msg.conversation_id', 'msg.sender_actor_id', 'msg.body', 'msg.created_at', 'msg.message_kind', 'c.kind', 'c.title'])
       .where('m.state', '=', 'active')
       .where('c.kind', 'in', ['direct', 'group'])
+      // Find 181a: plaintext only — see the doc comment above.
+      .where('c.encryption', '=', 'plaintext')
       .where('msg.deleted_at', 'is', null)
       .where(eb => eb.or([eb('msg.expires_at', 'is', null), eb('msg.expires_at', '>', new Date())]))
       .where(eb => eb.or([
