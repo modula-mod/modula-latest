@@ -1,6 +1,7 @@
 import type {ModulaDb} from '../database/client.js'
 import {MolibooGenesisService, type GenesisCompanionIdentity} from '../domains/moliboo-genesis/service.js'
 import {buildMolibooIdentityFragment, type MolibooCompanionIdentity} from './moliboo-identity.js'
+import {MolibooPresenceService} from '../domains/moliboo-presence/service.js'
 
 /**
  * Map a Genesis companion record to the identity the AI gateway speaks as.
@@ -47,5 +48,9 @@ export function molibooIdentityForCompanion(companion: GenesisCompanionIdentity)
 export async function loadMolibooIdentityFragment(db: ModulaDb, accountId: string): Promise<string | undefined> {
   const identity = await new MolibooGenesisService(db).getCompanionIdentityForAccount(accountId)
   if (!identity) return undefined
-  return buildMolibooIdentityFragment(molibooIdentityForCompanion(identity))
+  const base = buildMolibooIdentityFragment(molibooIdentityForCompanion(identity))
+  // Communication Passport / Quiet Company / Our Dictionary (187):
+  // explicit user-set rows only. A failure here must not lose identity.
+  const extras = await new MolibooPresenceService(db).fragmentExtras(accountId).catch(() => [] as string[])
+  return extras.length ? `${base} ${extras.join(' ')}` : base
 }

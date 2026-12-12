@@ -1,4 +1,5 @@
 import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
+import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
 
@@ -1162,7 +1163,18 @@ export class AccountExportService {
       .select(['instance_id', 'registry_id', 'character_id', 'name', 'origin', 'bond', 'transfer_status', 'born_at', 'revealed_at', 'created_at', 'updated_at'])
       .where('account_id', '=', accountId)
       .executeTakeFirst()
-    if (!instance) return null
+    // Presence 4-8 (187): own passport, dictionary and presence rows.
+    const [passport, dictionary, presence] = await Promise.all([
+      sql<any>`SELECT language, plain_language, pace, verbosity, captions, humour, literal_first, updated_at
+        FROM greenfield_moliboo_communication_passport WHERE account_id = ${accountId}`.execute(this.db),
+      sql<any>`SELECT entry_id, term, meaning, note, use_in_chat, created_at, updated_at
+        FROM greenfield_moliboo_dictionary_entries WHERE account_id = ${accountId} ORDER BY lower(term)`.execute(this.db),
+      sql<any>`SELECT last_active_at, quiet_started_at, quiet_until
+        FROM greenfield_moliboo_presence_state WHERE account_id = ${accountId}`.execute(this.db),
+    ])
+    const presenceExport = {communicationPassport: passport.rows[0] ?? null,
+      dictionary: dictionary.rows, presence: presence.rows[0] ?? null}
+    if (!instance) return presenceExport
     const [dna, certificates] = await Promise.all([
       this.db
         .selectFrom('greenfield_moliboo_genesis_dna')
@@ -1177,6 +1189,7 @@ export class AccountExportService {
         .execute(),
     ])
     return {
+      ...presenceExport,
       instanceId: instance.instance_id,
       registryId: instance.registry_id,
       characterId: instance.character_id,

@@ -3,6 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {isTeenInQuietHours} from '../teen-safety/service.js'
+import {isActorInQuietCompany} from '../moliboo-presence/service.js'
 
 export const PUSH_CATEGORIES = [
   'likes',
@@ -409,6 +410,9 @@ export interface EnqueuePushInput {
 export async function enqueuePush(db: ModulaDb, input: EnqueuePushInput): Promise<boolean> {
   if (!input.allowSelf && input.actorId && input.actorId === input.recipientActorId) return false
   if (!input.bypassQuietHours && (await isTeenInQuietHours(db, input.recipientActorId))) return false
+  // Quiet Company (migration 187): Moliboo-care push never interrupts an
+  // explicit quiet session. Messages and everything else are untouched.
+  if (input.category === 'moliboo_care' && (await isActorInQuietCompany(db, input.recipientActorId))) return false
   const result = await sql<{id: string}>`
     INSERT INTO push_deliveries (id, recipient_actor_id, category, actor_id, title, body, deep_link, thread_id, data, admin_send_id)
     SELECT ${randomUUID()}, ${input.recipientActorId}, ${input.category}, ${input.actorId ?? null},
