@@ -5,31 +5,31 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9890997f4497393437ba74f6c9bc0f95436e2d17",
-    "migrationTip": "180_finance",
-    "migrationCount": 180,
+    "migrationsTreeSha": "4bd1d16c5d55049c46babccc37e38aa17763ede6",
+    "migrationTip": "184_forge_checklist_answer_provenance",
+    "migrationCount": 181,
     "counts": {
-      "tables": 575,
+      "tables": 578,
       "byPrivacy": {
         "public": 106,
-        "account-private": 278,
+        "account-private": 281,
         "secret": 30,
         "internal": 161
       },
       "byReplication": {
-        "replicable": 158,
+        "replicable": 159,
         "metadata-only": 94,
-        "non-replicable": 323
+        "non-replicable": 325
       },
       "byWriter": {
-        "greenfield-api": 449,
+        "greenfield-api": 452,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
       },
       "byOwner": {
         "accounts": 27,
-        "ai": 20,
+        "ai": 22,
         "atproto": 8,
         "auth": 17,
         "billing": 28,
@@ -44,7 +44,7 @@
         "mail": 11,
         "media": 2,
         "messaging": 22,
-        "modules": 96,
+        "modules": 97,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 11,
@@ -234,6 +234,30 @@
       "classificationRule": "R-actors",
       "classificationSource": "rule",
       "notes": "Actor to account mapping is identity metadata; the account_id itself is not portable."
+    },
+    {
+      "table": "ai_answer_correction_events",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
+      "source": "migration",
+      "owner": "ai",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-ai",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "ai_answer_corrections",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
+      "source": "migration",
+      "owner": "ai",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-ai",
+      "classificationSource": "rule"
     },
     {
       "table": "ai_execution_attempts",
@@ -661,6 +685,19 @@
       "classificationRule": "R-forge-draft-assets",
       "classificationSource": "rule",
       "notes": "Author-owned opening-media uploads for an unpublished draft; the bytes move with the draft."
+    },
+    {
+      "table": "forge_draft_declarations",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-forge-draft-declarations",
+      "classificationSource": "rule",
+      "notes": "Author privacy/licence declarations move with the draft."
     },
     {
       "table": "forge_drafts",

@@ -3022,6 +3022,58 @@
       "services/greenfield-api/src/ai/provider-runtime-service.ts#publishMetadataEvent"
     ]
   },
+  "POST /v1/ai/executions/:executionId/corrections": {
+    "reads": [
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [
+      "ai_answer_correction_events",
+      "ai_answer_corrections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#openCorrection",
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#sources"
+    ]
+  },
+  "POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw": {
+    "reads": [
+      "ai_answer_corrections",
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [
+      "ai_answer_correction_events",
+      "ai_answer_corrections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#withdrawCorrection"
+    ]
+  },
+  "GET /v1/ai/executions/:executionId/provenance": {
+    "reads": [
+      "ai_answer_corrections",
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#provenance",
+      "services/greenfield-api/src/ai/answer-provenance.ts#sources"
+    ]
+  },
   "GET /v1/ai/executions/:executionId/stream": {
     "reads": [],
     "writes": [],
@@ -9342,6 +9394,41 @@
       "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
       "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
       "services/greenfield-api/src/forge/service.ts#uploadDraftAsset"
+    ]
+  },
+  "GET /v1/forge/drafts/:id/checklist": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_draft_declarations",
+      "forge_drafts",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/checklist.ts#checklist",
+      "services/greenfield-api/src/forge/checklist.ts#ownDraft",
+      "services/greenfield-api/src/forge/checklist.ts#resolveHostSurfaceForTool",
+      "services/greenfield-api/src/forge/checklist.ts#submitGate"
+    ]
+  },
+  "PUT /v1/forge/drafts/:id/declarations": {
+    "reads": [
+      "a",
+      "forge_drafts"
+    ],
+    "writes": [
+      "forge_draft_declarations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/checklist.ts#ownDraft",
+      "services/greenfield-api/src/forge/checklist.ts#putDeclarations"
     ]
   },
   "POST /v1/forge/drafts/:id/generate": {
