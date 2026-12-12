@@ -440,6 +440,7 @@ export const RULES = [
   {id: "R-reels", prefix: "reels", owner: "social", privacy: "public", replication: "replicable", rowLevel: "only public reels replicate"},
   {id: "R-forge-drafts", prefix: "forge_drafts", owner: "modules", privacy: "account-private", replication: "replicable", notes: "The author-owned unpublished module drafts move with the author."},
   {id: "R-forge-draft-assets", prefix: "forge_draft_assets", owner: "modules", privacy: "account-private", replication: "replicable", notes: "Author-owned opening-media uploads for an unpublished draft; the bytes move with the draft."},
+  {id: "R-forge-draft-declarations", prefix: "forge_draft_declarations", owner: "modules", privacy: "account-private", replication: "replicable", notes: "Author privacy/licence declarations move with the draft."},
   {id: "R-forge-reviews", prefix: "forge_reviews", owner: "modules", privacy: "internal", replication: "non-replicable", notes: "Review decisions are node-local governance."},
   {id: "R-functions", prefix: "greenfield_functions", owner: "modules", privacy: "internal", replication: "metadata-only"},
   {id: "R-function-implementations", prefix: "greenfield_function_implementations", owner: "modules", privacy: "internal", replication: "metadata-only"},

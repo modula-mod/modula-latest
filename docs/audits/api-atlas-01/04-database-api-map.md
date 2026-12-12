@@ -1,15 +1,15 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 180 ordered up migrations, latest `180_finance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `185_forge_checklist_answer_provenance.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 575
-- Tables with API/worker source references: 553
+- Production tables: 578
+- Tables with API/worker source references: 556
 - Orphan candidates requiring manual confirmation: 22
-- Write-only candidates: 46
+- Write-only candidates: 47
 - Read-only candidates: 37
 
 ## Table inventory
@@ -48,6 +48,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`, `services/greenfield-api/src/domains/miniapps/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `ai_answer_correction_events`
+
+- Purpose: AI provider/execution state
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `185_forge_checklist_answer_provenance.sql`
+- Routes reading: none observed
+- Routes writing: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`
+- API/worker source reads: none observed
+- API/worker source writes: `services/greenfield-api/src/ai/answer-provenance.ts`
+- Disposition: WRITE-ONLY CANDIDATE
+
+### `ai_answer_corrections`
+
+- Purpose: AI provider/execution state
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `185_forge_checklist_answer_provenance.sql`
+- Routes reading: `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`, `GET /v1/ai/executions/:executionId/provenance`
+- Routes writing: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`
+- API/worker source reads: `services/greenfield-api/src/ai/answer-provenance.ts`
+- API/worker source writes: `services/greenfield-api/src/ai/answer-provenance.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `ai_execution_attempts`
 
 - Purpose: AI provider/execution state
@@ -76,9 +110,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `started_at`, `completed_at`, `cancelled_at`, `failed_at`, `created_at`, `updated_at`
 - Migration introduced: `025_phase7e_ai_provider_runtime.sql`
-- Routes reading: none observed
+- Routes reading: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`, `GET /v1/ai/executions/:executionId/provenance`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/ai/runtime-repository.ts`
+- API/worker source reads: `services/greenfield-api/src/ai/answer-provenance.ts`, `services/greenfield-api/src/ai/runtime-repository.ts`
 - API/worker source writes: `services/greenfield-api/src/ai/runtime-repository.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -620,10 +654,27 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `141_forge_draft_assets.sql`
-- Routes reading: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts/:id/assets`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`
+- Routes reading: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts/:id/assets`, `GET /v1/forge/drafts/:id/checklist`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`
 - Routes writing: `POST /v1/forge/drafts/:id/assets`
-- API/worker source reads: `services/greenfield-api/src/forge/service.ts`
+- API/worker source reads: `services/greenfield-api/src/forge/checklist.ts`, `services/greenfield-api/src/forge/service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `forge_draft_declarations`
+
+- Purpose: application state for forge draft declarations
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `185_forge_checklist_answer_provenance.sql`
+- Routes reading: `GET /v1/forge/drafts/:id/checklist`, `PUT /v1/forge/drafts/:id/declarations`
+- Routes writing: `PUT /v1/forge/drafts/:id/declarations`
+- API/worker source reads: `services/greenfield-api/src/forge/checklist.ts`
+- API/worker source writes: `services/greenfield-api/src/forge/checklist.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `forge_drafts`
@@ -637,9 +688,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `107_forge_codegen_publish.sql`
-- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `GET /v1/forge/drafts`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/assets`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/publish`
+- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `GET /v1/forge/drafts`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/assets`, `GET /v1/forge/drafts/:id/checklist`, `PUT /v1/forge/drafts/:id/declarations`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/publish`
 - Routes writing: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
-- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/forge/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/forge/checklist.ts`, `services/greenfield-api/src/forge/service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -1028,9 +1079,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `started_at`, `completed_at`, `created_at`, `updated_at`
 - Migration introduced: `024_phase7e_ai_platform_foundation.sql`
-- Routes reading: none observed
+- Routes reading: `POST /v1/ai/executions/:executionId/corrections`, `POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw`, `GET /v1/ai/executions/:executionId/provenance`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/ai/gateway-service.ts`
+- API/worker source reads: `services/greenfield-api/src/ai/answer-provenance.ts`, `services/greenfield-api/src/ai/gateway-service.ts`
 - API/worker source writes: `services/greenfield-api/src/ai/repository.ts`
 - Disposition: active read/write or ledger/schema table
 
