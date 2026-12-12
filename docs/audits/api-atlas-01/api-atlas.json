@@ -8,19 +8,19 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/finance-invoice-sharing",
-      "sourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced",
-      "capturedAt": "2026-12-10T22:03:15.121Z",
-      "routeCount": 1759
+      "branch": "feat/find179-scheduled-recovery-1212",
+      "sourceSha256": "5dde1877d24e4616137ae9283a97650bd50f1e15c641abd8488a0ca0bffb5fb5",
+      "capturedAt": "2026-12-12T08:30:41.705Z",
+      "routeCount": 1760
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1759,
-    "applicationRuntimeRoutes": 1253,
-    "mappedApplicationRoutes": 1253,
+    "runtimeMethodRoutes": 1760,
+    "applicationRuntimeRoutes": 1254,
+    "mappedApplicationRoutes": 1254,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1253,
+    "sourceRoutes": 1254,
     "sourceOnlyRoutes": 0,
     "explicitlyExcludedFrameworkRoutes": 506,
     "frameworkRoutes": [
@@ -2556,7 +2556,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1759 = 1253 application + 506 framework-derived"
+    "equation": "1760 = 1254 application + 506 framework-derived"
   },
   "routes": [
     {
@@ -44904,7 +44904,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 99
+        "line": 100
       },
       "handler": "inline",
       "controllerServices": [],
@@ -97292,7 +97292,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 128
+        "line": 129
       },
       "handler": "inline",
       "controllerServices": [
@@ -97395,7 +97395,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 115
+        "line": 116
       },
       "handler": "inline",
       "controllerServices": [
@@ -97507,7 +97507,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 163
+        "line": 164
       },
       "handler": "inline",
       "controllerServices": [
@@ -97618,7 +97618,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 139
+        "line": 140
       },
       "handler": "inline",
       "controllerServices": [
@@ -97724,7 +97724,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 148
+        "line": 149
       },
       "handler": "inline",
       "controllerServices": [
@@ -97830,6 +97830,119 @@
       "contract": null
     },
     {
+      "id": "POST /v1/me/scheduled-posts/:scheduledPostId/retry",
+      "domain": "Platform",
+      "method": "POST",
+      "effectiveRoute": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
+        "line": 191
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "scheduled.retry"
+      ],
+      "authentication": "legacy or bridged bearer session",
+      "authorization": {
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [
+          "post:create"
+        ],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "authenticated actor id is passed into the service/repository scope",
+          "accountScoped": false,
+          "actorScoped": true,
+          "workspaceScoped": false,
+          "parameterizedResource": true,
+          "evidenceStrength": "route-handler"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [
+          "{scheduledPostId: string}"
+        ],
+        "query": [],
+        "body": [
+          "RetryScheduledPostInput, contextFor(request))"
+        ],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        400,
+        401,
+        403,
+        404,
+        409,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_scheduled_posts"
+        ],
+        "writes": [
+          "greenfield_scheduled_posts"
+        ],
+        "evidence": [
+          "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+          "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+          "services/greenfield-api/src/domains/posts/scheduling.ts#retry",
+          "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/post-scheduling-p13.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
+    },
+    {
       "id": "POST /v1/me/scheduled-posts/:scheduledPostId/send-now",
       "domain": "Platform",
       "method": "POST",
@@ -97839,7 +97952,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 177
+        "line": 178
       },
       "handler": "inline",
       "controllerServices": [
@@ -123948,7 +124061,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-post-composer-routes.ts",
-        "line": 190
+        "line": 209
       },
       "handler": "inline",
       "controllerServices": [
@@ -155453,6 +155566,7 @@
         "services/greenfield-api/src/support/service.ts",
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/push/rules.ts",
+        "services/greenfield-worker/src/scheduled-posts/publish.ts",
         "services/greenfield-worker/src/search/post-projector.ts",
         "services/greenfield-worker/src/search/profile-projector.ts"
       ],
@@ -155464,6 +155578,7 @@
       "jobReads": [
         "services/greenfield-worker/src/digests/digests.ts",
         "services/greenfield-worker/src/push/rules.ts",
+        "services/greenfield-worker/src/scheduled-posts/publish.ts",
         "services/greenfield-worker/src/search/post-projector.ts",
         "services/greenfield-worker/src/search/profile-projector.ts"
       ],
@@ -190622,6 +190737,7 @@
         "DELETE /v1/me/scheduled-posts/:scheduledPostId",
         "GET /v1/me/scheduled-posts/:scheduledPostId",
         "PATCH /v1/me/scheduled-posts/:scheduledPostId",
+        "POST /v1/me/scheduled-posts/:scheduledPostId/retry",
         "POST /v1/me/scheduled-posts/:scheduledPostId/send-now",
         "POST /v1/posts"
       ],
@@ -190629,6 +190745,7 @@
         "POST /v1/me/scheduled-posts",
         "DELETE /v1/me/scheduled-posts/:scheduledPostId",
         "PATCH /v1/me/scheduled-posts/:scheduledPostId",
+        "POST /v1/me/scheduled-posts/:scheduledPostId/retry",
         "POST /v1/me/scheduled-posts/:scheduledPostId/send-now"
       ],
       "orphanCandidate": false,

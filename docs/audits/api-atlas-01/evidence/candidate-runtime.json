@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-12T08:30:41.705Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
+    "branch": "feat/find179-scheduled-recovery-1212",
+    "headAtCapture": "0195f2b312d3a43c31f638c0b4ed4367a5d82e6d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "apiSourceSha256": "5dde1877d24e4616137ae9283a97650bd50f1e15c641abd8488a0ca0bffb5fb5"
   },
   "runtimeRoutes": [
     {
@@ -4314,6 +4314,46 @@
         "body": {
           "type": "object",
           "additionalProperties": false
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "path": "/v1/me/scheduled-posts/:scheduledPostId/retry",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheduledPostId"
+          ],
+          "properties": {
+            "scheduledPostId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "expectedVersion"
+          ],
+          "properties": {
+            "expectedVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "publishAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
         }
       },
       "config": null,
