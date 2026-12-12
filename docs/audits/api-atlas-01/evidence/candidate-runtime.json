@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-12T07:24:21.680Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
+    "branch": "fix/find155-bot-webhook-ssrf-1212",
+    "headAtCapture": "1aaee8316ee8f416eb84b401d51555e7e39a51ec",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "apiSourceSha256": "c09679c8449bc354adba5a3410ca5c20477c9716aa3e75db132ebdde0cd8e4b6"
   },
   "runtimeRoutes": [
     {

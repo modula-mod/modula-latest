@@ -12,6 +12,7 @@ import {
   validateSendData,
   type MiniAppManifest,
 } from './manifest.js'
+import {safeFetch, validateHttpsUrlSyntax} from '../../security/ssrf.js'
 
 /**
  * P18 Mini Apps + Bots service (design sections 3, 4 and 5).
@@ -32,11 +33,34 @@ import {
  */
 
 export const BOT_MESSAGE_RATE_LIMIT_PER_MINUTE = 30
+/** One synchronous delivery attempt: 3 seconds total, 64 KiB of response. */
+export const BOT_WEBHOOK_TIMEOUT_MS = 3000
+export const BOT_WEBHOOK_MAX_RESPONSE_BYTES = 64 * 1024
 const HANDLE_PATTERN = /^[a-z0-9_]{3,30}$/
 const COMMAND_PATTERN = /^[a-z][a-z0-9_]{0,31}$/
 
 export function domainError(code: string, message: string): Error & {code: string} {
   return Object.assign(new Error(message), {code})
+}
+
+/**
+ * A bot webhook is an account-controlled URL this server will POST to, so it
+ * is parsed, not prefix-matched: https only, no credentials, and no private,
+ * loopback, link-local or metadata IP literal. Hostnames are deliberately not
+ * resolved here — one that does not resolve yet is fine to store, and the
+ * resolution that counts is re-checked at delivery time by `safeFetch`. The
+ * normalised href is what gets stored (fragment dropped: it is never sent).
+ */
+export function parseBotWebhookUrl(value: unknown): string {
+  if (typeof value !== 'string') throw domainError('VALIDATION_FAILED', 'Bot webhook must be an https URL')
+  let parsed: URL
+  try {
+    parsed = validateHttpsUrlSyntax(value)
+  } catch {
+    throw domainError('VALIDATION_FAILED', 'Bot webhook must be an https URL')
+  }
+  parsed.hash = ''
+  return parsed.href
 }
 
 function sha256Hex(value: string): string {
@@ -218,11 +242,9 @@ export class MiniAppsBotsService {
     if (typeof input.displayName !== 'string' || input.displayName.trim() === '') {
       throw domainError('VALIDATION_FAILED', 'Bot needs a display name')
     }
-    if (input.webhookUrl !== undefined && input.webhookUrl !== null) {
-      if (typeof input.webhookUrl !== 'string' || !input.webhookUrl.startsWith('https://')) {
-        throw domainError('VALIDATION_FAILED', 'Bot webhook must be an https URL')
-      }
-    }
+    const webhookUrl = input.webhookUrl === undefined || input.webhookUrl === null
+      ? null
+      : parseBotWebhookUrl(input.webhookUrl)
     const existingProfile = await this.db.selectFrom('profiles').select('id').where('handle', '=', handle).executeTakeFirst()
     if (existingProfile) throw domainError('CONFLICT', 'That handle is already taken')
     const existingBot = await this.db.selectFrom('greenfield_bots').select('bot_id').where('handle', '=', handle).executeTakeFirst()
@@ -234,7 +256,7 @@ export class MiniAppsBotsService {
       id: actorId, account_id: ownerAccountId, kind: 'service', version: 1,
     } as never).execute()
     const token = newBotToken()
-    const webhookSecret = input.webhookUrl ? randomBytes(32).toString('base64url') : null
+    const webhookSecret = webhookUrl ? randomBytes(32).toString('base64url') : null
     await this.db.insertInto('greenfield_bots').values({
       bot_id: botId,
       owner_account_id: ownerAccountId,
@@ -243,7 +265,7 @@ export class MiniAppsBotsService {
       display_name: input.displayName.trim(),
       description: input.description ?? '',
       token_hash: hashBotToken(token),
-      webhook_url: input.webhookUrl ?? null,
+      webhook_url: webhookUrl,
       webhook_signing_secret: webhookSecret,
       commands: JSON.stringify([]),
       linked_mini_app_ids: JSON.stringify([]),
@@ -304,11 +326,9 @@ export class MiniAppsBotsService {
     }
     if (input.description !== undefined) patch.description = String(input.description)
     if (input.webhookUrl !== undefined) {
-      if (input.webhookUrl !== null && (typeof input.webhookUrl !== 'string' || !input.webhookUrl.startsWith('https://'))) {
-        throw domainError('VALIDATION_FAILED', 'Bot webhook must be an https URL')
-      }
-      patch.webhook_url = input.webhookUrl
-      webhookSecret = input.webhookUrl ? randomBytes(32).toString('base64url') : null
+      const webhookUrl = input.webhookUrl === null ? null : parseBotWebhookUrl(input.webhookUrl)
+      patch.webhook_url = webhookUrl
+      webhookSecret = webhookUrl ? randomBytes(32).toString('base64url') : null
       patch.webhook_signing_secret = webhookSecret
     }
     if (input.linkedMiniAppIds !== undefined) {
@@ -573,7 +593,7 @@ export class MiniAppsBotsService {
       message_id: input.messageId ?? null, payload: JSON.stringify(input.payload),
     } as never).execute()
     if (bot.webhook_url && bot.webhook_signing_secret) {
-      const status = await deliverWebhook(bot, {
+      const status = await deliverBotWebhook(bot, {
         eventId, type, conversationId: input.conversationId ?? null,
         actorId: input.actorId ?? null, messageId: input.messageId ?? null, payload: input.payload,
       })
@@ -865,17 +885,43 @@ export function parseInlineKeyboard(raw: unknown): InlineKeyboard {
   })
 }
 
-async function deliverWebhook(bot: BotRow, event: Record<string, unknown>): Promise<'delivered' | 'failed'> {
+/**
+ * One synchronous delivery attempt (find 155 slice A). The URL is
+ * account-controlled, so this goes through the SSRF-hardened `safeFetch`,
+ * never global `fetch`: https only, the hostname is resolved and every answer
+ * checked against the private/loopback/link-local/metadata ranges before
+ * connecting on that same address, and a blocked IP literal is refused
+ * outright — including for rows stored before this check existed.
+ *
+ * `maxRedirects: 0` on purpose: following one would re-POST the event body
+ * and its signature header to a host the owner never named, so a 3xx is simply
+ * `failed`. The response is capped and discarded, and the abort signal makes
+ * the 3 seconds a total deadline rather than a socket-idle timeout a slow
+ * drip could stretch. Body and HMAC are exactly what they were.
+ */
+export async function deliverBotWebhook(
+  bot: {bot_id: string; webhook_url: string | null; webhook_signing_secret: string | null},
+  event: Record<string, unknown>,
+): Promise<'delivered' | 'failed'> {
   try {
+    if (!bot.webhook_url || !bot.webhook_signing_secret) return 'failed'
     const body = JSON.stringify({botId: bot.bot_id, ...event})
-    const signature = createHmac('sha256', bot.webhook_signing_secret!).update(body).digest('hex')
-    const response = await fetch(bot.webhook_url!, {
+    const signature = createHmac('sha256', bot.webhook_signing_secret).update(body).digest('hex')
+    const response = await safeFetch(bot.webhook_url, {
       method: 'POST',
-      headers: {'content-type': 'application/json', 'x-modula-bot-id': bot.bot_id, 'x-modula-signature': signature},
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(Buffer.byteLength(body)),
+        'x-modula-bot-id': bot.bot_id,
+        'x-modula-signature': signature,
+      },
       body,
-      signal: AbortSignal.timeout(3000),
+      timeoutMs: BOT_WEBHOOK_TIMEOUT_MS,
+      maxRedirects: 0,
+      maxResponseBytes: BOT_WEBHOOK_MAX_RESPONSE_BYTES,
+      signal: AbortSignal.timeout(BOT_WEBHOOK_TIMEOUT_MS),
     })
-    return response.ok ? 'delivered' : 'failed'
+    return response.status >= 200 && response.status < 300 ? 'delivered' : 'failed'
   } catch {
     return 'failed'
   }
