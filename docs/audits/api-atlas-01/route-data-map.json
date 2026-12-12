@@ -9745,7 +9745,9 @@
   "GET /v1/gubic/games/:gameId/achievements": {
     "reads": [
       "greenfield_gubic_achievement_unlocks",
-      "greenfield_gubic_achievements"
+      "greenfield_gubic_achievements",
+      "the",
+      "this"
     ],
     "writes": [],
     "emits": [],
@@ -10071,7 +10073,8 @@
   "GET /v1/gubic/me/achievements": {
     "reads": [
       "greenfield_gubic_achievement_unlocks",
-      "greenfield_gubic_achievements"
+      "greenfield_gubic_achievements",
+      "the"
     ],
     "writes": [],
     "emits": [],

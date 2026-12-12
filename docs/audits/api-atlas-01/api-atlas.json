@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/handle-marketplace-v1",
-      "sourceSha256": "c901b5cbc05ecbe33cd5ff770bab7c218d1e7de46391aa6676655f6d6e83ef39",
-      "capturedAt": "2026-12-12T11:14:50.256Z",
+      "branch": "fix/find141-hidden-achievement-key-1212",
+      "sourceSha256": "a0472a604e1f373e9b9b4e5d395a4477c1d669bc0c29544e48863f9660266a62",
+      "capturedAt": "2026-12-12T15:49:25.511Z",
       "routeCount": 1764
     },
     "status": "PASS"
@@ -67134,7 +67134,9 @@
       "data": {
         "reads": [
           "greenfield_gubic_achievement_unlocks",
-          "greenfield_gubic_achievements"
+          "greenfield_gubic_achievements",
+          "the",
+          "this"
         ],
         "writes": [],
         "evidence": [
@@ -68980,7 +68982,8 @@
       "data": {
         "reads": [
           "greenfield_gubic_achievement_unlocks",
-          "greenfield_gubic_achievements"
+          "greenfield_gubic_achievements",
+          "the"
         ],
         "writes": [],
         "evidence": [

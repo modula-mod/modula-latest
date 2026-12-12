@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T11:14:50.256Z for branch `feat/handle-marketplace-v1`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T15:49:25.511Z for branch `fix/find141-hidden-achievement-key-1212`; this does not claim deployment.
 
 - Runtime method routes: 1764
 - Application routes: 1257
@@ -29444,7 +29444,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`
+- Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`, `the`, `this`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -30277,7 +30277,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`
+- Database reads: `greenfield_gubic_achievement_unlocks`, `greenfield_gubic_achievements`, `the`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
