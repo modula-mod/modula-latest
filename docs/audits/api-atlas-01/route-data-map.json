@@ -14191,33 +14191,51 @@
   },
   "GET /v1/me/moliboo/inventory": {
     "reads": [
+      "greenfield_accounts",
       "greenfield_moliboo_genesis_instances",
       "greenfield_moliboo_inventory",
       "greenfield_moliboo_inventory_entitlements",
+      "greenfield_moliboo_inventory_grants",
       "greenfield_moliboo_inventory_instances",
       "greenfield_moliboo_inventory_stacks",
       "greenfield_moliboo_items",
-      "greenfield_moliboo_naming_state"
+      "greenfield_moliboo_naming_state",
+      "greenfield_moliboo_quest_progress",
+      "greenfield_moliboo_quests"
     ],
-    "writes": [],
+    "writes": [
+      "greenfield_moliboo_inventory_grants",
+      "greenfield_moliboo_inventory_instances",
+      "greenfield_moliboo_inventory_stacks"
+    ],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#inventory"
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#grant",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#grantDto",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#inventory",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#lockAccount",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#now",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#settleEarnedNameScrolls"
     ]
   },
   "POST /v1/me/moliboo/inventory/items/:itemId/use": {
     "reads": [
+      "greenfield_accounts",
       "greenfield_moliboo_genesis_instances",
+      "greenfield_moliboo_inventory_grants",
       "greenfield_moliboo_inventory_instances",
       "greenfield_moliboo_inventory_ledger",
       "greenfield_moliboo_inventory_stacks",
       "greenfield_moliboo_items",
-      "greenfield_moliboo_naming_state"
+      "greenfield_moliboo_naming_state",
+      "greenfield_moliboo_quest_progress",
+      "greenfield_moliboo_quests"
     ],
     "writes": [
       "greenfield_moliboo_genesis_instances",
+      "greenfield_moliboo_inventory_grants",
       "greenfield_moliboo_inventory_instances",
       "greenfield_moliboo_inventory_ledger",
       "greenfield_moliboo_inventory_stacks",
@@ -14229,10 +14247,13 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#companion",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#grant",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#grantDto",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#lockAccount",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#lockedInstance",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#namingState",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#now",
+      "services/greenfield-api/src/domains/moliboo-inventory/service.ts#settleEarnedNameScrolls",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#useItem",
       "services/greenfield-api/src/domains/moliboo-inventory/service.ts#writeName"
     ]
