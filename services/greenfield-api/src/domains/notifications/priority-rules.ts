@@ -76,6 +76,12 @@ export class NotificationPriorityRules {
       WHERE n.id = ${notificationId} AND n.recipient_actor_id = ${actorId} AND n.deleted_at IS NULL`.execute(this.db)
     const notification = found.rows[0]
     if (!notification) return null
+    if (notification.type === 'admin_announcement') {
+      // The Activity mirror of an operator broadcast: it never pushes or
+      // digests, so a priority rule for it would do nothing. The existing
+      // admin_announcement_enabled preference is the real control.
+      throw validationError('Announcements never join your digest or send a second push. Turn them off in notification settings instead.')
+    }
     if (!notification.priority_scope) {
       // Pre-migration row: it arrived before scopes were recorded, so there
       // is no honest scope to correct from it.

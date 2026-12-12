@@ -18,6 +18,13 @@ import type {ModulaWorkerDb} from '../database.js'
  *
  * Due rows already read are stamped bundled without a push: the person has
  * seen them, so a summary would be noise.
+ *
+ * Admin announcement mirrors never digest-push: admin-sends.ts enqueued
+ * the broadcast push directly and the Activity copy is in-app only. The
+ * migration-186 classifier gives them no digest_due_at; this pass also
+ * stamps any such row that somehow carries one, without a push, rather
+ * than leaving it due forever or counting it in a summary. The test is
+ * the type, not channels -- social and live rows are in-app too.
  */
 export async function runNotificationDigestPass(
   db: ModulaWorkerDb,
@@ -26,12 +33,22 @@ export async function runNotificationDigestPass(
   const now = options.now ?? new Date()
   const limit = options.limit ?? 2000
   return db.transaction().execute(async trx => {
+    await sql`
+      UPDATE notifications SET digest_bundled_at = ${now}
+      WHERE id IN (
+        SELECT id FROM notifications
+        WHERE type = 'admin_announcement'
+          AND digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
+          AND digest_due_at <= ${now} AND deleted_at IS NULL
+        LIMIT ${limit} FOR UPDATE SKIP LOCKED
+      )`.execute(trx)
+
     const read = await sql<{id: string}>`
       UPDATE notifications SET digest_bundled_at = ${now}
       WHERE id IN (
         SELECT id FROM notifications
         WHERE digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
-          AND digest_due_at <= ${now} AND read_at IS NOT NULL AND deleted_at IS NULL
+          AND digest_due_at <= ${now} AND type <> 'admin_announcement' AND read_at IS NOT NULL AND deleted_at IS NULL
         LIMIT ${limit} FOR UPDATE SKIP LOCKED
       ) RETURNING id`.execute(trx)
 
@@ -40,7 +57,7 @@ export async function runNotificationDigestPass(
       WHERE id IN (
         SELECT id FROM notifications
         WHERE digest_due_at IS NOT NULL AND digest_bundled_at IS NULL
-          AND digest_due_at <= ${now} AND read_at IS NULL AND deleted_at IS NULL
+          AND digest_due_at <= ${now} AND type <> 'admin_announcement' AND read_at IS NULL AND deleted_at IS NULL
         ORDER BY digest_due_at, id
         LIMIT ${limit} FOR UPDATE SKIP LOCKED
       ) RETURNING id, recipient_actor_id`.execute(trx)

@@ -15,8 +15,14 @@
 -- permission still apply at dispatch -- no critical/time-sensitive APNs
 -- claim), interrupt (direct mention/reply, security, live), standard
 -- (likes/follows/reposts, existing push toggles preserved), digest
--- (modules and announcements by default, plus anything the user moved
--- with "less like this"), held (user snooze). Digest/held rows carry
+-- (modules by default, plus anything the user moved with "less like
+-- this"), held (user snooze). An admin_announcement row is the in-app
+-- Activity mirror of an operator broadcast whose push admin-sends.ts
+-- already enqueued directly ("never a second push"), so it is standard
+-- with no digest_due_at and no push of its own, whatever rules exist.
+-- The discriminator is the type, not channels: social and live rows
+-- also carry channels '["in-app"]', so a channel test would silence
+-- the whole digest. Digest/held rows carry
 -- digest_due_at; the worker bundles due unread rows per identity into one
 -- summary push. Rows created before this migration keep NULL priority:
 -- no reason is invented for them after the fact.
@@ -95,6 +101,19 @@ BEGIN
   NEW.digest_due_at := NULL;
   NEW.digest_bundled_at := NULL;
 
+  -- Admin announcement mirror: the broadcast push was enqueued directly
+  -- by admin-sends.ts before this Activity copy was written, so this row
+  -- must never push again or join a digest. Checked before the rules, so
+  -- even a stored always_interrupt/digest/snooze rule for this scope
+  -- cannot resurrect a second push; announcements are switched off with
+  -- the existing admin_announcement_enabled preference, and the
+  -- correction API refuses rules for them.
+  IF NEW.type = 'admin_announcement' THEN
+    NEW.priority_tier := 'standard';
+    NEW.priority_reason := 'An announcement from Modula, shown in Activity. Announcements are sent separately, so this copy never sends another push or joins your digest. Turn announcements off in notification settings.';
+    RETURN NEW;
+  END IF;
+
   SELECT action, snooze_until INTO rule FROM notification_priority_rules
     WHERE recipient_actor_id = NEW.recipient_actor_id AND scope_key = scope
       AND (action <> 'snooze' OR snooze_until > at);
@@ -152,6 +171,9 @@ DECLARE
   push_category TEXT;
 BEGIN
   IF NEW.deleted_at IS NOT NULL OR NEW.read_at IS NOT NULL THEN RETURN NEW; END IF;
+  -- Belt and braces with the classifier: an announcement mirror never
+  -- enqueues a push, even if its tier is ever changed by hand.
+  IF NEW.type = 'admin_announcement' THEN RETURN NEW; END IF;
   IF NEW.priority_tier IN ('digest','held') THEN RETURN NEW; END IF;
   push_category := push_category_for_notification(NEW.type, NEW.resource_type, NEW.category, NEW.body);
   IF push_category IS NULL AND NEW.priority_tier IN ('interrupt','always_interrupt') THEN

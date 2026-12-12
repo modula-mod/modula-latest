@@ -104,6 +104,20 @@ describeIf('explainable notifications (live Postgres)', () => {
     expect(item.priorityTier).toBe('digest')
     expect(item.priorityReason).toBe(classified.priority_reason)
     expect(item.digestDueAt).toBeTruthy()
+
+    // Review regression (6310587329): an admin announcement is the in-app
+    // mirror of a broadcast already pushed directly -- standard, no
+    // digest date, and no do-nothing priority rule can be made for it.
+    const announcement = await insert({
+      type: 'admin_announcement', category: 'system', actor_id: bob.actorId,
+      resource_type: 'admin_send', body: 'announcement',
+    })
+    const mirror = await row(announcement)
+    expect(mirror.priority_tier).toBe('standard')
+    expect(mirror.digest_due_at).toBeNull()
+    expect(mirror.priority_reason).toContain('never sends another push or joins your digest')
+    expect((await authed(alice, 'POST', `/v1/notifications/${announcement}/priority-correction`, {action: 'always_interrupt'})).statusCode).toBe(400)
+    expect((await authed(alice, 'GET', '/v1/notifications/priority-rules')).json().data.rules).toEqual([])
   })
 
   it('less-like-this, always-interrupt and snooze change future rows only, per identity', async () => {

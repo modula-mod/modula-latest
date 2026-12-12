@@ -47,6 +47,15 @@ describeLive('notification digest pass', () => {
     await seed(actor, `read-${suffix}`, new Date('2026-12-12T09:30:00Z'), true)
     await seed(actor, `future-${suffix}`, new Date('2026-12-12T18:30:00Z')) // due tomorrow 18:00
     await seed(noDevice, `nd-${suffix}`, new Date('2026-12-12T09:00:00Z'))
+    // Review regression (6310587329): the in-app Activity mirror of an
+    // operator broadcast. admin-sends.ts already enqueued the broadcast
+    // push directly, so this unread copy must add neither an immediate
+    // push nor a digest summary -- even with a stored always_interrupt
+    // rule for its scope.
+    await sql`INSERT INTO notification_priority_rules (id, recipient_actor_id, scope_key, scope_label, action)
+      VALUES (${randomUUID()}, ${actor}, 'category:system:admin_announcement', 'system admin announcement notifications', 'always_interrupt')`.execute(db)
+    await sql`INSERT INTO notifications (id, recipient_actor_id, actor_id, type, category, channels, resource_type, resource_id, dedupe_key, body, read_at, created_at, updated_at)
+      VALUES (${`admin-${suffix}`}, ${actor}, NULL, 'admin_announcement', 'system', '["in-app"]'::jsonb, 'admin_send', ${randomUUID()}, ${`admin-send:test:${suffix}`}, 'announcement', NULL, ${new Date('2026-12-12T09:00:00Z')}, ${new Date('2026-12-12T09:00:00Z')})`.execute(db)
   }, 120_000)
 
   afterAll(async () => {
@@ -75,6 +84,23 @@ describeLive('notification digest pass', () => {
     const future = await sql<any>`SELECT digest_bundled_at, digest_due_at FROM notifications WHERE id = ${`future-${suffix}`}`.execute(db)
     expect(future.rows[0].digest_bundled_at).toBeNull()
     expect(new Date(future.rows[0].digest_due_at).toISOString()).toBe('2026-12-13T18:00:00.000Z')
+
+    // The announcement mirror stayed standard, undated and uncounted:
+    // the summary above says 2, not 3, and no other push exists.
+    const admin = await sql<any>`SELECT priority_tier, priority_reason, digest_due_at, digest_bundled_at FROM notifications WHERE id = ${`admin-${suffix}`}`.execute(db)
+    expect(admin.rows[0].priority_tier).toBe('standard')
+    expect(admin.rows[0].priority_reason).toContain('never sends another push or joins your digest')
+    expect(admin.rows[0].digest_due_at).toBeNull()
+    expect(admin.rows[0].digest_bundled_at).toBeNull()
+
+    // Even a mirror hand-dated into the digest (the pre-fix classifier
+    // shape) is stamped without a push, never counted in a summary.
+    await sql`UPDATE notifications SET priority_tier = 'digest', digest_due_at = ${new Date('2026-12-12T18:00:00Z')} WHERE id = ${`admin-${suffix}`}`.execute(db)
+    expect(await runNotificationDigestPass(db, {now})).toEqual({bundled: 0, digestsQueued: 0, alreadyRead: 0})
+    const stamped = await sql<any>`SELECT digest_bundled_at FROM notifications WHERE id = ${`admin-${suffix}`}`.execute(db)
+    expect(stamped.rows[0].digest_bundled_at).not.toBeNull()
+    const pushes = await sql<{count: string}>`SELECT COUNT(*)::text AS count FROM push_deliveries`.execute(db)
+    expect(Number(pushes.rows[0]!.count)).toBe(1)
 
     // Idempotent: a second pass bundles and queues nothing.
     expect(await runNotificationDigestPass(db, {now})).toEqual({bundled: 0, digestsQueued: 0, alreadyRead: 0})
