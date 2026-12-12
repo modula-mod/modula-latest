@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T02:48:07.075Z",
+  "capturedAt": "2026-12-12T11:28:03.231Z",
   "source": {
-    "branch": "fix/product-hub-catalogue-truth-1211",
-    "headAtCapture": "80daeb27a22b3177f4896c14917b5e9c15ce1881",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "6514ea474592f27c52a52a8065e274c195666837890d03ee6a47e3b6673defad"
+    "branch": "feat/explainable-notifications-1212",
+    "headAtCapture": "e1c613b5a6d989dc498163b330452a3c1b4c43d0",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "518b6b938067de7939c4596dc62102dec636dd7dfc035ecec00c7f7e55e78ef0"
   },
   "runtimeRoutes": [
     {
@@ -11128,6 +11128,42 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/notifications/priority-rules",
+      "path": "/v1/notifications/priority-rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/notifications/priority-rules",
+      "path": "/v1/notifications/priority-rules",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/notifications/:notificationId/priority-correction",
+      "path": "/v1/notifications/:notificationId/priority-correction",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/notifications/priority-rules/:ruleId",
+      "path": "/v1/notifications/priority-rules/:ruleId",
       "prefix": "",
       "schema": null,
       "config": null,
