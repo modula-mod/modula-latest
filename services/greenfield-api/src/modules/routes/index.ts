@@ -359,7 +359,7 @@ export async function registerModuleRoutes(
     if (!requireRegistry(reply, request.id)) return
     try {
       const productId = String((request.params as {productId?: string}).productId ?? '')
-      const ingested = await mpsIngest.getLatest(productId)
+      const ingested = await mpsIngest.getLatestPublic(productId)
       if (!ingested) throw moduleError('NOT_FOUND', 'MPS product ingestion not found')
       return reply.send(successEnvelope(ingested, request.id))
     } catch (error) {
@@ -371,7 +371,7 @@ export async function registerModuleRoutes(
     if (!requireRegistry(reply, request.id)) return
     try {
       const params = request.params as {productId?: string; version?: string}
-      const ingested = await mpsIngest.get(String(params.productId ?? ''), String(params.version ?? ''))
+      const ingested = await mpsIngest.getPublic(String(params.productId ?? ''), String(params.version ?? ''))
       if (!ingested) throw moduleError('NOT_FOUND', 'MPS product ingestion not found')
       return reply.send(successEnvelope(ingested, request.id))
     } catch (error) {
@@ -428,7 +428,7 @@ export async function registerModuleRoutes(
   app.get('/v1/registry/modules/:moduleId/versions', routeConfig.profileConfig, async (request, reply) => {
     if (!requireRegistry(reply, request.id)) return
     try {
-      return reply.send(successEnvelope(await registry.listVersions(canonicalModuleParam(request)), request.id))
+      return reply.send(successEnvelope(await registry.listPublicVersions(canonicalModuleParam(request)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module versions lookup failed')
     }
@@ -438,7 +438,7 @@ export async function registerModuleRoutes(
     if (!requireRegistry(reply, request.id)) return
     const params = request.params as any
     try {
-      return reply.send(successEnvelope(await registry.getVersionDetail(canonicalModuleParam(request), params.version, parseTrustOptions(request.query)), request.id))
+      return reply.send(successEnvelope(await registry.getPublicVersionDetail(canonicalModuleParam(request), params.version, parseTrustOptions(request.query)), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Module version lookup failed')
     }

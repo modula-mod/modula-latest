@@ -87,7 +87,9 @@ export class GubicPlayService {
     const rows = await this.db.selectFrom('greenfield_gubic_library_items').selectAll()
       .where('account_id', '=', accountId)
       .orderBy(sql`last_played_at DESC NULLS LAST`).orderBy('game_id').execute()
-    const published = new Map((await this.catalogue.listGames({limit: 100})).items.map(game => [game.gameId, game]))
+    // The whole published set, not one 100-game page of it: past 100 games
+    // (title order) library rows used to come back with game null.
+    const published = new Map((await this.catalogue.allGames()).map(game => [game.gameId, game]))
     const achievementCounts = await this.db.selectFrom('greenfield_gubic_achievement_unlocks')
       .select(['game_id', sql<number>`count(*)::int`.as('count')])
       .where('account_id', '=', accountId).groupBy('game_id').execute()

@@ -7,7 +7,7 @@ import {
   type GreenfieldModuleManifest,
   type GreenfieldModuleMonetisation,
 } from '@modula/greenfield-module-manifest'
-import type {GreenfieldRegistryFilter, GreenfieldRegistryModuleSummary, GreenfieldRegistryMonetisation, GreenfieldRegistryStandardMetadata} from '@modula/greenfield-module-registry-contracts'
+import {GREENFIELD_REGISTRY_PRODUCT_KINDS, type GreenfieldRegistryFilter, type GreenfieldRegistryModuleSummary, type GreenfieldRegistryMonetisation, type GreenfieldRegistryStandardMetadata} from '@modula/greenfield-module-registry-contracts'
 import type {ModulaDb} from '../database/client.js'
 import {moduleError} from './module-errors.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
@@ -19,6 +19,7 @@ import {GreenfieldModuleMarketplaceService, notesList} from './marketplace-servi
 import {GreenfieldRegistryPresentationService} from './registry-presentation-service.js'
 import {GreenfieldRegistryTrustService, productProjection, type RegistryTrustOptions} from './registry-trust-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
+import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isPublicRelease, publicReleaseRank, selectPublicRelease} from './catalogue-truth.js'
 
 export type RegistryListLog = {
   warn(fields: Record<string, unknown>, message: string): void
@@ -40,7 +41,12 @@ export class GreenfieldModuleRegistryService {
   }
 
   async listModules(filters: GreenfieldRegistryFilter = {}): Promise<{items: GreenfieldRegistryModuleSummary[]; nextCursor: string | null}> {
-    const limit = Math.max(1, Math.min(filters.limit ?? 50, 100))
+    const limit = catalogueLimit(filters.limit)
+    if (filters.productKind !== undefined && filters.productKind !== 'all'
+      && !(GREENFIELD_REGISTRY_PRODUCT_KINDS as readonly string[]).includes(filters.productKind)) {
+      throw moduleError('VALIDATION_FAILED', `productKind must be one of ${GREENFIELD_REGISTRY_PRODUCT_KINDS.join(', ')}, all`)
+    }
+    const cursor = decodeCatalogueCursor(filters.cursor, 'registry')
     const releases = await this.db
       .selectFrom('greenfield_module_releases')
       .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
@@ -75,6 +81,14 @@ export class GreenfieldModuleRegistryService {
     const latestReleaseIds = new Map<string, string>()
     const latestReleaseDigests = new Map<string, string | null>()
     for (const row of releases as any[]) {
+      // Public truth only, before the manifest is read at all: the beta
+      // policy alone marks any quarantined row visible, so a quarantined
+      // release that never published used to get a public card carrying its
+      // name, description, permissions and monetisation. A once-published
+      // quarantined release stays listed; unpublished work never does.
+      // Planned products are extension-catalogue placeholders below, not
+      // release rows.
+      if (!isPublicRelease({releaseState: row.release_state, publishedAt: row.published_at})) continue
       const manifest = row.manifest as GreenfieldModuleManifest
       const canonicalId = resolveCanonicalModuleId(row.module_id)
       // MPS is canonical for product identity. The extension-product kind in
@@ -100,10 +114,14 @@ export class GreenfieldModuleRegistryService {
       const beta = classifyBetaModule({moduleId: canonicalId, status: row.release_state, manifest: manifest as any})
       if (!beta.visibleInBeta) continue
       const existing = byModule.get(canonicalId)
-      const existingChannel = existing?.releaseChannel ?? null
-      const preferredChannel = row.release_channel === 'stable' && existingChannel !== 'stable'
-      const sameChannelNewer = row.release_channel === existingChannel && versionIsNewer(row.version, existing?.latestVersion)
-      const newer = !existing || preferredChannel || sameChannelNewer
+      // Same rank as the detail page (catalogue-truth.ts): a published
+      // release on any channel represents the product before quarantined
+      // or other history, stable first within a state, version last — so
+      // card and detail can never name different releases.
+      const rank = publicReleaseRank({releaseState: row.release_state, releaseChannel: row.release_channel})
+      const existingRank = existing ? publicReleaseRank({releaseState: existing.status, releaseChannel: existing.releaseChannel}) : null
+      const newer = !existing || rank < existingRank!
+        || (rank === existingRank && versionIsNewer(row.version, existing.latestVersion))
       if (newer) {
         const installable = row.release_state === 'published'
         latestReleaseIds.set(canonicalId, row.release_id)
@@ -182,7 +200,17 @@ export class GreenfieldModuleRegistryService {
       } as any)
     }
 
-    const items = Array.from(byModule.values()).sort((a, b) => a.moduleId.localeCompare(b.moduleId)).slice(0, limit)
+    // Real keyset pagination over the canonical id (the list's sort key).
+    // The old nextCursor was String(limit) and no code consumed a cursor,
+    // so everything past the first page was silently unreachable.
+    const page = cataloguePage(Array.from(byModule.values()).sort((a, b) => compareText(a.moduleId, b.moduleId)), {
+      scope: 'registry',
+      limit,
+      cursor,
+      cursorFor: item => ({key: item.moduleId, id: item.moduleId}),
+      compareToCursor: (item, after) => compareText(item.moduleId, after.id),
+    })
+    const items = page.items
     const presentations = await this.presentation.forReleases(items.map(item => latestReleaseIds.get(item.moduleId) ?? ''))
     const digests = [...new Set(items.map(item => latestReleaseDigests.get(item.moduleId)).filter((value): value is string => Boolean(value)))]
     const blobSizes = digests.length
@@ -212,17 +240,23 @@ export class GreenfieldModuleRegistryService {
         })
       }
     }))
-    return {items, nextCursor: byModule.size > limit ? String(limit) : null}
+    return {items, nextCursor: page.nextCursor}
   }
 
   async getModule(moduleId: string, trustOptions: RegistryTrustOptions = {}) {
     const canonicalId = resolveCanonicalModuleId(moduleId)
-    const releases = await this.listVersions(canonicalId)
+    // Unpublished work neither shows nor shadows: a pendingReview — or
+    // never-published quarantined — stable release must not 404 a product
+    // whose published beta is live, and its manifest must never be the one
+    // this public detail serves. A once-published quarantined release
+    // stays, matching the listing's visible QUARANTINED card.
+    const releases = (await this.listVersions(canonicalId))
+      .filter(item => isPublicRelease(item))
     if (releases.length > 0) {
       const newestPublished = releases.find(item => item.releaseState === 'published') ?? null
-      const latest = releases.find(item => item.releaseState === 'published' && item.releaseChannel === 'stable')
-        ?? releases.find(item => item.releaseChannel === 'stable')
-        ?? releases[0]!
+      // Published on any channel before public history (listVersions is
+      // newest-version-first, which selectPublicRelease relies on).
+      const latest = selectPublicRelease(releases)!
       const latestPublishedVersion = releases.find(item => item.releaseState === 'published' && item.releaseChannel === 'stable')?.version ?? null
       const beta = classifyBetaModule({moduleId: latest.moduleId, status: latest.releaseState, manifest: latest.manifest as any})
       if (!beta.visibleInBeta) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)
@@ -319,7 +353,6 @@ export class GreenfieldModuleRegistryService {
       .selectFrom('greenfield_extension_catalogue')
       .selectAll()
       .where('slug', 'in', [...moduleIdFamily(canonicalId)])
-      .where('kind', '=', 'module')
       .executeTakeFirst()
     if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)
     const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>
@@ -328,6 +361,9 @@ export class GreenfieldModuleRegistryService {
     if (!beta.visibleInBeta) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)
     return {
       moduleId: canonicalId,
+      // Slug is unique, so the placeholder that listed is the one that
+      // opens — a non-module placeholder used to list and then 404 on tap.
+      productKind: placeholder.kind,
       name: placeholder.name,
       description: placeholder.description,
       publisher: {publisherId: 'modula', displayName: placeholder.publisher},
@@ -422,6 +458,20 @@ export class GreenfieldModuleRegistryService {
       this.productProjectionFor(release.releaseId),
     ])
     return {...release, registryReleaseId: release.releaseId, product, presentation, registryTrust: trust}
+  }
+
+  /** Public versions: published release history only (see catalogue-truth.ts). */
+  async listPublicVersions(moduleId: string): Promise<GreenfieldModuleReleaseRecord[]> {
+    return (await this.listVersions(moduleId)).filter(item => isPublicRelease(item))
+  }
+
+  /** Public version detail. An unpublished version is indistinguishable from a missing one. */
+  async getPublicVersionDetail(moduleId: string, version: string, trustOptions: RegistryTrustOptions = {}) {
+    const release = await this.getVersion(moduleId, version)
+    if (!isPublicRelease(release)) {
+      throw moduleError('NOT_FOUND', `Module release ${moduleId}@${version} not found`)
+    }
+    return this.getVersionDetail(moduleId, version, trustOptions)
   }
 
   /** Byte size of the verified release package the registry stored, when it stored it. */

@@ -448,17 +448,18 @@ describeIfDb('registry trust pipeline: Ed25519 publisher signatures', () => {
     expect(JSON.stringify(body)).not.toMatch(/PRIVATE KEY/)
   })
 
-  it('keeps unsigned release facts visible but never marks them trusted', async () => {
+  it('never marks an unsigned release trusted, and never serves it publicly', async () => {
     const id = nextId()
     const manifest = adapterManifest(id, '1.0.0')
     await releases.importPendingReview(manifest, evidenceFor(manifest))
-    // H1: an unsigned release can no longer be verified or published; the
-    // facts stay visible, quarantined and untrusted.
+    // H1: an unsigned release can no longer be verified or published.
+    // Catalogue truth (#442): quarantined without ever publishing, it is
+    // unpublished work, so the public detail does not serve it either.
     await expect(releases.verifyRelease(id, '1.0.0')).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     const after = await releases.getRelease(id, '1.0.0')
     expect(after?.releaseState).toBe('quarantined')
     const detail = await app.inject({method: 'GET', url: `/v1/registry/modules/${id}`})
-    expect(detail.statusCode, detail.body).toBe(200)
-    expect(detail.json().data.registryTrust).toMatchObject({verified: false, signature: {state: 'unsigned'}, releaseState: 'quarantined'})
+    expect(detail.statusCode, detail.body).toBe(404)
+    expect(detail.json().error).toMatchObject({code: 'NOT_FOUND'})
   })
 })

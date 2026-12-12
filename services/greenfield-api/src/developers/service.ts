@@ -14,6 +14,7 @@ import type {
   InstallCodeSummaryDto,
   InstallGrantDto,
 } from '@modula/api-contracts'
+import {DEVELOPER_PRODUCT_KINDS} from '@modula/api-contracts'
 import {createPublicKey} from 'node:crypto'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -22,7 +23,7 @@ import {generateInstallCode, hashInstallCode, normalizeInstallCode} from './inst
 import {AuditRepository} from '../domains/audit/repository.js'
 import {decodeCursor, parseLimit, toCursorPage} from '../transport/pagination.js'
 
-const PRODUCT_KINDS = new Set<DeveloperProductKind>(['module', 'addon', 'plugin', 'function', 'tool', 'widget', 'connector', 'backend-service', 'backend-engine', 'game-module', 'service', 'engine', 'game', 'integration', 'theme'])
+const PRODUCT_KINDS = new Set<DeveloperProductKind>(DEVELOPER_PRODUCT_KINDS)
 const VISIBILITIES = new Set<DeveloperProductVisibility>(['PRIVATE', 'INTERNAL', 'UNLISTED', 'BETA', 'PUBLIC'])
 const PRODUCT_STATES = new Set(['DRAFT', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'])
 const PROGRAMME_STATES = new Set<DeveloperProgrammeState>(['NOT_ENROLLED', 'PENDING', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'TERMINATED'])
