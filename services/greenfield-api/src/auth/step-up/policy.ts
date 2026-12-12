@@ -20,6 +20,7 @@ export type SensitiveAuthAction =
   | 'account_delete'
   | 'dimon_operation'
   | 'delete_module_data'
+  | 'change_handle'
 
 export type StepUpEvaluation = {
   allowed: boolean
@@ -65,6 +66,11 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   dimon_operation: {requiredStrength: 'phishing_resistant', acceptableMethods: [['passkey']], recentWindowSeconds: 5 * 60},
   // Deleting a module's data (uninstall choice deleteData, #192): the same policy as revoke_all_sessions.
   delete_module_data: RECENT_MEDIUM_POLICY,
+  // Handle change (Handles v1 design 2.2): a stolen session must not rename
+  // instantly. Recent MEDIUM, not strong, on purpose: strong would lock out
+  // every account without TOTP/passkey from ever changing its handle. The
+  // 30-day cooldown and 90-day release hold carry the rest. Flagged default.
+  change_handle: RECENT_MEDIUM_POLICY,
 }
 
 export function evaluateStepUpRequirement(

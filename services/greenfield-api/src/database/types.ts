@@ -1281,7 +1281,9 @@ export interface Database {
   greenfield_family_links: {id: string; parent_actor_id: string; teen_actor_id: string; status: 'pending' | 'active' | 'declined' | 'revoked'; requested_by: 'parent' | 'teen'; parent_age_verified: boolean; created_at: Date; updated_at: Date; decided_at: Date | null; revoked_at: Date | null; deleted_at: Date | null; version: number}
   greenfield_teen_safety_settings: {actor_id: string; daily_screen_time_minutes: number | null; quiet_hours_enabled: boolean; quiet_hours_start: number; quiet_hours_end: number; quiet_hours_time_zone: string | null; messaging_mode: 'followed-only' | 'parents-only' | 'off'; sensitive_content_limited: boolean; downloads_enabled: boolean; allow_public_profile: boolean; allow_public_profile_granted_by_actor_id: string | null; allow_public_profile_granted_at: Date | null; limits_set_by_parent: boolean; created_at: Date; updated_at: Date; version: number}
   greenfield_teen_daily_activity: {actor_id: string; day: Date; active_minutes: number; last_heartbeat_at: Date | null; created_at: Date; updated_at: Date}
-  greenfield_handles: {handle: string; account_id: string; status: 'active' | 'released' | 'reserved'; created_at: Date}
+  greenfield_handles: {handle: string; account_id: string; status: 'active' | 'released' | 'reserved'; created_at: Date; released_at: Date | null; hold_until: Date | null}
+  greenfield_blocked_handles: {handle: string; category: 'abuse' | 'fraud' | 'impersonation' | 'legal'; source: string; created_by: string | null; created_at: Date}
+  greenfield_handle_watchlist: {account_id: string; handle: string; created_at: Date}
   greenfield_handle_history: {history_id: string; account_id: string; handle: string; action: string; created_at: Date}
   greenfield_reserved_handles: {handle: string; reason: string; created_at: Date}
   greenfield_reserved_identifiers: {identifier: string; registry_version: string; applies_to: string[]; reason: string; created_at: Date}
