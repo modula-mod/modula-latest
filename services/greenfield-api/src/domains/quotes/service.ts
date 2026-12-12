@@ -62,19 +62,25 @@ export class QuoteService {
    * The route requires authentication; viewerActorId is always a real
    * signed-in actor. Visibility, in order: the original must exist, not be deleted, not be
    * community-hidden/removed, and pass post.read for this viewer — every
-   * failure is the same NOT_FOUND, so the list never confirms a private,
-   * blocked or hidden post exists. Each quoting post is then dropped if
-   * deleted, community-hidden/removed, or by an author the viewer blocked,
-   * was blocked by, or muted, and hydrated only through
-   * PostRepository.getById, which re-checks post.read (audience, blocks,
-   * community membership) before returning anything. Invisible quotes are
-   * skipped, never redacted placeholders.
+   * failure is the same NOT_FOUND response (not a timing guarantee), so
+   * the list never confirms a private, blocked or hidden post exists.
+   * Each quoting post is then dropped if deleted, community-hidden/removed,
+   * or by an author the viewer blocked, was blocked by, or muted — the
+   * excluded authors are filtered in SQL, so a blocked/muted run costs no
+   * scan at all — and hydrated only through PostRepository.getById, which
+   * re-checks post.read (audience, blocks, community membership) before
+   * returning anything. Invisible quotes are skipped, never redacted
+   * placeholders.
    *
    * quoteCount is the stored counter and can honestly exceed the visible
    * list (private/blocked/hidden quotes still happened); clients must not
-   * present the list length as the total. Scanning continues in indexed
-   * batches until the page is full or the index is exhausted, so a run of
-   * invisible quotes cannot truncate the list or fake an end.
+   * present the list length as the total. Work per request is bounded like
+   * profile replies/likes (6 batches of 50 candidate rows, plus at most a
+   * one-row probe): policy-invisible candidates can still consume batches,
+   * so when the cap is hit with candidates remaining the page may be short
+   * or empty and hasMore stays true with a frontier cursor at the last
+   * scanned row — never a faked end of list. Clients must follow that
+   * cursor even on a short or empty page.
    */
   async listQuotes(viewerActorId: string, postId: string, limit: number, cursor: string | null) {
     const original = await this.db.selectFrom('posts')
@@ -90,13 +96,14 @@ export class QuoteService {
     })
     if (!decision.allowed) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
 
-    const excluded = new Set(await this.excludedActorIds(viewerActorId))
-    let batchCursor = decodeQuoteCursor(cursor)
-    const visible: Array<{post: SocialPostDto; createdAt: Date; id: string}> = []
-    while (visible.length <= limit) {
+    const excluded = await this.excludedActorIds(viewerActorId)
+    // One candidate query for batches and the cap probe, so the SQL
+    // exclusion (blocked/muted authors never reach memory) and the cursor
+    // tie-break cannot drift between them.
+    const candidateQuery = (at: {createdAt: Date; id: string} | null, rowLimit: number) => {
       let query = this.db.selectFrom('greenfield_quote_posts')
         .innerJoin('posts', 'posts.id', 'greenfield_quote_posts.post_id')
-        .select(['greenfield_quote_posts.post_id as post_id', 'greenfield_quote_posts.created_at as quoted_at', 'posts.author_actor_id as author_actor_id'])
+        .select(['greenfield_quote_posts.post_id as post_id', 'greenfield_quote_posts.created_at as quoted_at'])
         .where('greenfield_quote_posts.quoted_post_id', '=', postId)
         .where('posts.deleted_at', 'is', null)
         .where(({eb, or}) => or([
@@ -105,9 +112,11 @@ export class QuoteService {
         ]))
         .orderBy('greenfield_quote_posts.created_at', 'desc')
         .orderBy('greenfield_quote_posts.post_id', 'desc')
-        .limit(50)
-      if (batchCursor) {
-        const at = batchCursor
+        .limit(rowLimit)
+      if (excluded.length > 0) {
+        query = query.where('posts.author_actor_id', 'not in', excluded)
+      }
+      if (at) {
         query = query.where(({eb, or, and}) => or([
           eb('greenfield_quote_posts.created_at', '<', at.createdAt),
           and([
@@ -116,25 +125,53 @@ export class QuoteService {
           ]),
         ]))
       }
-      const rows = await query.execute()
-      if (rows.length === 0) break
+      return query
+    }
+    let batchCursor = decodeQuoteCursor(cursor)
+    let frontier: {createdAt: Date; id: string} | null = null
+    let exhausted = false
+    const visible: Array<{post: SocialPostDto; createdAt: Date; id: string}> = []
+    // Same bound as profile replies/likes: at most 6 batches of 50.
+    for (let batch = 0; batch < 6 && visible.length <= limit; batch += 1) {
+      const rows = await candidateQuery(batchCursor, 50).execute()
+      if (rows.length === 0) {
+        exhausted = true
+        break
+      }
       batchCursor = {createdAt: rows[rows.length - 1]!.quoted_at, id: rows[rows.length - 1]!.post_id}
+      frontier = batchCursor
       for (const row of rows) {
         if (visible.length > limit) break
-        if (excluded.has(row.author_actor_id)) continue
         const post = await this.posts.getById(row.post_id, viewerActorId)
         if (!post) continue
         visible.push({post, createdAt: row.quoted_at, id: row.post_id})
       }
-      if (rows.length < 50) break
+      if (rows.length < 50) {
+        exhausted = true
+        break
+      }
     }
-    const hasMore = visible.length > limit
-    const page = hasMore ? visible.slice(0, limit) : visible
-    const last = page[page.length - 1]
+    if (visible.length > limit) {
+      const page = visible.slice(0, limit)
+      const last = page[page.length - 1]!
+      return {
+        items: page.map(entry => entry.post),
+        hasMore: true,
+        nextCursor: `${last.createdAt.toISOString()}|${last.id}`,
+        quoteCount: original.quote_count,
+      }
+    }
+    // Cap hit without exhausting the candidates: one bounded probe decides
+    // whether anything remains past the frontier (exactly 300 scanned with
+    // nothing behind them is a real end; anything behind them is hasMore
+    // true even when this page is short or empty).
+    const remaining = !exhausted && frontier
+      ? await candidateQuery(frontier, 1).executeTakeFirst()
+      : undefined
     return {
-      items: page.map(entry => entry.post),
-      hasMore,
-      nextCursor: hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
+      items: visible.map(entry => entry.post),
+      hasMore: remaining !== undefined,
+      nextCursor: remaining !== undefined && frontier ? `${frontier.createdAt.toISOString()}|${frontier.id}` : null,
       quoteCount: original.quote_count,
     }
   }

@@ -569,13 +569,6 @@
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
     },
     {
-      "file": "services/greenfield-api/src/domains/quotes/service.ts",
-      "line": 77,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* invisible quotes cannot truncate the list or fake an end."
-    },
-    {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
       "line": 70,
       "marker": "throw new Error",
@@ -4545,13 +4538,6 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!created) throw new Error('Failed to load created post')"
-    },
-    {
-      "file": "services/greenfield-api/src/domains/quotes/service.ts",
-      "line": 77,
-      "marker": "fake",
-      "classification": "implementation-word-review",
-      "excerpt": "* invisible quotes cannot truncate the list or fake an end."
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",

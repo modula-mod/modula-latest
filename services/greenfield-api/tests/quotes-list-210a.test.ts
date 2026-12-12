@@ -147,6 +147,63 @@ describeIfDb('Quotes list (find 210a)', () => {
     expect(blocked.json().error.code).toBe('NOT_FOUND')
   })
 
+  // Review 6312243331 B1: work per request is capped at 6 batches of 50
+  // (the profile replies/likes precedent). Blocked/muted authors are
+  // excluded in SQL, so their runs consume no batches at all; a
+  // policy-invisible run larger than the cap returns an empty page with
+  // hasMore true and a frontier cursor, never a faked end, and following
+  // the cursor reaches every visible quote with no skip or duplicate.
+  it('bounds the scan: muted runs cost nothing, an invisible run past the cap resumes by frontier cursor', async () => {
+    const suffix = randomUUID().replace(/-/g, '').slice(0, 10)
+    const author = await createVerifiedUser(`qba${suffix}`.slice(0, 20), `quotes-bound-author-${suffix}@example.com`, 'Bound Author')
+    const viewer = await createVerifiedUser(`qbv${suffix}`.slice(0, 20), `quotes-bound-viewer-${suffix}@example.com`, 'Bound Viewer')
+    const noisy = await createVerifiedUser(`qbn${suffix}`.slice(0, 20), `quotes-bound-noisy-${suffix}@example.com`, 'Bound Noisy')
+    const closed = await createVerifiedUser(`qbc${suffix}`.slice(0, 20), `quotes-bound-closed-${suffix}@example.com`, 'Bound Closed')
+
+    // 350 newer public quotes by an author the viewer muted (more than the
+    // 300-row cap): excluded in SQL, so the first page is the two visible
+    // quotes behind them, with a real end of list.
+    const mutedPost = await createPost(author, `Muted-run original ${suffix}`, 'public')
+    const mutedVisible = await insertQuotes(author, mutedPost, 2, 0, 'public', `Muted-run visible ${suffix}`)
+    await insertQuotes(noisy, mutedPost, 350, 10, 'public', `Muted-run noisy ${suffix}`)
+    expect((await authed(viewer.accessToken, 'POST', `/v1/profiles/${noisy.profileId}/mute`)).statusCode).toBe(200)
+    const muted = await authed(viewer.accessToken, 'GET', `/v1/posts/${mutedPost}/quotes?limit=10`)
+    expect(muted.statusCode, muted.body).toBe(200)
+    expect(muted.json().data.items.map((item: any) => item.id)).toEqual([...mutedVisible].reverse())
+    expect(muted.json().data.hasMore).toBe(false)
+    expect(muted.json().data.nextCursor).toBeNull()
+    expect(muted.json().data.quoteCount).toBe(352)
+
+    // 320 newer private quotes (policy-invisible, not excluded authors, so
+    // they do consume batches) in front of three visible ones: the first
+    // request stops at the cap with an empty page, hasMore true and a
+    // frontier cursor; following cursors then collects exactly the three.
+    const privatePost = await createPost(author, `Private-run original ${suffix}`, 'public')
+    const visible = await insertQuotes(author, privatePost, 3, 0, 'public', `Private-run visible ${suffix}`)
+    await insertQuotes(closed, privatePost, 320, 10, 'private', `Private-run hidden ${suffix}`)
+
+    const first = await authed(viewer.accessToken, 'GET', `/v1/posts/${privatePost}/quotes?limit=10`)
+    expect(first.statusCode, first.body).toBe(200)
+    expect(first.json().data.items).toEqual([])
+    expect(first.json().data.hasMore).toBe(true)
+    expect(first.json().data.nextCursor).toBeTruthy()
+    expect(first.body).not.toContain(`Private-run hidden ${suffix}`)
+
+    const collected: string[] = []
+    let cursor: string | null = first.json().data.nextCursor
+    for (let page = 0; page < 5 && cursor; page += 1) {
+      const res = await authed(viewer.accessToken, 'GET', `/v1/posts/${privatePost}/quotes?limit=10&cursor=${encodeURIComponent(cursor)}`)
+      expect(res.statusCode, res.body).toBe(200)
+      collected.push(...res.json().data.items.map((item: any) => item.id))
+      expect(res.body).not.toContain(`Private-run hidden ${suffix}`)
+      cursor = res.json().data.hasMore ? res.json().data.nextCursor : null
+      if (!res.json().data.hasMore) expect(res.json().data.nextCursor).toBeNull()
+    }
+    expect(cursor).toBeNull()
+    expect(collected).toEqual([...visible].reverse())
+    expect(new Set(collected).size).toBe(collected.length)
+  })
+
   async function createPost(author: TestUser, text: string, audience: 'public' | 'followers'): Promise<string> {
     const created = await authed(author.accessToken, 'POST', '/v1/posts', {
       text, audience, feed: 'following', idempotencyKey: `quotes-${randomUUID()}`,
@@ -163,6 +220,34 @@ describeIfDb('Quotes list (find 210a)', () => {
     const at = new Date(Date.UTC(2026, 11, 1, 0, order, 0))
     await db.updateTable('greenfield_quote_posts').set({created_at: at}).where('post_id', '=', id).execute()
     return id
+  }
+
+  // Bulk quote fixtures in the exact row shape createQuote writes (the
+  // bounded-scan runs need hundreds; hundreds of route calls would only
+  // test the rate of the fixture). Distinct second-spaced link times,
+  // ascending with the returned ids; the stored counter is kept honest.
+  async function insertQuotes(quoter: TestUser, postId: string, count: number, startOrder: number, audience: 'public' | 'private', label: string): Promise<string[]> {
+    const ids: string[] = []
+    for (let offset = 0; offset < count; offset += 100) {
+      const chunk = Array.from({length: Math.min(100, count - offset)}, (_, index) => {
+        const order = startOrder + offset + index
+        return {id: randomUUID(), at: new Date(Date.UTC(2026, 10, 1, 0, 0, order)), order}
+      })
+      await db.insertInto('posts').values(chunk.map(({id, at, order}) => ({
+        id, author_actor_id: quoter.actorId, kind: 'text', text: `${label} ${order}`, feed: 'following', audience,
+        reply_permission: 'everyone', idempotency_key: null, link_domain: null, link_title: null, link_description: null,
+        link_image: null, module_name: null, module_action_label: null, module_status: null, glow_colour: null,
+        like_count: 0, reaction_count: 0, quote_count: 0, reply_count: 0, repost_count: 0, edited_at: null,
+        edit_count: 0, created_at: at, updated_at: at, deleted_at: null, version: 1,
+      }))).execute()
+      await db.insertInto('greenfield_quote_posts').values(chunk.map(({id, at, order}) => ({
+        post_id: id, quoted_post_id: postId, commentary: `${label} ${order}`, created_at: at,
+      }))).execute()
+      ids.push(...chunk.map(entry => entry.id))
+    }
+    const counter = await db.selectFrom('posts').select('quote_count').where('id', '=', postId).executeTakeFirstOrThrow()
+    await db.updateTable('posts').set({quote_count: counter.quote_count + count}).where('id', '=', postId).execute()
+    return ids
   }
 
   // The posts CHECK ties a moderation state to a real community, so hidden

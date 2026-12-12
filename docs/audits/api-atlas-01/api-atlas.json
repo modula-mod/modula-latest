@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/find210a-quotes-list-1212",
-      "sourceSha256": "31e18fb94e4ad40f21e25e5c2db6d68fccee5d1b747c63e76dbbbc18237deed7",
-      "capturedAt": "2026-12-12T09:35:48.875Z",
+      "sourceSha256": "242934e26da7cc8a1af5d7fd0fac0ac780751bd4dcefc130f4ef3e3bc37083dd",
+      "capturedAt": "2026-12-12T09:53:31.679Z",
       "routeCount": 1761
     },
     "status": "PASS"
