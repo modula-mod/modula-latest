@@ -151,9 +151,22 @@ async function publishOne(db: ModulaWorkerDb, claimed: ScheduledRow, now: Date):
       await markSent(trx, row.scheduled_post_id, replayed.id, now)
       return {postId: replayed.id, failed: false}
     }
-    const actor = await trx.selectFrom('actors').select('account_id')
-      .where('id', '=', row.owner_actor_id).executeTakeFirst()
-    if (!actor?.account_id) {
+    // Find 179: permission is re-checked at publish, not only at create.
+    // Create requires post:create, but a post scheduled before a
+    // suspension used to publish anyway, because this only asked whether
+    // the actor still had an account. Community posts are out of scope
+    // here, so account status is the whole re-check: only an active
+    // account publishes (sign-in refuses everything else too), which
+    // covers suspended, deactivated, deleted and pending verification,
+    // plus a deleted actor or a missing account row. The idempotent
+    // replay above runs first on purpose — a post that already published
+    // is recorded sent, never rewritten as failed. The worker already
+    // holds SELECT on greenfield_accounts (migration 063).
+    const actor = await trx.selectFrom('actors')
+      .leftJoin('greenfield_accounts', 'greenfield_accounts.account_id', 'actors.account_id')
+      .select(['actors.account_id', 'actors.deleted_at', 'greenfield_accounts.status as account_status'])
+      .where('actors.id', '=', row.owner_actor_id).executeTakeFirst()
+    if (!actor?.account_id || actor.deleted_at || actor.account_status !== 'active') {
       await markFailed(trx, row.scheduled_post_id, 'author-unavailable', now)
       return {postId: null, failed: true}
     }

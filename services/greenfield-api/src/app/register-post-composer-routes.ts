@@ -1,4 +1,4 @@
-import type {ComposerCapabilitiesDto, CreateScheduledPostInput, UpdateScheduledPostInput} from '@modula/api-contracts'
+import type {ComposerCapabilitiesDto, CreateScheduledPostInput, RetryScheduledPostInput, UpdateScheduledPostInput} from '@modula/api-contracts'
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
@@ -47,7 +47,7 @@ function sendError(reply: FastifyReply, code: any, message: string, requestId: s
 
 function mapError(reply: FastifyReply, error: unknown, requestId: string, fallback: string) {
   const code = (error as {code?: string})?.code
-  if (['VALIDATION_FAILED', 'NOT_FOUND', 'FORBIDDEN', 'CONFLICT', 'UNAUTHENTICATED', 'CAPABILITY_DISABLED'].includes(code ?? '')) {
+  if (['VALIDATION_FAILED', 'NOT_FOUND', 'FORBIDDEN', 'CONFLICT', 'REVISION_CONFLICT', 'UNAUTHENTICATED', 'CAPABILITY_DISABLED'].includes(code ?? '')) {
     return sendError(reply, code, (error as Error).message || fallback, requestId)
   }
   return sendError(reply, 'SERVER_ERROR', fallback, requestId)
@@ -72,6 +72,7 @@ function rejectUnknownBody(allowed: readonly string[]) {
  *   PATCH  /v1/me/scheduled-posts/:id          edit / reschedule while pending
  *   DELETE /v1/me/scheduled-posts/:id          cancel (?expectedVersion=N)
  *   POST   /v1/me/scheduled-posts/:id/send-now publish at once
+ *   POST   /v1/me/scheduled-posts/:id/retry    queue a failed post again (find 179)
  *   GET    /v1/posts/:postId/edits             edit history (post readers)
  *
  * Drafts live under /v1/me/drafts (migration 087) and are untouched here.
@@ -185,6 +186,24 @@ export async function registerPostComposerRoutes(
       const sent = await scheduled.sendNow(auth.actorId, scheduledPostId, contextFor(request))
       return reply.send(successEnvelope({scheduledPost: sent}, request.id))
     } catch (error) { return mapError(reply, error, request.id, 'Unable to send scheduled post now') }
+  })
+
+  app.post('/v1/me/scheduled-posts/:scheduledPostId/retry', {
+    ...writeConfig, preValidation: rejectUnknownBody(['expectedVersion', 'publishAt']),
+    schema: {params: scheduledParams, body: {type: 'object', additionalProperties: false,
+      required: ['expectedVersion'], properties: {
+        expectedVersion: {type: 'integer', minimum: 1},
+        publishAt: {type: 'string', format: 'date-time'},
+      }}},
+  }, async (request, reply) => {
+    if (!mutationGate(reply, request.id)) return
+    const auth = requireCapability(request, reply, 'post:create')
+    if (!auth) return
+    try {
+      const {scheduledPostId} = request.params as {scheduledPostId: string}
+      const retried = await scheduled.retry(auth.actorId, scheduledPostId, request.body as RetryScheduledPostInput, contextFor(request))
+      return reply.send(successEnvelope({scheduledPost: retried}, request.id))
+    } catch (error) { return mapError(reply, error, request.id, 'Unable to retry scheduled post') }
   })
 
   app.get('/v1/posts/:postId/edits', {...profileConfig, schema: {params: postParams}}, async (request, reply) => {

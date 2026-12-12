@@ -195,6 +195,52 @@ describeLive('P13 scheduled-post publishing (live Postgres)', () => {
     expect(job.status).toBe('SUCCEEDED')
   })
 
+  it('find 179: a suspended, deactivated or deleted account fails at publish instead of posting', async () => {
+    for (const status of ['suspended', 'deactivated', 'deleted', 'pendingVerification'] as const) {
+      const id = await seedScheduled({text: `Scheduled before ${status}`})
+      await db.updateTable('greenfield_accounts').set({status})
+        .where('account_id', '=', accountId).execute()
+      try {
+        await publishDueScheduledPosts(db, {onlyId: id})
+      } finally {
+        await db.updateTable('greenfield_accounts').set({status: 'active'})
+          .where('account_id', '=', accountId).execute()
+      }
+      const row = await scheduledRow(id)
+      expect(row.state, status).toBe('failed')
+      expect(row.failure_reason).toBe('author-unavailable')
+      expect(row.published_post_id).toBeNull()
+      expect(await postsWithKey(`scheduled-post:${id}`)).toHaveLength(0)
+    }
+    // Active again, the same pass publishes normally.
+    const id = await seedScheduled({text: 'Active again'})
+    await publishDueScheduledPosts(db, {onlyId: id})
+    expect((await scheduledRow(id)).state).toBe('sent')
+  })
+
+  it('find 179: an already-published row is recorded sent even if the account was then suspended', async () => {
+    const id = await seedScheduled({text: 'Published before the suspension'})
+    await publishDueScheduledPosts(db, {onlyId: id})
+    const postId = (await scheduledRow(id)).published_post_id as string
+    expect(postId).not.toBeNull()
+    // Crash shape: the post exists, the row never got marked sent.
+    await db.updateTable('greenfield_scheduled_posts')
+      .set({state: 'pending', published_post_id: null, attempts: 0})
+      .where('scheduled_post_id', '=', id).execute()
+    await db.updateTable('greenfield_accounts').set({status: 'suspended'})
+      .where('account_id', '=', accountId).execute()
+    try {
+      await publishDueScheduledPosts(db, {onlyId: id})
+    } finally {
+      await db.updateTable('greenfield_accounts').set({status: 'active'})
+        .where('account_id', '=', accountId).execute()
+    }
+    const row = await scheduledRow(id)
+    expect(row.state).toBe('sent')
+    expect(row.published_post_id).toBe(postId)
+    expect(await postsWithKey(`scheduled-post:${id}`)).toHaveLength(1)
+  })
+
   it('leaves future scheduled posts alone', async () => {
     const id = await seedScheduled({text: 'Not yet', publishAt: new Date(Date.now() + 60 * 60 * 1000)})
     await publishDueScheduledPosts(db)
