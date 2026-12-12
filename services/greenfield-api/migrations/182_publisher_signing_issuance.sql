@@ -12,7 +12,7 @@ DO $$ BEGIN
       AND state IN ('signing', 'signature_pending_verification', 'signature_verified',
         'ready_for_review', 'publishing')
   ) THEN
-    RAISE EXCEPTION 'migration 181 requires disposition of in-flight legacy signing jobs before cutover'
+    RAISE EXCEPTION 'migration 182 requires disposition of in-flight legacy signing jobs before cutover'
       USING ERRCODE = '55000';
   END IF;
 END $$;
@@ -1817,5 +1817,5 @@ REVOKE ALL ON TABLE public.greenfield_release_approver_principal_events
 GRANT SELECT ON TABLE public.greenfield_release_approver_principal_events TO modula_backup;
 REVOKE ALL ON FUNCTION public.greenfield_release_approver_principal_event_guard() FROM PUBLIC;
 
-INSERT INTO public.schema_metadata (key, value) VALUES ('schema_version', '181')
+INSERT INTO public.schema_metadata (key, value) VALUES ('schema_version', '182')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = pg_catalog.now();

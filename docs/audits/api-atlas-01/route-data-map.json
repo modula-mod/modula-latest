@@ -70,6 +70,7 @@
       "greenfield_finance_invoice_payments",
       "greenfield_finance_invoices",
       "greenfield_finance_settings",
+      "greenfield_handle_watchlist",
       "greenfield_module_records",
       "greenfield_sessions",
       "greenfield_usage_events",
@@ -102,6 +103,7 @@
       "greenfield_finance_invoice_shares",
       "greenfield_finance_invoices",
       "greenfield_finance_settings",
+      "greenfield_handle_watchlist",
       "greenfield_module_records",
       "greenfield_passkeys",
       "greenfield_password_credentials",
@@ -393,7 +395,6 @@
   },
   "POST /v1/accounts/me/handle": {
     "reads": [
-      "actors",
       "greenfield_accounts"
     ],
     "writes": [
@@ -651,7 +652,6 @@
       "greenfield_auth_identities",
       "greenfield_email_verifications",
       "greenfield_handle_history",
-      "greenfield_handles",
       "greenfield_password_credentials"
     ],
     "emits": [],
@@ -5211,8 +5211,7 @@
   },
   "POST /v1/bots": {
     "reads": [
-      "greenfield_bots",
-      "profiles"
+      "greenfield_bots"
     ],
     "writes": [
       "actors",
@@ -10410,6 +10409,24 @@
       "services/greenfield-api/src/gubic/play-service.ts#ownedSession"
     ]
   },
+  "POST /v1/handles/check": {
+    "reads": [
+      "greenfield_handle_watchlist"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_auth_rate_limits"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#check",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#countCheck",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#enforceCheckLimits",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present"
+    ]
+  },
   "GET /v1/hashtags/:tag": {
     "reads": [
       "greenfield_hashtag_follows",
@@ -12686,6 +12703,7 @@
       "greenfield_finance_invoice_payments",
       "greenfield_finance_invoices",
       "greenfield_finance_settings",
+      "greenfield_handle_watchlist",
       "greenfield_handles",
       "greenfield_mentions",
       "greenfield_message_pins",
@@ -13349,6 +13367,51 @@
       "services/greenfield-api/src/domains/goals/service.ts#ownedGoal",
       "services/greenfield-api/src/domains/goals/service.ts#recordProgress",
       "services/greenfield-api/src/domains/goals/service.ts#toDto"
+    ]
+  },
+  "GET /v1/me/handle-watchlist": {
+    "reads": [
+      "greenfield_handle_watchlist"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watchlist"
+    ]
+  },
+  "DELETE /v1/me/handle-watchlist/:handle": {
+    "reads": [],
+    "writes": [
+      "greenfield_handle_watchlist"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#unwatch"
+    ]
+  },
+  "PUT /v1/me/handle-watchlist/:handle": {
+    "reads": [
+      "any",
+      "greenfield_handle_watchlist"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_auth_rate_limits",
+      "greenfield_handle_watchlist"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#countCheck",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#enforceCheckLimits",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#present",
+      "services/greenfield-api/src/accounts/handle-marketplace-service.ts#watch"
     ]
   },
   "GET /v1/me/identities": {

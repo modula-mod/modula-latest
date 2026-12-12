@@ -18,5 +18,6 @@ export type GreenfieldHandleHistoryEntry = {
 export type GreenfieldHandleAvailability = {
   handle: string
   available: boolean
-  reason?: 'invalid' | 'reserved' | 'taken'
+  /** Public availability only: reserved/blocked/claimed/held are all 'unavailable'. The truthful status is the signed-in POST /v1/handles/check. */
+  reason?: 'invalid' | 'unavailable'
 }

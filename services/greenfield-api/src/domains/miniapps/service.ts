@@ -12,6 +12,7 @@ import {
   validateSendData,
   type MiniAppManifest,
 } from './manifest.js'
+import {assertHandleAvailable, handleConflict, isUniqueViolation, lockHandleForClaim, validateHandle} from '../../accounts/handle.js'
 
 /**
  * P18 Mini Apps + Bots service (design sections 3, 4 and 5).
@@ -32,7 +33,6 @@ import {
  */
 
 export const BOT_MESSAGE_RATE_LIMIT_PER_MINUTE = 30
-const HANDLE_PATTERN = /^[a-z0-9_]{3,30}$/
 const COMMAND_PATTERN = /^[a-z][a-z0-9_]{0,31}$/
 
 export function domainError(code: string, message: string): Error & {code: string} {
@@ -213,8 +213,13 @@ export class MiniAppsBotsService {
   // ---------------------------------------------------------------- bots
 
   async createBot(ownerAccountId: string, input: {handle: string; displayName: string; description?: string; webhookUrl?: string}) {
-    const handle = (input.handle ?? '').trim().toLowerCase()
-    if (!HANDLE_PATTERN.test(handle)) throw domainError('VALIDATION_FAILED', 'Bot handle must be 3-30 characters of a-z, 0-9 or underscore')
+    // The platform handle rule and the one namespace resolver (Handles
+    // v1 design 1.6.1/2.2). The old weaker pattern plus profiles/bots-
+    // only checks allowed a bot called `admin` or `support`, and
+    // leading/trailing underscores no person could have. Existing bots
+    // that violate the rule are grandfathered as claimed; no rename is
+    // forced.
+    const handle = validateHandle(input.handle ?? '')
     if (typeof input.displayName !== 'string' || input.displayName.trim() === '') {
       throw domainError('VALIDATION_FAILED', 'Bot needs a display name')
     }
@@ -223,32 +228,36 @@ export class MiniAppsBotsService {
         throw domainError('VALIDATION_FAILED', 'Bot webhook must be an https URL')
       }
     }
-    const existingProfile = await this.db.selectFrom('profiles').select('id').where('handle', '=', handle).executeTakeFirst()
-    if (existingProfile) throw domainError('CONFLICT', 'That handle is already taken')
-    const existingBot = await this.db.selectFrom('greenfield_bots').select('bot_id').where('handle', '=', handle).executeTakeFirst()
-    if (existingBot) throw domainError('CONFLICT', 'That handle is already taken')
-
     const botId = randomUUID()
     const actorId = randomUUID()
-    await this.db.insertInto('actors').values({
-      id: actorId, account_id: ownerAccountId, kind: 'service', version: 1,
-    } as never).execute()
     const token = newBotToken()
     const webhookSecret = input.webhookUrl ? randomBytes(32).toString('base64url') : null
-    await this.db.insertInto('greenfield_bots').values({
-      bot_id: botId,
-      owner_account_id: ownerAccountId,
-      actor_id: actorId,
-      handle,
-      display_name: input.displayName.trim(),
-      description: input.description ?? '',
-      token_hash: hashBotToken(token),
-      webhook_url: input.webhookUrl ?? null,
-      webhook_signing_secret: webhookSecret,
-      commands: JSON.stringify([]),
-      linked_mini_app_ids: JSON.stringify([]),
-      status: 'active',
-    } as never).execute()
+    try {
+      await this.db.transaction().execute(async trx => {
+        await lockHandleForClaim(trx, handle)
+        await assertHandleAvailable(trx, handle, {forAccountId: ownerAccountId})
+        await trx.insertInto('actors').values({
+          id: actorId, account_id: ownerAccountId, kind: 'service', version: 1,
+        } as never).execute()
+        await trx.insertInto('greenfield_bots').values({
+          bot_id: botId,
+          owner_account_id: ownerAccountId,
+          actor_id: actorId,
+          handle,
+          display_name: input.displayName.trim(),
+          description: input.description ?? '',
+          token_hash: hashBotToken(token),
+          webhook_url: input.webhookUrl ?? null,
+          webhook_signing_secret: webhookSecret,
+          commands: JSON.stringify([]),
+          linked_mini_app_ids: JSON.stringify([]),
+          status: 'active',
+        } as never).execute()
+      })
+    } catch (error) {
+      if (isUniqueViolation(error)) throw handleConflict()
+      throw error
+    }
     const row = await this.getBotRow(botId)
     // The token (and webhook secret, when a webhook was registered) are
     // shown exactly once, here. Only the token hash is stored.

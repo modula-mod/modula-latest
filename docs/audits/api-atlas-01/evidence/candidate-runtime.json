@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T12:00:59.170Z",
+  "capturedAt": "2026-12-12T12:07:22.080Z",
   "source": {
     "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "4ce274c62ab550f9956baf741a6a9f9af4d095ac",
+    "headAtCapture": "89758cf333563953959c8b332c855d16928181a2",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "69952495d39e83e633b6900ca46fc462026220e0a7259acc5694c2a4a0c44e33"
+    "apiSourceSha256": "1c0b13139d5792a0a5f2cc22fa6755527ac697022d3b5e1818198643766ae5d1"
   },
   "runtimeRoutes": [
     {
@@ -3345,6 +3345,95 @@
             "expectedVersion": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/handles/check",
+      "path": "/v1/handles/check",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         }

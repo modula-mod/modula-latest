@@ -144,7 +144,7 @@ describeIfDb('Identity transfer + badges (migration 168)', () => {
 
   it('applies migration 168 and seeds the v1 badge definitions', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('181')
+    expect(version.value).toBe('182')
     const defs = await db.selectFrom('greenfield_badge_definitions').select(['badge_id', 'kind']).orderBy('badge_id', 'asc').execute()
     expect(defs).toEqual([
       {badge_id: 'builder', kind: 'granted'},

@@ -6,29 +6,29 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "2b748ce334668fc77915a5c5980d9aa9f46610b4",
-    "migrationTip": "181_publisher_signing_issuance",
-    "migrationCount": 181,
+    "migrationTip": "182_publisher_signing_issuance",
+    "migrationCount": 182,
     "counts": {
-      "tables": 583,
+      "tables": 585,
       "byPrivacy": {
         "public": 106,
-        "account-private": 278,
+        "account-private": 279,
         "secret": 30,
-        "internal": 169
+        "internal": 170
       },
       "byReplication": {
         "replicable": 158,
         "metadata-only": 94,
-        "non-replicable": 331
+        "non-replicable": 333
       },
       "byWriter": {
-        "greenfield-api": 449,
+        "greenfield-api": 450,
         "greenfield-worker": 27,
         "api+worker": 69,
-        "system": 38
+        "system": 39
       },
       "byOwner": {
-        "accounts": 27,
+        "accounts": 29,
         "ai": 20,
         "atproto": 8,
         "auth": 17,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 66
+      "writerFromFallback": 67
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -1243,6 +1243,20 @@
       "replication": "metadata-only",
       "classificationRule": "R-billing-adapters",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_blocked_handles",
+      "introducedIn": "181_handle_marketplace.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Operator policy table (migration 181), seeded empty; API only reads (accounts/handle.ts). Rows arrive by reviewed migration/operator action, never an endpoint.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-blocked-handles",
+      "classificationSource": "rule",
+      "notes": "Operator policy exact-entry list (migration 181) with provenance per row; each node operator keeps their own. Seeded empty until a list is human-reviewed."
     },
     {
       "table": "greenfield_board_layouts",
@@ -2999,7 +3013,7 @@
     },
     {
       "table": "greenfield_forge_release_job_links",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "modules",
       "writer": "greenfield-api",
@@ -3218,6 +3232,19 @@
       "replication": "metadata-only",
       "classificationRule": "R-handle-history",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_handle_watchlist",
+      "introducedIn": "181_handle_marketplace.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-handle-watchlist",
+      "classificationSource": "rule",
+      "notes": "Handles a person is watching (migration 181): private intent data, no claim or priority; node-local because handle status itself is."
     },
     {
       "table": "greenfield_handles",
@@ -5089,7 +5116,7 @@
     },
     {
       "table": "greenfield_product_governance_events",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5102,7 +5129,7 @@
     },
     {
       "table": "greenfield_product_governance_requests",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5179,7 +5206,7 @@
     },
     {
       "table": "greenfield_programme_governance_events",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "developer",
       "writer": "system",
@@ -5205,7 +5232,7 @@
     },
     {
       "table": "greenfield_publisher_governance_events",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
@@ -5358,12 +5385,12 @@
     },
     {
       "table": "greenfield_publisher_signing_grant_events",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Migration 181 grantor authority functions append authentic events.",
+      "writerFallbackReason": "Migration 182 grantor authority functions append authentic events.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-pub-general",
@@ -5371,12 +5398,12 @@
     },
     {
       "table": "greenfield_publisher_signing_grants",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Migration 181 restricted grantor authority functions create and transition episodes; no direct application DML.",
+      "writerFallbackReason": "Migration 182 restricted grantor authority functions create and transition episodes; no direct application DML.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-pub-general",
@@ -5678,12 +5705,12 @@
     },
     {
       "table": "greenfield_release_approver_principal_events",
-      "introducedIn": "181_publisher_signing_issuance.sql",
+      "introducedIn": "182_publisher_signing_issuance.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Migration 181 operator bootstrap script appends the restricted human approver principal binding; ordinary API and worker roles cannot write it.",
+      "writerFallbackReason": "Migration 182 operator bootstrap script appends the restricted human approver principal binding; ordinary API and worker roles cannot write it.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-release-general",
