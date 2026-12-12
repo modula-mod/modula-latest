@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/finance-invoice-sharing",
-      "sourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced",
-      "capturedAt": "2026-12-10T22:03:15.121Z",
+      "branch": "fix/search-ephemeral-1212",
+      "sourceSha256": "4cd06a0fcda115057c324e341bccd5a80d25f9f79ffda1df7490bc95a4757f09",
+      "capturedAt": "2026-12-12T03:23:52.648Z",
       "routeCount": 1759
     },
     "status": "PASS"
@@ -141328,7 +141328,9 @@
         500
       ],
       "data": {
-        "reads": [],
+        "reads": [
+          "an"
+        ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/search/service.ts#assertAccountScope",
