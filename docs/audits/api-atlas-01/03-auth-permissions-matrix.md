@@ -379,7 +379,7 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/community-notes/:noteId/ratings` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2624` |
 | GET | `/v1/community-notes/eligibility` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2591` |
 | GET | `/v1/community-notes/open-data` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2602` |
-| GET | `/v1/composer/capabilities` | no | yes | no | no | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:99` |
+| GET | `/v1/composer/capabilities` | no | yes | no | no | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:100` |
 | GET | `/v1/connections` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1631` |
 | DELETE | `/v1/connections/:connectionId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1715` |
 | GET | `/v1/connections/:connectionId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1640` |
@@ -852,12 +852,13 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/me/saved-items` | no | yes | no | yes | no | saved:manage | no | no | no | `services/greenfield-api/src/app/register-saved-items-routes.ts:59` |
 | DELETE | `/v1/me/saved-items/:itemType/:itemId` | no | yes | no | yes | no | saved:manage | no | no | no | `services/greenfield-api/src/app/register-saved-items-routes.ts:126` |
 | GET | `/v1/me/saved-items/:itemType/:itemId` | no | yes | no | yes | no | saved:manage | no | no | no | `services/greenfield-api/src/app/register-saved-items-routes.ts:112` |
-| GET | `/v1/me/scheduled-posts` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:128` |
-| POST | `/v1/me/scheduled-posts` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:115` |
-| DELETE | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:163` |
-| GET | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:139` |
-| PATCH | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:148` |
-| POST | `/v1/me/scheduled-posts/:scheduledPostId/send-now` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:177` |
+| GET | `/v1/me/scheduled-posts` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:129` |
+| POST | `/v1/me/scheduled-posts` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:116` |
+| DELETE | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:164` |
+| GET | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:140` |
+| PATCH | `/v1/me/scheduled-posts/:scheduledPostId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:149` |
+| POST | `/v1/me/scheduled-posts/:scheduledPostId/retry` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:191` |
+| POST | `/v1/me/scheduled-posts/:scheduledPostId/send-now` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:178` |
 | GET | `/v1/me/story-drafts` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-inmail-story-drafts-routes.ts:171` |
 | POST | `/v1/me/story-drafts` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-inmail-story-drafts-routes.ts:182` |
 | DELETE | `/v1/me/story-drafts/:draftId` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-inmail-story-drafts-routes.ts:223` |
@@ -1048,7 +1049,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/posts/:postId/community-notes` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2566` |
 | POST | `/v1/posts/:postId/community-notes` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2550` |
 | GET | `/v1/posts/:postId/community-notes/display` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2581` |
-| GET | `/v1/posts/:postId/edits` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:190` |
+| GET | `/v1/posts/:postId/edits` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-post-composer-routes.ts:209` |
 | GET | `/v1/posts/:postId/gifts` | no | yes | no | no | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:111` |
 | POST | `/v1/posts/:postId/gifts` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/domains/monetisation/routes.ts:110` |
 | DELETE | `/v1/posts/:postId/like` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2152` |

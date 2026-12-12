@@ -14554,6 +14554,23 @@
       "services/greenfield-api/src/domains/posts/scheduling.ts#update"
     ]
   },
+  "POST /v1/me/scheduled-posts/:scheduledPostId/retry": {
+    "reads": [
+      "greenfield_scheduled_posts"
+    ],
+    "writes": [
+      "greenfield_scheduled_posts"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/scheduling.ts#get",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#ownedRow",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#retry",
+      "services/greenfield-api/src/domains/posts/scheduling.ts#toDto"
+    ]
+  },
   "POST /v1/me/scheduled-posts/:scheduledPostId/send-now": {
     "reads": [
       "greenfield_scheduled_posts"
