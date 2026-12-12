@@ -33,8 +33,15 @@ export const FORGE_TEMPLATE_SOURCE_COMMIT = '09eafbc14f7fda8143e6e38eca01ba3a16f
  * third-party ad SDK scan) together with the P9 effects contribution
  * group. The merged scaffold differs from both v6 lineages, so the pin
  * bumps again: v6 drafts of either lineage stale once and regenerate.
+ * v8: Forge cross-links emit the link form the native route parser
+ * actually accepts (find 187). v7 emitted modula://<contribution-id>
+ * <route>, whose host matched no parser case, plus a context query the
+ * parser drops; v8 emits modula://module/<target>[/<local...>] and
+ * leaves context placeholders as declared metadata beside the link.
+ * Package bytes and hashes change for every draft with links, so v7
+ * drafts stale once and regenerate, re-validate and re-submit.
  */
-export const FORGE_TEMPLATE_PIN = `v7:${FORGE_TEMPLATE_SOURCE_COMMIT}`
+export const FORGE_TEMPLATE_PIN = `v8:${FORGE_TEMPLATE_SOURCE_COMMIT}`
 
 export const FORGE_STANDARD_VERSION = '2.1.0' as const
 export const FORGE_PUBLISHER_ID = 'modula'
@@ -196,17 +203,51 @@ export function contributionManifestDigest(manifest: Record<string, unknown>): s
   return manifestChecksum({...manifest, integrity: stripped})
 }
 
+/**
+ * The one Forge link route grammar (find 187), mirroring the native
+ * RouteParser's module case: /module/<target> with optional local
+ * segments, each segment 1..160 characters of [A-Za-z0-9._~:-] and
+ * never . or .., the target a parser-valid id (1..160), the whole
+ * route at most 200 characters. No query, fragment, //, trailing
+ * slash, percent-encoding or {placeholder} segment can pass that
+ * character set, so every accepted route is a route the parser
+ * accepts — not merely a path starting with /.
+ *
+ * A draft route is this full canonical path, not a local suffix: the
+ * family check holds it against the routes the target itself emits
+ * (/module/<id> and below), and every stored draft and template
+ * already writes it that way.
+ */
+const LINK_SEGMENT = /^[A-Za-z0-9._~:-]+$/
+const LINK_TARGET = /^[A-Za-z0-9._:-]+$/
+export function isCanonicalForgeLinkRoute(target: string, route: string): boolean {
+  if (target.length < 1 || target.length > 160 || target === '.' || target === '..' || !LINK_TARGET.test(target)) return false
+  if (route.length > 200) return false
+  const base = `/module/${target}`
+  if (route === base) return true
+  if (!route.startsWith(`${base}/`)) return false
+  return route
+    .slice(base.length + 1)
+    .split('/')
+    .every(segment => segment.length >= 1 && segment.length <= 160 && segment !== '.' && segment !== '..' && LINK_SEGMENT.test(segment))
+}
+
 /** Deep-link URI emitter (design §2.3). One function owns the scheme:
  * if the host uses a different scheme, only this function changes.
- * Context values are `{placeholder}` templates bound at runtime, never
- * literals — they ride the query string verbatim. */
-export function deepLinkFor(target: string, route: string, context?: Record<string, string>): string {
-  const base = `modula://${target}${route}`
-  if (!context || Object.keys(context).length === 0) return base
-  const query = Object.entries(context)
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-    .join('&')
-  return `${base}?${query}`
+ * The URI is the canonical route under modula://, which the native
+ * parser reads as module/<target>[/<local...>] (find 187; the old
+ * modula://<contribution-id><route> form matched no parser case and
+ * silently did nothing). Context placeholders are deliberately not
+ * a parameter: the parser keeps only the q query item, so a context
+ * query would be dropped on arrival. They stay declared metadata
+ * beside the link in the manifest, explicitly not yet delivered to
+ * the host, rather than pretending the query survives. Fails closed
+ * on a non-canonical route, so no caller can emit a dead link. */
+export function deepLinkFor(target: string, route: string): string {
+  if (!isCanonicalForgeLinkRoute(target, route)) {
+    fail('FORGE_UNGENERATABLE', `Link route '${route}' is not the canonical /module/${target} path`)
+  }
+  return `modula://${route.slice(1)}`
 }
 
 /**
