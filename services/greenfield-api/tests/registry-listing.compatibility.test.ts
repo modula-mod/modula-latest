@@ -154,6 +154,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '181_handle_marketplace',
       '182_product_page_metadata',
       '183_gubic_activity_sharing',
+      '184_forge_checklist_answer_provenance',
     ])
 
     const created = await createServer(loadConfig())

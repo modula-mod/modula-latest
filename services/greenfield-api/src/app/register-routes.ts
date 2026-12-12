@@ -129,6 +129,8 @@ import {registerBackendFabricRoutes} from '../backend-fabric/routes.js'
 import {registerDeveloperRoutes} from '../developers/routes.js'
 import {registerPublisherConsoleRoutes, type PublisherConsoleTestOptions} from '../publisher/routes.js'
 import {registerForgeRoutes} from '../forge/routes.js'
+import {registerForgeChecklistRoutes} from '../forge/checklist.js'
+import {registerAnswerProvenanceRoutes} from '../ai/answer-provenance.js'
 import {registerEffectsRoutes} from './register-effects-routes.js'
 import {registerGubicPlayRoutes} from '../gubic/routes.js'
 import {registerEntitlementRoutes} from '../entitlements/routes.js'
@@ -4042,6 +4044,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
   await registerForgeRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  await registerForgeChecklistRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
+  await registerAnswerProvenanceRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
   await registerEffectsRoutes(app, db, config, {profileConfig, writeConfig})
   await registerGubicPlayRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerEntitlementRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
