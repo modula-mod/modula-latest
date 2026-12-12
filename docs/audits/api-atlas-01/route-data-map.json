@@ -18383,6 +18383,22 @@
       "services/greenfield-api/src/domains/quotes/service.ts#getQuotedPreview"
     ]
   },
+  "GET /v1/posts/:postId/quotes": {
+    "reads": [
+      "blocks",
+      "greenfield_quote_posts",
+      "mutes",
+      "posts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/quotes/service.ts#excludedActorIds",
+      "services/greenfield-api/src/domains/quotes/service.ts#listQuotes"
+    ]
+  },
   "DELETE /v1/posts/:postId/reaction": {
     "reads": [
       "greenfield_reactions",

@@ -4,12 +4,16 @@ import {OutboxRepository} from '../outbox/repository.js'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
+import {PostRepository} from '../posts/repository.js'
+import type {SocialPostDto} from '@modula/api-contracts'
 
 export class QuoteService {
   private readonly policies: GreenfieldPolicyEngine
+  private readonly posts: PostRepository
 
-  constructor(private readonly db: ModulaDb) {
+  constructor(private readonly db: ModulaDb, publicApiUrl = '') {
     this.policies = new GreenfieldPolicyEngine(db)
+    this.posts = new PostRepository(db, publicApiUrl)
   }
 
   async createQuote(actorId: string, quotedPostId: string, commentary: string, audience: 'public' | 'followers' | 'private' = 'public') {
@@ -50,4 +54,107 @@ export class QuoteService {
     if (!decision.allowed) return null
     return post
   }
+  /**
+   * Find 210a: the real Quotes list for a post, newest first, over the
+   * migration-006 greenfield_quote_posts_quoted_idx index. No detach state
+   * exists yet (that needs schema); this is read-only.
+   *
+   * Visibility, in order: the original must exist, not be deleted, not be
+   * community-hidden/removed, and pass post.read for this viewer — every
+   * failure is the same NOT_FOUND, so the list never confirms a private,
+   * blocked or hidden post exists. Each quoting post is then dropped if
+   * deleted, community-hidden/removed, or by an author the viewer blocked,
+   * was blocked by, or muted, and hydrated only through
+   * PostRepository.getById, which re-checks post.read (audience, blocks,
+   * community membership) before returning anything. Invisible quotes are
+   * skipped, never redacted placeholders.
+   *
+   * quoteCount is the stored counter and can honestly exceed the visible
+   * list (private/blocked/hidden quotes still happened); clients must not
+   * present the list length as the total. Scanning continues in indexed
+   * batches until the page is full or the index is exhausted, so a run of
+   * invisible quotes cannot truncate the list or fake an end.
+   */
+  async listQuotes(viewerActorId: string | null, postId: string, limit: number, cursor: string | null) {
+    const original = await this.db.selectFrom('posts')
+      .select(['id', 'author_actor_id', 'audience', 'quote_count', 'community_moderation_state'])
+      .where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
+    if (!original || (original.community_moderation_state !== null && original.community_moderation_state !== 'visible')) {
+      throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    }
+    const decision = await this.policies.evaluateAndAudit({
+      actorId: viewerActorId,
+      action: 'post.read',
+      resource: {type: 'post', id: postId, ownerActorId: original.author_actor_id, visibility: original.audience},
+    })
+    if (!decision.allowed) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+
+    const excluded = new Set(viewerActorId ? await this.excludedActorIds(viewerActorId) : [])
+    let batchCursor = decodeQuoteCursor(cursor)
+    const visible: Array<{post: SocialPostDto; createdAt: Date; id: string}> = []
+    while (visible.length <= limit) {
+      let query = this.db.selectFrom('greenfield_quote_posts')
+        .innerJoin('posts', 'posts.id', 'greenfield_quote_posts.post_id')
+        .select(['greenfield_quote_posts.post_id as post_id', 'greenfield_quote_posts.created_at as quoted_at', 'posts.author_actor_id as author_actor_id'])
+        .where('greenfield_quote_posts.quoted_post_id', '=', postId)
+        .where('posts.deleted_at', 'is', null)
+        .where(({eb, or}) => or([
+          eb('posts.community_moderation_state', 'is', null),
+          eb('posts.community_moderation_state', '=', 'visible'),
+        ]))
+        .orderBy('greenfield_quote_posts.created_at', 'desc')
+        .orderBy('greenfield_quote_posts.post_id', 'desc')
+        .limit(50)
+      if (batchCursor) {
+        const at = batchCursor
+        query = query.where(({eb, or, and}) => or([
+          eb('greenfield_quote_posts.created_at', '<', at.createdAt),
+          and([
+            eb('greenfield_quote_posts.created_at', '=', at.createdAt),
+            eb('greenfield_quote_posts.post_id', '<', at.id),
+          ]),
+        ]))
+      }
+      const rows = await query.execute()
+      if (rows.length === 0) break
+      batchCursor = {createdAt: rows[rows.length - 1]!.quoted_at, id: rows[rows.length - 1]!.post_id}
+      for (const row of rows) {
+        if (visible.length > limit) break
+        if (excluded.has(row.author_actor_id)) continue
+        const post = await this.posts.getById(row.post_id, viewerActorId)
+        if (!post) continue
+        visible.push({post, createdAt: row.quoted_at, id: row.post_id})
+      }
+      if (rows.length < 50) break
+    }
+    const hasMore = visible.length > limit
+    const page = hasMore ? visible.slice(0, limit) : visible
+    const last = page[page.length - 1]
+    return {
+      items: page.map(entry => entry.post),
+      hasMore,
+      nextCursor: hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
+      quoteCount: original.quote_count,
+    }
+  }
+
+  /** Actors the viewer blocked, was blocked by, or muted — same set profile likes/comments exclude. */
+  private async excludedActorIds(viewerActorId: string): Promise<string[]> {
+    const [blocks, mutes] = await Promise.all([
+      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id']).where('deleted_at', 'is', null).where(({eb, or}) => or([eb('blocker_actor_id', '=', viewerActorId), eb('blocked_actor_id', '=', viewerActorId)])).execute(),
+      this.db.selectFrom('mutes').select('muted_actor_id').where('muter_actor_id', '=', viewerActorId).where('deleted_at', 'is', null).execute(),
+    ])
+    return [...new Set([...blocks.map(row => row.blocker_actor_id === viewerActorId ? row.blocked_actor_id : row.blocker_actor_id), ...mutes.map(row => row.muted_actor_id)])]
+  }
+}
+
+function decodeQuoteCursor(cursor: string | null): {createdAt: Date; id: string} | null {
+  if (!cursor) return null
+  const separator = cursor.lastIndexOf('|')
+  const createdAt = new Date(cursor.slice(0, separator))
+  const id = cursor.slice(separator + 1)
+  if (separator < 1 || Number.isNaN(createdAt.valueOf()) || !id) {
+    throw Object.assign(new Error('Invalid quotes cursor'), {code: 'VALIDATION_FAILED'})
+  }
+  return {createdAt, id}
 }
