@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/explainable-notifications-1212",
-      "sourceSha256": "620ecdddd21274fb8c38627985209e5b9657f50bd6d7771cfc14cdeb8a02f69f",
-      "capturedAt": "2026-12-12T03:21:48.836Z",
+      "sourceSha256": "6849649607cab98ec64d63669753f6945924f53863a91fd0ecf49274d027abb1",
+      "capturedAt": "2026-12-12T03:28:37.583Z",
       "routeCount": 1763
     },
     "status": "PASS"
@@ -198609,7 +198609,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "184_explainable_notifications.sql",
+      "migrationIntroduced": "186_explainable_notifications.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/notifications/priority-rules.ts"
       ],

@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `184_explainable_notifications.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `186_explainable_notifications.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -9238,7 +9238,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `184_explainable_notifications.sql`
+- Migration introduced: `186_explainable_notifications.sql`
 - Routes reading: `GET /v1/notifications/priority-rules`, `DELETE /v1/notifications/priority-rules/:ruleId`
 - Routes writing: `POST /v1/notifications/:notificationId/priority-correction`, `GET /v1/notifications/priority-rules`, `DELETE /v1/notifications/priority-rules/:ruleId`
 - API/worker source reads: `services/greenfield-api/src/domains/notifications/priority-rules.ts`

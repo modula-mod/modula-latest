@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9890997f4497393437ba74f6c9bc0f95436e2d17",
-    "migrationTip": "184_explainable_notifications",
+    "migrationsTreeSha": "fa2ef269548e5f91baf691f9caf35115cd9e68ba",
+    "migrationTip": "186_explainable_notifications",
     "migrationCount": 181,
     "counts": {
       "tables": 576,
@@ -7066,7 +7066,7 @@
     },
     {
       "table": "notification_priority_rules",
-      "introducedIn": "184_explainable_notifications.sql",
+      "introducedIn": "186_explainable_notifications.sql",
       "source": "migration",
       "owner": "notifications",
       "writer": "greenfield-api",
