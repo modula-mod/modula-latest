@@ -2119,6 +2119,23 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     }
   })
 
+  // Find 150a: author tightens who can reply (tightening only; see
+  // PostWriteService.tightenReplyPermission). Acting-as resolver, same as
+  // create/delete, so a page author can tighten a page post.
+  app.patch('/v1/posts/:postId/reply-permission', writeConfig, async (request, reply) => {
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const auth = requireCapability(request, reply, 'post:update')
+    if (!auth) return
+    try {
+      const {postId} = request.params as {postId: string}
+      const actingActorId = await resolveActingActor(db, auth.accountId, request.headers['x-acting-actor'], auth.actorId)
+      const updated = await postWrites.tightenReplyPermission(actingActorId, postId, request.body as any)
+      return reply.send(successEnvelope(updated, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to update reply permission')
+    }
+  })
+
   app.delete('/v1/posts/:postId', writeConfig, async (request, reply) => {
     if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
     const auth = requireCapability(request, reply, 'post:delete')

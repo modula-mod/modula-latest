@@ -32,7 +32,7 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
     code === 'UNAUTHENTICATED' ||
     code === 'CAPABILITY_DISABLED'
   ) {
-    return sendError(reply, code, error.message ?? fallback, requestId)
+    return reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, error.details ? {details: error.details} : undefined))
   }
   return sendError(reply, 'SERVER_ERROR', fallback, requestId)
 }

@@ -2,10 +2,11 @@ import {randomUUID} from 'node:crypto'
 import {badgesForActors, NO_BADGES} from '../../premium/badges.js'
 import {displayableAffiliationsForPeople} from '../company-pages/service.js'
 import {GREENFIELD_REACTION_TYPES} from '@modula/greenfield-contracts'
-import {sql, type Selectable} from 'kysely'
+import {sql, type Selectable, type Transaction} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 import type {Database} from '../../database/types.js'
 import {AuditRepository} from '../audit/repository.js'
+import {extractMentionHandles} from '../mentions/service.js'
 import {OutboxRepository} from '../outbox/repository.js'
 import {GreenfieldPolicyEngine} from '../policy/index.js'
 import type {ReactionType} from '../reactions/service.js'
@@ -194,6 +195,62 @@ export class CommentService {
     else await this.db.insertInto('greenfield_comment_reactions').values({reaction_id: randomUUID(), actor_id: actorId, comment_id: commentId, reaction_type: type, created_at: new Date(), updated_at: new Date()}).execute()
   }
 
+  /**
+   * Find 150a: enforce posts.reply_permission, stored since migration 001
+   * but previously checked only for 'none' (and even that blocked the
+   * author). Both comment and nested-reply routes funnel into create(), so
+   * this one gate covers every API path that inserts a comment.
+   *
+   * - The author may always reply to their own post.
+   * - 'followers': a live follows row (follower = actor, followed = author)
+   *   at gate time, so unfollowing after posting removes the right.
+   * - 'mentioned': resolved from the post text at gate time with the shared
+   *   mention extractor against active handles. greenfield_mentions alone
+   *   cannot answer this: normal post create, edits and scheduled publish
+   *   never store mention rows, so stored rows would refuse people the post
+   *   plainly mentions (and keep admitting a mention an edit removed).
+   *   Consequence, stated honestly: if a handle is renamed/released and
+   *   re-registered, the text then names its current active holder.
+   * Refusals are FORBIDDEN with a deterministic details.reason.
+   */
+  private async assertReplyPermission(
+    trx: Transaction<Database>,
+    actorId: string,
+    post: {author_actor_id: string; reply_permission: string; text: string | null},
+  ) {
+    if (actorId === post.author_actor_id || post.reply_permission === 'everyone') return
+    const refuse = (message: string, reason: string) => {
+      throw Object.assign(new Error(message), {code: 'FORBIDDEN', details: {reason, replyPermission: post.reply_permission}})
+    }
+    if (post.reply_permission === 'none') refuse('Replies are turned off for this post', 'reply-permission-none')
+    if (post.reply_permission === 'followers') {
+      const follow = await trx.selectFrom('follows').select('id')
+        .where('follower_actor_id', '=', actorId)
+        .where('followed_actor_id', '=', post.author_actor_id)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst()
+      if (!follow) refuse('Only people who follow the author can reply to this post', 'reply-permission-followers')
+      return
+    }
+    if (post.reply_permission === 'mentioned') {
+      const handles = extractMentionHandles(post.text ?? '')
+      const actor = handles.length
+        ? await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
+        : undefined
+      const mentioned = actor?.account_id
+        ? await trx.selectFrom('greenfield_handles').select('handle')
+            .where('handle', 'in', handles)
+            .where('status', '=', 'active')
+            .where('account_id', '=', actor.account_id)
+            .executeTakeFirst()
+        : undefined
+      if (!mentioned) refuse('Only people mentioned in this post can reply to it', 'reply-permission-mentioned')
+      return
+    }
+    // The column CHECK makes this unreachable; fail closed if it ever is not.
+    refuse('Replies are turned off for this post', 'reply-permission-none')
+  }
+
   private async create(
     actorId: string,
     postId: string,
@@ -212,12 +269,19 @@ export class CommentService {
       capability: 'post:engage',
       resource: {type: 'post', id: postId, ownerActorId: post.author_actor_id, visibility: post.audience},
     })
-    if (post.reply_permission === 'none') throw Object.assign(new Error('Replies disabled'), {code: 'FORBIDDEN'})
+    // Reply permission (find 150a) is checked inside the insert transaction
+    // below, under the post row lock, so a concurrent tightening cannot be
+    // raced. Policy above ran first: blocks and audience take precedence
+    // over reply permission (a blocked follower/mentioned actor is refused
+    // by policy, never admitted by this gate).
     const id = randomUUID()
     const now = new Date()
     const rootId = parent ? parent.root_comment_id ?? parent.comment_id : null
     const depth = forcedDepth ?? (parent ? Math.min(parent.depth + 1, 4) : 0)
     await this.db.transaction().execute(async trx => {
+      const locked = await trx.selectFrom('posts').selectAll().where('id', '=', postId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+      if (!locked) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+      await this.assertReplyPermission(trx, actorId, locked)
       const attachmentIds = commentAttachmentIds(media)
       if (attachmentIds.length) {
         if (!mediaAccountId) throw Object.assign(new Error('Attachment owner is required'), {code: 'FORBIDDEN'})

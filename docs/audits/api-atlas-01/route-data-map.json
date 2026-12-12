@@ -6081,6 +6081,7 @@
     "reads": [
       "actors",
       "attachments",
+      "follows",
       "greenfield_comment_poll_votes",
       "greenfield_comment_reactions",
       "greenfield_comments",
@@ -6099,6 +6100,7 @@
     "jobs": [],
     "confidence": "partial-static",
     "evidence": [
+      "services/greenfield-api/src/domains/comments/service.ts#assertReplyPermission",
       "services/greenfield-api/src/domains/comments/service.ts#create",
       "services/greenfield-api/src/domains/comments/service.ts#createReply",
       "services/greenfield-api/src/domains/comments/service.ts#withAuthors",
@@ -18072,6 +18074,7 @@
     "reads": [
       "actors",
       "attachments",
+      "follows",
       "greenfield_comment_poll_votes",
       "greenfield_comment_reactions",
       "greenfield_comments",
@@ -18090,6 +18093,7 @@
     "jobs": [],
     "confidence": "partial-static",
     "evidence": [
+      "services/greenfield-api/src/domains/comments/service.ts#assertReplyPermission",
       "services/greenfield-api/src/domains/comments/service.ts#create",
       "services/greenfield-api/src/domains/comments/service.ts#createComment",
       "services/greenfield-api/src/domains/comments/service.ts#resolveQuote",
@@ -18431,6 +18435,21 @@
     "evidence": [
       "services/greenfield-api/src/domains/reactions/service.ts#listReactions",
       "services/greenfield-api/src/domains/reactions/service.ts#resolveVisiblePost"
+    ]
+  },
+  "PATCH /v1/posts/:postId/reply-permission": {
+    "reads": [
+      "posts"
+    ],
+    "writes": [
+      "posts",
+      "reply"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/posts/writes.ts#tightenReplyPermission"
     ]
   },
   "DELETE /v1/posts/:postId/repost": {
