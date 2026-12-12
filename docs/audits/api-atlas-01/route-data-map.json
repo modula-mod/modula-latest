@@ -17788,6 +17788,23 @@
       "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
     ]
   },
+  "POST /v1/notifications/:notificationId/priority-correction": {
+    "reads": [
+      "it",
+      "notifications",
+      "profiles"
+    ],
+    "writes": [
+      "SET",
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#correct"
+    ]
+  },
   "POST /v1/notifications/:notificationId/read": {
     "reads": [],
     "writes": [
@@ -17798,6 +17815,34 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#markRead"
+    ]
+  },
+  "GET /v1/notifications/priority-rules": {
+    "reads": [
+      "notification_priority_rules"
+    ],
+    "writes": [
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#list"
+    ]
+  },
+  "DELETE /v1/notifications/priority-rules/:ruleId": {
+    "reads": [
+      "notification_priority_rules"
+    ],
+    "writes": [
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#remove"
     ]
   },
   "POST /v1/notifications/read-all": {

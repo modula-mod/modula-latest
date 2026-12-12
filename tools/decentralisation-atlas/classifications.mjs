@@ -406,6 +406,7 @@ export const RULES = [
   {id: "R-notifications", prefix: "notifications", owner: "notifications", privacy: "account-private", replication: "non-replicable", notes: "Notification bodies can contain private snippets (e.g. message previews)."},
   {id: "R-notification-prefs", prefix: "notification_preferences", owner: "notifications", privacy: "account-private", replication: "replicable", notes: "Preferences move with the account."},
   {id: "R-push-notif-prefs", prefix: "push_notification_preferences", owner: "notifications", privacy: "account-private", replication: "replicable", notes: "Preferences move with the account."},
+  {id: "R-notification-priority-rules", prefix: "notification_priority_rules", owner: "notifications", privacy: "account-private", replication: "replicable", notes: "Explicit per-identity notification corrections; no behavioural signals."},
   {id: "R-notification-rules", prefix: "notification_rules", owner: "notifications", privacy: "internal", replication: "metadata-only"},
   {id: "R-notification-rule-fires", prefix: "notification_rule_fires", owner: "notifications", privacy: "account-private", replication: "non-replicable"},
   {id: "R-notification-batches", prefix: "notification_batches", owner: "notifications", privacy: "internal", replication: "non-replicable"},

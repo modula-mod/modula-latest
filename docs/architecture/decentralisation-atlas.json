@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "9890997f4497393437ba74f6c9bc0f95436e2d17",
-    "migrationTip": "180_finance",
-    "migrationCount": 180,
+    "migrationTip": "184_explainable_notifications",
+    "migrationCount": 181,
     "counts": {
-      "tables": 575,
+      "tables": 576,
       "byPrivacy": {
         "public": 106,
-        "account-private": 278,
+        "account-private": 279,
         "secret": 30,
         "internal": 161
       },
       "byReplication": {
-        "replicable": 158,
+        "replicable": 159,
         "metadata-only": 94,
         "non-replicable": 323
       },
       "byWriter": {
-        "greenfield-api": 449,
+        "greenfield-api": 450,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -47,7 +47,7 @@
         "modules": 96,
         "moliboo": 33,
         "newsroom": 3,
-        "notifications": 11,
+        "notifications": 12,
         "platform": 26,
         "registry": 41,
         "search": 7,
@@ -7063,6 +7063,19 @@
       "classificationRule": "R-notification-prefs",
       "classificationSource": "rule",
       "notes": "Preferences move with the account."
+    },
+    {
+      "table": "notification_priority_rules",
+      "introducedIn": "184_explainable_notifications.sql",
+      "source": "migration",
+      "owner": "notifications",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-notification-priority-rules",
+      "classificationSource": "rule",
+      "notes": "Explicit per-identity notification corrections; no behavioural signals."
     },
     {
       "table": "notification_rule_fires",

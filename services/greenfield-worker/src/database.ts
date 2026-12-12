@@ -563,6 +563,11 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+    priority_tier: 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held' | null
+    priority_reason: string | null
+    priority_scope: string | null
+    digest_due_at: Date | null
+    digest_bundled_at: Date | null
   }
   greenfield_reactions: {
     reaction_id: string
