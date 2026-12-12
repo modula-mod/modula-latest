@@ -817,6 +817,11 @@ export interface Database {
     updated_at: Date
     deleted_at: Date | null
     version: number
+    priority_tier: 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held' | null
+    priority_reason: string | null
+    priority_scope: string | null
+    digest_due_at: Date | null
+    digest_bundled_at: Date | null
   }
   push_device_tokens: {
     id: string
@@ -2830,6 +2835,7 @@ export interface Database {
   greenfield_gubic_achievements: {game_id: string; achievement_key: string; title: string; description: string; points: number; hidden: boolean; retired: boolean; created_at: Date; updated_at: Date}
   greenfield_gubic_achievement_unlocks: {account_id: string; game_id: string; achievement_key: string; session_id: string | null; unlocked_at: Date}
   greenfield_gubic_submissions: {submission_id: string; game_id: string; publisher_id: string; submitted_by_account_id: string; version: string; manifest: unknown; manifest_sha256: string; monetisation: 'free' | 'paid' | 'in-game-purchases'; status: 'submitted' | 'in-review' | 'approved' | 'rejected' | 'withdrawn'; reviewer_account_id: string | null; decision_reason: string | null; created_at: Date; updated_at: Date; decided_at: Date | null}
+  greenfield_gubic_activity_sharing: {account_id: string; share_recently_played: boolean; share_achievements: boolean; updated_at: Date}
   greenfield_release_frontends: {frontend_id: string; ingestion_id: string; release_id: string | null; product_id: string; version: string; frontend_mode: 'declarative' | 'host-contribution'; artifact_role: 'product.frontend'; artifact_path: string; media_type: 'application/vnd.modula.frontend+json'; artifact_sha256: string; schema_version: '1.0.0'; mps_version: '1.0-RC' | '1.0'; entry_view: string | null; route_count: number; routes: unknown; compatibility: unknown; required_capabilities: unknown; runtime_projection: unknown; verified_at: Date; created_at: Date}
   greenfield_product_privacy_declarations: {ingestion_id: string; product_id: string; version: string; data_accessed: unknown; data_created: unknown; data_transmitted: unknown; processors: unknown; retention: string | null; export_policy: string | null; deletion_policy: string | null; telemetry: string | null; declaration: unknown; created_at: Date}
   greenfield_nodus_backup_consents: {account_id: string; key_salt: string; key_version: Generated<number>; enabled_at: Generated<Date>; created_at: Generated<Date>; updated_at: Generated<Date>}
@@ -2878,4 +2884,7 @@ export interface Database {
   forge_reviews: {review_id: string; draft_id: string; package_sha256: string; reviewer_account_id: string; decision: 'approved' | 'rejected'; reason: string | null; decided_at: Date; created_at: Date}
   greenfield_forge_release_job_links: {job_id: string; draft_id: string; forge_review_id: string; owner_account_id: string; forge_package_sha256: string; release_package_sha256: string; product_manifest_sha256: string; frontend_sha256: string; source_commit: string; submitted_at: Date}
   forge_draft_assets: {asset_id: string; draft_id: string; slot: string; sha256: string; size_bytes: number; mime: string; created_at: Date; updated_at: Date}
+  forge_draft_declarations: {draft_id: string; owner_account_id: string; collects_data: boolean; data_categories: unknown; privacy_policy_url: string | null; licence_spdx: string; copyright_holder: string; rights_attested: boolean; revision: number; created_at: Date; updated_at: Date}
+  ai_answer_corrections: {correction_id: string; execution_id: string; owner_account_id: string; source_type: string | null; source_id: string | null; note: string; state: 'open' | 'withdrawn'; created_at: Date; updated_at: Date}
+  ai_answer_correction_events: {event_id: string; correction_id: string; execution_id: string; owner_account_id: string; event_type: 'correction.opened' | 'correction.withdrawn'; created_at: Date}
 }

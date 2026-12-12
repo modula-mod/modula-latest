@@ -45,6 +45,7 @@ import {ModerationRepository} from '../domains/moderation/repository.js'
 import {PostMediaStorage} from '../domains/media/post-media-storage.js'
 import {NotificationPreferencesService} from '../domains/notifications/preferences.js'
 import {NotificationRepository} from '../domains/notifications/repository.js'
+import {NotificationPriorityRules} from '../domains/notifications/priority-rules.js'
 import {retryReactionNotificationDeadLetter} from '../domains/notifications/reaction-dead-letter-retry.js'
 import {GreenfieldPolicyEngine} from '../domains/policy/index.js'
 import {PostRepository} from '../domains/posts/repository.js'
@@ -116,6 +117,7 @@ import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
+import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
@@ -130,6 +132,8 @@ import {registerPublisherConsoleRoutes, type PublisherConsoleTestOptions} from '
 import {registerSigningGrantRoutes} from '../publisher/signing-grant-routes.js'
 import {registerHumanReleaseApprovalRoutes} from '../publisher/human-release-approval-routes.js'
 import {registerForgeRoutes} from '../forge/routes.js'
+import {registerForgeChecklistRoutes} from '../forge/checklist.js'
+import {registerAnswerProvenanceRoutes} from '../ai/answer-provenance.js'
 import {registerEffectsRoutes} from './register-effects-routes.js'
 import {registerGubicPlayRoutes} from '../gubic/routes.js'
 import {registerEntitlementRoutes} from '../entitlements/routes.js'
@@ -308,6 +312,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const teenSafety = new TeenSafetyService(db, config.teenSafety)
   const callHooks: CallPolicyHooks = {}
   const notifications = new NotificationRepository(db)
+  const notificationPriorityRules = new NotificationPriorityRules(db)
   const notificationPreferences = new NotificationPreferencesService(db)
   const policies = new GreenfieldPolicyEngine(db)
   const search = new GreenfieldSearchService(db, config)
@@ -3155,6 +3160,43 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     return reply.send(successEnvelope({updated: count}, request.id))
   })
 
+
+  // Find 30: explicit per-identity corrections. The scope comes from the
+  // recorded row, never the client; rules are listable and deletable.
+  app.get('/v1/notifications/priority-rules', feedConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    try {
+      return reply.send(successEnvelope({rules: await notificationPriorityRules.list(auth.actorId)}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to load notification rules')
+    }
+  })
+
+  app.post('/v1/notifications/:notificationId/priority-correction', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    try {
+      const {notificationId} = request.params as {notificationId: string}
+      const rule = await notificationPriorityRules.correct(auth.actorId, notificationId, (request.body as any) ?? {})
+      if (!rule) return sendError(reply, 'NOT_FOUND', 'Notification not found', request.id)
+      return reply.send(successEnvelope({rule}, request.id))
+    } catch (error: any) {
+      return mapDomainError(reply, error, request.id, 'Failed to save notification rule')
+    }
+  })
+
+  app.delete('/v1/notifications/priority-rules/:ruleId', writeConfig, async (request, reply) => {
+    const auth = requireCapability(request, reply, 'social:read')
+    if (!auth) return
+    if (!mutationsAllowed) return sendError(reply, 'CAPABILITY_DISABLED', 'Mutations disabled', request.id)
+    const {ruleId} = request.params as {ruleId: string}
+    const removed = await notificationPriorityRules.remove(auth.actorId, ruleId)
+    if (!removed) return sendError(reply, 'NOT_FOUND', 'Notification rule not found', request.id)
+    return reply.send(successEnvelope({removed: true}, request.id))
+  })
+
   app.get('/v1/accounts/me/notification-preferences', profileConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
@@ -4035,6 +4077,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerNodusBackupRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
@@ -4043,6 +4086,8 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerSigningGrantRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
   await registerForgeRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  await registerForgeChecklistRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
+  await registerAnswerProvenanceRoutes(app, db, greenfieldSessions, {profileConfig, writeConfig})
   await registerEffectsRoutes(app, db, config, {profileConfig, writeConfig})
   await registerGubicPlayRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerEntitlementRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})

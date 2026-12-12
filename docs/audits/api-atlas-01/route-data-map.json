@@ -1484,6 +1484,32 @@
       "services/greenfield-api/src/app/nodus-model-releases.ts#rollback"
     ]
   },
+  "POST /v1/admin/moderation/developer-responses/:responseId/hide": {
+    "reads": [],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#setResponseHidden"
+    ]
+  },
+  "POST /v1/admin/moderation/developer-responses/:responseId/unhide": {
+    "reads": [],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#setResponseHidden"
+    ]
+  },
   "GET /v1/admin/moderation/module-reviews": {
     "reads": [
       "greenfield_accounts",
@@ -1530,6 +1556,45 @@
     "evidence": [
       "services/greenfield-api/src/domains/module-reviews/service.ts#getModeratedReviewOrThrow",
       "services/greenfield-api/src/domains/module-reviews/service.ts#unhideReview"
+    ]
+  },
+  "GET /v1/admin/moderation/product-page-revisions": {
+    "reads": [
+      "greenfield_product_page_revisions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#listRevisionQueue",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/admin/moderation/product-page-revisions/:revisionId/approve": {
+    "reads": [],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#decideRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/admin/moderation/product-page-revisions/:revisionId/reject": {
+    "reads": [],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#decideRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
     ]
   },
   "GET /v1/admin/moderation/reports": {
@@ -3188,6 +3253,58 @@
     "evidence": [
       "services/greenfield-api/src/ai/provider-runtime-service.ts#cancelExecution",
       "services/greenfield-api/src/ai/provider-runtime-service.ts#publishMetadataEvent"
+    ]
+  },
+  "POST /v1/ai/executions/:executionId/corrections": {
+    "reads": [
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [
+      "ai_answer_correction_events",
+      "ai_answer_corrections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#openCorrection",
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#sources"
+    ]
+  },
+  "POST /v1/ai/executions/:executionId/corrections/:correctionId/withdraw": {
+    "reads": [
+      "ai_answer_corrections",
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [
+      "ai_answer_correction_events",
+      "ai_answer_corrections"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#withdrawCorrection"
+    ]
+  },
+  "GET /v1/ai/executions/:executionId/provenance": {
+    "reads": [
+      "ai_answer_corrections",
+      "ai_executions",
+      "greenfield_ai_request_ledger"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/ai/answer-provenance.ts#ownExecution",
+      "services/greenfield-api/src/ai/answer-provenance.ts#provenance",
+      "services/greenfield-api/src/ai/answer-provenance.ts#sources"
     ]
   },
   "GET /v1/ai/executions/:executionId/stream": {
@@ -9535,6 +9652,41 @@
       "services/greenfield-api/src/forge/service.ts#uploadDraftAsset"
     ]
   },
+  "GET /v1/forge/drafts/:id/checklist": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_draft_declarations",
+      "forge_drafts",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/checklist.ts#checklist",
+      "services/greenfield-api/src/forge/checklist.ts#ownDraft",
+      "services/greenfield-api/src/forge/checklist.ts#resolveHostSurfaceForTool",
+      "services/greenfield-api/src/forge/checklist.ts#submitGate"
+    ]
+  },
+  "PUT /v1/forge/drafts/:id/declarations": {
+    "reads": [
+      "a",
+      "forge_drafts"
+    ],
+    "writes": [
+      "forge_draft_declarations"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/checklist.ts#ownDraft",
+      "services/greenfield-api/src/forge/checklist.ts#putDeclarations"
+    ]
+  },
   "POST /v1/forge/drafts/:id/generate": {
     "reads": [
       "forge_draft_assets",
@@ -9961,7 +10113,9 @@
   "GET /v1/gubic/games/:gameId/achievements": {
     "reads": [
       "greenfield_gubic_achievement_unlocks",
-      "greenfield_gubic_achievements"
+      "greenfield_gubic_achievements",
+      "the",
+      "this"
     ],
     "writes": [],
     "emits": [],
@@ -10102,6 +10256,34 @@
       "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#getGame",
       "services/greenfield-api/src/modules/gubic-service.ts#versions"
+    ]
+  },
+  "GET /v1/gubic/home": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_accounts",
+      "greenfield_actor_presence",
+      "greenfield_gubic_achievement_unlocks",
+      "greenfield_gubic_achievements",
+      "greenfield_gubic_activity_sharing",
+      "greenfield_gubic_library_items",
+      "greenfield_gubic_play_sessions",
+      "on",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/home-service.ts#continuePlaying",
+      "services/greenfield-api/src/gubic/home-service.ts#friendActivity",
+      "services/greenfield-api/src/gubic/home-service.ts#friends",
+      "services/greenfield-api/src/gubic/home-service.ts#home",
+      "services/greenfield-api/src/gubic/home-service.ts#sharing"
     ]
   },
   "GET /v1/gubic/library": {
@@ -10287,7 +10469,8 @@
   "GET /v1/gubic/me/achievements": {
     "reads": [
       "greenfield_gubic_achievement_unlocks",
-      "greenfield_gubic_achievements"
+      "greenfield_gubic_achievements",
+      "the"
     ],
     "writes": [],
     "emits": [],
@@ -10295,6 +10478,21 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/gubic/play-service.ts#myAchievements"
+    ]
+  },
+  "PUT /v1/gubic/me/activity-sharing": {
+    "reads": [
+      "greenfield_gubic_activity_sharing"
+    ],
+    "writes": [
+      "greenfield_gubic_activity_sharing"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/home-service.ts#sharing",
+      "services/greenfield-api/src/gubic/home-service.ts#updateSharing"
     ]
   },
   "GET /v1/gubic/my-games": {
@@ -18069,6 +18267,24 @@
       "services/greenfield-api/src/domains/notifications/repository.ts#listForActor"
     ]
   },
+  "POST /v1/notifications/:notificationId/priority-correction": {
+    "reads": [
+      "it",
+      "notifications",
+      "profiles",
+      "your"
+    ],
+    "writes": [
+      "SET",
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#correct"
+    ]
+  },
   "POST /v1/notifications/:notificationId/read": {
     "reads": [],
     "writes": [
@@ -18079,6 +18295,34 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/notifications/repository.ts#markRead"
+    ]
+  },
+  "GET /v1/notifications/priority-rules": {
+    "reads": [
+      "notification_priority_rules"
+    ],
+    "writes": [
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#list"
+    ]
+  },
+  "DELETE /v1/notifications/priority-rules/:ruleId": {
+    "reads": [
+      "notification_priority_rules"
+    ],
+    "writes": [
+      "notification_priority_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/notifications/priority-rules.ts#remove"
     ]
   },
   "POST /v1/notifications/read-all": {
@@ -20683,6 +20927,113 @@
       "services/greenfield-api/src/modules/registry-service.ts#productProjectionFor"
     ]
   },
+  "GET /v1/registry/products/:productId/developer-responses": {
+    "reads": [
+      "greenfield_module_reviews",
+      "greenfield_publishers",
+      "greenfield_review_developer_responses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#listDeveloperResponses",
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_mps_ingestions",
+      "greenfield_product_page_revisions",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#approvedRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetView",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#getProductPage",
+      "services/greenfield-api/src/domains/product-page/service.ts#keptRelease",
+      "services/greenfield-api/src/domains/product-page/service.ts#releaseNotes",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#serveMedia"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page/features/:slug": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_mps_ingestions",
+      "greenfield_product_page_revisions",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#approvedRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetView",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#getFeature",
+      "services/greenfield-api/src/domains/product-page/service.ts#getProductPage",
+      "services/greenfield-api/src/domains/product-page/service.ts#keptRelease",
+      "services/greenfield-api/src/domains/product-page/service.ts#releaseNotes",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#serveMedia"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page/revisions": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_product_page_revisions",
+      "greenfield_publisher_owners"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
+      "services/greenfield-api/src/domains/product-page/service.ts#listOwnRevisions",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/registry/products/:productId/product-page/revisions": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_publisher_owners",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#submitRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#validateFeatures",
+      "services/greenfield-api/src/domains/product-page/service.ts#validateMedia"
+    ]
+  },
   "GET /v1/registry/products/:productId/relationships": {
     "reads": [
       "greenfield_extension_targets",
@@ -20695,6 +21046,49 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/extension-fabric-service.ts#relationships"
+    ]
+  },
+  "DELETE /v1/registry/products/:productId/reviews/:reviewId/developer-response": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_publisher_owners",
+      "greenfield_review_developer_responses"
+    ],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#deleteDeveloperResponse",
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess"
+    ]
+  },
+  "PUT /v1/registry/products/:productId/reviews/:reviewId/developer-response": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_module_reviews",
+      "greenfield_publisher_owners",
+      "the"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#upsertDeveloperResponse"
     ]
   },
   "GET /v1/registry/publishers/:publisherId": {

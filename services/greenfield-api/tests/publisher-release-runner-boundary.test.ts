@@ -92,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 182 (forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 186 (forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -971,11 +971,11 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('refuses to roll back the forward-only signing issuance boundary', async () => {
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 182 is prohibited/i)
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 186 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('182_publisher_signing_issuance')
+    expect(sharedTip.rows[0]?.id).toBe('186_publisher_signing_issuance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('182')
+    expect(sharedVersion.rows[0]?.value).toBe('186')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
@@ -1029,23 +1029,23 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     }
   }, 180_000)
 
-  it('retains the reversible main migration chain below signing issuance', async () => {
+  it('retains the reversible main migration chain through 185 below signing issuance', async () => {
     const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
-    const databaseName = `modula_r2_rollback179_${suffix}`
+    const databaseName = `modula_r2_rollback185_${suffix}`
     const pool = new pg.Pool({connectionString: superuserUrl!})
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-179-'))
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-185-'))
     try {
       await pool.query(`CREATE DATABASE "${databaseName}" OWNER modula_migrator`)
       const target = new URL(adminUrl!)
       target.pathname = `/${databaseName}`
       const url = target.toString()
-      const migrations = (await listMigrationFiles()).filter(migration => Number(migration.id.slice(0, 3)) <= 179)
+      const migrations = (await listMigrationFiles()).filter(migration => Number(migration.id.slice(0, 3)) <= 185)
       for (const migration of migrations) {
         await fs.copyFile(migration.file, path.join(directory, migration.name))
         await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
           path.join(directory, migration.name.replace(/\.sql$/, '.down.sql')))
       }
-      expect((await migrateUp(url, directory)).at(-1)).toBe('179_intelligence_ledger_privacy')
+      expect((await migrateUp(url, directory)).at(-1)).toBe('185_explainable_notifications')
       const reversible = migrations.filter(migration => Number(migration.id.slice(0, 3)) > 135).map(migration => migration.id)
       for (const migrationId of [...reversible].reverse()) {
         expect(await migrateDown(url, directory)).toBe(migrationId)
@@ -1058,7 +1058,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
         expect(atBoundary.rows[0]?.value).toBe('135')
         expect(await migrateUp(url, directory)).toEqual(reversible)
         const restored = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-        expect(restored.rows[0]?.value).toBe('179')
+        expect(restored.rows[0]?.value).toBe('185')
       } finally {
         await client.end()
       }
