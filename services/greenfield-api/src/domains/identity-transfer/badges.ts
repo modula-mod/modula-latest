@@ -20,7 +20,27 @@ import type {ModulaDb} from '../../database/client.js'
 export const INFLUENCER_AWARD_FOLLOWERS = 10_000
 export const INFLUENCER_REVOKE_BELOW_FOLLOWERS = 9_000
 
-export type ProfileBadgeDto = {id: string; label: string; icon: string; kind: 'granted' | 'earned'}
+/**
+ * Find 196 claim display: the real migration 168 record, and only that.
+ * description is the definition's current criteria (there is no award-time
+ * snapshot), awardedAt is the award row's time, and expiresAt is null
+ * because no expiry column exists -- never an invented date or a promise
+ * that the badge cannot end. status is the stored record state; earned
+ * evaluation runs on fact-change hooks, so this read does not re-check or
+ * write anything. Internal grantor, evidence and basis columns are not
+ * published. This is a Modula badge record, not identity verification.
+ */
+export type ProfileBadgeDto = {
+  id: string
+  label: string
+  icon: string
+  kind: 'granted' | 'earned'
+  description: string
+  awardedAt: string
+  issuerLabel: 'Modula'
+  status: 'active'
+  expiresAt: null
+}
 
 type Db = ModulaDb
 
@@ -48,6 +68,8 @@ export async function identityBadgesForActors(db: Db, actorIds: string[]): Promi
       'greenfield_badge_definitions.label',
       'greenfield_badge_definitions.icon',
       'greenfield_badge_definitions.kind',
+      'greenfield_badge_definitions.description',
+      'greenfield_identity_badges.awarded_at',
     ])
     .where('greenfield_identity_badges.subject_actor_id', 'in', ids)
     .where('greenfield_identity_badges.state', '=', 'active')
@@ -56,7 +78,21 @@ export async function identityBadgesForActors(db: Db, actorIds: string[]): Promi
     .execute()
   for (const row of rows) {
     const list = result.get(row.actor_id) ?? []
-    list.push({id: row.badge_id, label: row.label, icon: row.icon, kind: row.kind as 'granted' | 'earned'})
+    list.push({
+      id: row.badge_id,
+      label: row.label,
+      icon: row.icon,
+      kind: row.kind as 'granted' | 'earned',
+      description: row.description,
+      awardedAt: new Date(row.awarded_at).toISOString(),
+      // True for every row that can exist today: definitions are seeded by
+      // the platform migration (the API role has only SELECT on them) and
+      // grants are gated to platform grantors. There is no issuer registry
+      // and no third-party issuer to name.
+      issuerLabel: 'Modula',
+      status: 'active',
+      expiresAt: null,
+    })
     result.set(row.actor_id, list)
   }
   return result
