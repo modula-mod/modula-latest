@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T17:31:20.495Z",
+  "capturedAt": "2026-12-12T19:41:11.697Z",
   "source": {
-    "branch": "feat/explainable-notifications-1212",
-    "headAtCapture": "a3fe400a9ce466f9fdf71784b0ea7d26a9083d14",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "32cbc387932da38d06030abe6a16dccc57a6fc908f2c9d5ee2684d0180b440fc"
+    "branch": "feature/greenfield-online-signing-issuance-20261205",
+    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
   },
   "runtimeRoutes": [
     {
@@ -25000,6 +25000,42 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/admin/developer/product-governance",
+      "path": "/v1/admin/developer/product-governance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/developer/product-governance",
+      "path": "/v1/admin/developer/product-governance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/product-governance/:requestId/decide",
+      "path": "/v1/admin/developer/product-governance/:requestId/decide",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/products/:productId/sources/:sourceId/verify-signing",
+      "path": "/v1/admin/developer/products/:productId/sources/:sourceId/verify-signing",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "PUT",
       "url": "/v1/admin/developer/build-services/:serviceId",
       "path": "/v1/admin/developer/build-services/:serviceId",
@@ -25084,6 +25120,24 @@
       "method": "POST",
       "url": "/v1/developer/products/:productId/sources",
       "path": "/v1/developer/products/:productId/sources",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/products/:productId/governance-requests",
+      "path": "/v1/developer/products/:productId/governance-requests",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/developer/product-transfers/:requestId/accept",
+      "path": "/v1/developer/product-transfers/:requestId/accept",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -25192,6 +25246,60 @@
       "method": "POST",
       "url": "/v1/internal/build-service/builds/:buildId/result",
       "path": "/v1/internal/build-service/builds/:buildId/result",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants",
+      "path": "/v1/admin/signing/grants",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/suspend",
+      "path": "/v1/admin/signing/grants/:grantId/suspend",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/resume",
+      "path": "/v1/admin/signing/grants/:grantId/resume",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/grants/:grantId/revoke",
+      "path": "/v1/admin/signing/grants/:grantId/revoke",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -26537,6 +26645,10 @@
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             },
+            "sourceCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
             "dependencies": {
               "type": "array",
               "items": {
@@ -27767,6 +27879,10 @@
               "maxLength": 160,
               "pattern": "^modula-mod/[a-z0-9][a-z0-9-]*$"
             },
+            "sourceCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
             "dependencies": {
               "type": "array",
               "items": {
@@ -28044,6 +28160,42 @@
                   "pattern": "^[A-Za-z0-9_-]+$"
                 }
               }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/forge/drafts/:id/submit-release-job",
+      "path": "/v1/forge/drafts/:id/submit-release-job",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "releasePackageSha256"
+          ],
+          "properties": {
+            "releasePackageSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             }
           }
         }
@@ -31367,6 +31519,42 @@
       "method": "PUT",
       "url": "/v1/providers/:capabilityRole/default",
       "path": "/v1/providers/:capabilityRole/default",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/signing/approval-candidates/:jobId",
+      "path": "/v1/admin/signing/approval-candidates/:jobId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/signing/approval-candidates/:jobId",
+      "path": "/v1/admin/signing/approval-candidates/:jobId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/approval-candidates/:jobId/approve",
+      "path": "/v1/admin/signing/approval-candidates/:jobId/approve",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/signing/approval-candidates/:jobId/invalidate",
+      "path": "/v1/admin/signing/approval-candidates/:jobId/invalidate",
       "prefix": "",
       "schema": null,
       "config": null,

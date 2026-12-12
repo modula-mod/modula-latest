@@ -132,4 +132,3 @@ export async function registerCompanyPagesRoutes(
   app.patch('/v1/me/affiliations/:id', write(), async (request: any, reply: any) =>
     userWrite(request, reply, (auth) => service.patchAffiliation(auth.accountId, request.params.id, request.body ?? {}), 'Unable to update the affiliation'))
 }
-

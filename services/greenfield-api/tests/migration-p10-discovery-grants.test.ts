@@ -101,6 +101,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
   let url: string
   let migrationsDir: string
   let dirThrough147: string
+  let dirThrough185: string
 
   beforeAll(async () => {
     const files = await listMigrationFiles()
@@ -116,6 +117,8 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     url = parsed.toString()
     dirThrough147 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-147-'))
     await copyMigrationsThrough(migrationsDir, dirThrough147, 147)
+    dirThrough185 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-185-'))
+    await copyMigrationsThrough(migrationsDir, dirThrough185, 185)
   }, 60_000)
 
   afterAll(async () => {
@@ -125,6 +128,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
       await adminPool.end()
     }
     if (dirThrough147) await fs.rm(dirThrough147, {recursive: true, force: true})
+    if (dirThrough185) await fs.rm(dirThrough185, {recursive: true, force: true})
   }, 60_000)
 
   it('grants the runtime roles on the P10 discovery tables and repairs schema_version', async () => {
@@ -167,7 +171,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     // Verifiers) applies, 159 (P20 Year in Review / Recap) applies, and 160
     // (outbox unpublished index) applies, 161 (M12/M13 sync keys) applies, and 162
     // (quiet-hours canonical) applies, then 163-170 apply last, so the version ends at the ledger tip (173).
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals', '176_intelligence_knowledge', '177_intelligence_circuits_service', '178_intelligence_governance_tiers', '179_intelligence_ledger_privacy', '180_finance', '181_handle_marketplace', '182_product_page_metadata', '183_gubic_activity_sharing', '184_forge_checklist_answer_provenance', '185_explainable_notifications'])
+    expect(await migrateUp(url, dirThrough185)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals', '176_intelligence_knowledge', '177_intelligence_circuits_service', '178_intelligence_governance_tiers', '179_intelligence_ledger_privacy', '180_finance', '181_handle_marketplace', '182_product_page_metadata', '183_gubic_activity_sharing', '184_forge_checklist_answer_provenance', '185_explainable_notifications'])
     const afterUp = await snapshotPrivileges(url)
     for (const table of tables) {
       expect(privilege(afterUp, table, 'modula_api')).toMatchObject({
@@ -233,7 +237,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
     expect(await readLedgerTip(url)).toBe('147_creator_monetisation')
 
     // Re-apply: the grants and the version come back.
-    expect(await migrateUp(url)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals', '176_intelligence_knowledge', '177_intelligence_circuits_service', '178_intelligence_governance_tiers', '179_intelligence_ledger_privacy', '180_finance', '181_handle_marketplace', '182_product_page_metadata', '183_gubic_activity_sharing', '184_forge_checklist_answer_provenance', '185_explainable_notifications'])
+    expect(await migrateUp(url, dirThrough185)).toEqual(['148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals', '176_intelligence_knowledge', '177_intelligence_circuits_service', '178_intelligence_governance_tiers', '179_intelligence_ledger_privacy', '180_finance', '181_handle_marketplace', '182_product_page_metadata', '183_gubic_activity_sharing', '184_forge_checklist_answer_provenance', '185_explainable_notifications'])
     const afterReup = await snapshotPrivileges(url)
     expect(afterReup).toEqual(afterUp)
     expect(await readSchemaVersion(url)).toBe('185')
@@ -264,8 +268,9 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
       'greenfield_publisher_signing_key_lifecycle_transitions',
       'greenfield_registry_authority_events',
       'greenfield_release_approval_decisions',
+      'greenfield_release_approver_principal_events',
     ]
-    await migrateUp(url)
+    await migrateUp(url, dirThrough185)
     const client = new pg.Client({connectionString: url})
     await client.connect()
     try {

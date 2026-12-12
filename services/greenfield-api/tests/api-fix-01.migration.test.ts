@@ -37,6 +37,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
   let predecessorMigrationsDir: string
   let migrationsThrough091: string
   let migrationsThrough132: string
+  let migrationsThrough185: string
   let qaMigrationsDir: string
 
   beforeAll(async () => {
@@ -65,6 +66,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     predecessorMigrationsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-065-'))
     migrationsThrough091 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-091-'))
     migrationsThrough132 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-132-'))
+    migrationsThrough185 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-185-'))
     qaMigrationsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-qa-076-'))
     for (const migration of await listMigrationFiles()) {
       if (Number(migration.id.slice(0, 3)) > 65) continue
@@ -86,6 +88,10 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       const downName = migration.name.replace(/\.sql$/, '.down.sql')
       await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(migrationsThrough132, downName))
     }
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 185) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough185, migration.name))
+    }
     const optionalMediaMigration = (await listMigrationFiles()).find(migration => migration.id === '077_optional_package_media')
     if (!optionalMediaMigration) throw new Error('Canonical optional-package migration is missing')
     const canonicalOptionalMedia = await fs.readFile(optionalMediaMigration.file, 'utf8')
@@ -106,6 +112,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     if (predecessorMigrationsDir) await fs.rm(predecessorMigrationsDir, {recursive: true, force: true})
     if (migrationsThrough091) await fs.rm(migrationsThrough091, {recursive: true, force: true})
     if (migrationsThrough132) await fs.rm(migrationsThrough132, {recursive: true, force: true})
+    if (migrationsThrough185) await fs.rm(migrationsThrough185, {recursive: true, force: true})
     if (qaMigrationsDir) await fs.rm(qaMigrationsDir, {recursive: true, force: true})
   }, 120_000)
 
@@ -227,6 +234,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '183_gubic_activity_sharing',
       '184_forge_checklist_answer_provenance',
       '185_explainable_notifications',
+      '186_publisher_signing_issuance',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
     await verified.connect()
@@ -234,7 +242,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     const follows = await verified.query(`SELECT count(*)::int AS count FROM follows WHERE id = 'migration-follow' AND deleted_at IS NULL`)
     const notifications = await verified.query(`SELECT count(*)::int AS count FROM notifications WHERE id = 'migration-notification' AND deleted_at IS NULL`)
     const requests = await verified.query(`SELECT count(*)::int AS count FROM follow_requests`)
-    expect(version.rows[0]?.value).toBe('185')
+    expect(version.rows[0]?.value).toBe('186')
     expect(follows.rows[0]?.count).toBe(1)
     expect(notifications.rows[0]?.count).toBe(1)
     expect(requests.rows[0]?.count).toBe(0)
@@ -242,7 +250,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
   }, 120_000)
 
   it('applies the full migration chain to a fresh database', async () => {
-    const applied = await migrateUp(freshUrl)
+    const applied = await migrateUp(freshUrl, migrationsThrough185)
     expect(applied.at(-1)).toBe('185_explainable_notifications')
     const client = new pg.Client({connectionString: freshUrl})
     await client.connect()
@@ -757,6 +765,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '183_gubic_activity_sharing',
       '184_forge_checklist_answer_provenance',
       '185_explainable_notifications',
+      '186_publisher_signing_issuance',
     ])
     const status = await migrateStatus(qaUrl)
     expect(status.pending).toEqual([])
@@ -771,7 +780,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'greenfield_release_asset_blobs_media_type_check'
     `)
-    expect(version.rows[0]?.value).toBe('185')
+    expect(version.rows[0]?.value).toBe('186')
     expect(account.rows[0]?.count).toBe(1)
     expectMediaTypes(optionalMedia.rows[0]?.definition, mediaTypesAfter084)
     await after.end()

@@ -19,6 +19,7 @@ import {
 import {
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
+  publisherGovernanceFixture,
   publishAuthorizedRelease,
   type AuthorizedPublicationRoleFixture,
 } from './helpers/authorized-publication-fixture.js'
@@ -132,7 +133,10 @@ describeIfDb('Builder Programme step 6: install codes + install-time entitlement
     }
     // Owner path for the first-party publisher, then a BETA product under a
     // namespace the owner claims on it.
-    await service.linkPublisherOwner(admin.accountId, 'modula', {accountId: owner.accountId})
+    const governance = await publisherGovernanceFixture(db, databaseUrl!, authorities.urls.publisherTrustAuthority)
+    await governance.service.linkPublisherOwner(governance.actorId, 'modula', {
+      accountId: owner.accountId, reason: 'Independent install-code fixture owner review',
+    })
     await service.claimNamespace(owner.accountId, 'modula', namespace)
     const product = await service.createProduct(owner.accountId, {productId: betaModuleId, publisherId: 'modula', kind: 'module', displayName: 'Codes Beta Module', visibility: 'BETA'})
     betaProductId = product.productId
