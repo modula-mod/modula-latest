@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T19:41:11.697Z",
+  "capturedAt": "2026-12-12T22:30:43.310Z",
   "source": {
-    "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
+    "branch": "feat/distribution-public-identity-1212",
+    "headAtCapture": "8847dfea89d065f739b47a59fe77c903079bcf88",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "d9c63a7a7fab593e43b7e836182684643597fa6c2f695ce8f10a157ee1793f33"
   },
   "runtimeRoutes": [
     {
@@ -3345,6 +3345,234 @@
             "expectedVersion": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/public/identities/:handle",
+      "path": "/public/identities/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/public/identities/:handle",
+      "path": "/public/identities/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/sitemap-identities.xml",
+      "path": "/sitemap-identities.xml",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/sitemap-identities.xml",
+      "path": "/sitemap-identities.xml",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/public/embeds/identity-card/:token",
+      "path": "/public/embeds/identity-card/:token",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token"
+          ],
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/public/embeds/identity-card/:token",
+      "path": "/public/embeds/identity-card/:token",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token"
+          ],
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/public-identity",
+      "path": "/v1/me/public-identity",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/public-identity",
+      "path": "/v1/me/public-identity",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/public-identity",
+      "path": "/v1/me/public-identity",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "indexingOptIn"
+          ],
+          "properties": {
+            "indexingOptIn": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/public-identity/embeds",
+      "path": "/v1/me/public-identity/embeds",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allowedOrigins"
+          ],
+          "properties": {
+            "allowedOrigins": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "expiresInDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/public-identity/embeds",
+      "path": "/v1/me/public-identity/embeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/public-identity/embeds",
+      "path": "/v1/me/public-identity/embeds",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/public-identity/embeds/:id",
+      "path": "/v1/me/public-identity/embeds/:id",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }

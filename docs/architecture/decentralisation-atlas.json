@@ -5,30 +5,30 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "9e77ca27e3d82e2bd3a1f9ceca688c8b6dc15ab4",
+    "migrationTip": "187_distribution_public_identity",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 594,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
-        "secret": 30,
+        "account-private": 285,
+        "secret": 31,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 338
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 459,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
       },
       "byOwner": {
-        "accounts": 29,
+        "accounts": 31,
         "ai": 22,
         "atproto": 8,
         "auth": 17,
@@ -3362,6 +3362,19 @@
       "notes": "Per-identity badge rows (migration 168): grant/earn audit trail stays on the home node; only active badge summaries are projected onto profile DTOs."
     },
     {
+      "table": "greenfield_identity_embed_tokens",
+      "introducedIn": "187_distribution_public_identity.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "secret",
+      "replication": "non-replicable",
+      "classificationRule": "R-identity-embed-tokens",
+      "classificationSource": "rule",
+      "notes": "Scoped identity-card embed token hashes, origin allowlists and expiry (migration 187 provisional): token material, never exported or replicated."
+    },
+    {
       "table": "greenfield_identity_transfers",
       "introducedIn": "168_identity_transfer_badges.sql",
       "source": "migration",
@@ -5279,6 +5292,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-programme-governance",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_public_identity_settings",
+      "introducedIn": "187_distribution_public_identity.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-public-identity-settings",
+      "classificationSource": "rule",
+      "notes": "Search-indexing opt-in for the public identity page (migration 187 provisional): consent state, node-local, never inferred from public visibility."
     },
     {
       "table": "greenfield_publication_failure_events",
