@@ -25625,7 +25625,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:96",
+        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:100",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -25648,7 +25648,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:104",
+        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:108",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -25673,7 +25673,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:137",
+        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:141",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -25696,7 +25696,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:117",
+        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:121",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -25728,7 +25728,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:143",
+        "x-modula-source": "services/greenfield-api/src/app/register-distribution-routes.ts:147",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",

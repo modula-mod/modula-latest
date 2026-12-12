@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/distribution-public-identity-1212",
-      "sourceSha256": "541377c63e0aa5445e86b9fdc4d8841c7f3a7017e3bbb7910ea6b7bafe97ef74",
-      "capturedAt": "2026-12-12T22:26:43.872Z",
+      "sourceSha256": "d9c63a7a7fab593e43b7e836182684643597fa6c2f695ce8f10a157ee1793f33",
+      "capturedAt": "2026-12-12T22:30:43.310Z",
       "routeCount": 1825
     },
     "status": "PASS"
@@ -2923,6 +2923,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_identity_embed_tokens",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
@@ -3028,6 +3029,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
           "profile_links",
@@ -3132,6 +3134,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
           "profiles"
@@ -99929,7 +99932,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-distribution-routes.ts",
-        "line": 96
+        "line": 100
       },
       "handler": "inline",
       "controllerServices": [
@@ -99992,6 +99995,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
           "profiles"
@@ -100032,7 +100036,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-distribution-routes.ts",
-        "line": 104
+        "line": 108
       },
       "handler": "inline",
       "controllerServices": [
@@ -100099,6 +100103,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
           "profiles"
@@ -100142,7 +100147,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-distribution-routes.ts",
-        "line": 137
+        "line": 141
       },
       "handler": "inline",
       "controllerServices": [
@@ -100243,7 +100248,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-distribution-routes.ts",
-        "line": 117
+        "line": 121
       },
       "handler": "inline",
       "controllerServices": [
@@ -100311,6 +100316,7 @@
       ],
       "data": {
         "reads": [
+          "actors",
           "greenfield_identity_embed_tokens",
           "greenfield_public_identity_settings",
           "greenfield_teen_safety_settings",
@@ -100358,7 +100364,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-distribution-routes.ts",
-        "line": 143
+        "line": 147
       },
       "handler": "inline",
       "controllerServices": [
@@ -154911,6 +154917,7 @@
         "services/greenfield-api/src/domains/community-notes/service.ts",
         "services/greenfield-api/src/domains/company-pages/service.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
+        "services/greenfield-api/src/domains/distribution/service.ts",
         "services/greenfield-api/src/domains/drafts/attachment-binding.ts",
         "services/greenfield-api/src/domains/drafts/service.ts",
         "services/greenfield-api/src/domains/feeds/service.ts",
@@ -154972,6 +154979,9 @@
       ],
       "jobWrites": [],
       "routeReads": [
+        "GET /public/embeds/identity-card/:token",
+        "GET /public/identities/:handle",
+        "GET /sitemap-identities.xml",
         "POST /v1/account/data-requests/:requestId/advance",
         "GET /v1/accounts/me/age",
         "GET /v1/accounts/me/blocks",
@@ -155090,6 +155100,9 @@
         "GET /v1/me/profiles",
         "POST /v1/me/profiles/:profileId/activate",
         "GET /v1/me/profiles/:profileId/export",
+        "GET /v1/me/public-identity",
+        "PUT /v1/me/public-identity",
+        "POST /v1/me/public-identity/embeds",
         "GET /v1/me/recap/:year",
         "POST /v1/me/recap/:year/regenerate",
         "POST /v1/me/recap/:year/share",

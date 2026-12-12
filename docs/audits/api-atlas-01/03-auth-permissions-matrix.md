@@ -876,11 +876,11 @@ This matrix distinguishes transport reachability from application authorization.
 | PATCH | `/v1/me/profiles/:profileId` | no | yes | no | yes | no | profile:manage | no | no | no | `services/greenfield-api/src/app/register-profile-packages-routes.ts:96` |
 | POST | `/v1/me/profiles/:profileId/activate` | no | yes | no | yes | no | profile:manage | no | no | no | `services/greenfield-api/src/app/register-profile-packages-routes.ts:131` |
 | GET | `/v1/me/profiles/:profileId/export` | no | yes | no | yes | no | profile:manage | no | no | no | `services/greenfield-api/src/app/register-profile-packages-routes.ts:144` |
-| GET | `/v1/me/public-identity` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:96` |
-| PUT | `/v1/me/public-identity` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:104` |
-| GET | `/v1/me/public-identity/embeds` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:137` |
-| POST | `/v1/me/public-identity/embeds` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:117` |
-| DELETE | `/v1/me/public-identity/embeds/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:143` |
+| GET | `/v1/me/public-identity` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:100` |
+| PUT | `/v1/me/public-identity` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:108` |
+| GET | `/v1/me/public-identity/embeds` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:141` |
+| POST | `/v1/me/public-identity/embeds` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:121` |
+| DELETE | `/v1/me/public-identity/embeds/:id` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-distribution-routes.ts:147` |
 | GET | `/v1/me/recap` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-recap-routes.ts:57` |
 | GET | `/v1/me/recap/:year` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-recap-routes.ts:67` |
 | POST | `/v1/me/recap/:year/regenerate` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-recap-routes.ts:78` |

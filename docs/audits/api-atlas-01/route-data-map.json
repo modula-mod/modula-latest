@@ -21,6 +21,7 @@
   },
   "GET /public/embeds/identity-card/:token": {
     "reads": [
+      "actors",
       "greenfield_identity_embed_tokens",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",
@@ -40,6 +41,7 @@
   },
   "GET /public/identities/:handle": {
     "reads": [
+      "actors",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",
       "profile_links",
@@ -57,6 +59,7 @@
   },
   "GET /sitemap-identities.xml": {
     "reads": [
+      "actors",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",
       "profiles"
@@ -14756,6 +14759,7 @@
   },
   "GET /v1/me/public-identity": {
     "reads": [
+      "actors",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",
       "profiles"
@@ -14771,6 +14775,7 @@
   },
   "PUT /v1/me/public-identity": {
     "reads": [
+      "actors",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",
       "profiles"
@@ -14802,6 +14807,7 @@
   },
   "POST /v1/me/public-identity/embeds": {
     "reads": [
+      "actors",
       "greenfield_identity_embed_tokens",
       "greenfield_public_identity_settings",
       "greenfield_teen_safety_settings",

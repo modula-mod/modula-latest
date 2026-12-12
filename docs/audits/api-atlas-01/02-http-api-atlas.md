@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T22:26:43.872Z for branch `feat/distribution-public-identity-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T22:30:43.310Z for branch `feat/distribution-public-identity-1212`; this does not claim deployment.
 
 - Runtime method routes: 1825
 - Application routes: 1301
@@ -906,11 +906,11 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | PATCH | `/v1/me/profiles/:profileId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-profile-packages-routes.ts:96` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/profiles/:profileId/activate` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-profile-packages-routes.ts:131` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/profiles/:profileId/export` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-profile-packages-routes.ts:144` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/public-identity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:96` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/me/public-identity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:104` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/public-identity/embeds` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:137` | candidate-registered-not-production-probed |
-| Platform | POST | `/v1/me/public-identity/embeds` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:117` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/public-identity/embeds/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:143` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/public-identity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:100` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/me/public-identity` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:108` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/public-identity/embeds` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:141` | candidate-registered-not-production-probed |
+| Platform | POST | `/v1/me/public-identity/embeds` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:121` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/public-identity/embeds/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-distribution-routes.ts:147` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/recap` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-recap-routes.ts:57` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/recap/:year` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-recap-routes.ts:67` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/recap/:year/regenerate` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-recap-routes.ts:78` | candidate-registered-not-production-probed |
@@ -1460,7 +1460,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_identity_embed_tokens`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
+- Database reads: `actors`, `greenfield_identity_embed_tokens`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -1509,7 +1509,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
+- Database reads: `actors`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -1558,7 +1558,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
+- Database reads: `actors`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -44074,7 +44074,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/public-identity`
 - Public URL: `https://api.modula.digital/v1/me/public-identity`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:96`
+- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:100`
 - Handler: inline
 - Controller/service calls: `distribution.settings`
 - Authentication: legacy or bridged bearer session
@@ -44090,7 +44090,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
+- Database reads: `actors`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -44123,7 +44123,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/public-identity`
 - Public URL: `https://api.modula.digital/v1/me/public-identity`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:104`
+- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:108`
 - Handler: inline
 - Controller/service calls: `distribution.setIndexingOptIn`
 - Authentication: legacy or bridged bearer session
@@ -44139,7 +44139,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
+- Database reads: `actors`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profiles`
 - Database writes: `greenfield_public_identity_settings`
 - Storage: none observed
 - Events produced: none observed
@@ -44172,7 +44172,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/public-identity/embeds`
 - Public URL: `https://api.modula.digital/v1/me/public-identity/embeds`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:137`
+- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:141`
 - Handler: inline
 - Controller/service calls: `distribution.listEmbeds`
 - Authentication: legacy or bridged bearer session
@@ -44221,7 +44221,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/public-identity/embeds`
 - Public URL: `https://api.modula.digital/v1/me/public-identity/embeds`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:117`
+- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:121`
 - Handler: inline
 - Controller/service calls: `distribution.createEmbed`, `publicApiUrl.replace`
 - Authentication: legacy or bridged bearer session
@@ -44237,7 +44237,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `201`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_identity_embed_tokens`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
+- Database reads: `actors`, `greenfield_identity_embed_tokens`, `greenfield_public_identity_settings`, `greenfield_teen_safety_settings`, `profile_links`, `profiles`
 - Database writes: `greenfield_identity_embed_tokens`
 - Storage: none observed
 - Events produced: none observed
@@ -44270,7 +44270,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/public-identity/embeds/:id`
 - Public URL: `https://api.modula.digital/v1/me/public-identity/embeds/:id`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:143`
+- Source file: `services/greenfield-api/src/app/register-distribution-routes.ts:147`
 - Handler: inline
 - Controller/service calls: `distribution.revokeEmbed`
 - Authentication: legacy or bridged bearer session

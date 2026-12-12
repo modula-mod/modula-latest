@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T22:26:43.872Z",
+  "capturedAt": "2026-12-12T22:30:43.310Z",
   "source": {
     "branch": "feat/distribution-public-identity-1212",
-    "headAtCapture": "d8c21c874f9405a4adfef5af26086e7b0e05b190",
+    "headAtCapture": "8847dfea89d065f739b47a59fe77c903079bcf88",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "541377c63e0aa5445e86b9fdc4d8841c7f3a7017e3bbb7910ea6b7bafe97ef74"
+    "apiSourceSha256": "d9c63a7a7fab593e43b7e836182684643597fa6c2f695ce8f10a157ee1793f33"
   },
   "runtimeRoutes": [
     {
