@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "3f8f3b3a1edf705a222739d61b2510f5e6ab70c0",
-    "migrationTip": "182_handle_marketplace",
+    "migrationsTreeSha": "acb2d556e729e3a515d35a8e297441de13ea8aa7",
+    "migrationTip": "181_handle_marketplace",
     "migrationCount": 181,
     "counts": {
       "tables": 577,
@@ -1246,17 +1246,17 @@
     },
     {
       "table": "greenfield_blocked_handles",
-      "introducedIn": "182_handle_marketplace.sql",
+      "introducedIn": "181_handle_marketplace.sql",
       "source": "migration",
       "owner": "accounts",
       "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Operator policy table (migration 182), seeded empty; API only reads (accounts/handle.ts). Rows arrive by reviewed migration/operator action, never an endpoint.",
+      "writerFallbackReason": "Operator policy table (migration 181), seeded empty; API only reads (accounts/handle.ts). Rows arrive by reviewed migration/operator action, never an endpoint.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-blocked-handles",
       "classificationSource": "rule",
-      "notes": "Operator policy exact-entry list (migration 182) with provenance per row; each node operator keeps their own. Seeded empty until a list is human-reviewed."
+      "notes": "Operator policy exact-entry list (migration 181) with provenance per row; each node operator keeps their own. Seeded empty until a list is human-reviewed."
     },
     {
       "table": "greenfield_board_layouts",
@@ -3222,7 +3222,7 @@
     },
     {
       "table": "greenfield_handle_watchlist",
-      "introducedIn": "182_handle_marketplace.sql",
+      "introducedIn": "181_handle_marketplace.sql",
       "source": "migration",
       "owner": "accounts",
       "writer": "greenfield-api",
@@ -3231,7 +3231,7 @@
       "replication": "non-replicable",
       "classificationRule": "R-handle-watchlist",
       "classificationSource": "rule",
-      "notes": "Handles a person is watching (migration 182): private intent data, no claim or priority; node-local because handle status itself is."
+      "notes": "Handles a person is watching (migration 181): private intent data, no claim or priority; node-local because handle status itself is."
     },
     {
       "table": "greenfield_handles",

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-11T23:10:57.709Z",
+  "capturedAt": "2026-12-12T11:14:50.256Z",
   "source": {
     "branch": "feat/handle-marketplace-v1",
-    "headAtCapture": "d9c8728fc03dfb7113e82ac8cd30a62b347a545b",
+    "headAtCapture": "fcb1ff9262987acb53fa9b0d1133807320debfe4",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "95df2324ae11c4b4d3e554765ec903c5c983ba33f2576e8ac3650784c2d86c91"
+    "apiSourceSha256": "c901b5cbc05ecbe33cd5ff770bab7c218d1e7de46391aa6676655f6d6e83ef39"
   },
   "runtimeRoutes": [
     {

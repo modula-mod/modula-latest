@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `182_handle_marketplace.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `181_handle_marketplace.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -1401,7 +1401,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `182_handle_marketplace.sql`
+- Migration introduced: `181_handle_marketplace.sql`
 - Routes reading: none observed
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/accounts/handle.ts`
@@ -4053,7 +4053,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `182_handle_marketplace.sql`
+- Migration introduced: `181_handle_marketplace.sql`
 - Routes reading: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/handles/check`, `GET /v1/me/export`, `GET /v1/me/handle-watchlist`, `PUT /v1/me/handle-watchlist/:handle`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `DELETE /v1/me/handle-watchlist/:handle`, `PUT /v1/me/handle-watchlist/:handle`
 - API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/handle-marketplace-service.ts`, `services/greenfield-api/src/domains/account-export/service.ts`
