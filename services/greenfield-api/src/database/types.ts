@@ -315,6 +315,22 @@ export interface Database {
     deleted_at: Date | null
     version: number
   }
+  greenfield_public_identity_settings: {
+    actor_id: string
+    indexing_opt_in: boolean
+    created_at: Date
+    updated_at: Date
+  }
+  greenfield_identity_embed_tokens: {
+    id: string
+    actor_id: string
+    token_hash: string
+    scope: string
+    allowed_origins: string[]
+    expires_at: Date
+    revoked_at: Date | null
+    created_at: Date
+  }
   profile_links: {
     id: string
     profile_id: string
