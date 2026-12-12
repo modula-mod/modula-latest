@@ -21,6 +21,7 @@ import {GreenfieldModuleRegistryService} from './registry-service.js'
 import {GreenfieldModuleReleaseService} from './release-service.js'
 import {GreenfieldRegistryTrustService} from './registry-trust-service.js'
 import {validateGubicManifest} from '../gubic/manifest.js'
+import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor} from './catalogue-truth.js'
 
 export type GubicListFilters = {
   q?: string
@@ -30,6 +31,7 @@ export type GubicListFilters = {
   origin?: GubicGameOrigin
   sort?: 'title' | 'new'
   limit?: number
+  cursor?: string
 }
 
 const ORIGINS = new Set<GubicGameOrigin>([
@@ -60,17 +62,49 @@ export class GreenfieldGubicService {
     this.trust = new GreenfieldRegistryTrustService(db)
   }
 
-  async listGames(filters: GubicListFilters = {}): Promise<{items: GubicGameSummary[]; nextCursor: null}> {
-    const limit = Math.max(1, Math.min(Number(filters.limit) || 50, 100))
+  async listGames(filters: GubicListFilters = {}): Promise<{items: GubicGameSummary[]; nextCursor: string | null}> {
+    // Real keyset pagination over this list's own sort (catalogue-truth.ts);
+    // nextCursor used to be null unconditionally, truncating past one page.
+    const sort = filters.sort === 'new' ? 'new' : 'title'
+    const scope = `gubic:${sort}`
+    const cursor = decodeCatalogueCursor(filters.cursor, scope)
+    const all = await this.allGames(filters)
+    const keyOf = (item: GubicGameSummary) => sort === 'new' ? String(item.release.publishedAt ?? '') : item.title.toLowerCase()
+    return cataloguePage(all, {
+      scope,
+      limit: catalogueLimit(filters.limit),
+      cursor,
+      cursorFor: item => ({key: keyOf(item), id: item.gameId}),
+      // 'new' is publishedAt descending, gameId ascending; title is both ascending.
+      compareToCursor: (item, after) => (sort === 'new' ? compareText(after.key, keyOf(item)) : compareText(keyOf(item), after.key))
+        || compareText(item.gameId, after.id),
+    })
+  }
+
+  /**
+   * Every published game matching the filters, sorted. Featured,
+   * categories and the player library need the whole set, not a page:
+   * building a lookup from one listGames page silently drops everything
+   * past it.
+   */
+  async allGames(filters: GubicListFilters = {}): Promise<GubicGameSummary[]> {
     const entries = await this.db.selectFrom('greenfield_game_catalogue_entries')
       .selectAll()
       .where('publication_status', '=', 'published')
       .execute()
     const entryById = new Map(entries.map(row => [resolveCanonicalModuleId(row.game_id), row]))
-    if (!entryById.size) return {items: [], nextCursor: null}
+    if (!entryById.size) return []
 
-    const registry = await this.registry.listModules({productKind: 'game', status: 'published', limit: 100})
-    const candidates = registry.items.filter(item => entryById.has(resolveCanonicalModuleId(item.moduleId)))
+    // Follow the registry cursor to the end: one 100-item page used to be
+    // the whole game catalogue, however many games existed.
+    const registryItems = []
+    let registryCursor: string | undefined
+    do {
+      const page = await this.registry.listModules({productKind: 'game', status: 'published', limit: 100, cursor: registryCursor})
+      registryItems.push(...page.items)
+      registryCursor = page.nextCursor ?? undefined
+    } while (registryCursor)
+    const candidates = registryItems.filter(item => entryById.has(resolveCanonicalModuleId(item.moduleId)))
     const releaseIds = candidates.map(item => String((item as any).registryReleaseId ?? '')).filter(Boolean)
     const [releaseRows, ingestionRows, artifactRows] = await Promise.all([
       releaseIds.length ? this.db.selectFrom('greenfield_module_releases')
@@ -175,14 +209,14 @@ export class GreenfieldGubicService {
     if (filters.publisherId) items = items.filter(item => item.publisher.publisherId === filters.publisherId)
     if (filters.origin) items = items.filter(item => item.origin === filters.origin)
     items.sort(filters.sort === 'new'
-      ? (left, right) => String(right.release.publishedAt ?? '').localeCompare(String(left.release.publishedAt ?? '')) || left.gameId.localeCompare(right.gameId)
-      : (left, right) => left.title.localeCompare(right.title) || left.gameId.localeCompare(right.gameId))
-    return {items: items.slice(0, limit), nextCursor: null}
+      ? (left, right) => compareText(String(right.release.publishedAt ?? ''), String(left.release.publishedAt ?? '')) || compareText(left.gameId, right.gameId)
+      : (left, right) => compareText(left.title.toLowerCase(), right.title.toLowerCase()) || compareText(left.gameId, right.gameId))
+    return items
   }
 
   async featuredGames(limit = 20) {
-    const result = await this.listGames({limit: 100})
-    return {items: result.items.filter(item => item.featured)
+    const items = await this.allGames({})
+    return {items: items.filter(item => item.featured)
       .sort((left, right) => (left.featuredRank ?? 1001) - (right.featuredRank ?? 1001) || left.gameId.localeCompare(right.gameId))
       .slice(0, Math.max(1, Math.min(limit, 100)))}
   }
@@ -193,7 +227,7 @@ export class GreenfieldGubicService {
   }
 
   async categories() {
-    const games = (await this.listGames({limit: 100})).items
+    const games = await this.allGames({})
     const categories = new Map<string, number>()
     for (const game of games) for (const category of game.categories) categories.set(category, (categories.get(category) ?? 0) + 1)
     return {items: [...categories].map(([category, gameCount]) => ({category, gameCount})).sort((a, b) => a.category.localeCompare(b.category))}
@@ -201,13 +235,13 @@ export class GreenfieldGubicService {
 
   async getGame(gameIdInput: string): Promise<GubicGameSummary> {
     const gameId = resolveCanonicalModuleId(gameIdInput)
-    const game = (await this.listGames({limit: 100})).items.find(item => item.gameId === gameId)
+    const game = (await this.allGames({})).find(item => item.gameId === gameId)
     if (!game) throw moduleError('NOT_FOUND', 'Published game not found')
     return game
   }
 
   async publisherDetail(publisherId: string) {
-    const games = (await this.listGames({publisherId, limit: 100})).items
+    const games = await this.allGames({publisherId})
     if (!games.length) throw moduleError('NOT_FOUND', 'Published game publisher not found')
     const publisher = await this.db.selectFrom('greenfield_publishers').selectAll().where('publisher_id', '=', publisherId).executeTakeFirst()
     if (!publisher) throw moduleError('NOT_FOUND', 'Published game publisher not found')
@@ -271,7 +305,7 @@ export class GreenfieldGubicService {
     const [installed, updates, publicGames, ownedEntitlements] = await Promise.all([
       this.installations.listInstalled(accountId),
       this.distribution.updateFeed(accountId, context),
-      this.listGames({limit: 100}),
+      this.allGames({}),
       this.db.selectFrom('greenfield_entitlements as entitlement')
         .innerJoin('greenfield_game_catalogue_entries as game', 'game.game_id', 'entitlement.product_id')
         .select('entitlement.product_id')
@@ -281,7 +315,7 @@ export class GreenfieldGubicService {
         .execute(),
     ])
     const gameIds = new Set((await this.db.selectFrom('greenfield_game_catalogue_entries').select('game_id').execute()).map(row => resolveCanonicalModuleId(row.game_id)))
-    const publicById = new Map(publicGames.items.map(game => [game.gameId, game]))
+    const publicById = new Map(publicGames.map(game => [game.gameId, game]))
     const updateById = new Map(updates.items.map(item => [resolveCanonicalModuleId(item.moduleId), item]))
     const installedById = new Map(installed.filter(row => gameIds.has(resolveCanonicalModuleId(row.moduleId)))
       .map(row => [resolveCanonicalModuleId(row.moduleId), row]))
