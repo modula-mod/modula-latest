@@ -24,8 +24,10 @@ import {uuidv7} from '../../lib/uuidv7.js'
  * Trust rules, all server-side:
  * - A revision is pending until an admin moderator approves it. Only the
  *   newest approved revision is served, so promo text never bypasses review.
- * - Prices and discounts are refused in subtitle/promo outright: price truth
- *   lives in the release monetisation declaration, never in marketing copy.
+ * - Price/discount claims are refused in updatable copy and developer
+ *   responses as defence in depth (a regex is never the whole gate: human
+ *   moderation of revisions is): price truth lives in the release
+ *   monetisation declaration, never in marketing copy.
  * - Media are references to already-ingested presentation assets of a
  *   published/superseded release of the SAME product, with bytes present.
  *   No external URLs, no other product's art, and an asset whose release is
@@ -49,10 +51,20 @@ function fail(code: string, message: string): never {
 
 const LOCALE = /^[a-z]{2,3}(-[A-Z]{2})?$/
 const FEATURE_SLUG = /^[a-z][a-z0-9-]{1,47}$/
-// Money or discount claims: a currency symbol/code next to a number, a
-// percentage off, or "free trial"-style price promises belong to the
-// reviewed release monetisation, not to updatable copy.
-const PRICE_CLAIM = /(?:[£$€¥]\s*\d|\d\s*(?:£|\$|€|gbp|usd|eur|ron)\b|\b(?:gbp|usd|eur|ron)\s*\d|\d+\s*%\s*off\b|\bhalf[- ]price\b)/i
+// Money or discount claims: a currency symbol/code/word next to a number, a
+// percentage/percent off or discount, "save N%", or sale/"free trial"-style
+// price promises belong to the reviewed release monetisation, not to
+// updatable copy. Targeted, not bare words: "point of sale", "discount
+// tracker" and "save 50 hours" are ordinary copy and must pass. This is
+// defence in depth only -- mandatory human moderation is the real gate.
+const PRICE_CLAIM = /(?:[£$€¥]\s*\d|\d(?:[.,]\d+)?\s*(?:£|\$|€|gbp|usd|eur|ron|pounds?|euros?|dollars?|lei|pence|cents?)\b|\b(?:gbp|usd|eur|ron)\s*\d|\d+\s*(?:%|percent)\s*(?:off|discount|savings?)\b|\bsave\s+(?:up to\s+)?\d+\s*(?:%|percent\b)|\bdiscount(?:ed)?\s+(?:of\s+)?\d|\bhalf[- ]price\b|\bfree trial\b|\b(?:on sale|sale price|sale ends|special offer|limited[- ]time offer|buy one get one)\b)/i
+
+// Mirrors developers/service.ts (PRODUCT_LISTING_ROLES / PUBLISHER_ACCESS_ROLES,
+// not exported there): a product page is listing copy, so DESIGNER edits it
+// and RELEASE_MANAGER does not; a developer response speaks for the
+// publisher, so it takes publisher access and DESIGNER is excluded.
+const LISTING_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'DESIGNER', 'DEVELOPER']
+const PUBLISHER_ROLES: readonly string[] = ['OWNER', 'ADMIN', 'DEVELOPER', 'RELEASE_MANAGER']
 
 export function parseProductPageLocale(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return PRODUCT_PAGE_DEFAULT_LOCALE
@@ -109,6 +121,24 @@ type RevisionRow = {
   reviewed_at: Date | string | null; created_at: Date | string; updated_at: Date | string
 }
 
+type ReleaseOrder = Pick<ReleaseRow, 'release_id' | 'version' | 'release_state' | 'release_channel' | 'published_at'>
+
+/**
+ * The one deterministic "current" release of a product: published only
+ * (a draft/revoked release never decides anything), stable channel first,
+ * then highest semver, newest published_at, and release_id as the final
+ * tie-break. The read path and every authorisation decision use this same
+ * row, so which publisher is authorised never depends on row order.
+ */
+export function latestPublishedRelease<T extends ReleaseOrder>(releases: readonly T[]): T | null {
+  const at = (r: T) => (r.published_at ? new Date(r.published_at).getTime() : 0)
+  return releases.filter(r => r.release_state === 'published').sort((a, b) =>
+    (a.release_channel === 'stable' ? 0 : 1) - (b.release_channel === 'stable' ? 0 : 1)
+    || compareSemver(b.version, a.version)
+    || at(b) - at(a)
+    || a.release_id.localeCompare(b.release_id))[0] ?? null
+}
+
 export class ProductPageService {
   constructor(private readonly db: ModulaDb, private readonly publicApiUrl?: string | null) {}
 
@@ -119,11 +149,9 @@ export class ProductPageService {
     if (!locale) fail('VALIDATION_FAILED', 'locale must look like en or ro-RO')
     const productId = resolveCanonicalModuleId(productIdInput)
     const releases = await this.releasesFor(productId)
-    const published = releases.filter(r => r.release_state === 'published')
-    if (!published.length) fail('NOT_FOUND', 'No published product with that id')
-    const latest = [...published].sort((a, b) =>
-      (a.release_channel === 'stable' ? 0 : 1) - (b.release_channel === 'stable' ? 0 : 1)
-      || compareSemver(b.version, a.version))[0]!
+    const latestOrNull = latestPublishedRelease(releases)
+    if (!latestOrNull) fail('NOT_FOUND', 'No published product with that id')
+    const latest = latestOrNull!
 
     let revision = await this.approvedRevision(productId, locale!)
     let servedLocale = locale!
@@ -187,11 +215,8 @@ export class ProductPageService {
     const productId = resolveCanonicalModuleId(productIdInput)
     const locale = parseProductPageLocale(body.locale)
     if (!locale) fail('VALIDATION_FAILED', 'locale must look like en or ro-RO')
-    const releases = await this.releasesFor(productId)
-    const published = releases.filter(r => r.release_state === 'published')
-    if (!published.length) fail('NOT_FOUND', 'A product page needs a published release first')
-    const publisherId = published[0]!.publisher_id
-    await this.requirePublisherAccess(accountId, publisherId)
+    const publisherId = (await this.latestPublished(productId)).publisher_id
+    await this.requirePublisherAccess(accountId, publisherId, LISTING_ROLES)
 
     const subtitle = cleanText(body.subtitle, PRODUCT_PAGE_MAX_SUBTITLE, 'subtitle')
     const promoLine = cleanText(body.promoLine, PRODUCT_PAGE_MAX_PROMO, 'promoLine')
@@ -217,9 +242,10 @@ export class ProductPageService {
 
   async listOwnRevisions(productIdInput: string, accountId: string) {
     const productId = resolveCanonicalModuleId(productIdInput)
-    const releases = await this.releasesFor(productId)
-    if (!releases.length) fail('NOT_FOUND', 'No product with that id')
-    await this.requirePublisherAccess(accountId, releases[0]!.publisher_id)
+    // Published only, like the read path: a draft-only product is a 404
+    // here too, so its existence is not probeable through this route.
+    const latest = await this.latestPublished(productId)
+    await this.requirePublisherAccess(accountId, latest.publisher_id, LISTING_ROLES)
     const {rows} = await sql<RevisionRow>`
       SELECT * FROM greenfield_product_page_revisions WHERE product_id = ${productId}
       ORDER BY created_at DESC LIMIT 50`.execute(this.db)
@@ -257,15 +283,17 @@ export class ProductPageService {
     if (typeof bodyInput !== 'string' || !bodyInput.trim() || bodyInput.trim().length > 1000) {
       fail('VALIDATION_FAILED', 'A developer response is 1 to 1000 characters')
     }
+    if (containsPriceClaim((bodyInput as string).trim())) {
+      fail('VALIDATION_FAILED', 'A developer response must not state a price or discount; price truth comes from the reviewed release')
+    }
+    // Authorisation before any review/moderation state is revealed.
+    const publisherId = (await this.latestPublished(productId)).publisher_id
+    await this.requirePublisherAccess(accountId, publisherId, PUBLISHER_ROLES)
     const {rows: reviews} = await sql<{review_id: string; module_id: string; hidden_at: Date | null}>`
       SELECT review_id, module_id, hidden_at FROM greenfield_module_reviews WHERE review_id = ${reviewId}`.execute(this.db)
     const review = reviews[0]
     if (!review || resolveCanonicalModuleId(review.module_id) !== productId) fail('NOT_FOUND', 'No such review for this product')
     if (review.hidden_at) fail('CONFLICT', 'This review is hidden by moderation')
-    const releases = await this.releasesFor(productId)
-    if (!releases.length) fail('NOT_FOUND', 'No product with that id')
-    const publisherId = releases[0]!.publisher_id
-    await this.requirePublisherAccess(accountId, publisherId)
     const {rows} = await sql<any>`
       INSERT INTO greenfield_review_developer_responses
         (response_id, review_id, product_id, publisher_id, author_account_id, body)
@@ -280,13 +308,21 @@ export class ProductPageService {
 
   async deleteDeveloperResponse(productIdInput: string, reviewId: string, accountId: string) {
     const productId = resolveCanonicalModuleId(productIdInput)
-    const releases = await this.releasesFor(productId)
-    if (!releases.length) fail('NOT_FOUND', 'No product with that id')
-    await this.requirePublisherAccess(accountId, releases[0]!.publisher_id)
+    const latest = await this.latestPublished(productId)
+    await this.requirePublisherAccess(accountId, latest.publisher_id, PUBLISHER_ROLES)
+    // A moderator hide is not advisory: the conditional DELETE refuses a
+    // hidden response, so hide -> delete -> repost cannot resurrect it.
+    // Only a moderator unhide makes the response deletable/editable again.
     const result = await sql`
       DELETE FROM greenfield_review_developer_responses
-      WHERE review_id = ${reviewId} AND product_id = ${productId}`.execute(this.db)
-    if (!Number(result.numAffectedRows ?? 0)) fail('NOT_FOUND', 'No developer response on that review')
+      WHERE review_id = ${reviewId} AND product_id = ${productId} AND hidden_at IS NULL`.execute(this.db)
+    if (!Number(result.numAffectedRows ?? 0)) {
+      const {rows} = await sql<{hidden_at: Date | null}>`
+        SELECT hidden_at FROM greenfield_review_developer_responses
+        WHERE review_id = ${reviewId} AND product_id = ${productId}`.execute(this.db)
+      if (rows.length) fail('CONFLICT', 'This response is hidden by moderation and cannot be deleted')
+      fail('NOT_FOUND', 'No developer response on that review')
+    }
     return {deleted: true}
   }
 
@@ -333,6 +369,12 @@ export class ProductPageService {
       responseId: r.response_id, reviewId: r.review_id, body: r.body,
       createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString(),
     }
+  }
+
+  private async latestPublished(productId: string): Promise<ReleaseRow> {
+    const latest = latestPublishedRelease(await this.releasesFor(productId))
+    if (!latest) fail('NOT_FOUND', 'No published product with that id')
+    return latest!
   }
 
   private async releasesFor(productId: string): Promise<ReleaseRow[]> {
@@ -464,17 +506,26 @@ export class ProductPageService {
       const title = cleanText(f?.title, 60, 'feature title')
       const summary = cleanText(f?.summary, 280, 'feature summary')
       if (!title || !summary) fail('VALIDATION_FAILED', 'Each feature needs a title and a summary')
+      if (f?.screenshotAssetIds !== undefined && !Array.isArray(f.screenshotAssetIds)) {
+        fail('VALIDATION_FAILED', 'feature screenshotAssetIds is a list')
+      }
       const ids = Array.isArray(f?.screenshotAssetIds) ? f!.screenshotAssetIds : []
+      // Capped at this revision's screenshot count before deduping, so a
+      // revision cannot store a body-sized array of repeats of one valid id.
+      if (ids.length > shotIds.size) {
+        fail('VALIDATION_FAILED', 'A feature can show at most the screenshots on this revision')
+      }
       if (ids.some((id: unknown) => typeof id !== 'string' || !shotIds.has(id))) {
         fail('VALIDATION_FAILED', 'A feature can only show screenshots that are on this revision')
       }
-      return {slug: slug!, title: title!, summary: summary!, screenshotAssetIds: ids as string[]}
+      return {slug: slug!, title: title!, summary: summary!, screenshotAssetIds: [...new Set(ids as string[])]}
     })
   }
 
-  /** Same rule as Gubic/developer publisher access: direct owner, or an
-   *  active non-viewer member of an owning organisation. */
-  private async requirePublisherAccess(accountId: string, publisherId: string) {
+  /** Direct owner, or an ACTIVE member of an owning organisation holding
+   *  one of the given roles (LISTING_ROLES for page copy, PUBLISHER_ROLES
+   *  for developer responses -- see the role constants above). */
+  private async requirePublisherAccess(accountId: string, publisherId: string, roles: readonly string[]) {
     const {rows} = await sql<{ok: boolean}>`
       SELECT EXISTS (
         SELECT 1 FROM greenfield_publisher_owners o
@@ -483,7 +534,7 @@ export class ProductPageService {
           OR EXISTS (SELECT 1 FROM greenfield_developer_organisation_memberships m
                      WHERE m.organisation_id = o.organisation_id AND m.account_id = ${accountId}
                        AND m.state = 'ACTIVE'
-                       AND m.role IN ('OWNER','ADMIN','DEVELOPER','RELEASE_MANAGER'))
+                       AND m.role = ANY(${[...roles]}::text[]))
         )
       ) AS ok`.execute(this.db)
     if (!rows[0]?.ok) fail('FORBIDDEN', 'Publisher access to this product is required')

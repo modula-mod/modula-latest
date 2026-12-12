@@ -4,7 +4,7 @@ import {sql} from 'kysely'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
-import {containsPriceClaim, parseProductPageLocale} from '../src/domains/product-page/service.js'
+import {containsPriceClaim, latestPublishedRelease, parseProductPageLocale} from '../src/domains/product-page/service.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -37,12 +37,35 @@ const jsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`
 
 describe('Product page pure validation', () => {
   it('refuses price and discount claims, allows ordinary copy', () => {
-    for (const bad of ['Only \u00a34.99 today', '50% off this week', 'EUR 9 per month', 'half-price launch']) {
-      expect(containsPriceClaim(bad)).toBe(true)
+    for (const bad of ['Only \u00a34.99 today', '50% off this week', 'EUR 9 per month', 'half-price launch',
+      '50 percent off', 'Save 50% today', 'save up to 30 percent', '4.99 pounds', '9 euros a month',
+      'Start your free trial', 'Now on sale', 'A 20% discount', 'discount of 20%', 'Special offer inside']) {
+      expect(containsPriceClaim(bad), bad).toBe(true)
     }
-    for (const ok of ['Now with offline sync', 'Version 2 is here', '100% offline, your data stays yours']) {
-      expect(containsPriceClaim(ok)).toBe(false)
+    for (const ok of ['Now with offline sync', 'Version 2 is here', '100% offline, your data stays yours',
+      'Point of sale for small cafes', 'Discount tracker for your shopping', 'Save 50 hours a year']) {
+      expect(containsPriceClaim(ok), ok).toBe(false)
     }
+  })
+  it('picks the current release deterministically, published only', () => {
+    const r = (release_id: string, version: string, publisher_id: string, extra: Partial<{release_state: string; release_channel: string; published_at: string | null}> = {}) =>
+      ({release_id, version, publisher_id, release_state: 'published', release_channel: 'stable', published_at: null, ...extra})
+    const rows = [
+      r('rel-b', '2.0.0', 'pub-current'),
+      r('rel-draft', '9.0.0', 'pub-draft', {release_state: 'draft'}),
+      r('rel-revoked', '8.0.0', 'pub-revoked', {release_state: 'revoked'}),
+      r('rel-beta', '3.0.0', 'pub-beta', {release_channel: 'beta'}),
+      r('rel-a', '1.0.0', 'pub-old'),
+    ]
+    // Same answer whatever order the database returns rows in; a draft or
+    // revoked release never decides the authorised publisher.
+    expect(latestPublishedRelease(rows)?.publisher_id).toBe('pub-current')
+    expect(latestPublishedRelease([...rows].reverse())?.publisher_id).toBe('pub-current')
+    expect(latestPublishedRelease(rows.filter(x => x.release_state !== 'published'))).toBeNull()
+    // Exact tie: release_id breaks it, still order-independent.
+    const tied = [r('rel-z', '2.0.0', 'pub-z'), r('rel-y', '2.0.0', 'pub-y')]
+    expect(latestPublishedRelease(tied)?.release_id).toBe('rel-y')
+    expect(latestPublishedRelease([...tied].reverse())?.release_id).toBe('rel-y')
   })
   it('normalises locales and rejects garbage', () => {
     expect(parseProductPageLocale(undefined)).toBe('en')
@@ -232,6 +255,14 @@ describeIfDb('Product page metadata integration', () => {
     expect(foreign.statusCode).toBe(400)
     const noPoster = await submit(alice, moduleId, {media: {previews: [{videoAssetId: assets.video}]}})
     expect(noPoster.statusCode).toBe(400)
+    // A feature cannot carry more screenshot ids (repeats included) than
+    // the revision has screenshots.
+    const bloated = await submit(alice, moduleId, {
+      media: {screenshots: [{assetId: assets.dark, appearance: 'dark'}]},
+      features: [{slug: 'offline-sync', title: 'Offline sync', summary: 'Write anywhere.',
+        screenshotAssetIds: Array.from({length: 50}, () => assets.dark)}],
+    })
+    expect(bloated.statusCode).toBe(400)
 
     const created = await submit(alice, moduleId, {
       subtitle: 'Notes that stay yours',
@@ -240,7 +271,7 @@ describeIfDb('Product page metadata integration', () => {
         previews: [{videoAssetId: assets.video, posterAssetId: assets.poster}],
         screenshots: [{assetId: assets.light, appearance: 'light'}, {assetId: assets.dark, appearance: 'dark'}],
       },
-      features: [{slug: 'offline-sync', title: 'Offline sync', summary: 'Write anywhere.', screenshotAssetIds: [assets.dark]}],
+      features: [{slug: 'offline-sync', title: 'Offline sync', summary: 'Write anywhere.', screenshotAssetIds: [assets.dark, assets.dark]}],
     })
     expect(created.statusCode).toBe(201)
     const revisionId = created.json().data.revisionId as string
@@ -260,6 +291,7 @@ describeIfDb('Product page metadata integration', () => {
     expect(served.previews[0].poster.assetId).toBe(assets.poster)
     expect(served.screenshots.map((s: any) => s.appearance).sort()).toEqual(['dark', 'light'])
     expect(served.features[0].hubPath).toBe(`/hub/products/${moduleId}/features/offline-sync`)
+    expect(served.features[0].screenshotAssetIds).toEqual([assets.dark])
     // Locale fallback: ro-RO -> en until a Romanian page is approved.
     expect((await page(bob, moduleId, '?locale=ro-RO')).json().data.locale).toBe('en')
     const feature = await app.inject({method: 'GET', url: `/v1/registry/products/${moduleId}/product-page/features/offline-sync`, headers: headersFor(bob)})
@@ -299,6 +331,7 @@ describeIfDb('Product page metadata integration', () => {
     const reviewId = review.json().data.reviewId as string
     const url = `/v1/registry/products/${moduleId}/reviews/${reviewId}/developer-response`
     expect((await app.inject({method: 'PUT', url, headers: headersFor(bob), payload: {body: 'I am the developer, trust me'}})).statusCode).toBe(403)
+    expect((await app.inject({method: 'PUT', url, headers: headersFor(alice), payload: {body: 'Upgrade now, 50 percent off!'}})).statusCode).toBe(400)
     const saved = await app.inject({method: 'PUT', url, headers: headersFor(alice), payload: {body: 'Sorry - fixed in 1.0.1, your note is recoverable.'}})
     expect(saved.statusCode).toBe(200)
     const responseId = saved.json().data.responseId as string
@@ -308,9 +341,39 @@ describeIfDb('Product page metadata integration', () => {
     expect((await app.inject({method: 'POST', url: `/v1/admin/moderation/developer-responses/${responseId}/hide`, headers: headersFor(admin), payload: {reason: 'test'}})).statusCode).toBe(200)
     expect((await listed()).json().data.responses).toHaveLength(0)
     expect((await app.inject({method: 'PUT', url, headers: headersFor(alice), payload: {body: 'edited'}})).statusCode).toBe(409)
+    // And it cannot be deleted and reposted around the hide either.
+    expect((await app.inject({method: 'DELETE', url, headers: headersFor(alice)})).statusCode).toBe(409)
+    expect((await app.inject({method: 'PUT', url, headers: headersFor(alice), payload: {body: 'fresh copy of the hidden reply'}})).statusCode).toBe(409)
+    expect((await listed()).json().data.responses).toHaveLength(0)
     expect((await app.inject({method: 'POST', url: `/v1/admin/moderation/developer-responses/${responseId}/unhide`, headers: headersFor(admin), payload: {}})).statusCode).toBe(200)
+    // Once a moderator unhides it, the publisher may delete and repost.
+    expect((await app.inject({method: 'DELETE', url, headers: headersFor(alice)})).statusCode).toBe(200)
+    expect((await app.inject({method: 'PUT', url, headers: headersFor(alice), payload: {body: 'Fixed, and thank you for the report.'}})).statusCode).toBe(200)
+    expect((await listed()).json().data.responses).toHaveLength(1)
     // Hiding the review hides its reply too.
     expect((await app.inject({method: 'POST', url: `/v1/admin/moderation/module-reviews/${reviewId}/hide`, headers: headersFor(admin), payload: {reason: 'test'}})).statusCode).toBe(200)
     expect((await listed()).json().data.responses).toHaveLength(0)
+  })
+  it('listing copy is a DESIGNER role; speaking for the publisher is not', async () => {
+    const {moduleId, publisherId} = await seedPageFixtures(['1.0.0'])
+    const organisationId = randomUUID()
+    await sql`INSERT INTO greenfield_developer_organisations (organisation_id, slug, display_name, status, created_by_account_id)
+      VALUES (${organisationId}, ${`pp-org-${randomUUID().slice(0, 8)}`}, 'Product Page Org', 'ACTIVE', ${alice.accountId})`.execute(db)
+    await sql`INSERT INTO greenfield_publisher_owners (publisher_owner_id, publisher_id, owner_type, organisation_id)
+      VALUES (${randomUUID()}, ${publisherId}, 'ORGANISATION', ${organisationId})`.execute(db)
+    for (const [account, role] of [[bob, 'DESIGNER'], [admin, 'RELEASE_MANAGER']] as const) {
+      await sql`INSERT INTO greenfield_developer_organisation_memberships (membership_id, organisation_id, account_id, role, state)
+        VALUES (${randomUUID()}, ${organisationId}, ${account.accountId}, ${role}, 'ACTIVE')`.execute(db)
+    }
+    // DESIGNER edits listing copy (developers/service.ts PRODUCT_LISTING_ROLES);
+    // RELEASE_MANAGER does not.
+    expect((await submit(bob, moduleId, {subtitle: 'Designed with care'})).statusCode).toBe(201)
+    expect((await submit(admin, moduleId, {locale: 'ro', subtitle: 'Nu'})).statusCode).toBe(403)
+    // A developer response takes publisher access: DESIGNER is refused
+    // before any review state is revealed, RELEASE_MANAGER passes access
+    // and only then learns the review does not exist.
+    const url = `/v1/registry/products/${moduleId}/reviews/${randomUUID()}/developer-response`
+    expect((await app.inject({method: 'PUT', url, headers: headersFor(bob), payload: {body: 'hi'}})).statusCode).toBe(403)
+    expect((await app.inject({method: 'PUT', url, headers: headersFor(admin), payload: {body: 'hi'}})).statusCode).toBe(404)
   })
 })
