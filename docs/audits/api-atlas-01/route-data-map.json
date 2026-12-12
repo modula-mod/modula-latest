@@ -14050,6 +14050,18 @@
       "services/greenfield-api/src/domains/miniapps/service.ts#listMyInstalls"
     ]
   },
+  "GET /v1/me/moliboo/audit": {
+    "reads": [
+      "moliboo_core_events"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listAudit"
+    ]
+  },
   "GET /v1/me/moliboo/certificates": {
     "reads": [
       "greenfield_moliboo_genesis_certificates",
@@ -14069,6 +14081,98 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#getGenesisForAccount",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#listCertificatesForAccount",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion"
+    ]
+  },
+  "GET /v1/me/moliboo/doors": {
+    "reads": [
+      "moliboo_doors",
+      "words"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#getDoors"
+    ]
+  },
+  "PUT /v1/me/moliboo/doors/:domain": {
+    "reads": [
+      "moliboo_doors",
+      "words"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_doors"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#getDoors",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#putDoor"
+    ]
+  },
+  "POST /v1/me/moliboo/doors/evaluate": {
+    "reads": [
+      "moliboo_doors",
+      "words"
+    ],
+    "writes": [
+      "moliboo_core_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#evaluateDoors",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#getDoors"
+    ]
+  },
+  "GET /v1/me/moliboo/drafts": {
+    "reads": [
+      "moliboo_action_drafts"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listDrafts"
+    ]
+  },
+  "POST /v1/me/moliboo/drafts/:draftId/apply": {
+    "reads": [
+      "moliboo_action_drafts"
+    ],
+    "writes": [
+      "moliboo_action_drafts",
+      "moliboo_core_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#resolveDraft"
+    ]
+  },
+  "POST /v1/me/moliboo/drafts/:draftId/discard": {
+    "reads": [
+      "moliboo_action_drafts"
+    ],
+    "writes": [
+      "moliboo_action_drafts",
+      "moliboo_core_events"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#resolveDraft"
     ]
   },
   "GET /v1/me/moliboo/events": {
@@ -14157,6 +14261,150 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#getGenesisForAccount",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#revealCompanion"
+    ]
+  },
+  "POST /v1/me/moliboo/prevention-rules/:ruleId/revoke": {
+    "reads": [
+      "moliboo_prevention_rules",
+      "moliboo_trust_grants"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_prevention_rules"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listTrust",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#revokePrevention"
+    ]
+  },
+  "GET /v1/me/moliboo/repairs": {
+    "reads": [
+      "moliboo_repairs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listRepairs"
+    ]
+  },
+  "POST /v1/me/moliboo/repairs": {
+    "reads": [
+      "intelligence_missions",
+      "intelligence_proposals",
+      "intelligence_runs",
+      "moliboo_repairs"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_repairs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#createRepair",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event"
+    ]
+  },
+  "POST /v1/me/moliboo/repairs/:repairId/prevention": {
+    "reads": [
+      "moliboo_repairs",
+      "moliboo_trust_grants"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_prevention_rules",
+      "moliboo_repairs",
+      "moliboo_trust_grants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#ownedRepair",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#preventRepair",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#setTrust"
+    ]
+  },
+  "POST /v1/me/moliboo/repairs/:repairId/undo": {
+    "reads": [
+      "greenfield_module_records",
+      "intelligence_proposals",
+      "intelligence_runs",
+      "moliboo_repairs"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_repairs"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#ownedRepair",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#setUndo",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#undoRepair"
+    ]
+  },
+  "GET /v1/me/moliboo/trust": {
+    "reads": [
+      "moliboo_prevention_rules",
+      "moliboo_trust_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listTrust"
+    ]
+  },
+  "DELETE /v1/me/moliboo/trust/:moduleId": {
+    "reads": [
+      "moliboo_prevention_rules",
+      "moliboo_trust_grants"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_trust_grants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#clearTrust",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listTrust"
+    ]
+  },
+  "PUT /v1/me/moliboo/trust/:moduleId": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "moliboo_prevention_rules",
+      "moliboo_trust_grants"
+    ],
+    "writes": [
+      "moliboo_core_events",
+      "moliboo_trust_grants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#event",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#installedModule",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#listTrust",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#putTrust",
+      "services/greenfield-api/src/domains/moliboo-core/service.ts#setTrust"
     ]
   },
   "GET /v1/me/moliboos/:instanceId/bonding": {

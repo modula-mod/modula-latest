@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T19:41:11.697Z",
+  "capturedAt": "2026-12-12T22:26:03.471Z",
   "source": {
-    "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
+    "branch": "feat/moliboo-core-doors-trust-repair-1212",
+    "headAtCapture": "ba4b11404c6a81df2ad24401068f861641cad27e",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "4180695398a3fb5a950816602a3df842e7719e9433aab826a39221642af1d7da"
   },
   "runtimeRoutes": [
     {
@@ -7112,6 +7112,308 @@
       "path": "/v1/intelligence/nodus/kaizen/dataset-candidates",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/doors",
+      "path": "/v1/me/moliboo/doors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/doors",
+      "path": "/v1/me/moliboo/doors",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/moliboo/doors/:domain",
+      "path": "/v1/me/moliboo/doors/:domain",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "domain"
+          ],
+          "properties": {
+            "domain": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "ask_first",
+                "never"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/doors/evaluate",
+      "path": "/v1/me/moliboo/doors/evaluate",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose"
+          ],
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "greeting",
+                "proactive",
+                "retrieval"
+              ]
+            },
+            "domains": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/audit",
+      "path": "/v1/me/moliboo/audit",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/audit",
+      "path": "/v1/me/moliboo/audit",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/trust",
+      "path": "/v1/me/moliboo/trust",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/trust",
+      "path": "/v1/me/moliboo/trust",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/moliboo/trust/:moduleId",
+      "path": "/v1/me/moliboo/trust/:moduleId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moduleId"
+          ],
+          "properties": {
+            "moduleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/moliboo/trust/:moduleId",
+      "path": "/v1/me/moliboo/trust/:moduleId",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/prevention-rules/:ruleId/revoke",
+      "path": "/v1/me/moliboo/prevention-rules/:ruleId/revoke",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/drafts",
+      "path": "/v1/me/moliboo/drafts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/drafts",
+      "path": "/v1/me/moliboo/drafts",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/drafts/:draftId/apply",
+      "path": "/v1/me/moliboo/drafts/:draftId/apply",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/drafts/:draftId/discard",
+      "path": "/v1/me/moliboo/drafts/:draftId/discard",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/repairs",
+      "path": "/v1/me/moliboo/repairs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/repairs",
+      "path": "/v1/me/moliboo/repairs",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/repairs",
+      "path": "/v1/me/moliboo/repairs",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "executionId"
+          ],
+          "properties": {
+            "executionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/repairs/:repairId/undo",
+      "path": "/v1/me/moliboo/repairs/:repairId/undo",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/repairs/:repairId/prevention",
+      "path": "/v1/me/moliboo/repairs/:repairId/prevention",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prevention"
+          ],
+          "properties": {
+            "prevention": {
+              "type": "string",
+              "enum": [
+                "block_capability",
+                "demote_to_observe",
+                "demote_to_draft",
+                "none"
+              ]
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },
