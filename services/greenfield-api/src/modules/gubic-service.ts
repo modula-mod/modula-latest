@@ -81,8 +81,13 @@ export class GreenfieldGubicService {
     })
   }
 
-  /** Every published game matching the filters, sorted. Featured/categories need the whole set, not a page. */
-  private async allGames(filters: GubicListFilters = {}): Promise<GubicGameSummary[]> {
+  /**
+   * Every published game matching the filters, sorted. Featured,
+   * categories and the player library need the whole set, not a page:
+   * building a lookup from one listGames page silently drops everything
+   * past it.
+   */
+  async allGames(filters: GubicListFilters = {}): Promise<GubicGameSummary[]> {
     const entries = await this.db.selectFrom('greenfield_game_catalogue_entries')
       .selectAll()
       .where('publication_status', '=', 'published')

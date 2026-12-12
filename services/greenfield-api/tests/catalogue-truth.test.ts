@@ -17,8 +17,10 @@ import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {
   aggregateRatingSignals, cataloguePage, compareText, decodeCatalogueCursor,
-  canonicalProductRating, encodeCatalogueCursor, isDetailReleaseState, isPublicRelease,
+  canonicalProductRating, encodeCatalogueCursor, isPublicRelease, selectPublicRelease,
 } from '../src/modules/catalogue-truth.js'
+import {GubicLobbyHub} from '../src/gubic/lobby-hub.js'
+import {GubicPlayService} from '../src/gubic/play-service.js'
 import {GreenfieldModuleMarketplaceService} from '../src/modules/marketplace-service.js'
 import {GreenfieldModuleRegistryService} from '../src/modules/registry-service.js'
 import {GreenfieldMpsIngestService} from '../src/product-standard/ingest-service.js'
@@ -39,10 +41,48 @@ describe('catalogue truth, pure rules', () => {
       expect(isPublicRelease({releaseState: state, publishedAt: at(1)}), state).toBe(true)
       expect(isPublicRelease({releaseState: state, publishedAt: null}), state).toBe(false)
     }
-    // Detail selection: quarantined opens (its card is visible), pending
-    // can neither show nor shadow a published release.
-    expect(['published', 'superseded', 'quarantined'].map(isDetailReleaseState)).toEqual([true, true, true])
-    expect(['draft', 'pendingReview', 'verified', 'revoked'].map(isDetailReleaseState)).toEqual([false, false, false, false])
+  })
+
+  it('selection: published on any channel before history, unpublished never shadows', () => {
+    // Newest-version-first, as listVersions returns them.
+    const release = (version: string, releaseState: string, releaseChannel: string, publishedAt: Date | null = at(1)) =>
+      ({version, releaseState, releaseChannel, publishedAt})
+    // The review blocker: a never-published quarantined stable (and a
+    // superseded stable behind it) must not become the detail page of a
+    // product whose published beta is live.
+    expect(selectPublicRelease([
+      release('9.0.0', 'quarantined', 'stable', null),
+      release('8.0.0', 'superseded', 'stable'),
+      release('1.0.0', 'published', 'beta'),
+    ])?.version).toBe('1.0.0')
+    // Once-published quarantined history loses to a live release too,
+    // whatever the channels.
+    expect(selectPublicRelease([
+      release('9.0.0', 'quarantined', 'stable'),
+      release('1.0.0', 'published', 'dev'),
+    ])?.version).toBe('1.0.0')
+    // Stable first within published, then newest version within a rank.
+    expect(selectPublicRelease([
+      release('2.0.0', 'published', 'beta'),
+      release('1.0.0', 'published', 'stable'),
+    ])?.version).toBe('1.0.0')
+    expect(selectPublicRelease([
+      release('2.0.0', 'published', 'beta'),
+      release('1.0.0', 'published', 'rc'),
+    ])?.version).toBe('2.0.0')
+    // No live release: the once-published quarantined card still opens,
+    // ahead of superseded/revoked history.
+    expect(selectPublicRelease([
+      release('8.0.0', 'superseded', 'stable'),
+      release('7.0.0', 'revoked', 'stable'),
+      release('1.0.0', 'quarantined', 'beta'),
+    ])?.version).toBe('1.0.0')
+    // Nothing public at all.
+    expect(selectPublicRelease([
+      release('9.0.0', 'quarantined', 'stable', null),
+      release('8.0.0', 'pendingReview', 'stable', null),
+      release('7.0.0', 'revoked', 'stable', null),
+    ])).toBeUndefined()
   })
 
   it('panel and extension are kinds in every code vocabulary', () => {
@@ -96,6 +136,7 @@ describeIfDb('catalogue truth, integration', () => {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8)
   const ns = `truth${suffix}.modula`
   const productId = `${ns}.product`
+  const quarantinedId = `${ns}.quarantined${suffix}`
   const publisherId = `truth-publisher-${suffix}`
   const accounts = [`truth-a-${suffix}`, `truth-b-${suffix}`]
 
@@ -167,6 +208,14 @@ describeIfDb('catalogue truth, integration', () => {
         test_fixture: false, visibility: 'public', manifest: jsonb({version}), projection: jsonb({}), ingested_at: now,
       } as never).execute()
     }
+    // A quarantined release that never published (seeded pending, then
+    // quarantined in place, as the github-sync suite does; published_at
+    // stays null). The beta policy alone calls any quarantined row
+    // visible, so this is the leak the PR #442 review caught.
+    const quarantined = await seedRelease(quarantinedId, '9.0.0', 'pendingReview')
+    await db.updateTable('greenfield_module_releases')
+      .set({release_state: 'quarantined', quarantined_at: now} as never)
+      .where('release_id', '=', quarantined).execute()
     // Pagination + placeholder-kind fixtures, findable by one unique token.
     for (const [name, kind] of [['a', 'panel'], ['b', 'extension'], ['c', 'module']] as const) {
       const id = `${ns}.page${suffix}-${name}`
@@ -190,6 +239,47 @@ describeIfDb('catalogue truth, integration', () => {
     expect(await mps.getPublic(productId, '3.0.0-rc.1')).toBeNull()
     expect(await mps.getPublic(productId, '9.9.9')).toBeNull()
     expect(await mps.getLatestPublic(productId)).toBeNull()
+  })
+
+  it('a never-published quarantined release has no card and no detail', async () => {
+    const registry = new GreenfieldModuleRegistryService(db)
+    // Sanity: the row really is quarantined with no publication behind it.
+    const row = await db.selectFrom('greenfield_module_releases').select(['release_state', 'published_at'])
+      .where('module_id', '=', quarantinedId).executeTakeFirstOrThrow()
+    expect(row).toMatchObject({release_state: 'quarantined', published_at: null})
+    expect((await registry.listModules({productKind: 'all', q: `quarantined${suffix}`})).items).toEqual([])
+    expect((await registry.listModules({productKind: 'all', q: `quarantined${suffix}`, status: 'quarantined'})).items).toEqual([])
+    await expect(registry.getModule(quarantinedId)).rejects.toMatchObject({code: 'NOT_FOUND'})
+    expect(await registry.listPublicVersions(quarantinedId)).toEqual([])
+    await expect(registry.getPublicVersionDetail(quarantinedId, '9.0.0')).rejects.toMatchObject({code: 'NOT_FOUND'})
+  })
+
+  it('the player library resolves a game past the first 100 published games', async () => {
+    const now = new Date()
+    const gameId = `${ns}.game${suffix}`
+    await db.insertInto('greenfield_game_catalogue_entries').values({
+      game_id: gameId, publisher_id: publisherId, origin_type: 'independent-publisher', genre: 'Arcade',
+      categories: jsonb(['arcade']), runtime_category: 'html5-javascript', age_classification: jsonb({}),
+      availability: 'available', publication_status: 'published', featured: false, featured_rank: null,
+      created_by_account_id: null, updated_by_account_id: null, created_at: now, updated_at: now,
+    } as never).execute()
+    await db.insertInto('greenfield_gubic_library_items').values({
+      account_id: accounts[0]!, game_id: gameId, added_at: now, hidden: false, favourite: false,
+      last_played_at: null, play_count: 0, total_play_seconds: 0, updated_at: now,
+    }).execute()
+    // Published registry games cannot be seeded here (see beforeAll), so
+    // the catalogue projection is stubbed at the whole-set read, with the
+    // library game last in title order: a one-page listGames lookup would
+    // page it away and return game null.
+    const play = new GubicPlayService(db, {publicApiUrl: null, environment: 'test'} as never, new GubicLobbyHub())
+    const games = [
+      ...Array.from({length: 100}, (_, index) => ({gameId: `${ns}.filler-${index}`, title: `A filler ${String(index).padStart(3, '0')}`})),
+      {gameId, title: 'Zzz library game'},
+    ]
+    play.catalogue.allGames = async () => games as never
+    const library = await play.library(accounts[0]!)
+    expect(library.items).toHaveLength(1)
+    expect(library.items[0]).toMatchObject({gameId, game: {gameId, title: 'Zzz library game'}})
   })
 
   it('listing pagination reaches every item, filters by panel, and rejects bad kinds/cursors', async () => {

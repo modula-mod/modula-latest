@@ -19,7 +19,7 @@ import {GreenfieldModuleMarketplaceService, notesList} from './marketplace-servi
 import {GreenfieldRegistryPresentationService} from './registry-presentation-service.js'
 import {GreenfieldRegistryTrustService, productProjection, type RegistryTrustOptions} from './registry-trust-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
-import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isDetailReleaseState, isPublicRelease} from './catalogue-truth.js'
+import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isPublicRelease, publicReleaseRank, selectPublicRelease} from './catalogue-truth.js'
 
 export type RegistryListLog = {
   warn(fields: Record<string, unknown>, message: string): void
@@ -81,6 +81,14 @@ export class GreenfieldModuleRegistryService {
     const latestReleaseIds = new Map<string, string>()
     const latestReleaseDigests = new Map<string, string | null>()
     for (const row of releases as any[]) {
+      // Public truth only, before the manifest is read at all: the beta
+      // policy alone marks any quarantined row visible, so a quarantined
+      // release that never published used to get a public card carrying its
+      // name, description, permissions and monetisation. A once-published
+      // quarantined release stays listed; unpublished work never does.
+      // Planned products are extension-catalogue placeholders below, not
+      // release rows.
+      if (!isPublicRelease({releaseState: row.release_state, publishedAt: row.published_at})) continue
       const manifest = row.manifest as GreenfieldModuleManifest
       const canonicalId = resolveCanonicalModuleId(row.module_id)
       // MPS is canonical for product identity. The extension-product kind in
@@ -106,10 +114,14 @@ export class GreenfieldModuleRegistryService {
       const beta = classifyBetaModule({moduleId: canonicalId, status: row.release_state, manifest: manifest as any})
       if (!beta.visibleInBeta) continue
       const existing = byModule.get(canonicalId)
-      const existingChannel = existing?.releaseChannel ?? null
-      const preferredChannel = row.release_channel === 'stable' && existingChannel !== 'stable'
-      const sameChannelNewer = row.release_channel === existingChannel && versionIsNewer(row.version, existing?.latestVersion)
-      const newer = !existing || preferredChannel || sameChannelNewer
+      // Same rank as the detail page (catalogue-truth.ts): a published
+      // release on any channel represents the product before quarantined
+      // or other history, stable first within a state, version last — so
+      // card and detail can never name different releases.
+      const rank = publicReleaseRank({releaseState: row.release_state, releaseChannel: row.release_channel})
+      const existingRank = existing ? publicReleaseRank({releaseState: existing.status, releaseChannel: existing.releaseChannel}) : null
+      const newer = !existing || rank < existingRank!
+        || (rank === existingRank && versionIsNewer(row.version, existing.latestVersion))
       if (newer) {
         const installable = row.release_state === 'published'
         latestReleaseIds.set(canonicalId, row.release_id)
@@ -233,17 +245,18 @@ export class GreenfieldModuleRegistryService {
 
   async getModule(moduleId: string, trustOptions: RegistryTrustOptions = {}) {
     const canonicalId = resolveCanonicalModuleId(moduleId)
-    // Unpublished work neither shows nor shadows: a pendingReview stable
-    // release must not 404 a product whose published beta is live, and its
-    // manifest must never be the one this public detail serves.
-    // Quarantined stays, matching the listing's visible QUARANTINED card.
+    // Unpublished work neither shows nor shadows: a pendingReview — or
+    // never-published quarantined — stable release must not 404 a product
+    // whose published beta is live, and its manifest must never be the one
+    // this public detail serves. A once-published quarantined release
+    // stays, matching the listing's visible QUARANTINED card.
     const releases = (await this.listVersions(canonicalId))
-      .filter(item => isDetailReleaseState(item.releaseState))
+      .filter(item => isPublicRelease(item))
     if (releases.length > 0) {
       const newestPublished = releases.find(item => item.releaseState === 'published') ?? null
-      const latest = releases.find(item => item.releaseState === 'published' && item.releaseChannel === 'stable')
-        ?? releases.find(item => item.releaseChannel === 'stable')
-        ?? releases[0]!
+      // Published on any channel before public history (listVersions is
+      // newest-version-first, which selectPublicRelease relies on).
+      const latest = selectPublicRelease(releases)!
       const latestPublishedVersion = releases.find(item => item.releaseState === 'published' && item.releaseChannel === 'stable')?.version ?? null
       const beta = classifyBetaModule({moduleId: latest.moduleId, status: latest.releaseState, manifest: latest.manifest as any})
       if (!beta.visibleInBeta) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)

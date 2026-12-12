@@ -166,12 +166,34 @@ export async function canonicalProductRating(db: ModulaDb, moduleId: string): Pr
   ])
 }
 
+export type CatalogueRelease = {
+  releaseState: string
+  releaseChannel?: string | null
+  publishedAt?: Date | string | null
+}
+
 /**
- * Releases the public detail may choose from: published history plus
- * quarantined (the listing shows a visible QUARANTINED card, so its detail
- * must open). Unpublished work is excluded before selection, so it can
- * neither show nor shadow a live published release.
+ * Which public release represents a product on its card and detail page,
+ * lowest rank first: a live published release (stable channel preferred,
+ * but a published beta/rc/dev before any history), then a once-published
+ * quarantined release (its card is visible, so its detail must open), then
+ * the rest of public history. Channel must never outrank liveness: a
+ * quarantined or superseded stable release shadowing a live published beta
+ * was the review blocker behind this rule.
  */
-export function isDetailReleaseState(state: string): boolean {
-  return (PUBLIC_RELEASE_STATES as readonly string[]).includes(state) || state === 'quarantined'
+export function publicReleaseRank(release: CatalogueRelease): number {
+  const state = release.releaseState === 'published' ? 0 : release.releaseState === 'quarantined' ? 1 : 2
+  return state * 2 + (release.releaseChannel === 'stable' ? 0 : 1)
+}
+
+/**
+ * The release a public detail serves, or undefined when nothing is public.
+ * Gated on isPublicRelease first, so unpublished work — a never-published
+ * quarantined release included — can neither show nor shadow. `releases`
+ * must be newest-version-first; the sort is stable, so version order
+ * decides only within one rank.
+ */
+export function selectPublicRelease<T extends CatalogueRelease>(releases: T[]): T | undefined {
+  return releases.filter(release => isPublicRelease(release))
+    .sort((left, right) => publicReleaseRank(left) - publicReleaseRank(right))[0]
 }
