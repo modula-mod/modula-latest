@@ -142,6 +142,13 @@
       "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
     },
     {
+      "file": "services/greenfield-api/src/app/register-legal-policy-routes.ts",
+      "line": 67,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Policy registry is invalid: ${problems.join('; ')}`)"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -2485,6 +2492,13 @@
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "| 'development-mock'"
+    },
+    {
+      "file": "packages/greenfield-contracts/src/legal-policy.ts",
+      "line": 281,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Cannot diff versions of different policy documents')"
     },
     {
       "file": "packages/greenfield-directory/src/postgres-store.ts",
@@ -4134,6 +4148,13 @@
       "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
     },
     {
+      "file": "services/greenfield-api/src/app/register-legal-policy-routes.ts",
+      "line": 67,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Policy registry is invalid: ${problems.join('; ')}`)"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -6477,6 +6498,13 @@
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "| 'development-mock'"
+    },
+    {
+      "file": "packages/greenfield-contracts/src/legal-policy.ts",
+      "line": 281,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Cannot diff versions of different policy documents')"
     },
     {
       "file": "packages/greenfield-directory/src/postgres-store.ts",

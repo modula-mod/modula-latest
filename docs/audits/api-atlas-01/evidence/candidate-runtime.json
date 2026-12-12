@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T19:41:11.697Z",
+  "capturedAt": "2026-12-12T22:20:46.824Z",
   "source": {
-    "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
+    "branch": "feat/policy-changelog-1212",
+    "headAtCapture": "cbfe870ce91b044a389fa0bfbe18b376af655f15",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
+    "apiSourceSha256": "15b0dd76f2135a5bb69508c8f7bbc7fba4eda5523c254037889595e3e1124c37"
   },
   "runtimeRoutes": [
     {
@@ -3345,6 +3345,160 @@
             "expectedVersion": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/legal/policies",
+      "path": "/v1/legal/policies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/legal/policies",
+      "path": "/v1/legal/policies",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/legal/policies/:documentId",
+      "path": "/v1/legal/policies/:documentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentId"
+          ],
+          "properties": {
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/legal/policies/:documentId",
+      "path": "/v1/legal/policies/:documentId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentId"
+          ],
+          "properties": {
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/legal/policies/:documentId/diff",
+      "path": "/v1/legal/policies/:documentId/diff",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentId"
+          ],
+          "properties": {
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/legal/policies/:documentId/diff",
+      "path": "/v1/legal/policies/:documentId/diff",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentId"
+          ],
+          "properties": {
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         }
