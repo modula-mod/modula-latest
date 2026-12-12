@@ -1440,6 +1440,32 @@
       "services/greenfield-api/src/app/nodus-model-releases.ts#rollback"
     ]
   },
+  "POST /v1/admin/moderation/developer-responses/:responseId/hide": {
+    "reads": [],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#setResponseHidden"
+    ]
+  },
+  "POST /v1/admin/moderation/developer-responses/:responseId/unhide": {
+    "reads": [],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#setResponseHidden"
+    ]
+  },
   "GET /v1/admin/moderation/module-reviews": {
     "reads": [
       "greenfield_accounts",
@@ -1486,6 +1512,45 @@
     "evidence": [
       "services/greenfield-api/src/domains/module-reviews/service.ts#getModeratedReviewOrThrow",
       "services/greenfield-api/src/domains/module-reviews/service.ts#unhideReview"
+    ]
+  },
+  "GET /v1/admin/moderation/product-page-revisions": {
+    "reads": [
+      "greenfield_product_page_revisions"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#listRevisionQueue",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/admin/moderation/product-page-revisions/:revisionId/approve": {
+    "reads": [],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#decideRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/admin/moderation/product-page-revisions/:revisionId/reject": {
+    "reads": [],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#decideRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
     ]
   },
   "GET /v1/admin/moderation/reports": {
@@ -20392,6 +20457,111 @@
       "services/greenfield-api/src/modules/registry-service.ts#productProjectionFor"
     ]
   },
+  "GET /v1/registry/products/:productId/developer-responses": {
+    "reads": [
+      "greenfield_module_reviews",
+      "greenfield_publishers",
+      "greenfield_review_developer_responses"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#listDeveloperResponses",
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_mps_ingestions",
+      "greenfield_product_page_revisions",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#approvedRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetView",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#getProductPage",
+      "services/greenfield-api/src/domains/product-page/service.ts#keptRelease",
+      "services/greenfield-api/src/domains/product-page/service.ts#releaseNotes",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#serveMedia"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page/features/:slug": {
+    "reads": [
+      "greenfield_extension_installations",
+      "greenfield_module_releases",
+      "greenfield_mps_ingestions",
+      "greenfield_product_page_revisions",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#approvedRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetView",
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#getFeature",
+      "services/greenfield-api/src/domains/product-page/service.ts#getProductPage",
+      "services/greenfield-api/src/domains/product-page/service.ts#keptRelease",
+      "services/greenfield-api/src/domains/product-page/service.ts#releaseNotes",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#serveMedia"
+    ]
+  },
+  "GET /v1/registry/products/:productId/product-page/revisions": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_product_page_revisions",
+      "greenfield_publisher_owners"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#listOwnRevisions",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#revisionView"
+    ]
+  },
+  "POST /v1/registry/products/:productId/product-page/revisions": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_publisher_owners",
+      "greenfield_release_asset_blobs",
+      "greenfield_release_presentation_assets"
+    ],
+    "writes": [
+      "greenfield_product_page_revisions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#submitRevision",
+      "services/greenfield-api/src/domains/product-page/service.ts#validateFeatures",
+      "services/greenfield-api/src/domains/product-page/service.ts#validateMedia"
+    ]
+  },
   "GET /v1/registry/products/:productId/relationships": {
     "reads": [
       "greenfield_extension_targets",
@@ -20404,6 +20574,46 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/modules/extension-fabric-service.ts#relationships"
+    ]
+  },
+  "DELETE /v1/registry/products/:productId/reviews/:reviewId/developer-response": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_publisher_owners",
+      "greenfield_review_developer_responses"
+    ],
+    "writes": [
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#deleteDeveloperResponse",
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess"
+    ]
+  },
+  "PUT /v1/registry/products/:productId/reviews/:reviewId/developer-response": {
+    "reads": [
+      "greenfield_developer_organisation_memberships",
+      "greenfield_module_releases",
+      "greenfield_module_reviews",
+      "greenfield_publisher_owners"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_review_developer_responses"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
+      "services/greenfield-api/src/domains/product-page/service.ts#responseView",
+      "services/greenfield-api/src/domains/product-page/service.ts#upsertDeveloperResponse"
     ]
   },
   "GET /v1/registry/publishers/:publisherId": {
