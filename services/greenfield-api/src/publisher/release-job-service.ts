@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {sql} from 'kysely'
+import {sql, type Transaction} from 'kysely'
 import {resolveCanonicalModuleId, moduleIdFamily} from '@modula/greenfield-contracts'
 import type {
   CreatePublisherReleaseJobRequest,
@@ -18,6 +18,7 @@ import type {
 } from '@modula/greenfield-module-registry-contracts'
 import type {AppConfig} from '../config/index.js'
 import type {ModulaDb} from '../database/client.js'
+import type {Database} from '../database/types.js'
 import {DeveloperService} from '../developers/service.js'
 import {normalizeRepository, normalizeTag, type GithubReleaseSource} from '../modules/github-release-sync-service.js'
 import {GreenfieldPublisherSigningKeyService} from '../modules/release-signing.js'
@@ -234,7 +235,8 @@ export class PublisherReleaseConsoleService {
 
   // ---- mutations -------------------------------------------------------
 
-  async createJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined, idempotencyKey: string | null): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
+  async createJob(accountId: string, moduleId: string, body: Partial<CreatePublisherReleaseJobRequest> | undefined,
+    idempotencyKey: string | null, onCreated?: (trx: Transaction<Database>, jobId: string) => Promise<void>): Promise<{job: PublisherReleaseJob; replayed: boolean}> {
     const owned = await this.requireOwnedModule(accountId, moduleId)
     let repository: string
     let releaseTag: string
@@ -281,6 +283,7 @@ export class PublisherReleaseConsoleService {
           created_at: now, updated_at: now, published_at: null, cancelled_at: null,
         } as never).execute()
         await appendLog(trx, jobId, 'info', 'create', `Release job created for ${repository}@${releaseTag}`)
+        if (onCreated) await onCreated(trx, jobId)
       })
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -316,7 +319,7 @@ export class PublisherReleaseConsoleService {
     if (delta?.reviewRequired && !acknowledged) {
       consoleError('PERMISSION_EXPANSION_UNACKNOWLEDGED', 'Permission review must be acknowledged before signing', {jobId, permissionDelta: delta})
     }
-    await this.signingAuthority.requireAuthorization({accountId, publisherId: job.publisher_id, moduleId: job.module_id, sourceRepository: job.source_repository})
+    const authorization = await this.signingAuthority.requireAuthorization({accountId, publisherId: job.publisher_id, moduleId: job.module_id, sourceRepository: job.source_repository})
 
     if (idempotencyKey) {
       const previous = await this.db.selectFrom('greenfield_publisher_release_jobs').selectAll()
@@ -332,6 +335,17 @@ export class PublisherReleaseConsoleService {
       if (fresh.signing_request_id && ['signing', 'signature_verified', 'ready_for_review', 'publishing', 'published'].includes(fresh.state)) return fresh
       if (fresh.state !== 'ready_for_signing' || fresh.approval_sha256 !== job.approval_sha256 || !fresh.approved_by_account_id
         || fresh.approved_by_account_id === accountId || fresh.approved_by_account_id === fresh.created_by_account_id) return undefined
+      const currentGrant = await trx.selectFrom('greenfield_publisher_signing_grants').selectAll()
+        .where('grant_id', '=', authorization.grantId).executeTakeFirst()
+      const currentProduct = await trx.selectFrom('greenfield_developer_products').select(['state', 'signing_epoch'])
+        .where('product_id', '=', fresh.module_id).forShare().executeTakeFirst()
+      if (!currentGrant || currentGrant.state !== 'ACTIVE' || currentGrant.closed_at
+        || currentGrant.valid_from > new Date() || currentGrant.valid_until <= new Date()
+        || currentGrant.publisher_id !== fresh.publisher_id || currentGrant.account_id !== accountId
+        || currentGrant.granted_by_account_id === fresh.approved_by_account_id
+        || currentProduct?.state !== 'ACTIVE' || Number(currentProduct.signing_epoch) !== authorization.productEpoch) {
+        consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The signing grant or product authority changed; reload the job')
+      }
       const recent = await trx.selectFrom('greenfield_publisher_signing_audit_events').select(({fn}) => fn.countAll().as('count'))
         .where('actor_account_id', '=', accountId).where('event_type', '=', 'signing_requested')
         .where('created_at', '>', new Date(Date.now() - 60 * 60_000)).executeTakeFirstOrThrow()
@@ -339,6 +353,8 @@ export class PublisherReleaseConsoleService {
       const requestId = `psr_${randomUUID()}`
       const row = await transitionJob(trx, jobId, ['ready_for_signing'], 'signing', {
         signing_request_id: requestId,
+        signing_grant_id: authorization.grantId,
+        signing_product_epoch: authorization.productEpoch,
         signing_idempotency_key: idempotencyKey,
         sign_requested_by_account_id: accountId,
         signing_identity_id: null,
@@ -350,7 +366,8 @@ export class PublisherReleaseConsoleService {
       }, fresh.revision)
       if (!row) return undefined
       await appendSigningAudit(trx, {eventType: 'signing_requested', jobId, publisherId: job.publisher_id, moduleId: job.module_id,
-        actorAccountId: accountId, approvalSha256: job.approval_sha256, details: {requestId}})
+        actorAccountId: accountId, approvalSha256: job.approval_sha256,
+        details: {requestId, grantId: authorization.grantId, productEpoch: authorization.productEpoch}})
       await appendLog(trx, jobId, 'info', 'sign', 'Online release signing approved and queued; the server will resolve the publisher identity')
       await enqueueReleaseJobWork(trx, {jobId, workType: RELEASE_JOB_SIGN, accountId, moduleId: job.module_id})
       return row
@@ -361,6 +378,10 @@ export class PublisherReleaseConsoleService {
 
   async publish(accountId: string, jobId: string, body: Partial<PublishPublisherReleaseJobRequest> | undefined): Promise<PublisherReleaseJob> {
     const job = await this.requireOwnedJob(accountId, jobId)
+    if (job.signing_request_id) {
+      const bound = await sql<{allowed: boolean}>`SELECT greenfield_signing_job_authorized(${jobId}) AS allowed`.execute(this.db)
+      if (!bound.rows[0]?.allowed) consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The signing grant or product authority changed before publication')
+    }
     if (job.state === 'publishing' || job.state === 'published') return this.dto(job)
     const signature = (job.signature ?? {}) as {state?: string}
     const validation = (job.validation ?? {}) as {passed?: boolean}
@@ -446,7 +467,8 @@ export class PublisherReleaseConsoleService {
     }
     if (RESUME_TO_SIGNING.includes(from)) {
       const row = await transitionJob(this.db, job.job_id, ['cancelled'], 'ready_for_signing', {
-        cancelled_from_state: null, signing_request_id: null, signing_idempotency_key: null, sign_requested_by_account_id: null,
+        cancelled_from_state: null, signing_request_id: null, signing_grant_id: null, signing_product_epoch: null,
+        signing_idempotency_key: null, sign_requested_by_account_id: null,
         signing_identity_id: null, signing_started_at: null, signed_at: null, signing_receipt: null, error: null,
       }, job.revision)
       if (!row) consoleError('INVALID_JOB_STATE', 'The job changed concurrently; reload and retry', {jobId})
@@ -480,7 +502,8 @@ export class PublisherReleaseConsoleService {
         const updated = await transitionJob(trx, job.job_id, from, 'fetching', {
           cancelled_from_state: null, error: null, preview: {}, signature: {state: 'pending'}, validation: {passed: false, checks: []},
           permission_delta: null, permission_change_acknowledged: false, publish_requested_by_account_id: null, publish_started_at: null,
-          approved_facts: null, approval_sha256: null, approved_at: null, signing_request_id: null, signing_idempotency_key: null,
+          approved_facts: null, approval_sha256: null, approved_at: null, signing_request_id: null,
+          signing_grant_id: null, signing_product_epoch: null, signing_idempotency_key: null,
           sign_requested_by_account_id: null, signing_identity_id: null, signing_started_at: null, signed_at: null, signing_receipt: null,
         }, job.revision)
         if (!updated) return undefined

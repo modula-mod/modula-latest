@@ -580,7 +580,7 @@ export class IntelligenceCircuitService {
       to_state: toState,
       reason_codes: sql`${JSON.stringify(reasonCodes)}::jsonb`,
       definition_hash: sha256(canonicalJson(revision?.definition ?? {circuitId: row.circuit_id})),
-      created_at: new Date(),
+      created_at: sql<Date>`pg_catalog.clock_timestamp()`,
     }).execute()
   }
 }

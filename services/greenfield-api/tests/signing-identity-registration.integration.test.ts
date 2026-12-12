@@ -13,6 +13,7 @@ import {
 import {
   dropAuthorizedPublicationRoles,
   provisionAuthorizedPublicationRoles,
+  publisherGovernanceFixture,
   type AuthorizedPublicationRoleFixture,
 } from './helpers/authorized-publication-fixture.js'
 import {configureRegistryTestEnv} from './helpers/registry-fixtures.js'
@@ -69,10 +70,12 @@ describeDb('GF-SIGNER-R4A2-02A signing identity authority integration', () => {
       publisher_id: publisherId,
       verification_method: 'disposable-authority-integration-test',
       verification_evidence: {mission: 'GF-SIGNER-R4A2-02A'},
-      verified_at: now,
+      verified_at: null,
       revoked_at: null,
       created_at: now,
     }).execute()
+    const governance = await publisherGovernanceFixture(adminDb, databaseUrl!)
+    await governance.service.verifyNamespace(governance.actorId, namespace, 'Independent signing identity fixture namespace review')
 
     roles = await provisionAuthorizedPublicationRoles({
       adminPool,
@@ -263,6 +266,7 @@ describeDb('GF-SIGNER-R4A2-02A signing identity authority integration', () => {
 
     const rejectedCredential = 'must-not-escape-authority-error'
     const rejectedUrl = new URL(roles.urls.signingIdentityAuthority)
+    rejectedUrl.username = `missing_signing_identity_${suffix}`
     rejectedUrl.password = rejectedCredential
     const rejected = await new PublisherOnlineSigningIdentityService(
       adminDb,
