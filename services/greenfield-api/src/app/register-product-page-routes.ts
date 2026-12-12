@@ -20,7 +20,7 @@ const localeQuery = {type: 'object', additionalProperties: false, properties: {l
 
 /**
  * Find 24: reviewed, updatable Product Hub / Gubic product-page metadata
- * (migration 183). Reads are authenticated because What's New is tied to the
+ * (migration 182). Reads are authenticated because What's New is tied to the
  * version the caller actually keeps. Each handler calls requireCapability
  * inline so Atlas static analysis records the auth correctly (see
  * register-module-reviews-routes.ts).

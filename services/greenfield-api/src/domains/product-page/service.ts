@@ -7,7 +7,7 @@ import {uuidv7} from '../../lib/uuidv7.js'
 
 /**
  * Find 24: the Product Hub / Gubic product page as structured, updatable,
- * REVIEWED metadata (migration 183).
+ * REVIEWED metadata (migration 182).
  *
  * What already existed and is reused, not duplicated: registry releases for
  * every product kind including games, immutable content-addressed

@@ -1,4 +1,4 @@
--- 183_product_page_metadata: Find 24 - the Product Hub / Gubic product page
+-- 182_product_page_metadata: Find 24 - the Product Hub / Gubic product page
 -- as structured, updatable, REVIEWED metadata.
 --
 -- Until now a product page could only change by publishing a new release:
@@ -18,7 +18,7 @@
 -- service at submit time and re-checked at read time, never external URLs.
 --
 -- Numbering: 181 is the open Codex signing draft (#426) and 182 is Handles
--- (#441); 183 avoids both. Repository validation will report the 181/182
+-- (#441); 182 avoids both. Repository validation will report the 181/182
 -- gap until those land - that is sequencing, not a collision.
 -- No sequences (ledger-security sequence-coverage check).
 
@@ -76,5 +76,5 @@ REVOKE ALL ON greenfield_product_page_revisions, greenfield_review_developer_res
 GRANT SELECT ON greenfield_product_page_revisions, greenfield_review_developer_responses TO modula_worker, modula_backup;
 GRANT SELECT, INSERT, UPDATE, DELETE ON greenfield_product_page_revisions, greenfield_review_developer_responses TO modula_api;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '183')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '182')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

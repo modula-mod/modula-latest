@@ -71,7 +71,7 @@ describeIfDb('P9 effects (Stage 2 AR)', () => {
 
   it('applies migration 166 and backfills the seeded pack as spec v1 with no capabilities', async () => {
     const version = await db.selectFrom('schema_metadata').select('value').where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('183')
+    expect(version.value).toBe('182')
     for (const column of ['spec_version', 'capabilities']) {
       const exists = await sql<{exists: boolean}>`SELECT COUNT(*) > 0 AS exists FROM information_schema.columns WHERE table_name = 'greenfield_effects' AND column_name = ${column}`.execute(db)
       expect(exists.rows[0]?.exists).toBe(true)
