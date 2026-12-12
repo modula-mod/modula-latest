@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 
 /**
- * Low-priority notification digest (find 30, migration 184).
+ * Low-priority notification digest (find 30, migration 186).
  *
  * Rows the classifier recorded as `digest` or `held` carry a due instant
  * (18:00 in the identity's saved time zone, or the end of a snooze). This

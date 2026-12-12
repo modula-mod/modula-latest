@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
 
 /**
- * Per-identity notification corrections (find 30, migration 184).
+ * Per-identity notification corrections (find 30, migration 186).
  *
  * The only inputs to priority beyond the notification's own kind are these
  * explicit rules -- no behavioural signals are collected or read. A rule is

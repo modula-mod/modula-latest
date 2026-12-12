@@ -1,6 +1,6 @@
 export type NotificationType = 'follow' | 'like' | 'repost' | 'reply' | 'mention' | 'module_event' | 'admin_announcement' | 'live'
 
-/** Explicit tiers (migration 184). always_interrupt exists only by the recipient's own rule; Focus/quiet hours/iOS still apply. */
+/** Explicit tiers (migration 186). always_interrupt exists only by the recipient's own rule; Focus/quiet hours/iOS still apply. */
 export type NotificationPriorityTier = 'always_interrupt' | 'interrupt' | 'standard' | 'digest' | 'held'
 
 export type NotificationBundleStyle = 'individual' | 'focus' | 'digest'
@@ -53,7 +53,7 @@ export type NotificationDto = {
   title?: string
   deepLink?: string
   readAt?: string | null
-  /** Recorded at insert; absent only on rows that predate migration 184. */
+  /** Recorded at insert; absent only on rows that predate migration 186. */
   priorityTier?: NotificationPriorityTier
   priorityReason?: string
   digestDueAt?: string

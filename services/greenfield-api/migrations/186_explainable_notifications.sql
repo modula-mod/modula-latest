@@ -1,4 +1,4 @@
--- 184_explainable_notifications (find 30): explicit priority tiers with a
+-- 186_explainable_notifications (find 30): explicit priority tiers with a
 -- recorded plain-language reason, per-identity user corrections, and a
 -- real low-priority digest queue.
 --
@@ -177,5 +177,5 @@ REVOKE ALL ON notification_priority_rules FROM PUBLIC, modula_api, modula_worker
 GRANT SELECT, INSERT, UPDATE, DELETE ON notification_priority_rules TO modula_api;
 GRANT SELECT ON notification_priority_rules TO modula_worker, modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '184')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '186')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

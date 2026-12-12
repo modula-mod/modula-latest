@@ -153,7 +153,7 @@ describeIfDb('Circuit Memory integration', () => {
 
   it('runs the migration chain to 180 and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('184')
+    expect(version.value).toBe('186')
     expect((await app.inject({method: 'GET', url: base})).statusCode).toBe(401)
   })
 

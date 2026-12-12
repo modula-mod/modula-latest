@@ -1,4 +1,4 @@
-// Find 30 (migration 184): recorded tiers/reasons, module digest-by-default
+// Find 30 (migration 186): recorded tiers/reasons, module digest-by-default
 // with no self-declared critical, and explicit per-identity corrections.
 import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
