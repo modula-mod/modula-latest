@@ -5,8 +5,9 @@
  * uploaded assets, the creator's stored declarations (migration 185) and
  * the stored server-validation result -- never from client-supplied
  * pass/fail. It is guidance, not approval: `guidanceNotApproval` is always
- * true, the existing submit gate (status validated + validation passed)
- * is reported separately as `canSubmitForReview`, and declarations are
+ * true, `canSubmitForReview` re-proves the submit gate (validated +
+ * validation passed + current template pin + a re-derived package hash
+ * matching the stored one, blockers named in `submitGate`), and declarations are
  * not yet a submission gate (`declarationsEnforced: false`).
  *
  * This module deliberately touches no review, publish or trust-issuance
@@ -14,12 +15,13 @@
  */
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import {sql} from 'kysely'
-import {collectOpeningAssets, isSupportedModulePermission} from '@modula/greenfield-module-manifest'
+import {collectOpeningAssets, isSupportedModulePermission, OPENING_MAX_TOTAL_MEDIA_BYTES, satisfiesSemverRange, validatePermissionRequest} from '@modula/greenfield-module-manifest'
 import type {ModulaDb} from '../database/client.js'
 import {moduleError} from '../modules/module-errors.js'
 import type {GreenfieldSessionService} from '../sessions/service.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
-import {FORGE_TEMPLATE_PIN, parseForgeDraftInput, type ForgeDraftInput} from './codegen.js'
+import {FORGE_TEMPLATE_PIN, generateForgeContribution, parseForgeDraftInput, resolveForgeOpeningAssets, type ForgeDraftInput} from './codegen.js'
+import {hostSurfaceFromManifest, type ForgeHostSurface} from './codegen-tool.js'
 
 type RouteConfig = Record<string, unknown>
 type RuleStatus = 'pass' | 'fail' | 'pending' | 'not_applicable'
@@ -62,8 +64,6 @@ export class ForgeChecklistService {
     const draft = await this.ownDraft(ownerAccountId, draftId)
     if (draft.status === 'published') throw moduleError('CONFLICT', 'A published draft cannot change its declarations')
     const input = parseDeclarations(body)
-    const existing = await this.db.selectFrom('forge_draft_declarations').select(['revision'])
-      .where('draft_id', '=', draftId).executeTakeFirst()
     const values = {
       draft_id: draftId, owner_account_id: ownerAccountId,
       collects_data: input.collectsData,
@@ -72,11 +72,15 @@ export class ForgeChecklistService {
       licence_spdx: input.licenceSpdx, copyright_holder: input.copyrightHolder,
       rights_attested: input.rightsAttested,
     }
-    const row = existing
-      ? await this.db.updateTable('forge_draft_declarations')
-          .set({...values, revision: existing.revision + 1, updated_at: new Date()})
-          .where('draft_id', '=', draftId).returningAll().executeTakeFirstOrThrow()
-      : await this.db.insertInto('forge_draft_declarations').values({...values, revision: 1, created_at: new Date(), updated_at: new Date()}).returningAll().executeTakeFirstOrThrow()
+    // One atomic upsert: concurrent first PUTs cannot collide on the PK,
+    // and revision increments in the database, never from a stale read.
+    const now = new Date()
+    const row = await this.db.insertInto('forge_draft_declarations')
+      .values({...values, revision: 1, created_at: now, updated_at: now})
+      .onConflict(oc => oc.column('draft_id').doUpdateSet({
+        ...values, revision: sql<number>`forge_draft_declarations.revision + 1`, updated_at: now,
+      }))
+      .returningAll().executeTakeFirstOrThrow()
     return declarationDto(row)
   }
 
@@ -136,17 +140,104 @@ export class ForgeChecklistService {
           validation.passed ? null : 'Fix the failing checks, regenerate and re-validate',
           validation.checks ?? []))
 
+    const submitGate = await this.submitGate(ownerAccountId, row, input, assets, validation?.passed === true)
     const counts = {pass: 0, fail: 0, pending: 0, notApplicable: 0}
     for (const r of rules) counts[r.status === 'not_applicable' ? 'notApplicable' : r.status] += 1
     return {
       draftId, status: row.status, contributionType: row.contribution_type,
       guidanceNotApproval: true,
       declarationsEnforced: false,
-      canSubmitForReview: row.status === 'validated' && validation?.passed === true,
+      canSubmitForReview: submitGate.blockers.length === 0,
+      submitGate,
       counts, rules,
       declarations: declaration ? declarationDto(declaration) : null,
       evaluatedAt: new Date().toISOString(),
     }
+  }
+  /**
+   * Re-prove what submitForReview will check, instead of trusting the
+   * stored status alone: submit re-derives the package from the stored
+   * draft and uploads and refuses when the hash changed, so a validated
+   * draft whose codegen, assets or host moved must not read as submittable.
+   * A stale template pin blocks here too (validation already refuses one;
+   * regenerate and re-validate). Pure codegen only -- no review, publish
+   * or trust-issuance code is called, and nothing is written.
+   */
+  private async submitGate(
+    ownerAccountId: string,
+    row: {status: string; package_sha256: string | null; template_pin: string | null; template_source_commit: string | null},
+    input: ForgeDraftInput | null,
+    assets: Array<{slot: string; sha256: string; size_bytes: number; mime: string}>,
+    validationPassed: boolean,
+  ) {
+    const blockers: string[] = []
+    if (row.status !== 'validated') blockers.push(`Draft in status ${row.status} cannot be submitted for review; validate it first`)
+    if (!validationPassed) blockers.push('Draft validation did not pass; submit is not allowed')
+    if (!row.package_sha256) blockers.push('No generated package; generate and validate first')
+    if (row.package_sha256 && row.template_pin !== FORGE_TEMPLATE_PIN) {
+      blockers.push('The pinned template changed since this draft was generated; regenerate and re-validate')
+    }
+    if (!input) blockers.push('The stored draft does not parse')
+    let rederivedPackageSha256: string | null = null
+    if (blockers.length === 0 && input && row.package_sha256) {
+      try {
+        const resolved = resolveForgeOpeningAssets(input, new Map(assets.map(a =>
+          [a.slot, {slot: a.slot, sha256: a.sha256, sizeBytes: a.size_bytes, mime: a.mime}])))
+        const hostSurface = resolved.contributionType === 'tool'
+          ? await this.resolveHostSurfaceForTool(resolved, ownerAccountId) : undefined
+        rederivedPackageSha256 = generateForgeContribution(resolved, {
+          templatePin: row.template_pin ?? FORGE_TEMPLATE_PIN,
+          templateSourceCommit: row.template_source_commit ?? undefined,
+          ...(hostSurface ? {hostSurface} : {}),
+        }).packageSha256
+        if (rederivedPackageSha256 !== row.package_sha256) {
+          blockers.push('Package hash changed since validation; regenerate and re-validate')
+        }
+      } catch (error) {
+        blockers.push(`The package no longer re-derives: ${error instanceof Error ? error.message : 'codegen refused the stored draft'}`)
+      }
+    }
+    return {
+      blockers,
+      storedPackageSha256: row.package_sha256,
+      rederivedPackageSha256,
+      templatePin: row.template_pin,
+      currentTemplatePin: FORGE_TEMPLATE_PIN,
+    }
+  }
+
+  /** Read-only mirror of the submit path's tool host resolution: a sibling
+   * host draft in the same family first, then the newest published release
+   * satisfying the declared range. Undefined lets codegen fail closed. */
+  private async resolveHostSurfaceForTool(input: ForgeDraftInput, ownerAccountId: string): Promise<ForgeHostSurface | undefined> {
+    const host = input.host
+    if (!host) return undefined
+    if (input.family) {
+      const sibling = await this.db.selectFrom('forge_drafts').selectAll()
+        .where('owner_account_id', '=', ownerAccountId)
+        .where('family_id', '=', input.family.id)
+        .where('module_id', '=', host.moduleId)
+        .executeTakeFirst()
+      if (sibling && sibling.contribution_type === 'module') {
+        const hostGenerated = generateForgeContribution(parseForgeDraftInput(sibling.draft_json), {
+          templatePin: sibling.template_pin ?? FORGE_TEMPLATE_PIN,
+          templateSourceCommit: sibling.template_source_commit ?? undefined,
+        })
+        return hostSurfaceFromManifest(hostGenerated.manifest)
+      }
+    }
+    const rows = (await this.db.selectFrom('greenfield_module_releases')
+      .innerJoin('greenfield_module_versions', 'greenfield_module_versions.module_version_id', 'greenfield_module_releases.module_version_id')
+      .select(['greenfield_module_releases.version', 'greenfield_module_versions.manifest'])
+      .where('greenfield_module_releases.module_id', '=', host.moduleId)
+      .where('greenfield_module_releases.release_state', '=', 'published')
+      .orderBy('greenfield_module_releases.published_at', 'desc')
+      .execute()) as unknown as Array<{version: string; manifest: unknown}>
+    for (const release of rows) {
+      if (!satisfiesSemverRange(release.version, host.versionRange)) continue
+      return hostSurfaceFromManifest(release.manifest as Record<string, unknown>)
+    }
+    return undefined
   }
 }
 
@@ -160,29 +251,87 @@ function permissionsRule(input: ForgeDraftInput): Rule {
     return rule('permissions', 'Permissions declared', 'not_applicable', {declared: 0},
       `a ${input.contributionType} declares no permissions in v1; capabilities ride its bindings`)
   }
-  const unsupported = input.contributionType === 'module' || input.contributionType === 'tool'
-    ? input.permissions.map(p => p.permission).filter(p => !isSupportedModulePermission(p))
-    : []
-  return rule('permissions', 'Permissions declared', unsupported.length ? 'fail' : 'pass',
-    {declared: input.permissions.length, permissions: input.permissions.map(p => p.permission), unsupported},
-    'each permission unique, with a 4..300 character reason, and resolvable in the permission scheme',
-    unsupported.length ? `Unresolvable permission(s): ${unsupported.join(', ')}` : null)
+  // Surface the refusals server validation is known to make, here, early,
+  // instead of passing a row validation will reject. Modules run the exact
+  // permission-scheme check (catalogue, community-safe, no network/DIMON).
+  // Plugins and tools name their own unconditional refusals; a tool's host
+  // scope still runs in validation (it needs the resolved host), and the
+  // row says so rather than pretending it was checked.
+  const unsupported: string[] = []
+  const failures: string[] = []
+  for (const {permission, reason} of input.permissions) {
+    if (!isSupportedModulePermission(permission)) {
+      unsupported.push(permission)
+      failures.push(`Unknown module permission: ${permission}`)
+      continue
+    }
+    if (input.contributionType === 'module') {
+      failures.push(...validatePermissionRequest({permission, reason}, {firstParty: false, community: true}))
+      if (permission.startsWith('network:')) failures.push(`Network permission not allowed in a generated module: ${permission}`)
+      if (permission.startsWith('dimon:')) failures.push(`Reserved DIMON permission not allowed in a generated module: ${permission}`)
+    } else if (input.contributionType === 'plugin') {
+      if (permission.startsWith('network:')) failures.push(`Network permission '${permission}' is not allowed in a generated plugin`)
+      if (permission.startsWith('dimon:')) failures.push(`Reserved DIMON permission not allowed in a generated plugin: ${permission}`)
+    } else if (input.contributionType === 'tool') {
+      if (permission.endsWith(':delete')) failures.push(`permission ${permission} grants delete — tools never delete`)
+      if (permission.startsWith('schemas:') || permission.startsWith('network:') || permission.includes('key') || permission.includes('credential')) {
+        failures.push(`permission ${permission} is forbidden for tools`)
+      }
+      if (permission.startsWith('dimon:')) failures.push(`Reserved DIMON permission not allowed in a generated tool: ${permission}`)
+    }
+  }
+  const bar = input.contributionType === 'module'
+    ? 'each permission unique, with a 4..300 character reason, resolvable and community-safe (no network, DIMON or restricted system permission)'
+    : input.contributionType === 'tool'
+      ? 'each permission unique, with a 4..300 character reason, resolvable, and none forbidden for tools (delete, schemas, network, keys, credentials, DIMON); host scope runs in server validation'
+      : 'each permission unique, with a 4..300 character reason, resolvable, and no network or DIMON permission'
+  return rule('permissions', 'Permissions declared', failures.length ? 'fail' : 'pass',
+    {declared: input.permissions.length, permissions: input.permissions.map(p => p.permission), unsupported, failures},
+    bar,
+    failures.length ? failures.join('; ')
+      : input.contributionType === 'tool' ? 'Host scope (host-exposed permissions) is still checked in server validation' : null)
 }
 
 function assetsRule(input: ForgeDraftInput, assets: Array<{slot: string; sha256: string; size_bytes: number; mime: string}>): Rule {
   const declared = input.opening ? collectOpeningAssets(input.opening) : []
+  const bar = 'every declared opening asset has a stored upload matching its declaration (sha256, and sizeBytes when declared), within the total media cap'
   if (declared.length === 0) {
-    return rule('assets', 'Opening assets', 'not_applicable', {declared: 0, uploaded: assets.length},
-      'every declared opening asset has a stored upload matching its declaration',
+    return rule('assets', 'Opening assets', 'not_applicable', {declared: 0, uploaded: assets.length}, bar,
       'No opening media declared; that is allowed, the listing simply has none')
   }
-  const slots = declared.map(d => d.path.startsWith('$.opening.') ? d.path.slice('$.opening.'.length) : d.path)
-  const uploaded = new Set(assets.map(a => a.slot))
-  const missing = slots.filter(s => !uploaded.has(s))
-  return rule('assets', 'Opening assets', missing.length ? 'fail' : 'pass',
-    {declared: slots.length, uploaded: slots.length - missing.length, missing},
-    'every declared opening asset has a stored upload matching its declaration',
-    missing.length ? 'Upload the missing slots via POST /v1/forge/drafts/:id/assets' : null,
+  // Compare per slot, not just slot names: uploads are hash-checked at
+  // upload time, but a later draft edit can declare a different sha256 or
+  // sizeBytes for the same slot while the old upload row stays, and
+  // generate then fails closed on the mismatch. Name those slots here.
+  const bySlot = new Map(assets.map(a => [a.slot, a]))
+  const missing: string[] = []
+  const mismatched: Array<{slot: string; problems: string[]; declaredSha256: string; uploadedSha256: string; declaredSizeBytes: number | null; uploadedSizeBytes: number}> = []
+  let totalUploadedBytes = 0
+  for (const {asset, path} of declared) {
+    const slot = path.startsWith('$.opening.') ? path.slice('$.opening.'.length) : path
+    const upload = bySlot.get(slot)
+    if (!upload) { missing.push(slot); continue }
+    totalUploadedBytes += upload.size_bytes
+    const problems: string[] = []
+    if (upload.sha256.toLowerCase() !== asset.sha256.toLowerCase()) problems.push('sha256')
+    if (typeof asset.sizeBytes === 'number' && asset.sizeBytes !== upload.size_bytes) problems.push('sizeBytes')
+    if (problems.length) {
+      mismatched.push({
+        slot, problems, declaredSha256: asset.sha256, uploadedSha256: upload.sha256,
+        declaredSizeBytes: typeof asset.sizeBytes === 'number' ? asset.sizeBytes : null,
+        uploadedSizeBytes: upload.size_bytes,
+      })
+    }
+  }
+  const overCap = totalUploadedBytes > OPENING_MAX_TOTAL_MEDIA_BYTES
+  const guidance = [
+    missing.length ? `Upload the missing slots via POST /v1/forge/drafts/:id/assets: ${missing.join(', ')}` : null,
+    mismatched.length ? `Stored upload no longer matches the declaration for ${mismatched.map(m => `${m.slot} (${m.problems.join(', ')})`).join(', ')}; re-upload the declared bytes or fix the declaration` : null,
+    overCap ? `Opening media totals ${totalUploadedBytes} bytes, over the ${OPENING_MAX_TOTAL_MEDIA_BYTES} byte cap` : null,
+  ].filter(Boolean).join('; ')
+  return rule('assets', 'Opening assets', missing.length || mismatched.length || overCap ? 'fail' : 'pass',
+    {declared: declared.length, uploaded: declared.length - missing.length, missing, mismatched, totalUploadedBytes},
+    bar, guidance || null,
     assets.map(a => ({slot: a.slot, sha256: a.sha256, sizeBytes: a.size_bytes, mime: a.mime})))
 }
 

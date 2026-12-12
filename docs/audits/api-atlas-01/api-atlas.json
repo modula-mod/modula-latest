@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/forge-checklist-answer-provenance-1212",
-      "sourceSha256": "f38e0806415fbd3b30acdc352ce5557c7e594ae555f83103952232a2ef669a90",
-      "capturedAt": "2026-12-12T02:49:45.168Z",
+      "sourceSha256": "54d4d5b4d261f445e3dfd64ef020e7776ba3f6d5e8cac26b2fe3f6aadd828d55",
+      "capturedAt": "2026-12-12T03:10:47.231Z",
       "routeCount": 1766
     },
     "status": "PASS"
@@ -22918,7 +22918,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/answer-provenance.ts",
-        "line": 182
+        "line": 196
       },
       "handler": "inline",
       "controllerServices": [
@@ -23033,7 +23033,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/answer-provenance.ts",
-        "line": 189
+        "line": 203
       },
       "handler": "inline",
       "controllerServices": [
@@ -23148,7 +23148,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/ai/answer-provenance.ts",
-        "line": 175
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -64517,7 +64517,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/checklist.ts",
-        "line": 286
+        "line": 435
       },
       "handler": "inline",
       "controllerServices": [
@@ -64579,12 +64579,16 @@
         "reads": [
           "forge_draft_assets",
           "forge_draft_declarations",
-          "forge_drafts"
+          "forge_drafts",
+          "greenfield_module_releases",
+          "greenfield_module_versions"
         ],
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/forge/checklist.ts#checklist",
-          "services/greenfield-api/src/forge/checklist.ts#ownDraft"
+          "services/greenfield-api/src/forge/checklist.ts#ownDraft",
+          "services/greenfield-api/src/forge/checklist.ts#resolveHostSurfaceForTool",
+          "services/greenfield-api/src/forge/checklist.ts#submitGate"
         ],
         "confidence": "method-level-static"
       },
@@ -64628,7 +64632,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/forge/checklist.ts",
-        "line": 293
+        "line": 442
       },
       "handler": "inline",
       "controllerServices": [
@@ -64690,7 +64694,7 @@
       ],
       "data": {
         "reads": [
-          "forge_draft_declarations",
+          "a",
           "forge_drafts"
         ],
         "writes": [
@@ -154952,8 +154956,7 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/forge/drafts/:id/checklist",
-        "PUT /v1/forge/drafts/:id/declarations"
+        "GET /v1/forge/drafts/:id/checklist"
       ],
       "routeWrites": [
         "PUT /v1/forge/drafts/:id/declarations"
@@ -181030,6 +181033,7 @@
         "services/greenfield-api/src/domains/profile-tabs/service.ts",
         "services/greenfield-api/src/domains/saved-items/service.ts",
         "services/greenfield-api/src/extensions/browser-extensions.ts",
+        "services/greenfield-api/src/forge/checklist.ts",
         "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/intelligence/action-boundary.ts",
         "services/greenfield-api/src/modules/artifact-closure-service.ts",
@@ -181110,6 +181114,7 @@
         "PUT /v1/backend/products/:productId/records/:collection/:recordId",
         "PUT /v1/developer/gubic/games/:gameId",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
+        "GET /v1/forge/drafts/:id/checklist",
         "POST /v1/forge/drafts/:id/generate",
         "POST /v1/forge/drafts/:id/publish",
         "POST /v1/forge/drafts/:id/submit-for-review",
@@ -183243,6 +183248,7 @@
       "migrationIntroduced": "009_phase7a_module_platform.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/module-update-feed/service.ts",
+        "services/greenfield-api/src/forge/checklist.ts",
         "services/greenfield-api/src/forge/service.ts",
         "services/greenfield-api/src/modules/dependency-resolver.ts",
         "services/greenfield-api/src/modules/distribution-service.ts",
@@ -183285,6 +183291,7 @@
         "POST /v1/admin/registry/releases/:releaseId/verify",
         "POST /v1/ai/tools/:toolId/validate",
         "POST /v1/extensions/:extensionProductId/contributions/:contributionId/invoke",
+        "GET /v1/forge/drafts/:id/checklist",
         "POST /v1/forge/drafts/:id/generate",
         "POST /v1/forge/drafts/:id/publish",
         "POST /v1/forge/drafts/:id/submit-for-review",

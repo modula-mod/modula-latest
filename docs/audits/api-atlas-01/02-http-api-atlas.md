@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T02:49:45.168Z for branch `feat/forge-checklist-answer-provenance-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T03:10:47.231Z for branch `feat/forge-checklist-answer-provenance-1212`; this does not claim deployment.
 
 - Runtime method routes: 1766
 - Application routes: 1258
@@ -214,9 +214,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/ads/status` | AUTHENTICATED | none | `services/greenfield-api/src/domains/ads/routes.ts:51` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/ai/executions/:executionId` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:283` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/ai/executions/:executionId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:319` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/ai/executions/:executionId/corrections` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:182` | candidate-registered-not-production-probed |
-| Intelligence | POST | `/v1/ai/executions/:executionId/corrections/:correctionId/withdraw` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:189` | candidate-registered-not-production-probed |
-| Intelligence | GET | `/v1/ai/executions/:executionId/provenance` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:175` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/ai/executions/:executionId/corrections` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:196` | candidate-registered-not-production-probed |
+| Intelligence | POST | `/v1/ai/executions/:executionId/corrections/:correctionId/withdraw` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:203` | candidate-registered-not-production-probed |
+| Intelligence | GET | `/v1/ai/executions/:executionId/provenance` | AUTHENTICATED | none | `services/greenfield-api/src/ai/answer-provenance.ts:189` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/ai/executions/:executionId/stream` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:294` | candidate-registered-not-production-probed |
 | Intelligence | GET | `/v1/ai/in-feed/capability` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:209` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/ai/in-feed/captions` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:264` | candidate-registered-not-production-probed |
@@ -584,8 +584,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:537` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/forge/drafts/:id` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:547` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/forge/drafts/:id/assets` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:557` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/forge/drafts/:id/checklist` | AUTHENTICATED | none | `services/greenfield-api/src/forge/checklist.ts:286` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/forge/drafts/:id/declarations` | AUTHENTICATED | none | `services/greenfield-api/src/forge/checklist.ts:293` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/forge/drafts/:id/checklist` | AUTHENTICATED | none | `services/greenfield-api/src/forge/checklist.ts:435` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/forge/drafts/:id/declarations` | AUTHENTICATED | none | `services/greenfield-api/src/forge/checklist.ts:442` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/forge/drafts/:id/generate` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:603` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/forge/drafts/:id/publish` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:663` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/forge/drafts/:id/status` | AUTHENTICATED | none | `services/greenfield-api/src/forge/routes.ts:683` | candidate-registered-not-production-probed |
@@ -10123,7 +10123,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/ai/executions/:executionId/corrections`
 - Public URL: `https://api.modula.digital/v1/ai/executions/:executionId/corrections`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:182`
+- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:196`
 - Handler: inline
 - Controller/service calls: `service.openCorrection`
 - Authentication: greenfield bearer access session
@@ -10172,7 +10172,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/ai/executions/:executionId/corrections/:correctionId/withdraw`
 - Public URL: `https://api.modula.digital/v1/ai/executions/:executionId/corrections/:correctionId/withdraw`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:189`
+- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:203`
 - Handler: inline
 - Controller/service calls: `service.withdrawCorrection`
 - Authentication: greenfield bearer access session
@@ -10221,7 +10221,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/ai/executions/:executionId/provenance`
 - Public URL: `https://api.modula.digital/v1/ai/executions/:executionId/provenance`
 - API version: v1
-- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:175`
+- Source file: `services/greenfield-api/src/ai/answer-provenance.ts:189`
 - Handler: inline
 - Controller/service calls: `service.provenance`
 - Authentication: greenfield bearer access session
@@ -28253,7 +28253,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/checklist`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/checklist`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/checklist.ts:286`
+- Source file: `services/greenfield-api/src/forge/checklist.ts:435`
 - Handler: inline
 - Controller/service calls: `service.checklist`
 - Authentication: greenfield bearer access session
@@ -28269,7 +28269,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `404`, `500`
-- Database reads: `forge_draft_assets`, `forge_draft_declarations`, `forge_drafts`
+- Database reads: `forge_draft_assets`, `forge_draft_declarations`, `forge_drafts`, `greenfield_module_releases`, `greenfield_module_versions`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
@@ -28302,7 +28302,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/forge/drafts/:id/declarations`
 - Public URL: `https://api.modula.digital/v1/forge/drafts/:id/declarations`
 - API version: v1
-- Source file: `services/greenfield-api/src/forge/checklist.ts:293`
+- Source file: `services/greenfield-api/src/forge/checklist.ts:442`
 - Handler: inline
 - Controller/service calls: `service.putDeclarations`
 - Authentication: greenfield bearer access session
@@ -28318,7 +28318,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `forge_draft_declarations`, `forge_drafts`
+- Database reads: `a`, `forge_drafts`
 - Database writes: `forge_draft_declarations`
 - Storage: none observed
 - Events produced: none observed

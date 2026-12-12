@@ -184,9 +184,9 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/ads/status` | no | yes | no | no | no | ads:fill | no | no | no | `services/greenfield-api/src/domains/ads/routes.ts:51` |
 | GET | `/v1/ai/executions/:executionId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/routes.ts:283` |
 | POST | `/v1/ai/executions/:executionId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/routes.ts:319` |
-| POST | `/v1/ai/executions/:executionId/corrections` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:182` |
-| POST | `/v1/ai/executions/:executionId/corrections/:correctionId/withdraw` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:189` |
-| GET | `/v1/ai/executions/:executionId/provenance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:175` |
+| POST | `/v1/ai/executions/:executionId/corrections` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:196` |
+| POST | `/v1/ai/executions/:executionId/corrections/:correctionId/withdraw` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:203` |
+| GET | `/v1/ai/executions/:executionId/provenance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/answer-provenance.ts:189` |
 | GET | `/v1/ai/executions/:executionId/stream` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/routes.ts:294` |
 | GET | `/v1/ai/in-feed/capability` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/routes.ts:209` |
 | POST | `/v1/ai/in-feed/captions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/ai/routes.ts:264` |
@@ -554,8 +554,8 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/forge/drafts/:id` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:537` |
 | PATCH | `/v1/forge/drafts/:id` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:547` |
 | POST | `/v1/forge/drafts/:id/assets` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:557` |
-| GET | `/v1/forge/drafts/:id/checklist` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/checklist.ts:286` |
-| PUT | `/v1/forge/drafts/:id/declarations` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/checklist.ts:293` |
+| GET | `/v1/forge/drafts/:id/checklist` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/checklist.ts:435` |
+| PUT | `/v1/forge/drafts/:id/declarations` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/checklist.ts:442` |
 | POST | `/v1/forge/drafts/:id/generate` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:603` |
 | POST | `/v1/forge/drafts/:id/publish` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:663` |
 | GET | `/v1/forge/drafts/:id/status` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:683` |

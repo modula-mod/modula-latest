@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T02:49:45.168Z",
+  "capturedAt": "2026-12-12T03:10:47.231Z",
   "source": {
     "branch": "feat/forge-checklist-answer-provenance-1212",
-    "headAtCapture": "6562c56a6ed7808b433e508fa87652779781116f",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "f38e0806415fbd3b30acdc352ce5557c7e594ae555f83103952232a2ef669a90"
+    "headAtCapture": "7b3f4d117ffee8649b52a50a327671e7b5a0f944",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "54d4d5b4d261f445e3dfd64ef020e7776ba3f6d5e8cac26b2fe3f6aadd828d55"
   },
   "runtimeRoutes": [
     {

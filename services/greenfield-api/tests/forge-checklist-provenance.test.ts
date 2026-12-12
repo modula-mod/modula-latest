@@ -4,12 +4,13 @@
  * against a scratch Postgres with a real booted server. Fake accounts,
  * drafts and ledger rows only; no model call, no network.
  */
-import {randomUUID} from 'node:crypto'
+import {createHash, randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
 import {createServer} from '../src/app/create-server.js'
 import {migrateUp} from '../src/database/migrate.js'
+import {FORGE_TEMPLATE_PIN, generateForgeContribution, parseForgeDraftInput, resolveForgeOpeningAssets} from '../src/forge/codegen.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
 const describeIfDb = databaseUrl ? describe : describe.skip
@@ -150,4 +151,123 @@ describeIfDb('Forge checklist and answer provenance', () => {
     expect(events.map(e => e.event_type).sort()).toEqual(['correction.opened', 'correction.withdrawn'])
     await expect(sql`DELETE FROM ai_answer_correction_events WHERE correction_id = ${correctionId}`.execute(db)).rejects.toThrow()
   }, 60_000)
+  it('fails a patched asset declaration, surfaces unsafe permissions, and re-proves the submit gate', async () => {
+    const me = await account('gate')
+    const suffix = Date.now().toString(36)
+    const moduleId = `digital.modula.gate-${suffix}`
+    const bytes = Buffer.alloc(1024, 0x89)
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const opening = (digest: string, sizeBytes: number) => ({splash: {title: 'Opening', durationMs: 1200, media: {path: 'assets/splash.png', sha256: digest, kind: 'image', sizeBytes}}})
+    const created = await app.inject({method: 'POST', url: '/v1/forge/drafts', headers: auth(me.token), payload: {
+      moduleId, version: '0.1.0', name: 'Gate Module', description: 'A draft with opening media.',
+      permissions: [{permission: `records:module.${moduleId}.item:read`, reason: 'Read account-owned item records.'}],
+      collections: [{id: 'item', title: 'Items'}], opening: opening(sha256, bytes.length),
+    }})
+    expect(created.statusCode, created.body).toBe(201)
+    const draftId = created.json().data.draftId as string
+    const checklist = async () => (await app.inject({method: 'GET', url: `/v1/forge/drafts/${draftId}/checklist`, headers: auth(me.token)})).json().data
+    const byId = (body: any) => Object.fromEntries(body.rules.map((r: any) => [r.id, r]))
+
+    expect(byId(await checklist()).assets.current.missing).toEqual(['splash.media'])
+    const boundary = `gate-${randomUUID().slice(0, 8)}`
+    const multipart = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="slot"\r\n\r\nsplash.media\r\n--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="splash.png"\r\nContent-Type: image/png\r\n\r\n`, 'utf8'),
+      bytes, Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8'),
+    ])
+    const uploaded = await app.inject({method: 'POST', url: `/v1/forge/drafts/${draftId}/assets`,
+      headers: {...auth(me.token), 'content-type': `multipart/form-data; boundary=${boundary}`}, payload: multipart})
+    expect(uploaded.statusCode, uploaded.body).toBe(201)
+    expect(byId(await checklist()).assets.status).toBe('pass')
+
+    // Patch-after-upload: the same slot now declares different bytes. The
+    // old upload row stays, so a slot-name check would false-pass.
+    const patched = await app.inject({method: 'PATCH', url: `/v1/forge/drafts/${draftId}`, headers: auth(me.token),
+      payload: {opening: opening('b'.repeat(64), 2048)}})
+    expect(patched.statusCode, patched.body).toBe(200)
+    const mismatched = byId(await checklist()).assets
+    expect(mismatched.status).toBe('fail')
+    expect(mismatched.current.mismatched).toEqual([expect.objectContaining({
+      slot: 'splash.media', problems: ['sha256', 'sizeBytes'], declaredSizeBytes: 2048, uploadedSizeBytes: 1024,
+    })])
+    expect(mismatched.guidance).toContain('splash.media')
+
+    // Size-only mismatch also fails.
+    expect((await app.inject({method: 'PATCH', url: `/v1/forge/drafts/${draftId}`, headers: auth(me.token),
+      payload: {opening: opening(sha256, 2048)}})).statusCode).toBe(200)
+    expect(byId(await checklist()).assets.current.mismatched[0].problems).toEqual(['sizeBytes'])
+    expect((await app.inject({method: 'PATCH', url: `/v1/forge/drafts/${draftId}`, headers: auth(me.token),
+      payload: {opening: opening(sha256, bytes.length)}})).statusCode).toBe(200)
+
+    // A validated stored state (package derived with the pure codegen)
+    // reads submittable only while pin and re-derived hash still match.
+    const row = await db.selectFrom('forge_drafts').selectAll().where('draft_id', '=', draftId).executeTakeFirstOrThrow()
+    const resolved = resolveForgeOpeningAssets(parseForgeDraftInput(row.draft_json),
+      new Map([['splash.media', {slot: 'splash.media', sha256, sizeBytes: bytes.length, mime: 'image/png'}]]))
+    const packageSha256 = generateForgeContribution(resolved, {templatePin: FORGE_TEMPLATE_PIN}).packageSha256
+    await db.updateTable('forge_drafts').set({status: 'generated'}).where('draft_id', '=', draftId).execute()
+    await db.updateTable('forge_drafts').set({
+      status: 'validated', package_sha256: packageSha256, template_pin: FORGE_TEMPLATE_PIN,
+      validation_json: sql`${JSON.stringify({passed: true, checks: []})}::jsonb`,
+    } as never).where('draft_id', '=', draftId).execute()
+    let body = await checklist()
+    expect(body.canSubmitForReview).toBe(true)
+    expect(body.submitGate).toMatchObject({blockers: [], storedPackageSha256: packageSha256, rederivedPackageSha256: packageSha256})
+
+    await db.updateTable('forge_drafts').set({template_pin: 'stale-pin'}).where('draft_id', '=', draftId).execute()
+    body = await checklist()
+    expect(body.canSubmitForReview).toBe(false)
+    expect(body.submitGate.blockers.join('; ')).toContain('pinned template changed')
+
+    const drifted = {...(row.draft_json as Record<string, unknown>), description: 'Changed after validation.'}
+    await db.updateTable('forge_drafts').set({
+      template_pin: FORGE_TEMPLATE_PIN, draft_json: sql`${JSON.stringify(drifted)}::jsonb`,
+    } as never).where('draft_id', '=', draftId).execute()
+    body = await checklist()
+    expect(body.canSubmitForReview).toBe(false)
+    expect(body.submitGate.blockers.join('; ')).toContain('Package hash changed since validation')
+    expect(body.submitGate.rederivedPackageSha256).not.toBe(packageSha256)
+
+    // Known validation refusals surface in the permissions row, early.
+    const unsafeId = `digital.modula.unsafe-${suffix}`
+    const unsafe = await app.inject({method: 'POST', url: '/v1/forge/drafts', headers: auth(me.token), payload: {
+      moduleId: unsafeId, version: '0.1.0', name: 'Unsafe', description: 'Unsafe permissions.',
+      permissions: [
+        {permission: 'network:example.com:request', reason: 'Call a remote service.'},
+        {permission: 'dimon:account:read', reason: 'Read a reserved account.'},
+        {permission: 'schemas:register', reason: 'Register system schemas.'},
+        {permission: 'bogus', reason: 'Not a real permission.'},
+      ],
+      collections: [{id: 'item', title: 'Items'}],
+    }})
+    expect(unsafe.statusCode, unsafe.body).toBe(201)
+    const unsafeRules = byId((await app.inject({method: 'GET', url: `/v1/forge/drafts/${unsafe.json().data.draftId}/checklist`, headers: auth(me.token)})).json().data)
+    expect(unsafeRules.permissions.status).toBe('fail')
+    expect(unsafeRules.permissions.current.unsupported).toEqual(['bogus'])
+    expect(unsafeRules.permissions.guidance).toContain('Network permission not allowed')
+    expect(unsafeRules.permissions.guidance).toContain('DIMON')
+    expect(unsafeRules.permissions.guidance).toContain('restricted system permission')
+
+    // Plugins are checked too: unsupported and network both fail.
+    const plugin = await app.inject({method: 'POST', url: '/v1/forge/drafts', headers: auth(me.token), payload: {
+      contributionType: 'plugin', template: 'auto-tag', moduleId: `digital.modula.plugin.gate-${suffix}`,
+      version: '1.0.0', name: 'Gate Auto-tag', description: 'Tags records from keywords.',
+      family: {id: 'crm', displayName: 'CRM'},
+      permissions: [
+        {permission: 'records:module.digital.modula.crm.deals:read', reason: 'Read deal text to match tag rules'},
+        {permission: 'network:example.com:request', reason: 'Call a remote service.'},
+        {permission: 'bogus', reason: 'Not a real permission.'},
+      ],
+      target: {moduleId: 'digital.modula.crm', versionRange: '^1.0.0', collection: 'deals'},
+      rules: [{id: 'vip', match: {field: 'title', pattern: 'vip', kind: 'keyword'}, tag: 'vip'}],
+      hooks: [{hook: 'record.afterWrite', actionId: 'apply-tags', requiredCapability: 'records.write'}],
+      bindings: [{collection: 'digital.modula.crm.deals', mode: 'write', via: 'action', actionId: 'apply-tags', capabilities: ['records.read', 'records.write']}],
+      links: [{target: 'digital.modula.crm', route: '/module/digital.modula.crm', label: 'Open in CRM'}],
+    }})
+    expect(plugin.statusCode, plugin.body).toBe(201)
+    const pluginRules = byId((await app.inject({method: 'GET', url: `/v1/forge/drafts/${plugin.json().data.draftId}/checklist`, headers: auth(me.token)})).json().data)
+    expect(pluginRules.permissions.status).toBe('fail')
+    expect(pluginRules.permissions.current.unsupported).toEqual(['bogus'])
+    expect(pluginRules.permissions.guidance).toContain('not allowed in a generated plugin')
+  }, 60_000)
+
 })

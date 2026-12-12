@@ -66,17 +66,26 @@ export class AnswerProvenanceService {
 
   async provenance(accountId: string, executionId: string) {
     const row = await this.ownExecution(accountId, executionId)
-    const corrections = await this.db.selectFrom('ai_answer_corrections').selectAll()
+    // Bounded: newest 200 corrections, truncation stated, never an
+    // unbounded list.
+    const page = await this.db.selectFrom('ai_answer_corrections').selectAll()
       .where('execution_id', '=', executionId).where('owner_account_id', '=', accountId)
-      .orderBy('created_at', 'asc').execute()
+      .orderBy('created_at', 'desc').limit(201).execute()
+    const correctionsTruncated = page.length > 200
+    const corrections = page.slice(0, 200).reverse()
     const {chips, ...rest} = this.sources(row.context_summary)
-    const openBySource = new Set(corrections.filter(c => c.state === 'open' && c.source_id).map(c => `${c.source_type}:${c.source_id}`))
+    const openSources = await this.db.selectFrom('ai_answer_corrections')
+      .select(['source_type', 'source_id']).distinct()
+      .where('execution_id', '=', executionId).where('owner_account_id', '=', accountId)
+      .where('state', '=', 'open').where('source_id', 'is not', null).execute()
+    const openBySource = new Set(openSources.map(c => `${c.source_type}:${c.source_id}`))
     return {
       executionId: row.execution_id, status: row.status, moduleId: row.module_id,
       meaning: 'context_provided_not_citation',
       sources: chips.map(c => ({...c, correctionOpen: openBySource.has(`${c.sourceType}:${c.sourceId}`)})),
       ...rest,
       corrections: corrections.map(correctionDto),
+      correctionsTruncated,
     }
   }
 
@@ -93,6 +102,11 @@ export class AnswerProvenanceService {
       const {chips} = this.sources(row.context_summary)
       if (!chips.some(c => c.sourceType === b.sourceType && c.sourceId === b.sourceId)) {
         throw moduleError('VALIDATION_FAILED', 'That source was not in this execution\'s recorded context')
+      }
+      // A recorded source longer than the correction table admits is a
+      // clean refusal, not a database 500.
+      if ((b.sourceType as string).length > 120 || (b.sourceId as string).length > 500) {
+        throw moduleError('VALIDATION_FAILED', 'That source identifier is too long to pin a correction to')
       }
     }
     const correctionId = randomUUID()
@@ -121,7 +135,7 @@ export class AnswerProvenanceService {
         .returningAll().executeTakeFirst()
       if (!updated) {
         const exists = await tx.selectFrom('ai_answer_corrections').select(['state'])
-          .where('correction_id', '=', correctionId).where('owner_account_id', '=', accountId).executeTakeFirst()
+          .where('correction_id', '=', correctionId).where('execution_id', '=', executionId).where('owner_account_id', '=', accountId).executeTakeFirst()
         throw exists
           ? moduleError('CONFLICT', 'Correction is not open')
           : moduleError('NOT_FOUND', 'Correction not found')

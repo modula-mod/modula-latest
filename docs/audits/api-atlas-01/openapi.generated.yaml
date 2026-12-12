@@ -5212,7 +5212,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:182",
+        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:196",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -5250,7 +5250,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:189",
+        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:203",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -5282,7 +5282,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:175",
+        "x-modula-source": "services/greenfield-api/src/ai/answer-provenance.ts:189",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16196,7 +16196,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/checklist.ts:286",
+        "x-modula-source": "services/greenfield-api/src/forge/checklist.ts:435",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -16228,7 +16228,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/forge/checklist.ts:293",
+        "x-modula-source": "services/greenfield-api/src/forge/checklist.ts:442",
         "x-modula-auth": "greenfield bearer access session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
