@@ -52,7 +52,7 @@ describeIfDb('Gubic home (continue playing, opt-in friend activity)', () => {
     home = new GubicHomeService(db, loadConfig())
     // Registry publication is covered by registry suites; stub the published projection here.
     const game = {gameId: GAME, title: 'Orbit Tap', release: {version: '1.0.0'}} as any
-    home.catalogue.listGames = async () => ({items: [game], nextCursor: null})
+    home.catalogue.allGames = async () => [game]
 
     // Friend graph: friend/blocked/quiet are mutual, oneway only follows me.
     for (const name of ['friend', 'blocked', 'quiet']) {

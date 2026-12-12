@@ -140,6 +140,7 @@ export type AccountExport = {
     consent: Record<string, unknown> | null
     snapshots: Record<string, unknown>[]
   }
+  handleWatchlist: {handle: string; addedAt: string | null}[]
   counts: Record<string, number>
   truncated: Record<string, boolean>
 }
@@ -573,6 +574,15 @@ export class AccountExportService {
         .execute(),
     ])
 
+    // Handle watchlist (migration 181): private intent data, exported
+    // to its owner like everything else here; deletion is the FK cascade.
+    const handleWatchlist = await this.db
+      .selectFrom('greenfield_handle_watchlist')
+      .select(['handle', 'created_at'])
+      .where('account_id', '=', accountId)
+      .orderBy('created_at', 'asc')
+      .execute()
+
     const counts: Record<string, number> = {
       handles: handles.length,
       profiles: profiles.length,
@@ -599,6 +609,7 @@ export class AccountExportService {
       supportCases: supportCases.length,
       securityEvents: securityEvents.length,
       nodusSnapshots: nodusSnapshots.length,
+      handleWatchlist: handleWatchlist.length,
     }
 
     return {
@@ -1063,6 +1074,7 @@ export class AccountExportService {
           updatedAt: iso(row.updated_at),
         })),
       },
+      handleWatchlist: handleWatchlist.map(row => ({handle: row.handle, addedAt: iso(row.created_at)})),
       counts,
       truncated,
     }

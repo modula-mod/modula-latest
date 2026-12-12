@@ -1,7 +1,7 @@
--- Rollback for 182_gubic_activity_sharing: drop the sharing choice and
+-- Rollback for 183_gubic_activity_sharing: drop the sharing choice and
 -- restore schema version 182. Play sessions, library items and
 -- achievement unlocks (082) are untouched; without the table every
--- identity is private again, which is the pre-182 behaviour.
+-- identity is private again, which is the pre-183 behaviour.
 
 DROP TABLE IF EXISTS greenfield_gubic_activity_sharing;
 

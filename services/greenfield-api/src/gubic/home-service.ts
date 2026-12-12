@@ -42,7 +42,7 @@ export class GubicHomeService {
   }
 
   async home(accountId: string, now = new Date()) {
-    const published = new Map((await this.catalogue.listGames({limit: 100})).items.map(game => [game.gameId, game]))
+    const published = new Map((await this.catalogue.allGames()).map(game => [game.gameId, game]))
     const [continuePlaying, friendActivity, activitySharing] = await Promise.all([
       this.continuePlaying(accountId, published, now),
       this.friendActivity(accountId, published, now),

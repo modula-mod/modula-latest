@@ -122,7 +122,8 @@ export class GreenfieldAccountDataService {
     ])
     const financeLines = financeInvoices.length ? await this.db.selectFrom('greenfield_finance_invoice_lines').selectAll().where('invoice_id', 'in', financeInvoices.map(row => row.invoice_id)).execute() : []
     const finance = {settings: financeSettings ?? null, entries: financeEntries, invoices: financeInvoices, invoiceLines: financeLines, invoicePayments: financePayments}
-    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage, finance}))
+    const handleWatchlist = await this.db.selectFrom('greenfield_handle_watchlist').select(['handle','created_at']).where('account_id', '=', accountId).orderBy('created_at', 'asc').execute()
+    await this.storeArtifact(requestId, domainId, 'greenfield.core', jsonSafe({account, identities, profiles, posts, comments, developer, products, connections, entitlements, usage, finance, handleWatchlist}))
   }
 
   private async exportRecords(requestId: string, domain: Database['greenfield_account_data_request_domains'], accountId: string) {
@@ -207,6 +208,7 @@ export class GreenfieldAccountDataService {
       await trx.deleteFrom('greenfield_finance_invoices').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_finance_entries').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_finance_settings').where('account_id', '=', accountId).execute()
+      await trx.deleteFrom('greenfield_handle_watchlist').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_email_verifications').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_tokens').where('account_id', '=', accountId).execute()
       await trx.deleteFrom('greenfield_recovery_codes').where('account_id', '=', accountId).execute()

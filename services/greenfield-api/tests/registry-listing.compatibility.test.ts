@@ -151,6 +151,8 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '178_intelligence_governance_tiers',
       '179_intelligence_ledger_privacy',
       '180_finance',
+      '181_handle_marketplace',
+      '182_product_page_metadata',
       '183_gubic_activity_sharing',
     ])
 
