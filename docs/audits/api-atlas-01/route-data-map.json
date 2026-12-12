@@ -9889,6 +9889,34 @@
       "services/greenfield-api/src/modules/gubic-service.ts#versions"
     ]
   },
+  "GET /v1/gubic/home": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_accounts",
+      "greenfield_actor_presence",
+      "greenfield_gubic_achievement_unlocks",
+      "greenfield_gubic_achievements",
+      "greenfield_gubic_activity_sharing",
+      "greenfield_gubic_library_items",
+      "greenfield_gubic_play_sessions",
+      "on",
+      "profiles",
+      "the"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/home-service.ts#continuePlaying",
+      "services/greenfield-api/src/gubic/home-service.ts#friendActivity",
+      "services/greenfield-api/src/gubic/home-service.ts#friends",
+      "services/greenfield-api/src/gubic/home-service.ts#home",
+      "services/greenfield-api/src/gubic/home-service.ts#sharing"
+    ]
+  },
   "GET /v1/gubic/library": {
     "reads": [
       "greenfield_gubic_achievement_unlocks",
@@ -10080,6 +10108,21 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/gubic/play-service.ts#myAchievements"
+    ]
+  },
+  "PUT /v1/gubic/me/activity-sharing": {
+    "reads": [
+      "greenfield_gubic_activity_sharing"
+    ],
+    "writes": [
+      "greenfield_gubic_activity_sharing"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/gubic/home-service.ts#sharing",
+      "services/greenfield-api/src/gubic/home-service.ts#updateSharing"
     ]
   },
   "GET /v1/gubic/my-games": {

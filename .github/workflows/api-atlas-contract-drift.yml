@@ -576,7 +576,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 180_finance
+          scripts/verify-migration-tip.ts 183_gubic_activity_sharing
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -882,6 +882,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -906,6 +907,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -1271,7 +1273,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 180_finance
+          scripts/verify-migration-tip.ts 183_gubic_activity_sharing
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the
