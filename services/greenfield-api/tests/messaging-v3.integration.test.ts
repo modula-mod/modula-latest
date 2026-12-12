@@ -341,6 +341,40 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     expect(forMuted[0]!.data).toMatchObject({type: 'mention', conversationId: group.id})
   })
 
+  it('never pushes a raw sticker token, and preview preferences still win', async () => {
+    const [owner, full, nameOnly, hidden] = [await user('sown'), await user('sful'), await user('snam'), await user('shid')]
+    for (const member of [full, nameOnly, hidden]) {
+      await follow(member, owner)
+      await registerDevice(member)
+    }
+    await authed(nameOnly.accessToken, 'PATCH', '/v1/messaging/privacy', {notificationPreview: 'name_only'})
+    await authed(hidden.accessToken, 'PATCH', '/v1/messaging/privacy', {notificationPreview: 'none'})
+    const group = (await authed(owner.accessToken, 'POST', '/v1/groups', {title: 'Stickers', handles: [full.handle, nameOnly.handle, hidden.handle]})).json().data.conversation
+
+    const tokenOnly = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: '{{sticker:sprout:01_04_builder}}'})).json().data.message
+    const withText = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: 'look  at this {{sticker:anim:wave}} please'})).json().data.message
+    const unknown = (await authed(owner.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: '{{sticker:unknown:thing}}'})).json().data.message
+    // Display copy only: the stored body keeps the token the clients render.
+    expect(tokenOnly.body).toBe('{{sticker:sprout:01_04_builder}}')
+
+    const deliveries = await db.selectFrom('push_deliveries').select(['recipient_actor_id', 'title', 'body', 'data'])
+      .where('thread_id', '=', `messages:${group.id}`).execute()
+    const pushFor = (actorId: string, messageId: string) =>
+      deliveries.find(d => d.recipient_actor_id === actorId && (d.data as any)?.messageId === messageId)
+
+    // Full preview: a plain word, never the token or its braces.
+    expect(pushFor(full.actorId, tokenOnly.id)).toMatchObject({title: 'Stickers', body: `${owner.handle}: Sticker`})
+    expect(pushFor(full.actorId, withText.id)?.body).toBe(`${owner.handle}: look at this Sticker please`)
+    // A kind no client renders is the sender's own typed text, left alone.
+    expect(pushFor(full.actorId, unknown.id)?.body).toBe(`${owner.handle}: {{sticker:unknown:thing}}`)
+
+    // name_only and none are unchanged: no message content at all.
+    for (const message of [tokenOnly, withText, unknown]) {
+      expect(pushFor(nameOnly.actorId, message.id)).toMatchObject({title: 'Stickers', body: `New message from ${owner.handle}`})
+      expect(pushFor(hidden.actorId, message.id)).toMatchObject({title: 'Modula', body: 'New message'})
+    }
+  })
+
   // ---- helpers ---------------------------------------------------------
 
   async function user(prefix: string) {
