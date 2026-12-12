@@ -5,8 +5,7 @@ Server only; the Studio grid/detail/use moment is the native slice.
 
 ## What is real
 
-- **One catalogue, extended.** Migration 186 (provisional — see collision
-  note below) extends the 083 `greenfield_moliboo_items` definitions with a
+- **One catalogue, extended.** Migration 187 extends the 083 `greenfield_moliboo_items` definitions with a
   closed server-side `effect_kind` enum (`name_change` only in I1),
   stackable/bound/description/definition version. A scroll is exactly an
   item with an effect; wardrobe and characters can never carry one, and the
@@ -57,45 +56,60 @@ Routes: `GET /v1/me/moliboo/inventory`, `GET .../inventory/ledger`,
 server-side). `POST /v1/me/moliboo/genesis/name` now goes through the
 allowance service and returns the same companion shape.
 
-## Migration collision (merge blocker, not hidden)
+## Earn source (Andrei, 2026-12-12 22:38 — "Accept all recommendations", decision 4)
 
-Live main tip was 185 when this was built, so I1 is numbered **186
-provisional**. Unmerged Codex PR #426 also claims 186 and a local Mealmark
-slice is provisionally 186 too. Whichever lands first keeps the number;
-this PR must be renumbered (migration files, schema_version, CI tip and
-the ledger test expectations) against live main at merge time. #426 was
-not inspected or touched.
+First naming free forever, one free correction, then a Name Change Scroll
+at the first milestone and each anniversary/seasonal quest; safety rename
+always free. Implemented from real server signals only:
 
-## Decisions for Andrei — configurable, not decided here
+- **First milestone** = the earliest completed achievement quest in
+  `greenfield_moliboo_quest_progress` (`completed_at` set by the game
+  service from counted server events). Daily, weekly and collection
+  progress are not milestones; a second achievement is not a second
+  first milestone; nothing client-declared counts.
+- **Each Genesis anniversary** = one scroll per full year since the
+  immutable `born_at` (UTC; 29 February births celebrate on 28 February
+  in non-leap years). A returning account receives every missed year,
+  once each.
+- **Seasonal quest: parked, not faked.** The quest substrate has no
+  seasonal kind (daily/weekly/achievement/collection), so there is no
+  real seasonal completion to grant from. The inventory read says so
+  plainly (`seasonalQuest: parked_no_seasonal_quest_substrate`); when
+  seasonal quests exist they grant through the same idempotent path.
 
-1. **Merge blockers before this gates anyone:** the free correction
-   allowance (default: one; alternatives time-boxed or none) and
-   confirmation that gating later renames pre-launch is acceptable — today
-   rename is unlimited and free, so this removes that for existing accounts.
-2. **Earn source.** No quest/milestone/achievement grants the scroll
-   automatically in I1, because the source and cadence are Andrei's call
-   and inventing one would be fake earning. Until he picks (design suggests
-   e.g. one at a first milestone), the only grant path is an explicit admin
-   grant plus the internal `grant()` the earned caller will use. Do not
-   ship the gate without an earn source.
-3. Undo grace length (default 10 minutes) and whether undo should refund
-   the scroll (design says restore without a second scroll; I1 does not
-   refund).
-4. Safety rename is self-serve with no reason demanded, so it can in
-   principle bypass a scroll. That is the design's "nobody is trapped with
-   a name" rule taken seriously; if Andrei wants friction (rate limit,
-   support review), it is a config/policy decision, never an item gate.
-5. One name rule: server stays 1-80 characters, control characters refused,
-   no profanity/impersonation list and no reserved names in I1. Recorded
-   native 1-30 must align to the server or Andrei picks a new single rule.
-6. Currency name/D12 and device-coin migration (I1 spends none); RNG none
-   anywhere; trading D2/D3; teen D6; paid vs earned and prices later;
-   Title Scroll/keepsakes; Nebbi mapping for Andrei's own Moliboo only
-   after a read-only live check he approves.
+Settlement is idempotent by deterministic grant key per source event and
+runs inside the inventory read and before a scroll use, so an earned
+scroll is reachable without a separate claim step. Bound, quantity one,
+earned only: no purchase source, no gift/trading source, no transfer
+route, no currency or coins (decision 16), no RNG (decision 17), and the
+same free item for teens as for adults (decision 39). Note for the wider
+programme, outside I1: the pre-existing weekly quest still carries a
+disclosed `surprise_item` pool reward — decision 17 (no RNG anywhere)
+needs its own slice to retire that; I1 neither uses nor extends it.
+
+Migration number: 187, renumbered against live main `cbfe870c` (186 was
+taken by others' merged work; that content was not read or edited here).
+Suites main deliberately caps at 185 keep main's version untouched.
+
+## Decisions still configurable
+
+1. Undo grace length (default 10 minutes) and whether undo should refund
+   the scroll (I1 does not refund).
+2. Safety rename is self-serve with no reason demanded, so it can in
+   principle bypass a scroll. That is the design's "nobody is trapped
+   with a name" rule taken seriously; any friction is policy, never an
+   item gate.
+3. One name rule: server stays 1-80 characters, control characters
+   refused, no profanity/impersonation list and no reserved names in I1.
+   Recorded native 1-30 must align to the server or Andrei picks a new
+   single rule.
+4. Ledger read is capped at 200 with no cursor yet (review note, fine for
+   I1); Title Scroll/keepsakes later; Nebbi mapping only after the
+   approved read-only live check.
 
 ## Fences honoured
 
-No payments, no currency, no gacha/RNG, no destructive enhancement, no
+No payments, no currency or coins, no trading, no gacha/RNG, no destructive enhancement, no
 stats/buffs/friendship XP, no bond/care/mood/verification/intelligence/
 memory/permission effects, no signer or Codex work, no production writes.
 PR and CI only.

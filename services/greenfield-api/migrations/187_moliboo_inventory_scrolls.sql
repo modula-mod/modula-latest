@@ -1,4 +1,4 @@
--- 186_moliboo_inventory_scrolls (I1, provisional number): the real,
+-- 187_moliboo_inventory_scrolls (I1): the real,
 -- account-keyed Moliboo inventory for consumables and instances, and the
 -- first scroll (Name Change).
 --
@@ -54,11 +54,15 @@ ALTER TABLE greenfield_moliboo_items
   ADD CONSTRAINT greenfield_moliboo_items_scroll_shape_check
     CHECK (item_type <> 'scroll' OR (slot = 'none' AND wearable = FALSE AND character_id IS NULL));
 
--- The one I1 scroll. Earned/granted only; the earn source is Andrei's
--- decision and is NOT invented here -- no quest, milestone or achievement
--- grants it automatically in I1. Until he picks one, the only grant path
--- is an explicit admin grant (plus the internal grant service a future
--- earned source will call). See docs/moliboo/INVENTORY-I1.md.
+-- The one I1 scroll. Earned only, bound, never bought, never traded
+-- (Andrei 2026-12-12, decisions 4/16/17/39): first naming free forever,
+-- one free correction, then one scroll at the first milestone (the first
+-- completed achievement quest, real server evidence) and one at each
+-- Genesis anniversary (real born_at). There is no seasonal quest kind in
+-- the quest substrate (daily/weekly/achievement/collection), so the
+-- seasonal-quest scroll is parked honestly, not faked. Safety rename is
+-- always free. No RNG anywhere in this path. See
+-- docs/moliboo/INVENTORY-I1.md.
 INSERT INTO greenfield_moliboo_items (
   item_id, name, slot, rarity, access, family, set_id, icon_key, palette,
   sort_order, active, item_type, character_id, wearable, effect_kind,
@@ -109,7 +113,7 @@ CREATE TABLE greenfield_moliboo_inventory_grants (
   item_id TEXT NOT NULL REFERENCES greenfield_moliboo_items(item_id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100),
   bound BOOLEAN NOT NULL DEFAULT TRUE,
-  source TEXT NOT NULL CHECK (source IN ('achievement','quest','milestone','seasonal','gift','admin_grant','system','qa_fixture')),
+  source TEXT NOT NULL CHECK (source IN ('achievement','quest','milestone','seasonal','admin_grant','system','qa_fixture')),
   source_ref TEXT NOT NULL CHECK (char_length(source_ref) BETWEEN 1 AND 300),
   idempotency_key TEXT NOT NULL CHECK (char_length(idempotency_key) BETWEEN 8 AND 160),
   inventory_instance_ids JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(inventory_instance_ids) = 'array'),
@@ -240,5 +244,5 @@ GRANT SELECT ON greenfield_moliboo_inventory_stacks,
   greenfield_moliboo_inventory_ledger,
   greenfield_moliboo_inventory_entitlements TO modula_worker, modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '186')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '187')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

@@ -335,8 +335,8 @@ describeIfDb('Module dependencies (server): resolution, guards, closure install,
     expect(publishersB.json().data.map((publisher: any) => publisher.publisherId)).not.toContain(a.publisherId)
     expect(publishersB.json().data.map((publisher: any) => publisher.publisherId)).toContain(b.publisherId)
 
-    // Signing grants are seeded as rows (there is deliberately no API to
-    // create them); each caller sees only their own.
+    // Historical per-product authorizations cannot appear as current
+    // publisher-scoped grants. Real issuance is covered by the lifecycle suite.
     const now = new Date()
     for (const [account, owned] of [[accountA, a], [accountB, b]] as const) {
       await db.insertInto('greenfield_publisher_signing_authorizations').values({
@@ -354,13 +354,9 @@ describeIfDb('Module dependencies (server): resolution, guards, closure install,
     }
     const grantsA = await app.inject({method: 'GET', url: '/v1/developer/signing-grants', headers: {authorization: `Bearer ${accountA.token}`}})
     expect(grantsA.statusCode).toBe(200)
-    expect(grantsA.json().data).toHaveLength(1)
-    expect(grantsA.json().data[0]).toMatchObject({publisherId: a.publisherId, productId: a.productId, state: 'ACTIVE', grantedByAccountId: accountA.accountId, validUntil: null})
-    expect(grantsA.json().data[0].authorizationId).toBeTruthy()
-    expect(grantsA.json().data[0].validFrom).toBeTruthy()
+    expect(grantsA.json().data).toEqual([])
     const grantsB = await app.inject({method: 'GET', url: '/v1/developer/signing-grants', headers: {authorization: `Bearer ${accountB.token}`}})
-    expect(grantsB.json().data).toHaveLength(1)
-    expect(grantsB.json().data[0].productId).toBe(b.productId)
+    expect(grantsB.json().data).toEqual([])
   })
 
   it('forge drafts list returns only the caller drafts, with the summary', async () => {

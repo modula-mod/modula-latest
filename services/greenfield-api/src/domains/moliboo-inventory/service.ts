@@ -16,14 +16,15 @@ function fail(code: string, message: string): never {
 }
 
 /**
- * I1 Moliboo inventory configuration. Every value here is a product
- * decision Andrei has not finalised yet (docs/moliboo/INVENTORY-I1.md):
- * the design recommends one free correction rename and a 10-minute undo
- * grace, so those are the defaults, in one place, changed by config --
- * never by schema. There is deliberately no earn source and no price:
- * I1 grants are explicit (admin grant route, or the internal grant()
- * a future achievement/milestone caller will use), with no payments
- * and no currency anywhere.
+ * I1 Moliboo inventory configuration. Andrei accepted the naming rules
+ * on 2026-12-12 (decision 4): first naming free forever, one free
+ * correction, then a Name Change Scroll earned at the first milestone
+ * and at each Genesis anniversary (the seasonal-quest scroll is parked:
+ * the quest substrate has no seasonal kind, so it is not faked), and a
+ * safety rename always free. The 10-minute undo grace stays a config
+ * default. There is no price, no currency, no RNG and no trading:
+ * scrolls are bound and earned only (decisions 16/17/39), which also
+ * means teens earn and use exactly the same free item.
  */
 export type MolibooInventoryConfig = {
   freeCorrectionRenames: number
@@ -41,11 +42,27 @@ export const MOLIBOO_SCROLL_EFFECTS = ['name_change'] as const
 export type MolibooScrollEffect = (typeof MOLIBOO_SCROLL_EFFECTS)[number]
 
 export const MOLIBOO_GRANT_SOURCES = [
-  'achievement', 'quest', 'milestone', 'seasonal', 'gift', 'admin_grant', 'system', 'qa_fixture',
+  'achievement', 'quest', 'milestone', 'seasonal', 'admin_grant', 'system', 'qa_fixture',
 ] as const
 export type MolibooGrantSource = (typeof MOLIBOO_GRANT_SOURCES)[number]
 
 export const NAME_CHANGE_SCROLL_ITEM_ID = 'moliboo.item.name_change_scroll'
+
+/**
+ * The UTC anniversary of a Genesis birth, `years` later. A 29 February
+ * birth celebrates on 28 February in non-leap years rather than sliding
+ * into March. Time of day is the real born_at time, so an anniversary is
+ * due only once the companion has actually been alive that long.
+ */
+export function molibooAnniversaryDate(bornAt: Date, years: number): Date {
+  const year = bornAt.getUTCFullYear() + years
+  const month = bornAt.getUTCMonth()
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(
+    year, month, Math.min(bornAt.getUTCDate(), lastDay),
+    bornAt.getUTCHours(), bornAt.getUTCMinutes(), bornAt.getUTCSeconds(), bornAt.getUTCMilliseconds(),
+  ))
+}
 
 function cleanIdempotencyKey(raw: unknown): string {
   if (typeof raw !== 'string' || !/^[A-Za-z0-9._:-]{8,160}$/.test(raw)) {
@@ -243,7 +260,9 @@ export class MolibooInventoryService {
       await trx.deleteFrom('greenfield_moliboo_name_history').where('account_id', '=', accountId).execute()
       // previous_name stays null on purpose: the purged name is not
       // written straight back into the one surviving row.
-      await this.writeName(trx, accountId, {...instance, name: null}, 'safety', name)
+      // An unnamed companion has no harmful name to escape: this is the
+      // free first naming, labelled as such, correction still intact.
+      await this.writeName(trx, accountId, {...instance, name: null}, instance.name === null ? 'first_naming' : 'safety', name)
     })
     return this.companion(accountId)
   }
@@ -289,7 +308,7 @@ export class MolibooInventoryService {
         .where('idempotency_key', '=', idempotencyKey)
         .executeTakeFirst()
       if (existing) {
-        if (existing.item_id !== itemId || existing.quantity !== quantity) {
+        if (existing.item_id !== itemId || existing.quantity !== quantity || existing.source_ref !== sourceRef) {
           fail('CONFLICT', 'That idempotency key was already used for a different grant')
         }
         return {grant: this.grantDto(existing), replayed: true}
@@ -361,6 +380,69 @@ export class MolibooInventoryService {
   }
 
   /**
+   * Settle the Name Change Scrolls an account has actually earned
+   * (Andrei 2026-12-12, decision 4), from real server signals only:
+   *
+   * - first milestone: the earliest completed achievement quest in
+   *   greenfield_moliboo_quest_progress (completed_at set by the game
+   *   service from counted server events; daily/weekly/collection
+   *   progress is not a milestone, and nothing client-declared counts);
+   * - each Genesis anniversary: one scroll per full year since the
+   *   immutable born_at, so a returning account receives every year it
+   *   missed, once each.
+   *
+   * The seasonal-quest scroll in the same decision is PARKED: the quest
+   * substrate has no seasonal kind (daily/weekly/achievement/collection),
+   * and inventing a season here would be fake earning. When seasonal
+   * quests exist, they grant through this same idempotent path.
+   *
+   * Idempotent by deterministic grant key per source event, bound,
+   * quantity one, no RNG, no price, no transfer. Called before the
+   * inventory read and before a scroll use, so an earned scroll is
+   * reachable without a separate claim step a client could forget.
+   * A revoked or inactive scroll definition settles nothing.
+   */
+  async settleEarnedNameScrolls(accountId: string): Promise<string[]> {
+    await this.genesis.ensureGenesisForAccount(accountId)
+    const [item, instance, firstMilestone, existing] = await Promise.all([
+      this.exec.selectFrom('greenfield_moliboo_items').selectAll()
+        .where('item_id', '=', NAME_CHANGE_SCROLL_ITEM_ID).executeTakeFirst(),
+      this.exec.selectFrom('greenfield_moliboo_genesis_instances').select(['born_at'])
+        .where('account_id', '=', accountId).executeTakeFirst(),
+      sql<any>`SELECT p.quest_id FROM greenfield_moliboo_quest_progress p
+        JOIN greenfield_moliboo_quests q ON q.quest_id = p.quest_id
+        WHERE p.account_id = ${accountId} AND q.kind = 'achievement' AND p.completed_at IS NOT NULL
+        ORDER BY p.completed_at ASC, p.quest_id ASC LIMIT 1`.execute(this.exec),
+      this.exec.selectFrom('greenfield_moliboo_inventory_grants').select(['idempotency_key'])
+        .where('account_id', '=', accountId).where('source', '=', 'milestone').execute(),
+    ])
+    if (!item || !item.active || item.revoked_at || !instance) return []
+    const granted = new Set(existing.map((row: any) => row.idempotency_key as string))
+    const due: {idempotencyKey: string; sourceRef: string}[] = []
+    const milestoneQuest = firstMilestone.rows[0]?.quest_id as string | undefined
+    if (milestoneQuest) {
+      due.push({idempotencyKey: 'name-scroll:first-milestone', sourceRef: `first_achievement:${milestoneQuest}`})
+    }
+    const bornAt = new Date(instance.born_at)
+    const now = this.now()
+    for (let years = 1; years <= 200 && molibooAnniversaryDate(bornAt, years).getTime() <= now.getTime(); years += 1) {
+      due.push({idempotencyKey: `name-scroll:anniversary-${years}`, sourceRef: `genesis_anniversary:${years}`})
+    }
+    const settled: string[] = []
+    for (const entry of due) {
+      if (granted.has(entry.idempotencyKey)) continue
+      // grant() serialises on the per-account lock and replays by key, so
+      // two concurrent settlements can never grant the same year twice.
+      const result = await this.grant({
+        accountId, itemId: NAME_CHANGE_SCROLL_ITEM_ID, quantity: 1,
+        source: 'milestone', sourceRef: entry.sourceRef, idempotencyKey: entry.idempotencyKey,
+      })
+      if (!result.replayed) settled.push(entry.idempotencyKey)
+    }
+    return settled
+  }
+
+  /**
    * Use one scroll. The effect comes from the server definition, never
    * the request. One transaction: replay check, definition, row-locked
    * decrement (or instance consumption), the effect, private history and
@@ -370,6 +452,7 @@ export class MolibooInventoryService {
     rejectUnknownKeys(body as Record<string, unknown>, ['idempotencyKey', 'name'])
     const idempotencyKey = cleanIdempotencyKey(body?.idempotencyKey)
     await this.genesis.ensureGenesisForAccount(accountId)
+    if (itemId === NAME_CHANGE_SCROLL_ITEM_ID) await this.settleEarnedNameScrolls(accountId)
     const result = await this.db.transaction().execute(async trx => {
       await this.lockAccount(trx, accountId)
       const item = await trx.selectFrom('greenfield_moliboo_items').selectAll()
@@ -513,6 +596,11 @@ export class MolibooInventoryService {
       if (!history || !history.previous_name) fail('CONFLICT', 'That scroll use can no longer be undone')
       const instance = await this.lockedInstance(trx, accountId)
       if (instance.name !== history.new_name) fail('CONFLICT', 'The name has changed since that scroll use')
+      const later = await trx.selectFrom('greenfield_moliboo_name_history').select('history_id')
+        .where('account_id', '=', accountId)
+        .where('created_at', '>', new Date(history.created_at))
+        .executeTakeFirst()
+      if (later) fail('CONFLICT', 'The name has changed since that scroll use')
       const historyId = await this.writeName(trx, accountId, instance, 'undo', history.previous_name)
       const undoId = uuidv7()
       await trx.insertInto('greenfield_moliboo_inventory_ledger').values({
@@ -547,13 +635,14 @@ export class MolibooInventoryService {
    */
   async inventory(accountId: string) {
     await this.genesis.ensureGenesisForAccount(accountId)
-    const [instance, state, definitions, stacks, instances, entitlements, legacy] = await Promise.all([
+    await this.settleEarnedNameScrolls(accountId)
+    const [instance, state, definitions, stacks, instances, entitlements, legacy, milestoneGrants] = await Promise.all([
       this.exec.selectFrom('greenfield_moliboo_genesis_instances').select(['name'])
         .where('account_id', '=', accountId).executeTakeFirst(),
       this.exec.selectFrom('greenfield_moliboo_naming_state').selectAll()
         .where('account_id', '=', accountId).executeTakeFirst(),
       this.exec.selectFrom('greenfield_moliboo_items').selectAll()
-        .where('item_type', '=', 'scroll').where('active', '=', true)
+        .where('item_type', '=', 'scroll').where('active', '=', true).where('revoked_at', 'is', null)
         .orderBy('sort_order', 'asc').orderBy('item_id', 'asc').execute(),
       this.exec.selectFrom('greenfield_moliboo_inventory_stacks').selectAll()
         .where('account_id', '=', accountId).where('quantity', '>', 0)
@@ -570,6 +659,8 @@ export class MolibooInventoryService {
         .where('ownership.account_id', '=', accountId)
         .where('ownership.revoked_at', 'is', null)
         .orderBy('ownership.acquired_at', 'desc').execute(),
+      this.exec.selectFrom('greenfield_moliboo_inventory_grants').select(['idempotency_key'])
+        .where('account_id', '=', accountId).where('source', '=', 'milestone').execute(),
     ])
     const used = state?.free_corrections_used ?? 0
     return {
@@ -578,6 +669,19 @@ export class MolibooInventoryService {
         firstNamingFree: instance?.name == null,
         freeCorrectionsRemaining: Math.max(0, this.config.freeCorrectionRenames - used),
         safetyRenameAlwaysFree: true,
+        // Decision 4, stated plainly for the client: what earns a scroll,
+        // what this account has already been granted, and the one source
+        // that does not exist yet rather than a fake season.
+        earnedScrolls: {
+          firstMilestoneGranted: milestoneGrants.some((row: any) => row.idempotency_key === 'name-scroll:first-milestone'),
+          anniversariesGranted: milestoneGrants
+            .flatMap((row: any) => {
+              const years = /^name-scroll:anniversary-(\d+)$/.exec(row.idempotency_key)?.[1]
+              return years === undefined ? [] : [Number(years)]
+            })
+            .sort((a: number, b: number) => a - b),
+          seasonalQuest: 'parked_no_seasonal_quest_substrate',
+        },
       },
       definitions: definitions.map(definitionDto),
       stacks: stacks.map((row: any) => ({

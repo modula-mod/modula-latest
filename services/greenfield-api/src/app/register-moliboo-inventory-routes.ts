@@ -22,8 +22,9 @@ const idempotencyKey = {type: 'string', minLength: 8, maxLength: 160, pattern: '
  * definitions and effects come from the server catalogue, quantities are
  * never accepted from a client, every use is idempotent, and the safety
  * rename is always free and never item-gated. No payments, no currency.
- * The only grant route is an explicit admin grant until Andrei picks the
- * earned source (docs/moliboo/INVENTORY-I1.md).
+ * Earned scrolls (first milestone, Genesis anniversaries) settle inside
+ * the inventory read and scroll use; the only grant ROUTE is the explicit
+ * admin grant (docs/moliboo/INVENTORY-I1.md).
  */
 export async function registerMolibooInventoryRoutes(
   app: FastifyInstance,

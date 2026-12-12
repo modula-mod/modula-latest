@@ -1,4 +1,4 @@
--- 186 down: drop the I1 inventory tables and restore the 083/084 item
+-- 187 down: drop the I1 inventory tables and restore the 083/084 item
 -- catalogue shape. Scroll definitions are removed with the tables that
 -- referenced them; wardrobe and character items are untouched.
 
@@ -28,5 +28,5 @@ ALTER TABLE greenfield_moliboo_items
   ADD CONSTRAINT greenfield_moliboo_items_item_type_check
     CHECK (item_type IN ('character','cosmetic'));
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '185')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '186')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

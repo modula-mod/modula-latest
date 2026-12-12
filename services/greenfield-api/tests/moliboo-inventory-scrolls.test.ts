@@ -1,4 +1,4 @@
-// I1 (migration 186, provisional): real Moliboo inventory and the Name
+// I1 (migration 187): real Moliboo inventory and the Name
 // Change Scroll. Born unnamed, first naming free, one free correction by
 // default, scroll use atomic and idempotent, undo grace, safety rename
 // always free, anti-dupe under concurrency, export and cascade deletion.
@@ -11,6 +11,7 @@ import {migrateUp} from '../src/database/migrate.js'
 import {uuidv7} from '../src/lib/uuidv7.js'
 import {
   MolibooInventoryService,
+  molibooAnniversaryDate,
   NAME_CHANGE_SCROLL_ITEM_ID,
 } from '../src/domains/moliboo-inventory/service.js'
 
@@ -304,6 +305,95 @@ describeIf('Moliboo inventory and Name Change Scroll (live Postgres)', () => {
     expect(items.statusCode).toBe(200)
     expect(items.json().data.items.some((i: any) => i.itemId === NAME_CHANGE_SCROLL_ITEM_ID)).toBe(false)
     expect((await app.inject({method: 'GET', url: '/v1/me/moliboo/inventory'})).statusCode).toBe(401)
+  })
+
+  it('earns a scroll at the first milestone and each anniversary, once each, no fake season', async () => {
+    // 29 February births celebrate on 28 February in non-leap years.
+    expect(molibooAnniversaryDate(new Date('2024-02-29T10:00:00Z'), 1).toISOString()).toBe('2025-02-28T10:00:00.000Z')
+    expect(molibooAnniversaryDate(new Date('2024-02-29T10:00:00Z'), 4).toISOString()).toBe('2028-02-29T10:00:00.000Z')
+
+    const accountId = uuidv7()
+    const now = new Date()
+    await db.insertInto('greenfield_accounts').values({
+      account_id: accountId, primary_handle: `i1earn${suffix}`.slice(0, 30), status: 'active', created_at: now, updated_at: now,
+    } as any).execute()
+    await inventory.nameCompanion(accountId, 'Earner')
+    await inventory.nameCompanion(accountId, 'Earner Corrected')
+    // Nothing earned yet: the gate holds and no scroll is invented.
+    let read = await inventory.inventory(accountId)
+    expect(read.stacks).toEqual([])
+    expect(read.naming.earnedScrolls).toEqual({
+      firstMilestoneGranted: false, anniversariesGranted: [],
+      seasonalQuest: 'parked_no_seasonal_quest_substrate',
+    })
+
+    // A completed DAILY quest is not a milestone.
+    await sql`INSERT INTO greenfield_moliboo_quest_progress (account_id, quest_id, period_key, progress, completed_at)
+      VALUES (${accountId}, 'moliboo.quest.daily_care_trio', 'i1-test-day', 3, NOW())`.execute(db)
+    expect((await inventory.inventory(accountId)).stacks).toEqual([])
+
+    // The first completed achievement is the first milestone: one bound
+    // scroll, settled by the read itself, never twice.
+    await sql`INSERT INTO greenfield_moliboo_quest_progress (account_id, quest_id, period_key, progress, completed_at)
+      VALUES (${accountId}, 'moliboo.quest.ach_first_outfit', 'lifetime', 1, NOW())`.execute(db)
+    read = await inventory.inventory(accountId)
+    expect(await stackQuantity(accountId)).toBe(1)
+    expect(read.stacks).toMatchObject([{itemId: NAME_CHANGE_SCROLL_ITEM_ID, bound: true, quantity: 1}])
+    expect(read.naming.earnedScrolls.firstMilestoneGranted).toBe(true)
+    await inventory.inventory(accountId)
+    await inventory.settleEarnedNameScrolls(accountId)
+    expect(await stackQuantity(accountId)).toBe(1)
+    // A second achievement is not a second first milestone.
+    await sql`INSERT INTO greenfield_moliboo_quest_progress (account_id, quest_id, period_key, progress, completed_at)
+      VALUES (${accountId}, 'moliboo.quest.ach_stylist', 'lifetime', 5, NOW())`.execute(db)
+    await inventory.inventory(accountId)
+    expect(await stackQuantity(accountId)).toBe(1)
+
+    // The earned scroll really opens the gate.
+    const used = await inventory.useItem(accountId, NAME_CHANGE_SCROLL_ITEM_ID, {idempotencyKey: `i1-earn-use-${suffix}`, name: 'Milestone Name'})
+    expect(used.companion.name).toBe('Milestone Name')
+    expect(await stackQuantity(accountId)).toBe(0)
+
+    // Anniversaries come from the real immutable born_at (clock injected
+    // two years and two days on): years 1 and 2, once each, including the
+    // year a returning account missed.
+    const {instance} = await genesisRows(accountId)
+    const twoYearsOn = new Date(molibooAnniversaryDate(new Date(instance.born_at), 2).getTime() + 2 * 86_400_000)
+    const later = new MolibooInventoryService(db, {now: () => twoYearsOn})
+    read = await later.inventory(accountId)
+    expect(await stackQuantity(accountId)).toBe(2)
+    expect(read.naming.earnedScrolls.anniversariesGranted).toEqual([1, 2])
+    await later.inventory(accountId)
+    expect(await stackQuantity(accountId)).toBe(2)
+    // Before the third anniversary, no third scroll.
+    const dayBeforeThird = new MolibooInventoryService(db, {
+      now: () => new Date(molibooAnniversaryDate(new Date(instance.born_at), 3).getTime() - 86_400_000),
+    })
+    await dayBeforeThird.inventory(accountId)
+    expect(await stackQuantity(accountId)).toBe(2)
+
+    const grants = await sql<any>`SELECT source, source_ref, bound, quantity FROM greenfield_moliboo_inventory_grants
+      WHERE account_id = ${accountId} ORDER BY idempotency_key`.execute(db)
+    expect(grants.rows).toHaveLength(3)
+    expect(grants.rows.every((g: any) => g.source === 'milestone' && g.bound === true && g.quantity === 1)).toBe(true)
+    // A grant key replayed with a different source reference is a conflict.
+    await expect(inventory.grant({
+      accountId, itemId: NAME_CHANGE_SCROLL_ITEM_ID, source: 'milestone',
+      sourceRef: 'genesis_anniversary:99', idempotencyKey: 'name-scroll:anniversary-1',
+    })).rejects.toMatchObject({code: 'CONFLICT'})
+  })
+
+  it('treats a safety rename of an unnamed companion as the free first naming', async () => {
+    const accountId = uuidv7()
+    const now = new Date()
+    await db.insertInto('greenfield_accounts').values({
+      account_id: accountId, primary_handle: `i1safe${suffix}`.slice(0, 30), status: 'active', created_at: now, updated_at: now,
+    } as any).execute()
+    const named = await inventory.safetyRename(accountId, 'First Safe')
+    expect(named.name).toBe('First Safe')
+    const read = await inventory.inventory(accountId)
+    expect(read.naming.freeCorrectionsRemaining).toBe(1)
+    expect((await inventory.nameHistory(accountId)).history).toMatchObject([{kind: 'first_naming', newName: 'First Safe'}])
   })
 
   it('cascades every inventory table on account deletion', async () => {
