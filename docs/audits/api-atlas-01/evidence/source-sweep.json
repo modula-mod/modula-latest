@@ -1144,7 +1144,21 @@
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
-      "line": 123,
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A prevention rule blocks this capability')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Trust level ${policy.level} does not execute writes`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 153,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"
@@ -5136,7 +5150,21 @@
     },
     {
       "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
-      "line": 123,
+      "line": 128,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('A prevention rule blocks this capability')"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 131,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Trust level ${policy.level} does not execute writes`)"
+    },
+    {
+      "file": "services/greenfield-api/src/intelligence/action-boundary.ts",
+      "line": 153,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Unsupported governed runtime action ${proposal.family}`)"

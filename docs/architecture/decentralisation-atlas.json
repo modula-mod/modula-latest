@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "ddb44aa3c4b85d2f8eb39ee79200245a7adaed66",
+    "migrationTip": "187_moliboo_doors_trust_repair",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 598,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 290,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 342
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 463,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 22,
         "modules": 98,
-        "moliboo": 33,
+        "moliboo": 39,
         "newsroom": 3,
         "notifications": 12,
         "platform": 26,
@@ -7146,6 +7146,84 @@
       "replication": "non-replicable",
       "classificationRule": "R-module-backend",
       "classificationSource": "override"
+    },
+    {
+      "table": "moliboo_action_drafts",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_core_events",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_doors",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_prevention_rules",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_repairs",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
+    },
+    {
+      "table": "moliboo_trust_grants",
+      "introducedIn": "187_moliboo_doors_trust_repair.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-core",
+      "classificationSource": "rule",
+      "notes": "Doors, trust grants, drafts, repairs and their audit (migration 187): companion policy and mistake history stay home until node-move semantics for them are decided."
     },
     {
       "table": "mutes",
