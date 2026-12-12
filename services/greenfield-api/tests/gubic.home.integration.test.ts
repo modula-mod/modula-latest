@@ -217,6 +217,27 @@ describeIfDb('Gubic home (continue playing, opt-in friend activity)', () => {
     expect(handles).toHaveLength(2)
   })
 
+  it('drops hidden achievements the viewer has not unlocked, key and title alike (find 141)', async () => {
+    await db.insertInto('greenfield_gubic_achievements').values({game_id: GAME, achievement_key: 'secret-star', title: 'Secret star', description: '', points: 50, hidden: true, retired: false} as any).execute()
+    await db.insertInto('greenfield_gubic_achievement_unlocks').values({
+      account_id: users.friend.accountId, game_id: GAME, achievement_key: 'secret-star',
+      session_id: null, unlocked_at: new Date(now.getTime() - 900_000),
+    }).execute()
+    // The friend opted in to sharing; the viewer never opted in to spoilers.
+    const before = (await home.home(users.me.accountId, now)).friendActivity
+    expect(JSON.stringify(before)).not.toContain('secret-star')
+    expect(JSON.stringify(before)).not.toContain('Secret star')
+    expect(before).toHaveLength(2)
+    // Once the viewer has unlocked the same achievement, it may show.
+    await db.insertInto('greenfield_gubic_achievement_unlocks').values({
+      account_id: users.me.accountId, game_id: GAME, achievement_key: 'secret-star',
+      session_id: null, unlocked_at: new Date(now.getTime() - 600_000),
+    }).execute()
+    const after = (await home.home(users.me.accountId, now)).friendActivity
+    expect(after[0]).toMatchObject({kind: 'achievement', gameId: GAME, achievement: {key: 'secret-star', title: 'Secret star'}})
+    expect(after).toHaveLength(3)
+  })
+
   it('validates the sharing choice and serves it over the routes', async () => {
     await expect(home.updateSharing(users.me.accountId, {})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     await expect(home.updateSharing(users.me.accountId, {shareRecentlyPlayed: 'yes'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})

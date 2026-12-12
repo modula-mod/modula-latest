@@ -156,6 +156,20 @@ export class GubicHomeService {
           .select(['unlock.account_id', 'unlock.game_id', 'unlock.achievement_key', 'unlock.unlocked_at', 'achievement.title'])
           .where('unlock.account_id', 'in', achievementAccounts)
           .where('library.hidden', '=', false)
+          // Hidden achievements are spoilers the viewer never opted
+          // into: the earner sharing achievements does not reveal a
+          // hidden key or title to a viewer who has not unlocked that
+          // same achievement. Checked server-side against the
+          // viewer's own unlocks; fail closed by dropping the item.
+          .where(({eb, or}) => or([
+            eb('achievement.hidden', '=', false),
+            eb.exists(
+              eb.selectFrom('greenfield_gubic_achievement_unlocks as viewer_unlock').select('viewer_unlock.achievement_key')
+                .where('viewer_unlock.account_id', '=', accountId)
+                .whereRef('viewer_unlock.game_id', '=', 'unlock.game_id')
+                .whereRef('viewer_unlock.achievement_key', '=', 'unlock.achievement_key'),
+            ),
+          ]))
           .where('unlock.unlocked_at', '>=', since).execute()
         : [],
     ])
