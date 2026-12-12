@@ -258,6 +258,7 @@ describeIfDb.sequential('migration 148 P10 discovery grants', () => {
       'greenfield_publisher_signing_key_lifecycle_transitions',
       'greenfield_registry_authority_events',
       'greenfield_release_approval_decisions',
+      'greenfield_release_approver_principal_events',
     ]
     await migrateUp(url)
     const client = new pg.Client({connectionString: url})

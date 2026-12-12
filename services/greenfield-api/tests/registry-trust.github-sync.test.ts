@@ -340,9 +340,11 @@ describeIfDb('registry trust pipeline: automated GitHub release sync', () => {
       .where(sql`summary::text`, 'like', `%${built.tag}%`)
       .orderBy('started_at', 'desc').executeTakeFirstOrThrow()
     expect(run.status).toBe('failed')
+    // Catalogue truth (#442): a quarantined release that never published
+    // is unpublished work — no public detail, indistinguishable from missing.
     const detail = await app.inject({method: 'GET', url: `/v1/registry/modules/${built.productId}`})
-    expect(detail.statusCode, detail.body).toBe(200)
-    expect(detail.json().data.registryTrust).toMatchObject({verified: false, signature: {state: 'unsigned'}, releaseState: 'quarantined'})
+    expect(detail.statusCode, detail.body).toBe(404)
+    expect(detail.json().error).toMatchObject({code: 'NOT_FOUND'})
   })
 
   it('refuses to leave an unsigned release verified when publish is not requested', async () => {

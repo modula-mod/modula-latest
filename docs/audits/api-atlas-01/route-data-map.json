@@ -9898,8 +9898,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/modules/gubic-service.ts#categories",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+      "services/greenfield-api/src/modules/gubic-service.ts#categories"
     ]
   },
   "GET /v1/gubic/featured": {
@@ -9917,8 +9917,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/modules/gubic-service.ts#featuredGames",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+      "services/greenfield-api/src/modules/gubic-service.ts#featuredGames"
     ]
   },
   "GET /v1/gubic/games": {
@@ -9936,6 +9936,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#listGames"
     ]
   },
@@ -9954,8 +9955,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+      "services/greenfield-api/src/modules/gubic-service.ts#getGame"
     ]
   },
   "GET /v1/gubic/games/:gameId/achievements": {
@@ -9989,10 +9990,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
-      "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+      "services/greenfield-api/src/modules/gubic-service.ts#getGame"
     ]
   },
   "POST /v1/gubic/games/:gameId/install-plan": {
@@ -10012,10 +10013,10 @@
     "jobs": [],
     "confidence": "partial-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
       "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames",
       "services/greenfield-api/src/modules/gubic-service.ts#packageInstallPlan"
     ]
   },
@@ -10099,8 +10100,8 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames",
       "services/greenfield-api/src/modules/gubic-service.ts#versions"
     ]
   },
@@ -10314,10 +10315,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
       "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
       "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames",
       "services/greenfield-api/src/modules/gubic-service.ts#myGames"
     ]
   },
@@ -10336,6 +10337,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#listGames",
       "services/greenfield-api/src/modules/gubic-service.ts#newReleases"
     ]
@@ -10356,7 +10358,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/modules/gubic-service.ts#listGames",
+      "services/greenfield-api/src/modules/gubic-service.ts#allGames",
       "services/greenfield-api/src/modules/gubic-service.ts#publisherDetail"
     ]
   },
@@ -18911,6 +18913,7 @@
   },
   "GET /v1/product-standard/products/:productId": {
     "reads": [
+      "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_product_family_members",
       "greenfield_product_identity_aliases",
@@ -18924,14 +18927,17 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/product-standard/ingest-service.ts#get",
-      "services/greenfield-api/src/product-standard/ingest-service.ts#getLatest",
+      "services/greenfield-api/src/product-standard/ingest-service.ts#getLatestPublic",
+      "services/greenfield-api/src/product-standard/ingest-service.ts#publicIngestions",
       "services/greenfield-api/src/product-standard/ingest-service.ts#resolveCanonicalProductId"
     ]
   },
   "GET /v1/product-standard/products/:productId/versions/:version": {
     "reads": [
+      "greenfield_module_releases",
       "greenfield_mps_ingestions",
       "greenfield_product_family_members",
+      "greenfield_product_identity_aliases",
       "greenfield_product_privacy_declarations",
       "greenfield_release_frontends",
       "greenfield_release_presentation_assets"
@@ -18941,7 +18947,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/product-standard/ingest-service.ts#get"
+      "services/greenfield-api/src/product-standard/ingest-service.ts#get",
+      "services/greenfield-api/src/product-standard/ingest-service.ts#getPublic",
+      "services/greenfield-api/src/product-standard/ingest-service.ts#publicIngestions",
+      "services/greenfield-api/src/product-standard/ingest-service.ts#resolveCanonicalProductId"
     ]
   },
   "GET /v1/profiles/:handle": {
@@ -20463,7 +20472,6 @@
   },
   "PUT /v1/registry/modules/:moduleId/rating": {
     "reads": [
-      "greenfield_module_ratings",
       "greenfield_module_releases"
     ],
     "writes": [
@@ -20554,6 +20562,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/registry-service.ts#listPublicVersions",
       "services/greenfield-api/src/modules/registry-service.ts#listVersions"
     ]
   },
@@ -20568,6 +20577,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/modules/registry-service.ts#getPublicVersionDetail",
       "services/greenfield-api/src/modules/registry-service.ts#getVersion",
       "services/greenfield-api/src/modules/registry-service.ts#getVersionDetail",
       "services/greenfield-api/src/modules/registry-service.ts#listVersions",

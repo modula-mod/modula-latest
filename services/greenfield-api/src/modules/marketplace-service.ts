@@ -10,6 +10,7 @@ import {moduleIdFamily, resolveCanonicalModuleId} from '@modula/greenfield-contr
 import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {moduleError} from './module-errors.js'
+import {canonicalProductRating} from './catalogue-truth.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -80,24 +81,12 @@ export class GreenfieldModuleMarketplaceService {
   }
 
   private async ratingAggregate(moduleId: string): Promise<GreenfieldModuleRatingAggregate> {
-    const row = await this.db
-      .selectFrom('greenfield_module_ratings')
-      .select([
-        sql<string>`count(*)`.as('rating_count'),
-        sql<string | null>`avg(rating)`.as('rating_average'),
-        sql<Date | null>`max(updated_at)`.as('rating_updated_at'),
-      ])
-      .where('module_id', '=', moduleId)
-      .executeTakeFirst()
-    const count = Number(row?.rating_count ?? 0)
-    const average = row?.rating_average === null || row?.rating_average === undefined
-      ? null
-      : Number(row.rating_average)
-    return {
-      average: average === null || !Number.isFinite(average) ? null : Math.round(average * 10) / 10,
-      count: Number.isFinite(count) ? count : 0,
-      updatedAt: row?.rating_updated_at instanceof Date ? row.rating_updated_at.toISOString() : null,
-    }
+    // One rating per account across the bare-rating and review tables
+    // (catalogue-truth.ts): the detail page and the reviews aggregate can
+    // no longer state different numbers for the same product. The count
+    // travels with the average, so a single 5 is shown as what it is.
+    const {average, count, updatedAt} = await canonicalProductRating(this.db, moduleId)
+    return {average, count, updatedAt}
   }
 
   private async installationCount(moduleId: string): Promise<number> {
@@ -157,7 +146,8 @@ export class GreenfieldModuleMarketplaceService {
       .map(([id]) => ({moduleId: id, count: installations.get(id)?.size ?? 0}))
       .sort((left, right) => right.count - left.count || left.moduleId.localeCompare(right.moduleId))
     const index = ranked.findIndex(item => item.moduleId === moduleId)
-    if (index < 0) return null
+    // A chart of one is not a chart: no rank until the category has anyone to rank against.
+    if (index < 0 || ranked.length < 2) return null
     const targetCount = ranked[index]!.count
     const rank = 1 + new Set(ranked.slice(0, index).map(item => item.count).filter(count => count > targetCount)).size
     return {rank, category, totalModules: ranked.length}
