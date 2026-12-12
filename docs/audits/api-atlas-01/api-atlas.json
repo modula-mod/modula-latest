@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/product-page-metadata-1212",
-      "sourceSha256": "414738be0c4772aca124a62383ce95780a8f08e00a7dcd1fbd18ce3bab3e1545",
-      "capturedAt": "2026-12-12T02:53:41.384Z",
+      "sourceSha256": "1f6a941763450bbda7feb6a905449d3afe9a07cd1d45ae3dbcf55cc08c54285d",
+      "capturedAt": "2026-12-12T03:30:53.745Z",
       "routeCount": 1776
     },
     "status": "PASS"
@@ -140066,6 +140066,7 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
           "services/greenfield-api/src/domains/product-page/service.ts#listOwnRevisions",
           "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
           "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
@@ -140190,6 +140191,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+          "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
           "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
           "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
           "services/greenfield-api/src/domains/product-page/service.ts#submitRevision",
@@ -140422,6 +140424,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/product-page/service.ts#deleteDeveloperResponse",
+          "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
           "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
           "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess"
         ],
@@ -140536,13 +140539,15 @@
           "greenfield_developer_organisation_memberships",
           "greenfield_module_releases",
           "greenfield_module_reviews",
-          "greenfield_publisher_owners"
+          "greenfield_publisher_owners",
+          "the"
         ],
         "writes": [
           "SET",
           "greenfield_review_developer_responses"
         ],
         "evidence": [
+          "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
           "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
           "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
           "services/greenfield-api/src/domains/product-page/service.ts#responseView",

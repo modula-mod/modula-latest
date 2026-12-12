@@ -20533,6 +20533,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
       "services/greenfield-api/src/domains/product-page/service.ts#listOwnRevisions",
       "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
       "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
@@ -20555,6 +20556,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/product-page/service.ts#assetsFor",
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
       "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
       "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
       "services/greenfield-api/src/domains/product-page/service.ts#submitRevision",
@@ -20591,6 +20593,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/product-page/service.ts#deleteDeveloperResponse",
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
       "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
       "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess"
     ]
@@ -20600,7 +20603,8 @@
       "greenfield_developer_organisation_memberships",
       "greenfield_module_releases",
       "greenfield_module_reviews",
-      "greenfield_publisher_owners"
+      "greenfield_publisher_owners",
+      "the"
     ],
     "writes": [
       "SET",
@@ -20610,6 +20614,7 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/product-page/service.ts#latestPublished",
       "services/greenfield-api/src/domains/product-page/service.ts#releasesFor",
       "services/greenfield-api/src/domains/product-page/service.ts#requirePublisherAccess",
       "services/greenfield-api/src/domains/product-page/service.ts#responseView",

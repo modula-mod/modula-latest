@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T02:53:41.384Z for branch `feat/product-page-metadata-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T03:30:53.745Z for branch `feat/product-page-metadata-1212`; this does not claim deployment.
 
 - Runtime method routes: 1776
 - Application routes: 1265
@@ -58950,7 +58950,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_developer_organisation_memberships`, `greenfield_module_releases`, `greenfield_module_reviews`, `greenfield_publisher_owners`
+- Database reads: `greenfield_developer_organisation_memberships`, `greenfield_module_releases`, `greenfield_module_reviews`, `greenfield_publisher_owners`, `the`
 - Database writes: `SET`, `greenfield_review_developer_responses`
 - Storage: none observed
 - Events produced: none observed
