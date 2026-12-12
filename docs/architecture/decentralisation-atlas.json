@@ -6,36 +6,36 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationTip": "187_switching_importers_wants_things",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 599,
       "byPrivacy": {
-        "public": 107,
-        "account-private": 284,
+        "public": 108,
+        "account-private": 290,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
-        "replicable": 162,
+        "replicable": 166,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 339
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 464,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
       },
       "byOwner": {
-        "accounts": 29,
+        "accounts": 32,
         "ai": 22,
         "atproto": 8,
         "auth": 17,
         "billing": 28,
         "calls": 8,
         "connections": 8,
-        "data-platform": 8,
+        "data-platform": 10,
         "developer": 19,
         "discovery": 7,
         "gubic": 10,
@@ -44,7 +44,7 @@
         "mail": 11,
         "media": 2,
         "messaging": 22,
-        "modules": 98,
+        "modules": 100,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 12,
@@ -56,7 +56,7 @@
         "support": 1,
         "system": 4
       },
-      "withRowLevel": 52,
+      "withRowLevel": 53,
       "withNeedsDecision": 9,
       "writerFromFallback": 67
     },
@@ -3375,6 +3375,32 @@
       "notes": "Identity transfer deeds (migration 168): the deed is a private record between the two accounts; only the parties can read it, via the /v1/me/identity-transfers routes."
     },
     {
+      "table": "greenfield_import_batches",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "data-platform",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-import-batches",
+      "classificationSource": "rule",
+      "notes": "Import provenance (migration 187): filename, file hash, parser version, counts; survives undo as a tombstone and moves with the account."
+    },
+    {
+      "table": "greenfield_imported_records",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "data-platform",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-imported-records",
+      "classificationSource": "rule",
+      "notes": "Imported contacts/events/notes (migration 187): the person own file content, account-private, moves with the account and never federates."
+    },
+    {
       "table": "greenfield_inmail_draft_attachments",
       "introducedIn": "173_inmail_story_drafts.sql",
       "source": "migration",
@@ -6343,6 +6369,46 @@
       "notes": "P17 per-teen limits (screen time, quiet hours, messaging mode). Parental controls stay on the home node."
     },
     {
+      "table": "greenfield_thing_history",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-thing-history",
+      "classificationSource": "rule",
+      "rowLevel": "chain entries move with the thing; private entries belong to their author only",
+      "notes": "Append-only chain history, self-reported except ownership."
+    },
+    {
+      "table": "greenfield_thing_transfer_offers",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-thing-transfer-offers",
+      "classificationSource": "rule",
+      "notes": "Pending custody offers between two accounts on the home node."
+    },
+    {
+      "table": "greenfield_things",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "accounts",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-things",
+      "classificationSource": "rule",
+      "notes": "Identities for things (migration 187): owner-only record, no VIN/plate/serial, no public code."
+    },
+    {
       "table": "greenfield_tools",
       "introducedIn": "004_greenfield_sovereign_core.sql",
       "source": "migration",
@@ -6516,6 +6582,32 @@
       "classificationRule": "R-verified-tier-subscriptions",
       "classificationSource": "rule",
       "notes": "Paid verified tier subscription state is billing-adjacent and stays on the home node."
+    },
+    {
+      "table": "greenfield_want_joins",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-want-joins",
+      "classificationSource": "rule",
+      "notes": "Who joined a want is a count in the API, never a list."
+    },
+    {
+      "table": "greenfield_wants",
+      "introducedIn": "187_switching_importers_wants_things.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "public",
+      "replication": "non-replicable",
+      "classificationRule": "R-wants",
+      "classificationSource": "rule",
+      "notes": "Want Board (migration 187): authenticated board on the home node; demand is node-local until Forge federation exists. No money fields."
     },
     {
       "table": "greenfield_widgets",
