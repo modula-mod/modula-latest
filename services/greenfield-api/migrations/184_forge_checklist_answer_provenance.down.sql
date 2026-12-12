@@ -1,4 +1,4 @@
--- Rollback for 183_forge_checklist_answer_provenance.
+-- Rollback for 184_forge_checklist_answer_provenance.
 DROP TRIGGER IF EXISTS ai_answer_correction_events_append_only ON ai_answer_correction_events;
 DROP TABLE IF EXISTS ai_answer_correction_events;
 DROP TABLE IF EXISTS ai_answer_corrections;

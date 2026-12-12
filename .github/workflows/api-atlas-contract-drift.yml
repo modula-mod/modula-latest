@@ -571,7 +571,7 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 180
+      - name: Primary CI database remains at schema 184
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
@@ -882,6 +882,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -906,6 +907,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts

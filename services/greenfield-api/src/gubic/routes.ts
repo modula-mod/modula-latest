@@ -7,6 +7,7 @@ import {failureEnvelope, statusForError, successEnvelope} from '../transport/env
 import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import {GubicLobbyHub, type GubicLobbySubscriber} from './lobby-hub.js'
 import {GubicPlayService} from './play-service.js'
+import {GubicHomeService} from './home-service.js'
 
 const KNOWN = new Set(['VALIDATION_FAILED', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND'])
 
@@ -26,6 +27,7 @@ export async function registerGubicPlayRoutes(
 ) {
   if (!config.gubic.playEnabled) return
   const play = new GubicPlayService(db, config, hub)
+  const home = new GubicHomeService(db, config)
 
   const resolve = async (request: any) => {
     const header = request.headers.authorization
@@ -47,6 +49,9 @@ export async function registerGubicPlayRoutes(
   }
   const gameParam = (request: any) => resolveCanonicalModuleId(String(request.params.gameId ?? ''))
   const body = (request: any) => (request.body && typeof request.body === 'object' ? request.body : {}) as Record<string, any>
+
+  app.get('/v1/gubic/home', routeConfig.profileConfig, authed('GUBIC home failed', accountId => home.home(accountId)))
+  app.put('/v1/gubic/me/activity-sharing', routeConfig.writeConfig, authed('GUBIC activity sharing failed', (accountId, request) => home.updateSharing(accountId, body(request))))
 
   app.get('/v1/gubic/capabilities', routeConfig.profileConfig, authed('GUBIC capabilities failed', accountId => play.capabilities(accountId)))
 

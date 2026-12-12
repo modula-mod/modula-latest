@@ -116,6 +116,7 @@ import {registerNewsroomRoutes} from './register-newsroom-routes.js'
 import {registerNodusBackupRoutes} from './register-nodus-backup-routes.js'
 import {registerMolibooMarketplaceRoutes} from './register-moliboo-marketplace-routes.js'
 import {registerModuleReviewsRoutes} from './register-module-reviews-routes.js'
+import {registerProductPageRoutes} from './register-product-page-routes.js'
 import {registerSavedItemsRoutes} from './register-saved-items-routes.js'
 import {registerTeenSafetyRoutes} from './register-teen-safety-routes.js'
 import {TeenSafetyService} from '../domains/teen-safety/service.js'
@@ -153,6 +154,7 @@ import {registerCommunitiesRoutes} from './register-communities-routes.js'
 import {registerCollectionsDraftsRoutes} from './register-collections-drafts-routes.js'
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
+import {registerHandlesRoutes} from './register-handles-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
@@ -193,9 +195,14 @@ function mapDomainError(reply: any, error: any, requestId: string, fallback: str
     code === 'PASSKEY_NOT_FOUND' ||
     code === 'AUTH_METHOD_UNAVAILABLE' ||
     code === 'ACCOUNT_SUSPENDED' ||
+    code === 'HANDLE_CHANGE_COOLDOWN' ||
     code === 'CAPABILITY_DISABLED'
   ) {
-    return sendError(reply, code, error.message ?? fallback, requestId)
+    // Structured details ride along when a domain error carries them
+    // (e.g. the handle-change cooldown's nextChangeAt, own account only).
+    return error?.details
+      ? reply.code(statusForError(code)).send(failureEnvelope(code, error.message ?? fallback, requestId, {details: error.details}))
+      : sendError(reply, code, error.message ?? fallback, requestId)
   }
   const route = reply.request?.routeOptions?.url ?? reply.request?.raw?.url
   reply.log?.error?.(
@@ -367,6 +374,11 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   const feedConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 60, timeWindow: '1 minute'}}} : {}
   const profileConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const writeConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 30, timeWindow: '1 minute'}}} : {}
+  // Handles check + watchlist PUT: the DURABLE limits in the service
+  // govern (30/min + 300/day per account, 60/min per IP); this in-memory
+  // backstop sits at twice the durable IP limit so it never pre-empts
+  // them or makes a NAT share one person's minute.
+  const handleCheckConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 120, timeWindow: '1 minute'}}} : {}
   const profileIdWriteConfig = {
     ...writeConfig,
     schema: {params: {type: 'object', additionalProperties: false, required: ['profileId'], properties: {profileId: {type: 'string', minLength: 1, maxLength: 200}}}},
@@ -394,6 +406,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerCollectionsDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
+  await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
@@ -768,6 +781,9 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.post('/v1/accounts/me/handle', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
+    // Handles v1 design 2.2: recent authentication, like mail forwarding
+    // and page delete. A stolen session must not rename instantly.
+    if (!requireStepUp('change_handle', auth, reply, request.id)) return
     try {
       return reply.send(
         successEnvelope(await accounts.changeHandle(auth.accountId, bodyString(request.body, 'handle')), request.id),
@@ -4020,6 +4036,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerNodusBackupRoutes(app, db, config, {feedConfig, writeConfig})
   await registerMolibooMarketplaceRoutes(app, db, config, {feedConfig, writeConfig})
   await registerModuleReviewsRoutes(app, db, config, {feedConfig, writeConfig})
+  await registerProductPageRoutes(app, db, config, {feedConfig, writeConfig})
   await registerSavedItemsRoutes(app, db, config, {feedConfig, writeConfig})
   await registerTeenSafetyRoutes(app, db, config, {feedConfig, writeConfig})
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
