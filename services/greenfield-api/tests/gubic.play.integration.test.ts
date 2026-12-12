@@ -113,6 +113,90 @@ describeIfDb('GUBIC play platform (library, sessions, lobbies, achievements, sub
     expect((await play.myAchievements(users.guest.accountId)).items).toHaveLength(1)
   })
 
+  it('conceals the key, title and description of hidden achievements until the viewer earns them (find 141)', async () => {
+    const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, seconds))
+    // A visible achievement whose real key looks like a synthetic id, plus
+    // two hidden ones with descriptive keys. Explicit created_at values pin
+    // the list order after the seeded first-star.
+    await db.updateTable('greenfield_gubic_achievements').set({created_at: at(0)}).where('game_id', '=', GAME).where('achievement_key', '=', 'first-star').execute()
+    await db.insertInto('greenfield_gubic_achievements').values([
+      {game_id: GAME, achievement_key: 'hidden-2', title: 'Plainly visible', description: 'A real key that looks synthetic', points: 5, hidden: false, retired: false, created_at: at(1), updated_at: at(1)},
+      {game_id: GAME, achievement_key: 'betray-the-king', title: 'Betray the king', description: 'Turn on the king at the feast', points: 30, hidden: true, retired: false, created_at: at(2), updated_at: at(2)},
+      {game_id: GAME, achievement_key: 'spare-the-final-boss', title: 'Mercy', description: 'Spare the final boss', points: 50, hidden: true, retired: false, created_at: at(3), updated_at: at(3)},
+    ] as any).execute()
+    const secrets = ['betray-the-king', 'Betray the king', 'Turn on the king at the feast', 'spare-the-final-boss', 'Mercy', 'Spare the final boss']
+
+    // The endpoint is auth-optional: no account, and an account that has
+    // earned none of them, must see neither key nor title nor description
+    // anywhere in the response.
+    for (const viewer of [null, users.third.accountId]) {
+      const result = await play.gameAchievements(viewer, GAME)
+      const json = JSON.stringify(result)
+      for (const secret of secrets) expect(json).not.toContain(secret)
+      expect(result.items).toHaveLength(4)
+      // Unique ids across the whole list, the visible hidden-2 included.
+      expect(new Set(result.items.map(item => item.key)).size).toBe(4)
+      expect(result.items.find(item => item.key === 'hidden-2')).toMatchObject({title: 'Plainly visible', hidden: false})
+      const concealed = result.items.filter(item => item.hidden)
+      expect(concealed).toHaveLength(2)
+      for (const item of concealed) {
+        expect(item).toMatchObject({title: 'Hidden achievement', description: '', unlockedAt: null})
+        expect(item.key).toMatch(/^hidden:\d+$/)
+        // Outside the declared-key alphabet, so it can never be a real key.
+        expect(item.key).not.toMatch(/^[a-z0-9][a-z0-9_.-]{0,63}$/)
+      }
+      // Count and points remain visible, as before.
+      expect(concealed.map(item => item.points).sort((a, b) => a - b)).toEqual([30, 50])
+      expect(result.totalPoints).toBe(95)
+      // Stable across calls.
+      expect((await play.gameAchievements(viewer, GAME)).items.map(item => item.key)).toEqual(result.items.map(item => item.key))
+    }
+    const concealedBefore = (await play.gameAchievements(null, GAME)).items.filter(item => item.hidden).map(item => item.key)
+
+    // Earning one hidden achievement reveals that one in full to the earner
+    // only, and leaves the other concealed under the same synthetic id.
+    const session = await play.startSession(users.guest.accountId, GAME, {clientPlatform: 'ios'})
+    await expect(play.unlockAchievement(users.guest.accountId, session.sessionId, concealedBefore[0])).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await play.unlockAchievement(users.guest.accountId, session.sessionId, 'betray-the-king')
+    await play.endSession(users.guest.accountId, session.sessionId)
+    const earned = await play.gameAchievements(users.guest.accountId, GAME)
+    expect(earned.items.find(item => item.key === 'betray-the-king')).toMatchObject({
+      title: 'Betray the king', description: 'Turn on the king at the feast', points: 30, hidden: true,
+    })
+    expect(earned.items.find(item => item.key === 'betray-the-king')!.unlockedAt).not.toBeNull()
+    expect(earned.earnedPoints).toBe(40)
+    const stillConcealed = earned.items.filter(item => item.title === 'Hidden achievement')
+    expect(stillConcealed).toHaveLength(1)
+    expect(stillConcealed[0].key).toBe(concealedBefore[1])
+    expect(JSON.stringify(earned)).not.toContain('spare-the-final-boss')
+    expect(new Set(earned.items.map(item => item.key)).size).toBe(earned.items.length)
+    // Another account still sees nothing of either hidden achievement.
+    const other = JSON.stringify(await play.gameAchievements(users.third.accountId, GAME))
+    for (const secret of secrets) expect(other).not.toContain(secret)
+  })
+
+  it('totals my achievements over every unlock, not only the 200-row page (find 141)', async () => {
+    // 205 unlocks for an account with none before: the five oldest fall off
+    // the page and carry most of the points, so a page-only total is wrong
+    // by a wide margin rather than by rounding.
+    const game = 'digital.modula.games.achievement-total'
+    await db.insertInto('greenfield_game_catalogue_entries').values({game_id: game, publisher_id: PUBLISHER, origin_type: 'independent-publisher', genre: 'Arcade', runtime_category: 'html5-javascript', availability: 'available', publication_status: 'draft'} as any).execute()
+    const base = Date.UTC(2026, 0, 2)
+    await db.insertInto('greenfield_gubic_achievements').values(Array.from({length: 205}, (_, i) => ({
+      game_id: game, achievement_key: `total-${i}`, title: `Total ${i}`, description: '', points: i < 5 ? 100 : 1,
+      hidden: false, retired: i === 0, created_at: new Date(base + i * 1000), updated_at: new Date(base + i * 1000),
+    })) as any).execute()
+    await db.insertInto('greenfield_gubic_achievement_unlocks').values(Array.from({length: 205}, (_, i) => ({
+      account_id: users.host.accountId, game_id: game, achievement_key: `total-${i}`, session_id: null, unlocked_at: new Date(base + i * 60_000),
+    })) as any).execute()
+    const mine = await play.myAchievements(users.host.accountId)
+    expect(mine.items).toHaveLength(200)
+    expect(mine.items.reduce((sum, item) => sum + item.points, 0)).toBe(200)
+    // Every unlock, the retired definition included: 5 x 100 + 200 x 1.
+    expect(mine.totalPoints).toBe(700)
+    expect((await play.myAchievements(users.admin.accountId))).toEqual({totalPoints: 0, items: []})
+  })
+
   it('runs a lobby: create, join by code, ready, start, with live events and plan limits', async () => {
     const events: GubicLobbyEvent[] = []
     await expect(play.createLobby(users.host.accountId, GAME, {maxPlayers: 12})).rejects.toMatchObject({code: 'FORBIDDEN'})

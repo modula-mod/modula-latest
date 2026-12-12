@@ -391,6 +391,13 @@ export class GubicPlayService {
   }
 
   // MARK: Achievements
+  //
+  // Unlocks are game-reported and unattested: the server validates the
+  // session, game and declared definition, but nothing proves game code
+  // earned anything. They therefore grant nothing. No rewards, currency,
+  // cosmetics, leaderboards or challenges may key off these unlocks
+  // without a separate server-validated or attested design (migration 082
+  // already states rewards are not granted here).
 
   async gameAchievements(accountId: string | null, gameId: string) {
     await this.requirePublishedGame(gameId)
@@ -405,11 +412,24 @@ export class GubicPlayService {
       gameId,
       totalPoints: definitions.reduce((sum, row) => sum + row.points, 0),
       earnedPoints: definitions.reduce((sum, row) => sum + (unlockedAt.has(row.achievement_key) ? row.points : 0), 0),
-      items: definitions.map(row => {
+      // Count and points of hidden achievements stay visible, as before;
+      // key, title and description do not. Developer-chosen keys are
+      // descriptive slugs (and are exactly what the unlock route accepts),
+      // so returning one would spoil a hidden achievement on this
+      // auth-optional endpoint. A concealed row instead carries a synthetic
+      // position id: the colon is outside the achievement-key alphabet
+      // (manifest and migration 082 both require ^[a-z0-9][a-z0-9_.-]{0,63}$),
+      // so it can never collide with a real key such as a visible
+      // "hidden-2", and can never unlock anything. The position is the
+      // row's place in the game's full list, so it stays the same across
+      // calls and when another hidden achievement is earned. Clients only
+      // need a unique string here (native Identifiable); unlocks arrive
+      // from the game bridge, never from this list.
+      items: definitions.map((row, index) => {
         const unlocked = unlockedAt.get(row.achievement_key) ?? null
         const concealed = row.hidden && !unlocked
         return {
-          key: row.achievement_key,
+          key: concealed ? `hidden:${index + 1}` : row.achievement_key,
           title: concealed ? 'Hidden achievement' : row.title,
           description: concealed ? '' : row.description,
           points: row.points,
@@ -421,13 +441,24 @@ export class GubicPlayService {
   }
 
   async myAchievements(accountId: string) {
-    const rows = await this.db.selectFrom('greenfield_gubic_achievement_unlocks as unlock')
-      .innerJoin('greenfield_gubic_achievements as achievement', join => join
-        .onRef('achievement.game_id', '=', 'unlock.game_id').onRef('achievement.achievement_key', '=', 'unlock.achievement_key'))
-      .select(['unlock.game_id', 'unlock.achievement_key', 'unlock.unlocked_at', 'achievement.title', 'achievement.points'])
-      .where('unlock.account_id', '=', accountId).orderBy('unlock.unlocked_at', 'desc').limit(200).execute()
+    // Items are the 200 most recent unlocks; the total is over every
+    // unlock, so a heavy player is not shown a total that silently stops
+    // at the page. Both reads join the current definition, retired ones
+    // included, exactly as the page always has.
+    const [rows, total] = await Promise.all([
+      this.db.selectFrom('greenfield_gubic_achievement_unlocks as unlock')
+        .innerJoin('greenfield_gubic_achievements as achievement', join => join
+          .onRef('achievement.game_id', '=', 'unlock.game_id').onRef('achievement.achievement_key', '=', 'unlock.achievement_key'))
+        .select(['unlock.game_id', 'unlock.achievement_key', 'unlock.unlocked_at', 'achievement.title', 'achievement.points'])
+        .where('unlock.account_id', '=', accountId).orderBy('unlock.unlocked_at', 'desc').limit(200).execute(),
+      this.db.selectFrom('greenfield_gubic_achievement_unlocks as unlock')
+        .innerJoin('greenfield_gubic_achievements as achievement', join => join
+          .onRef('achievement.game_id', '=', 'unlock.game_id').onRef('achievement.achievement_key', '=', 'unlock.achievement_key'))
+        .select(sql<number>`coalesce(sum(achievement.points), 0)::int`.as('total_points'))
+        .where('unlock.account_id', '=', accountId).executeTakeFirstOrThrow(),
+    ])
     return {
-      totalPoints: rows.reduce((sum, row) => sum + row.points, 0),
+      totalPoints: Number(total.total_points),
       items: rows.map(row => ({gameId: row.game_id, key: row.achievement_key, title: row.title, points: row.points, unlockedAt: row.unlocked_at.toISOString()})),
     }
   }
