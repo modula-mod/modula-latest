@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T22:20:46.824Z",
+  "capturedAt": "2026-12-12T23:19:39.845Z",
   "source": {
-    "branch": "feat/policy-changelog-1212",
-    "headAtCapture": "cbfe870ce91b044a389fa0bfbe18b376af655f15",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "15b0dd76f2135a5bb69508c8f7bbc7fba4eda5523c254037889595e3e1124c37"
+    "branch": "fix/screen-event-privacy-1212",
+    "headAtCapture": "3e9666a6af18609de4b366b8d71a4fe1599f9c7a",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658"
   },
   "runtimeRoutes": [
     {
