@@ -882,6 +882,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -906,6 +907,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts

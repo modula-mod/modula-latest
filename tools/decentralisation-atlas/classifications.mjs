@@ -265,6 +265,7 @@ export const RULES = [
   {id: "R-gubic-achievements", prefix: "greenfield_gubic_achievements", owner: "gubic", privacy: "public", replication: "replicable"},
   {id: "R-gubic-unlocks", prefix: "greenfield_gubic_achievement_unlocks", owner: "gubic", privacy: "account-private", replication: "replicable", notes: "The account-owned achievement progress moves with it (V3 EXT-052: compatibility-dependent)."},
   {id: "R-gubic-library", prefix: "greenfield_gubic_library_items", owner: "gubic", privacy: "account-private", replication: "replicable", notes: "The account-owned library moves with it (V3 EXT-052: compatibility-dependent)."},
+  {id: "R-gubic-activity-sharing", prefix: "greenfield_gubic_activity_sharing", owner: "gubic", privacy: "account-private", replication: "replicable", notes: "The opt-in friend-activity choice moves with the account; no row means private."},
   {id: "R-gubic-general", prefix: "greenfield_gubic_", owner: "gubic", privacy: "account-private", replication: "non-replicable"},
   {id: "R-stickers", prefix: "greenfield_stickers", owner: "moliboo", privacy: "public", replication: "replicable"},
   {id: "R-sticker-packs", prefix: "greenfield_sticker_pack_releases", owner: "moliboo", privacy: "public", replication: "replicable"},

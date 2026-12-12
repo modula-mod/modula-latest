@@ -6,23 +6,23 @@
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
     "migrationsTreeSha": "9890997f4497393437ba74f6c9bc0f95436e2d17",
-    "migrationTip": "180_finance",
-    "migrationCount": 180,
+    "migrationTip": "184_gubic_activity_sharing",
+    "migrationCount": 181,
     "counts": {
-      "tables": 575,
+      "tables": 576,
       "byPrivacy": {
         "public": 106,
-        "account-private": 278,
+        "account-private": 279,
         "secret": 30,
         "internal": 161
       },
       "byReplication": {
-        "replicable": 158,
+        "replicable": 159,
         "metadata-only": 94,
         "non-replicable": 323
       },
       "byWriter": {
-        "greenfield-api": 449,
+        "greenfield-api": 450,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 30
@@ -38,7 +38,7 @@
         "data-platform": 8,
         "developer": 16,
         "discovery": 7,
-        "gubic": 9,
+        "gubic": 10,
         "intelligence": 43,
         "live": 11,
         "mail": 11,
@@ -3132,6 +3132,19 @@
       "replication": "replicable",
       "classificationRule": "R-gubic-achievements",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_gubic_activity_sharing",
+      "introducedIn": "184_gubic_activity_sharing.sql",
+      "source": "migration",
+      "owner": "gubic",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "replicable",
+      "classificationRule": "R-gubic-activity-sharing",
+      "classificationSource": "rule",
+      "notes": "The opt-in friend-activity choice moves with the account; no row means private."
     },
     {
       "table": "greenfield_gubic_library_items",

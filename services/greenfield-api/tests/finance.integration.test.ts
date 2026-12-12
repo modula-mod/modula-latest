@@ -63,7 +63,7 @@ describeIfDb('GreenField Finance domain (migration 180)', () => {
   it('runs the migration chain to 180 and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select('value')
       .where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('180')
+    expect(version.value).toBe('184')
     expect((await app.inject({method: 'GET', url: '/v1/me/finance/overview'})).statusCode).toBe(401)
   })
 

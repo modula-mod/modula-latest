@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-12T03:22:11.999Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "branch": "feat/find29-gubic-home-1212",
+    "headAtCapture": "4b3b4fc37554309287f2dc88d538e1e43a4cacdd",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "e0cf808156aad87070a58ca1aad3608cab2a9592c4a5da9e9648b86289be29ea"
   },
   "runtimeRoutes": [
     {
@@ -28175,6 +28175,33 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/gubic/me/activity-sharing",
+      "path": "/v1/gubic/me/activity-sharing",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
