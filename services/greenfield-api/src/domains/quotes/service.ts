@@ -59,7 +59,8 @@ export class QuoteService {
    * migration-006 greenfield_quote_posts_quoted_idx index. No detach state
    * exists yet (that needs schema); this is read-only.
    *
-   * Visibility, in order: the original must exist, not be deleted, not be
+   * The route requires authentication; viewerActorId is always a real
+   * signed-in actor. Visibility, in order: the original must exist, not be deleted, not be
    * community-hidden/removed, and pass post.read for this viewer — every
    * failure is the same NOT_FOUND, so the list never confirms a private,
    * blocked or hidden post exists. Each quoting post is then dropped if
@@ -75,7 +76,7 @@ export class QuoteService {
    * batches until the page is full or the index is exhausted, so a run of
    * invisible quotes cannot truncate the list or fake an end.
    */
-  async listQuotes(viewerActorId: string | null, postId: string, limit: number, cursor: string | null) {
+  async listQuotes(viewerActorId: string, postId: string, limit: number, cursor: string | null) {
     const original = await this.db.selectFrom('posts')
       .select(['id', 'author_actor_id', 'audience', 'quote_count', 'community_moderation_state'])
       .where('id', '=', postId).where('deleted_at', 'is', null).executeTakeFirst()
@@ -89,7 +90,7 @@ export class QuoteService {
     })
     if (!decision.allowed) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
 
-    const excluded = new Set(viewerActorId ? await this.excludedActorIds(viewerActorId) : [])
+    const excluded = new Set(await this.excludedActorIds(viewerActorId))
     let batchCursor = decodeQuoteCursor(cursor)
     const visible: Array<{post: SocialPostDto; createdAt: Date; id: string}> = []
     while (visible.length <= limit) {

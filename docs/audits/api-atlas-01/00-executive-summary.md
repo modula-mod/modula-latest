@@ -8,8 +8,8 @@ Database: PostgreSQL 16.9
 Public API base: `https://api.modula.digital`
 HTTP routes discovered: 1254 application / 1761 runtime method routes
 Route evidence: local-candidate-runtime for feature branch feat/find210a-quotes-list-1212; not deployed
-Public routes: 175
-Authenticated routes: 910
+Public routes: 174
+Authenticated routes: 911
 Admin/internal routes: 169
 Mutating routes: 748
 Read-only routes: 506

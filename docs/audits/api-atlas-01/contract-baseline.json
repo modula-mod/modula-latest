@@ -60723,34 +60723,36 @@
     {
       "id": "GET /v1/posts/:postId/quotes",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "ownership": {
-        "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+        "rule": "authenticated actor id is passed into the service/repository scope",
         "accountScoped": false,
-        "actorScoped": false,
+        "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
-        "evidenceStrength": "downstream-or-none"
+        "evidenceStrength": "route-handler"
       },
       "request": {
         "params": [

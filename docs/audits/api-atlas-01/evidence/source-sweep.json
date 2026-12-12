@@ -570,7 +570,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/quotes/service.ts",
-      "line": 76,
+      "line": 77,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "* invisible quotes cannot truncate the list or fake an end."
@@ -4548,7 +4548,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/quotes/service.ts",
-      "line": 76,
+      "line": 77,
       "marker": "fake",
       "classification": "implementation-word-review",
       "excerpt": "* invisible quotes cannot truncate the list or fake an end."

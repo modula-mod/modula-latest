@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/find210a-quotes-list-1212",
-      "sourceSha256": "72e3ead946cf4b31c923af3498b5289089fbdc7201b5aea468fd68c738641c68",
-      "capturedAt": "2026-12-12T09:28:58.341Z",
+      "sourceSha256": "31e18fb94e4ad40f21e25e5c2db6d68fccee5d1b747c63e76dbbbc18237deed7",
+      "capturedAt": "2026-12-12T09:35:48.875Z",
       "routeCount": 1761
     },
     "status": "PASS"
@@ -4835,7 +4835,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 320
+        "line": 323
       },
       "handler": "inline",
       "controllerServices": [
@@ -4943,7 +4943,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 325
+        "line": 328
       },
       "handler": "inline",
       "controllerServices": [
@@ -6635,7 +6635,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 346
+        "line": 349
       },
       "handler": "inline",
       "controllerServices": [
@@ -6748,7 +6748,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 338
+        "line": 341
       },
       "handler": "inline",
       "controllerServices": [
@@ -58746,7 +58746,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 377
+        "line": 380
       },
       "handler": "inline",
       "controllerServices": [
@@ -58868,7 +58868,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 367
+        "line": 370
       },
       "handler": "inline",
       "controllerServices": [
@@ -58993,7 +58993,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 357
+        "line": 360
       },
       "handler": "inline",
       "controllerServices": [
@@ -64900,7 +64900,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 394
+        "line": 397
       },
       "handler": "inline",
       "controllerServices": [
@@ -65001,7 +65001,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 404
+        "line": 407
       },
       "handler": "inline",
       "controllerServices": [
@@ -65326,7 +65326,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 416
+        "line": 419
       },
       "handler": "inline",
       "controllerServices": [
@@ -125641,33 +125641,35 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 287
+        "line": 288
       },
       "handler": "inline",
       "controllerServices": [
         "quotes.listQuotes"
       ],
-      "authentication": "none",
+      "authentication": "legacy or bridged bearer session",
       "authorization": {
-        "visibility": "PUBLIC",
-        "anonymousAllowed": true,
-        "optionalSession": true,
-        "sessionRequired": false,
-        "sessionKind": "none",
+        "visibility": "AUTHENTICATED",
+        "anonymousAllowed": false,
+        "optionalSession": false,
+        "sessionRequired": true,
+        "sessionKind": "legacy or bridged bearer session",
         "serviceAssertionRequired": false,
         "verifiedEmailRequired": false,
         "adminRequired": false,
-        "capabilities": [],
+        "capabilities": [
+          "social:read"
+        ],
         "serviceOperations": [],
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "rule": "authenticated actor id is passed into the service/repository scope",
           "accountScoped": false,
-          "actorScoped": false,
+          "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
-          "evidenceStrength": "downstream-or-none"
+          "evidenceStrength": "route-handler"
         }
       },
       "rateLimit": null,
@@ -125697,6 +125699,8 @@
         200
       ],
       "expectedErrors": [
+        401,
+        403,
         404,
         500
       ],
@@ -141387,7 +141391,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-phase6s-routes.ts",
-        "line": 302
+        "line": 305
       },
       "handler": "inline",
       "controllerServices": [

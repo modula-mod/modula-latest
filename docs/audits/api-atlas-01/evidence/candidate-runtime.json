@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T09:28:58.341Z",
+  "capturedAt": "2026-12-12T09:35:48.875Z",
   "source": {
     "branch": "feat/find210a-quotes-list-1212",
-    "headAtCapture": "4b3b4fc37554309287f2dc88d538e1e43a4cacdd",
+    "headAtCapture": "fbec53d457ad5e933e9963c4cbd8830ae66ca5f2",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "72e3ead946cf4b31c923af3498b5289089fbdc7201b5aea468fd68c738641c68"
+    "apiSourceSha256": "31e18fb94e4ad40f21e25e5c2db6d68fccee5d1b747c63e76dbbbc18237deed7"
   },
   "runtimeRoutes": [
     {

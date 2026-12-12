@@ -66,10 +66,13 @@ describeIfDb('Quotes list (find 210a)', () => {
     expect(badCursor.statusCode).toBe(400)
     expect(badCursor.json().error.code).toBe('VALIDATION_FAILED')
 
-    // Public original, public quotes: readable signed out too.
+    // Authenticated only: even a public original with public quotes is 401
+    // signed out, before any lookup (never a public enumeration surface).
     const anon = await app.inject({method: 'GET', url: `/v1/posts/${post}/quotes`})
-    expect(anon.statusCode, anon.body).toBe(200)
-    expect(anon.json().data.items).toHaveLength(3)
+    expect(anon.statusCode, anon.body).toBe(401)
+    expect(anon.json().error.code).toBe('UNAUTHENTICATED')
+    const anonMissing = await app.inject({method: 'GET', url: `/v1/posts/${randomUUID()}/quotes`})
+    expect(anonMissing.statusCode).toBe(401)
   })
 
   it('never leaks private, followers-only, blocked, muted, deleted or hidden quotes', async () => {
