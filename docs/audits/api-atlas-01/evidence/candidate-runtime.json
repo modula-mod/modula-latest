@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T02:08:01.888Z",
+  "capturedAt": "2026-12-12T02:20:30.226Z",
   "source": {
     "branch": "fix/product-hub-catalogue-truth-1211",
-    "headAtCapture": "4b3b4fc37554309287f2dc88d538e1e43a4cacdd",
+    "headAtCapture": "66c47d031d03776c9e5b857b23bbd11d3133b888",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "e23b8762c96be5c8651ecffc6b07e9bace4dab257d410d68bc20423672582b39"
+    "apiSourceSha256": "cea7852bd1088737d0f93b0240e704d56df25a3a5c5f781314bd9b753d98c360"
   },
   "runtimeRoutes": [
     {

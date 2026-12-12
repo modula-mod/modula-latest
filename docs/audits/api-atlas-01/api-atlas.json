@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/product-hub-catalogue-truth-1211",
-      "sourceSha256": "e23b8762c96be5c8651ecffc6b07e9bace4dab257d410d68bc20423672582b39",
-      "capturedAt": "2026-12-12T02:08:01.888Z",
+      "sourceSha256": "cea7852bd1088737d0f93b0240e704d56df25a3a5c5f781314bd9b753d98c360",
+      "capturedAt": "2026-12-12T02:20:30.226Z",
       "routeCount": 1759
     },
     "status": "PASS"

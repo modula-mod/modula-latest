@@ -17,7 +17,7 @@ import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {
   aggregateRatingSignals, cataloguePage, compareText, decodeCatalogueCursor,
-  canonicalProductRating, encodeCatalogueCursor, isDetailReleaseState, isPublicReleaseState,
+  canonicalProductRating, encodeCatalogueCursor, isDetailReleaseState, isPublicRelease,
 } from '../src/modules/catalogue-truth.js'
 import {GreenfieldModuleMarketplaceService} from '../src/modules/marketplace-service.js'
 import {GreenfieldModuleRegistryService} from '../src/modules/registry-service.js'
@@ -30,9 +30,14 @@ const at = (hour: number) => new Date(Date.UTC(2026, 11, 11, hour))
 
 describe('catalogue truth, pure rules', () => {
   it('only published history is public', () => {
-    expect(['published', 'superseded'].map(isPublicReleaseState)).toEqual([true, true])
-    for (const state of ['draft', 'pendingReview', 'verified', 'quarantined', 'revoked']) {
-      expect(isPublicReleaseState(state), state).toBe(false)
+    expect(['published', 'superseded'].map(releaseState => isPublicRelease({releaseState}))).toEqual([true, true])
+    for (const state of ['draft', 'pendingReview', 'verified']) {
+      expect(isPublicRelease({releaseState: state, publishedAt: at(1)}), state).toBe(false)
+    }
+    // A revocation must stay readable — but only for a release that published.
+    for (const state of ['quarantined', 'revoked']) {
+      expect(isPublicRelease({releaseState: state, publishedAt: at(1)}), state).toBe(true)
+      expect(isPublicRelease({releaseState: state, publishedAt: null}), state).toBe(false)
     }
     // Detail selection: quarantined opens (its card is visible), pending
     // can neither show nor shadow a published release.

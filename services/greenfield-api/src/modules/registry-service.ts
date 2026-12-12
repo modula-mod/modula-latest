@@ -19,7 +19,7 @@ import {GreenfieldModuleMarketplaceService, notesList} from './marketplace-servi
 import {GreenfieldRegistryPresentationService} from './registry-presentation-service.js'
 import {GreenfieldRegistryTrustService, productProjection, type RegistryTrustOptions} from './registry-trust-service.js'
 import {GreenfieldModuleDependencyResolver} from './dependency-resolver.js'
-import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isDetailReleaseState, isPublicReleaseState} from './catalogue-truth.js'
+import {catalogueLimit, cataloguePage, compareText, decodeCatalogueCursor, isDetailReleaseState, isPublicRelease} from './catalogue-truth.js'
 
 export type RegistryListLog = {
   warn(fields: Record<string, unknown>, message: string): void
@@ -449,13 +449,13 @@ export class GreenfieldModuleRegistryService {
 
   /** Public versions: published release history only (see catalogue-truth.ts). */
   async listPublicVersions(moduleId: string): Promise<GreenfieldModuleReleaseRecord[]> {
-    return (await this.listVersions(moduleId)).filter(item => isPublicReleaseState(item.releaseState))
+    return (await this.listVersions(moduleId)).filter(item => isPublicRelease(item))
   }
 
   /** Public version detail. An unpublished version is indistinguishable from a missing one. */
   async getPublicVersionDetail(moduleId: string, version: string, trustOptions: RegistryTrustOptions = {}) {
     const release = await this.getVersion(moduleId, version)
-    if (!isPublicReleaseState(release.releaseState)) {
+    if (!isPublicRelease(release)) {
       throw moduleError('NOT_FOUND', `Module release ${moduleId}@${version} not found`)
     }
     return this.getVersionDetail(moduleId, version, trustOptions)

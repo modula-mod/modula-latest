@@ -7,11 +7,14 @@ import {moduleError} from './module-errors.js'
  *
  * 1. A release is public only once it has been published. `superseded`
  *    stays public because it IS release history (the user-keeps-their-
- *    version doctrine needs older published versions listable); draft,
- *    pendingReview, verified-but-unpublished, quarantined and revoked
- *    releases never appear on a public versions read, and their manifests
- *    are never served to anonymous callers. This is the same state set
- *    Gubic versions already used. Internal callers (install, update,
+ *    version doctrine needs older published versions listable), and a
+ *    once-published release that is later quarantined or revoked stays
+ *    readable too: hiding a revocation would be the opposite of truth,
+ *    and clients check trust per immutable release. Draft, pendingReview
+ *    and verified-but-unpublished releases — and quarantined/revoked ones
+ *    that never published — never appear on a public versions read, and
+ *    their manifests are never served to anonymous callers. Internal
+ *    callers (install, update,
  *    version switch, trust) keep the unfiltered registry reads — the
  *    filter lives at the public boundary, not in the registry itself.
  * 2. Catalogue pagination is a real keyset cursor over the list's own
@@ -26,9 +29,13 @@ import {moduleError} from './module-errors.js'
  */
 
 export const PUBLIC_RELEASE_STATES = ['published', 'superseded'] as const
+/** Public only when they actually published first (published_at is set). */
+export const ONCE_PUBLISHED_RELEASE_STATES = ['quarantined', 'revoked'] as const
 
-export function isPublicReleaseState(state: string): boolean {
-  return (PUBLIC_RELEASE_STATES as readonly string[]).includes(state)
+export function isPublicRelease(release: {releaseState: string; publishedAt?: Date | string | null}): boolean {
+  if ((PUBLIC_RELEASE_STATES as readonly string[]).includes(release.releaseState)) return true
+  return (ONCE_PUBLISHED_RELEASE_STATES as readonly string[]).includes(release.releaseState)
+    && release.publishedAt !== null && release.publishedAt !== undefined
 }
 
 /** Codepoint comparison: deterministic across locales, unlike localeCompare. */
@@ -166,5 +173,5 @@ export async function canonicalProductRating(db: ModulaDb, moduleId: string): Pr
  * neither show nor shadow a live published release.
  */
 export function isDetailReleaseState(state: string): boolean {
-  return isPublicReleaseState(state) || state === 'quarantined'
+  return (PUBLIC_RELEASE_STATES as readonly string[]).includes(state) || state === 'quarantined'
 }

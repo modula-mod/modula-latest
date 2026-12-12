@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T02:08:01.888Z for branch `fix/product-hub-catalogue-truth-1211`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T02:20:30.226Z for branch `fix/product-hub-catalogue-truth-1211`; this does not claim deployment.
 
 - Runtime method routes: 1759
 - Application routes: 1253
