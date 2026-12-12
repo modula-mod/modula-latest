@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T11:28:03.231Z",
+  "capturedAt": "2026-12-12T17:06:17.936Z",
   "source": {
-    "branch": "feat/explainable-notifications-1212",
-    "headAtCapture": "e1c613b5a6d989dc498163b330452a3c1b4c43d0",
+    "branch": "feat/forge-checklist-answer-provenance-1212",
+    "headAtCapture": "754350c25eefadfe80eb7377e48044f68b143d56",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "518b6b938067de7939c4596dc62102dec636dd7dfc035ecec00c7f7e55e78ef0"
+    "apiSourceSha256": "97edc02b9ea7090eab6e97072269f0c06567c5c4ec43f23780fced09b7e5c243"
   },
   "runtimeRoutes": [
     {
@@ -3345,6 +3345,95 @@
             "expectedVersion": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/handles/check",
+      "path": "/v1/handles/check",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/handle-watchlist",
+      "path": "/v1/me/handle-watchlist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/handle-watchlist/:handle",
+      "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         }
@@ -11128,42 +11217,6 @@
       "method": "POST",
       "url": "/v1/notifications/read-all",
       "path": "/v1/notifications/read-all",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "GET",
-      "url": "/v1/notifications/priority-rules",
-      "path": "/v1/notifications/priority-rules",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "HEAD",
-      "url": "/v1/notifications/priority-rules",
-      "path": "/v1/notifications/priority-rules",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "POST",
-      "url": "/v1/notifications/:notificationId/priority-correction",
-      "path": "/v1/notifications/:notificationId/priority-correction",
-      "prefix": "",
-      "schema": null,
-      "config": null,
-      "handler": ""
-    },
-    {
-      "method": "DELETE",
-      "url": "/v1/notifications/priority-rules/:ruleId",
-      "path": "/v1/notifications/priority-rules/:ruleId",
       "prefix": "",
       "schema": null,
       "config": null,
@@ -23436,6 +23489,546 @@
       "handler": ""
     },
     {
+      "method": "GET",
+      "url": "/v1/registry/products/:productId/product-page",
+      "path": "/v1/registry/products/:productId/product-page",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locale": {
+              "type": "string",
+              "maxLength": 12
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/products/:productId/product-page",
+      "path": "/v1/registry/products/:productId/product-page",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locale": {
+              "type": "string",
+              "maxLength": 12
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/products/:productId/product-page/features/:slug",
+      "path": "/v1/registry/products/:productId/product-page/features/:slug",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId",
+            "slug"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "slug": {
+              "type": "string",
+              "maxLength": 48
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locale": {
+              "type": "string",
+              "maxLength": 12
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/products/:productId/product-page/features/:slug",
+      "path": "/v1/registry/products/:productId/product-page/features/:slug",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId",
+            "slug"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "slug": {
+              "type": "string",
+              "maxLength": 48
+            }
+          }
+        },
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locale": {
+              "type": "string",
+              "maxLength": 12
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/registry/products/:productId/product-page/revisions",
+      "path": "/v1/registry/products/:productId/product-page/revisions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locale": {
+              "type": "string",
+              "maxLength": 12
+            },
+            "subtitle": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 120
+            },
+            "promoLine": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 400
+            },
+            "media": {
+              "type": "object"
+            },
+            "features": {
+              "type": "array",
+              "maxItems": 12
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/products/:productId/product-page/revisions",
+      "path": "/v1/registry/products/:productId/product-page/revisions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/products/:productId/product-page/revisions",
+      "path": "/v1/registry/products/:productId/product-page/revisions",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/moderation/product-page-revisions",
+      "path": "/v1/admin/moderation/product-page-revisions",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/moderation/product-page-revisions",
+      "path": "/v1/admin/moderation/product-page-revisions",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/product-page-revisions/:revisionId/approve",
+      "path": "/v1/admin/moderation/product-page-revisions/:revisionId/approve",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "revisionId"
+          ],
+          "properties": {
+            "revisionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/product-page-revisions/:revisionId/reject",
+      "path": "/v1/admin/moderation/product-page-revisions/:revisionId/reject",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "revisionId"
+          ],
+          "properties": {
+            "revisionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/registry/products/:productId/reviews/:reviewId/developer-response",
+      "path": "/v1/registry/products/:productId/reviews/:reviewId/developer-response",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId",
+            "reviewId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "body"
+          ],
+          "properties": {
+            "body": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/registry/products/:productId/reviews/:reviewId/developer-response",
+      "path": "/v1/registry/products/:productId/reviews/:reviewId/developer-response",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId",
+            "reviewId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "reviewId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/registry/products/:productId/developer-responses",
+      "path": "/v1/registry/products/:productId/developer-responses",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/registry/products/:productId/developer-responses",
+      "path": "/v1/registry/products/:productId/developer-responses",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "productId"
+          ],
+          "properties": {
+            "productId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/developer-responses/:responseId/hide",
+      "path": "/v1/admin/moderation/developer-responses/:responseId/hide",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "responseId"
+          ],
+          "properties": {
+            "responseId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/moderation/developer-responses/:responseId/unhide",
+      "path": "/v1/admin/moderation/developer-responses/:responseId/unhide",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "responseId"
+          ],
+          "properties": {
+            "responseId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
       "method": "POST",
       "url": "/v1/me/saved-items",
       "path": "/v1/me/saved-items",
@@ -27499,6 +28092,115 @@
     },
     {
       "method": "GET",
+      "url": "/v1/forge/drafts/:id/checklist",
+      "path": "/v1/forge/drafts/:id/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/forge/drafts/:id/checklist",
+      "path": "/v1/forge/drafts/:id/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/forge/drafts/:id/declarations",
+      "path": "/v1/forge/drafts/:id/declarations",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/executions/:executionId/provenance",
+      "path": "/v1/ai/executions/:executionId/provenance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/executions/:executionId/provenance",
+      "path": "/v1/ai/executions/:executionId/provenance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/executions/:executionId/corrections",
+      "path": "/v1/ai/executions/:executionId/corrections",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/executions/:executionId/corrections/:correctionId/withdraw",
+      "path": "/v1/ai/executions/:executionId/corrections/:correctionId/withdraw",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
       "url": "/v1/effects",
       "path": "/v1/effects",
       "prefix": "",
@@ -28211,6 +28913,33 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/gubic/home",
+      "path": "/v1/gubic/home",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/gubic/me/activity-sharing",
+      "path": "/v1/gubic/me/activity-sharing",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },

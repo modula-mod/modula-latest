@@ -1,4 +1,4 @@
--- 184 down: restore the migration-110 push enqueue function and drop the
+-- 185 down: restore the migration-110 push enqueue function and drop the
 -- priority classification, rules and digest columns.
 
 CREATE OR REPLACE FUNCTION push_enqueue_for_notification() RETURNS TRIGGER AS $$

@@ -571,7 +571,7 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 180
+      - name: Primary CI database remains at schema 185
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
@@ -882,6 +882,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -906,6 +907,7 @@ jobs:
           tests/phase7e.search-platform.test.ts
           tests/api.integration.test.ts
           tests/gubic.play.integration.test.ts
+          tests/gubic.home.integration.test.ts
           tests/premium.apple-sandbox.integration.test.ts
           tests/premium.integration.test.ts
           tests/pvp-platform-2.extension-fabric.test.ts
@@ -1266,6 +1268,19 @@ jobs:
           --outputFile.json=/tmp/catalogue-truth-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/catalogue-truth-vitest.json
           tests/catalogue-truth.test.ts
+      - name: Forge checklist and answer provenance database integration (zero skips)
+        env:
+          MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
+          MODULA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          MODULA_TEST_WORKER_DATABASE_URL: postgresql://modula_worker:modula_ci_worker@127.0.0.1:5432/modula_test
+        run: >-
+          CI=true pnpm --filter @modula/greenfield-api exec vitest run
+          tests/forge-checklist-provenance.test.ts
+          --maxWorkers=1 --no-file-parallelism
+          --reporter=default --reporter=json
+          --outputFile.json=/tmp/forge-checklist-provenance-vitest.json
+          && node scripts/assert-vitest-db-suites-ran.mjs /tmp/forge-checklist-provenance-vitest.json
+          tests/forge-checklist-provenance.test.ts
       - name: Final primary migration tip and ledger acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
