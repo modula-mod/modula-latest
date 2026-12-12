@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "fb8b2fc56ccdb5e8adbcd0c37271369d6b7f0cc0",
-    "migrationTip": "184_gubic_activity_sharing",
+    "migrationsTreeSha": "7daac7bfdee887d4576c9fd521b47379a432fc11",
+    "migrationTip": "183_gubic_activity_sharing",
     "migrationCount": 181,
     "counts": {
       "tables": 576,
@@ -3135,7 +3135,7 @@
     },
     {
       "table": "greenfield_gubic_activity_sharing",
-      "introducedIn": "184_gubic_activity_sharing.sql",
+      "introducedIn": "183_gubic_activity_sharing.sql",
       "source": "migration",
       "owner": "gubic",
       "writer": "greenfield-api",

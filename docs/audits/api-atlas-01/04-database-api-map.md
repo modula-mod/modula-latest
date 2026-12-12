@@ -1,6 +1,6 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `184_gubic_activity_sharing.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 181 ordered up migrations, latest `183_gubic_activity_sharing.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
@@ -3934,7 +3934,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Unique constraints: none observed
 - Soft delete: none
 - Timestamps: none observed
-- Migration introduced: `184_gubic_activity_sharing.sql`
+- Migration introduced: `183_gubic_activity_sharing.sql`
 - Routes reading: `GET /v1/gubic/home`, `PUT /v1/gubic/me/activity-sharing`
 - Routes writing: `PUT /v1/gubic/me/activity-sharing`
 - API/worker source reads: `services/greenfield-api/src/gubic/home-service.ts`

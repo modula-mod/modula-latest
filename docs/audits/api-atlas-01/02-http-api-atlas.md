@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T04:30:14.253Z for branch `feat/find29-gubic-home-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T11:22:16.440Z for branch `feat/find29-gubic-home-1212`; this does not claim deployment.
 
 - Runtime method routes: 1762
 - Application routes: 1255
@@ -53830,7 +53830,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/modules/routes/index.ts:358`
 - Handler: inline
-- Controller/service calls: `mpsIngest.getLatest`
+- Controller/service calls: `mpsIngest.getLatestPublic`
 - Authentication: none
 - Authorization: PUBLIC
 - Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
@@ -53844,7 +53844,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_mps_ingestions`, `greenfield_product_family_members`, `greenfield_product_identity_aliases`, `greenfield_product_privacy_declarations`, `greenfield_release_frontends`, `greenfield_release_presentation_assets`
+- Database reads: `greenfield_module_releases`, `greenfield_mps_ingestions`, `greenfield_product_family_members`, `greenfield_product_identity_aliases`, `greenfield_product_privacy_declarations`, `greenfield_release_frontends`, `greenfield_release_presentation_assets`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -53879,7 +53879,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/modules/routes/index.ts:370`
 - Handler: inline
-- Controller/service calls: `mpsIngest.get`
+- Controller/service calls: `mpsIngest.getPublic`
 - Authentication: none
 - Authorization: PUBLIC
 - Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
@@ -53893,7 +53893,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: `greenfield_mps_ingestions`, `greenfield_product_family_members`, `greenfield_product_privacy_declarations`, `greenfield_release_frontends`, `greenfield_release_presentation_assets`
+- Database reads: `greenfield_module_releases`, `greenfield_mps_ingestions`, `greenfield_product_family_members`, `greenfield_product_identity_aliases`, `greenfield_product_privacy_declarations`, `greenfield_release_frontends`, `greenfield_release_presentation_assets`
 - Database writes: none observed
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -58009,7 +58009,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `404`, `409`, `500`
-- Database reads: `greenfield_module_ratings`, `greenfield_module_releases`
+- Database reads: `greenfield_module_releases`
 - Database writes: `failed`, `greenfield_module_ratings`
 - Storage: `PostgreSQL artifact/release metadata; artifact delivery route where present`
 - Events produced: none observed
@@ -58240,7 +58240,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/modules/routes/index.ts:428`
 - Handler: inline
-- Controller/service calls: `registry.listVersions`
+- Controller/service calls: `registry.listPublicVersions`
 - Authentication: none
 - Authorization: PUBLIC
 - Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
@@ -58289,7 +58289,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/modules/routes/index.ts:437`
 - Handler: inline
-- Controller/service calls: `registry.getVersionDetail`
+- Controller/service calls: `registry.getPublicVersionDetail`
 - Authentication: none
 - Authorization: PUBLIC
 - Ownership rule: public/optional-viewer policy; downstream visibility checks must enforce privacy
