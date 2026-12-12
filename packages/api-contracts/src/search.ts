@@ -21,6 +21,17 @@ export interface GreenfieldSearchRequest {
   sort?: GreenfieldSearchSort
   limit?: number
   cursor?: string
+  /**
+   * `GET /v1/search` only: run the search without recording the query in
+   * the signed-in account's recent searches. Absent or false keeps the
+   * ordinary behaviour; anything other than a boolean or 'true'/'false'
+   * is rejected rather than guessed. The response echoes `ephemeral` so
+   * a client can tell a server that honoured it from one too old to know
+   * the field (which ignores it and records as usual). Scope: search
+   * history only - query-free metrics, per-result policy audit and
+   * ordinary request logs are unchanged.
+   */
+  ephemeral?: boolean
 }
 
 export interface GreenfieldSearchResult {
@@ -45,6 +56,8 @@ export interface GreenfieldSearchResponse {
   nextCursor?: string
   requestId: string
   tookMs: number
+  /** True only when the request asked for ephemeral and no recent search was recorded. */
+  ephemeral: boolean
 }
 
 export interface GreenfieldSearchSuggestion {

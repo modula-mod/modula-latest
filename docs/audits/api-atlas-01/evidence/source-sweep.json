@@ -570,42 +570,42 @@
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 70,
+      "line": 71,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 71,
+      "line": 72,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 73,
+      "line": 74,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 76,
+      "line": 77,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 77,
+      "line": 78,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 78,
+      "line": 79,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"
@@ -4541,42 +4541,42 @@
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 70,
+      "line": 71,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed || typeof parsed !== 'object') throw new Error('bad cursor')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 71,
+      "line": 72,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!parsed.sort || !SORTS.has(parsed.sort)) throw new Error('bad sort')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 73,
+      "line": 74,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!Number.isSafeInteger(parsed.offset) || parsed.offset < 0 || parsed.offset > 1_000_000) throw new Error('bad offset')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 76,
+      "line": 77,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.updatedAt !== 'string' || Number.isNaN(Date.parse(parsed.updatedAt))) throw new Error('bad updatedAt')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 77,
+      "line": 78,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (typeof parsed.documentId !== 'string' || parsed.documentId.length < 1 || parsed.documentId.length > 240) throw new Error('bad documentId')"
     },
     {
       "file": "services/greenfield-api/src/domains/search/query-parser.ts",
-      "line": 78,
+      "line": 79,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (parsed.score !== undefined && (typeof parsed.score !== 'number' || !Number.isFinite(parsed.score))) throw new Error('bad score')"

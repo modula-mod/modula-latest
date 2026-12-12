@@ -44,6 +44,7 @@ export function parseSearchRequest(raw: Record<string, unknown>, limits: SearchL
     sort,
     limit,
     cursor,
+    ephemeral: normalizeEphemeral(raw.ephemeral),
   }
 }
 
@@ -134,6 +135,19 @@ function normalizeTags(value: unknown, limits: SearchLimits): string[] {
     throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'Invalid search tag')
   }
   return tags
+}
+
+/**
+ * Strict on purpose: this flag is a privacy request, so a value the
+ * parser cannot read exactly ('yes', '1', a number) is a validation
+ * error, never a silent fall-back to recording the query. Query strings
+ * arrive as 'true'/'false'; JSON bodies may carry a real boolean.
+ */
+function normalizeEphemeral(value: unknown): boolean {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (raw === undefined || raw === null || raw === false || raw === 'false') return false
+  if (raw === true || raw === 'true') return true
+  throw searchValidation('SEARCH_FILTER_NOT_ALLOWED', 'ephemeral must be true or false')
 }
 
 function normalizeSort(value: string | undefined): GreenfieldSearchSort {

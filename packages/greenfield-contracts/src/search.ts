@@ -50,6 +50,8 @@ export interface GreenfieldSearchRequest {
   sort?: GreenfieldSearchSort
   limit?: number
   cursor?: string
+  /** GET /v1/search only: do not record the query in recent searches. See @modula/api-contracts search for the full contract. */
+  ephemeral?: boolean
 }
 
 export interface GreenfieldSearchResult {
@@ -77,6 +79,8 @@ export interface GreenfieldSearchResponse {
   nextCursor?: string
   requestId: string
   tookMs: number
+  /** True only when ephemeral was asked for and no recent search was recorded. */
+  ephemeral: boolean
 }
 
 export interface GreenfieldSearchProjectionState {

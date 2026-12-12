@@ -8,6 +8,8 @@ import {migrateUp} from '../src/database/migrate.js'
 import {GreenfieldEventBus} from '../src/events/index.js'
 import {GreenfieldSearchService} from '../src/domains/search/index.js'
 import {SearchRepository} from '../src/domains/search/repository.js'
+import {parseSearchRequest} from '../src/domains/search/query-parser.js'
+import type {SearchLimits} from '../src/domains/search/contracts.js'
 import {PostWriteService} from '../src/domains/posts/writes.js'
 import {ProfileWriteService} from '../src/domains/profiles/writes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
@@ -150,6 +152,50 @@ describeIfDb('Phase 7E unified search platform', () => {
     const recentOther = await search.listRecent(actorContext(otherActorId, otherAccountId, `req-search-recent-list-other-${suffix}`), {})
     expect(recentOwner.items.some(item => item.query === `owner-only recent ${suffix}`)).toBe(true)
     expect(recentOther.items.some(item => item.query === `owner-only recent ${suffix}`)).toBe(false)
+  })
+
+  it('ephemeral search records no recent, echoes the acknowledgement, and ordinary search still records', async () => {
+    const ephemeralQuery = `ephemeral composer ${suffix}`
+    const ephemeral = await search.search(
+      {query: ephemeralQuery, entityTypes: ['profile', 'post', 'module', 'module-release'], ephemeral: 'true'},
+      actorContext(ownerActorId, ownerAccountId, `req-search-ephemeral-${suffix}`),
+    )
+    expect(ephemeral.ephemeral).toBe(true)
+    let recent = await search.listRecent(actorContext(ownerActorId, ownerAccountId, `req-search-ephemeral-list-${suffix}`), {})
+    expect(recent.items.some(item => item.query === ephemeralQuery)).toBe(false)
+
+    // Control: the same signed-in surface without the flag records as
+    // before, so the absence above is the flag working, not recents
+    // being broken.
+    const ordinaryQuery = `ordinary composer ${suffix}`
+    const ordinary = await search.search(
+      {query: ordinaryQuery, entityTypes: ['profile']},
+      actorContext(ownerActorId, ownerAccountId, `req-search-ordinary-${suffix}`),
+    )
+    expect(ordinary.ephemeral).toBe(false)
+    recent = await search.listRecent(actorContext(ownerActorId, ownerAccountId, `req-search-ordinary-list-${suffix}`), {})
+    expect(recent.items.some(item => item.query === ordinaryQuery)).toBe(true)
+    expect(recent.items.some(item => item.query === ephemeralQuery)).toBe(false)
+
+    // Anonymous never had recents; ephemeral is a no-op there, not an error.
+    const anonymous = await search.search(
+      {query: ephemeralQuery, entityTypes: ['profile'], ephemeral: true},
+      actorContext(null, null, `req-search-ephemeral-anon-${suffix}`),
+    )
+    expect(anonymous.ephemeral).toBe(true)
+
+    // A value the parser cannot read exactly must fail, never fall back
+    // to recording; and an ephemeral query cannot be written explicitly.
+    await expect(search.search(
+      {query: ephemeralQuery, entityTypes: ['profile'], ephemeral: 'yes'},
+      actorContext(ownerActorId, ownerAccountId, `req-search-ephemeral-bad-${suffix}`),
+    )).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(search.recordRecent(
+      actorContext(ownerActorId, ownerAccountId, `req-search-ephemeral-write-${suffix}`),
+      {query: ephemeralQuery, ephemeral: true},
+    )).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    recent = await search.listRecent(actorContext(ownerActorId, ownerAccountId, `req-search-ephemeral-final-${suffix}`), {})
+    expect(recent.items.some(item => item.query === ephemeralQuery)).toBe(false)
   })
 
   it('excludes test-marked accounts and their posts from search results and suggestions', async () => {
@@ -426,3 +472,24 @@ function testManifest(moduleId: string, suffix: string) {
   manifest.integrity.manifestSha256 = manifestChecksum({...manifest, integrity: {...manifest.integrity, manifestSha256: ''}})
   return manifest
 }
+
+describe('ephemeral search parsing', () => {
+  const limits: SearchLimits = {
+    minQueryLength: 1, maxQueryLength: 200, defaultLimit: 20, maxLimit: 50,
+    maxEntityTypes: 7, maxTags: 5, timeoutMs: 2000, recentLimit: 20,
+  }
+
+  it('defaults to recording, accepts only exact true/false, and keeps linkable entity types scoped', () => {
+    expect(parseSearchRequest({q: 'vault'}, limits).ephemeral).toBe(false)
+    expect(parseSearchRequest({q: 'vault', ephemeral: 'true'}, limits).ephemeral).toBe(true)
+    expect(parseSearchRequest({q: 'vault', ephemeral: true}, limits).ephemeral).toBe(true)
+    expect(parseSearchRequest({q: 'vault', ephemeral: 'false'}, limits).ephemeral).toBe(false)
+    for (const bad of ['yes', '1', 'TRUE', 1, '']) {
+      expect(() => parseSearchRequest({q: 'vault', ephemeral: bad}, limits)).toThrow()
+    }
+    // The comma-separated form the chat composer sends: exactly the
+    // linkable kinds, no note, vault-folder or module-record.
+    expect(parseSearchRequest({q: 'vault', entityTypes: 'profile,post,module,module-release', ephemeral: 'true'}, limits).entityTypes)
+      .toEqual(['profile', 'post', 'module', 'module-release'])
+  })
+})

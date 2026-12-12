@@ -20713,7 +20713,9 @@
     ]
   },
   "GET /v1/search": {
-    "reads": [],
+    "reads": [
+      "an"
+    ],
     "writes": [],
     "emits": [],
     "jobs": [],

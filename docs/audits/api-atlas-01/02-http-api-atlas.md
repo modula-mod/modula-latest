@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-10T22:03:15.121Z for branch `feat/finance-invoice-sharing`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T03:23:52.648Z for branch `fix/search-ephemeral-1212`; this does not claim deployment.
 
 - Runtime method routes: 1759
 - Application routes: 1253
@@ -59330,7 +59330,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `404`, `500`
-- Database reads: none observed
+- Database reads: `an`
 - Database writes: none observed
 - Storage: none observed
 - Events produced: none observed
