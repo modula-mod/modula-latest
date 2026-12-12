@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "f6b0829dc77577aa7ec637feac4124dee9b929ca",
+    "migrationTip": "187_double_opt_in_introductions",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 593,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 285,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 337
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 458,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -51,7 +51,7 @@
         "platform": 26,
         "registry": 47,
         "search": 7,
-        "social": 105,
+        "social": 106,
         "safety": 3,
         "support": 1,
         "system": 4
@@ -6867,6 +6867,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-intelligence",
       "classificationSource": "rule"
+    },
+    {
+      "table": "introductions",
+      "introducedIn": "187_double_opt_in_introductions.sql",
+      "source": "migration",
+      "owner": "social",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-introductions",
+      "classificationSource": "rule",
+      "notes": "Double opt-in introduction consent records, including who declined; the decisions are private even from the other parties, so the row never leaves the home node."
     },
     {
       "table": "job_failures",

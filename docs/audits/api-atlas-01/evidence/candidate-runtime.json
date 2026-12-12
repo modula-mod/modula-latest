@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T19:41:11.697Z",
+  "capturedAt": "2026-12-12T22:25:45.187Z",
   "source": {
-    "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
+    "branch": "feat/trust-intros-receipts-1212",
+    "headAtCapture": "3a41921cdc7c64585abef7ef75c6a57c8bb76649",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "83e81b49e2462eb1c1b236b0299c9824efd108b2a53411608497e29265eac850"
   },
   "runtimeRoutes": [
     {
@@ -3421,6 +3421,181 @@
       "method": "DELETE",
       "url": "/v1/me/handle-watchlist/:handle",
       "path": "/v1/me/handle-watchlist/:handle",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/introductions",
+      "path": "/v1/me/introductions",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "firstHandle",
+            "secondHandle"
+          ],
+          "properties": {
+            "firstHandle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "secondHandle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 280
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/introductions",
+      "path": "/v1/me/introductions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/introductions",
+      "path": "/v1/me/introductions",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/introductions/:introductionId/accept",
+      "path": "/v1/me/introductions/:introductionId/accept",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "introductionId"
+          ],
+          "properties": {
+            "introductionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/introductions/:introductionId/decline",
+      "path": "/v1/me/introductions/:introductionId/decline",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "introductionId"
+          ],
+          "properties": {
+            "introductionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/introductions/:introductionId/cancel",
+      "path": "/v1/me/introductions/:introductionId/cancel",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "introductionId"
+          ],
+          "properties": {
+            "introductionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/profiles/:handle/trust-receipts",
+      "path": "/v1/profiles/:handle/trust-receipts",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "handle"
+          ],
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/profiles/:handle/trust-receipts",
+      "path": "/v1/profiles/:handle/trust-receipts",
       "prefix": "",
       "schema": {
         "params": {

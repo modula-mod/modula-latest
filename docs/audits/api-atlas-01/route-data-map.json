@@ -12922,6 +12922,7 @@
       "greenfield_security_events",
       "greenfield_sessions",
       "greenfield_support_cases",
+      "introductions",
       "mutes",
       "nodus_kaizen_settings",
       "notification_preferences",
@@ -13955,6 +13956,113 @@
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#ownedDraft",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#send",
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/introductions": {
+    "reads": [
+      "actors",
+      "introductions",
+      "profiles"
+    ],
+    "writes": [
+      "introductions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#expireStale",
+      "services/greenfield-api/src/domains/trust/service.ts#listIntroductions",
+      "services/greenfield-api/src/domains/trust/service.ts#peopleByActorIds",
+      "services/greenfield-api/src/domains/trust/service.ts#present"
+    ]
+  },
+  "POST /v1/me/introductions": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "introductions",
+      "profiles"
+    ],
+    "writes": [
+      "introductions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/trust/service.ts#createIntroduction",
+      "services/greenfield-api/src/domains/trust/service.ts#expireStale",
+      "services/greenfield-api/src/domains/trust/service.ts#peopleByActorIds",
+      "services/greenfield-api/src/domains/trust/service.ts#personByHandle",
+      "services/greenfield-api/src/domains/trust/service.ts#present",
+      "services/greenfield-api/src/domains/trust/service.ts#rowById"
+    ]
+  },
+  "POST /v1/me/introductions/:introductionId/accept": {
+    "reads": [
+      "actors",
+      "blocks",
+      "introductions",
+      "profiles"
+    ],
+    "writes": [
+      "introductions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/trust/service.ts#decide",
+      "services/greenfield-api/src/domains/trust/service.ts#expireStale",
+      "services/greenfield-api/src/domains/trust/service.ts#peopleByActorIds",
+      "services/greenfield-api/src/domains/trust/service.ts#present",
+      "services/greenfield-api/src/domains/trust/service.ts#rowById"
+    ]
+  },
+  "POST /v1/me/introductions/:introductionId/cancel": {
+    "reads": [
+      "actors",
+      "introductions",
+      "profiles"
+    ],
+    "writes": [
+      "introductions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#cancel",
+      "services/greenfield-api/src/domains/trust/service.ts#expireStale",
+      "services/greenfield-api/src/domains/trust/service.ts#peopleByActorIds",
+      "services/greenfield-api/src/domains/trust/service.ts#present",
+      "services/greenfield-api/src/domains/trust/service.ts#rowById"
+    ]
+  },
+  "POST /v1/me/introductions/:introductionId/decline": {
+    "reads": [
+      "actors",
+      "blocks",
+      "introductions",
+      "profiles"
+    ],
+    "writes": [
+      "introductions"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/trust/service.ts#decide",
+      "services/greenfield-api/src/domains/trust/service.ts#expireStale",
+      "services/greenfield-api/src/domains/trust/service.ts#peopleByActorIds",
+      "services/greenfield-api/src/domains/trust/service.ts#present",
+      "services/greenfield-api/src/domains/trust/service.ts#rowById"
     ]
   },
   "GET /v1/me/mascot-progress": {
@@ -19461,6 +19569,27 @@
       "services/greenfield-api/src/domains/posts/repository.ts#listRepliesForHandle",
       "services/greenfield-api/src/domains/posts/repository.ts#parseCreatedAtCursor",
       "services/greenfield-api/src/domains/posts/repository.ts#projectReplies"
+    ]
+  },
+  "GET /v1/profiles/:handle/trust-receipts": {
+    "reads": [
+      "actors",
+      "blocks",
+      "follows",
+      "greenfield_module_releases",
+      "greenfield_publisher_owners",
+      "greenfield_publishers",
+      "greenfield_verification_statuses",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/trust/service.ts#blockedBetween",
+      "services/greenfield-api/src/domains/trust/service.ts#personByHandle",
+      "services/greenfield-api/src/domains/trust/service.ts#trustReceipts"
     ]
   },
   "DELETE /v1/profiles/:profileId/block": {

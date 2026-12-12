@@ -445,6 +445,20 @@ export interface Database {
     resolved_at: Date | null
     version: number
   }
+  introductions: {
+    id: string
+    introducer_actor_id: string
+    party_a_actor_id: string
+    party_b_actor_id: string
+    note: string | null
+    state: 'pending' | 'connected' | 'closed' | 'expired' | 'cancelled'
+    party_a_decision: 'pending' | 'accepted' | 'declined'
+    party_b_decision: 'pending' | 'accepted' | 'declined'
+    expires_at: Date
+    resolved_at: Date | null
+    created_at: Date
+    updated_at: Date
+  }
   post_likes: {
     id: string
     actor_id: string
