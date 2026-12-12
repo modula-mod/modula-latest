@@ -2,7 +2,7 @@
  * Generated panel: com.example.modula-panel (scratchpad).
  *
  * Forge codegen output — do not hand-edit. The panel is a pure
- * function of the draft + template pin v6:09eafbc14f7fda8143e6e38eca01ba3a16f76b24.
+ * function of the draft + template pin v8:09eafbc14f7fda8143e6e38eca01ba3a16f76b24.
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react'
 import {FlatList, Pressable, StyleSheet, Text, TextInput, View} from 'react-native'

@@ -34,7 +34,7 @@
     "channel": "development",
     "builder": "forge-codegen",
     "provenance": {
-      "manifestSha256": "b6fb48434a7e19d28df959177256ed764d203927ff821cfe87130794f455963f",
+      "manifestSha256": "79fffcdb47ff16bca65e9a873ce9adce000366ac826136adf7338e62f7871f1a",
       "frontendSha256": "8c68fc17b310bf7544a8bcf0583c6309736682c7379b63a493f7441ff039c4b8",
       "files": [
         {

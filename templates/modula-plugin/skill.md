@@ -1,7 +1,7 @@
 # Plugin skill — digital DNA
 
 Machine-readable capability declaration for GAIA, AKI, and the AGI Governor.
-Companion to `plugin.manifest.json` (Forge codegen, template pin v6).
+Companion to `plugin.manifest.json` (Forge codegen, template pin v8).
 
 > Forge codegen consumes this template: the generator records the template
 > commit pin on every draft, and a pin change forces regeneration before the

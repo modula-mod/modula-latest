@@ -122,6 +122,7 @@ import {
   bindManifestIntegrity,
   canonicalPackageBytes,
   deepLinkFor,
+  isCanonicalForgeLinkRoute,
   fail,
   gzippedSize,
   sha256Hex,
@@ -786,8 +787,8 @@ export function parseForgeDraftInput(value: unknown): ForgeDraftInput {
       if (typeof record.target !== 'string' || !MODULE_ID.test(record.target)) {
         fail('FORGE_UNGENERATABLE', `Draft links[${index}].target must be a contribution id`)
       }
-      if (typeof record.route !== 'string' || !record.route.startsWith('/') || record.route.length > 200) {
-        fail('FORGE_UNGENERATABLE', `Draft links[${index}].route must be a path starting with /`)
+      if (typeof record.route !== 'string' || !isCanonicalForgeLinkRoute(record.target as string, record.route)) {
+        fail('FORGE_UNGENERATABLE', `Draft links[${index}].route must be /module/${record.target as string} with optional plain local segments (no .., //, query, fragment or placeholders), at most 200 characters`)
       }
       if (typeof record.label !== 'string' || record.label.length < 1 || record.label.length > 80) {
         fail('FORGE_UNGENERATABLE', `Draft links[${index}].label must be 1..80 characters`)
@@ -3418,7 +3419,7 @@ export function navigationLinkItems(input: ForgeDraftInput): Array<Record<string
     id: `${input.moduleId}.link.${link.target.split('.').at(-1)}`,
     title: link.label,
     route: link.route,
-    deepLink: deepLinkFor(link.target, link.route, link.context),
+    deepLink: deepLinkFor(link.target, link.route),
     target: link.target,
     ...(link.context !== undefined ? {context: {...link.context}} : {}),
   }))
@@ -3546,8 +3547,8 @@ export function validateFamilyMemberSelf(member: ForgeFamilyMember): string[] {
     if (link.target === member.moduleId) {
       failures.push(`Link '${link.label}' targets its own member (${member.moduleId}); links point at other family members`)
     }
-    if (!link.route.startsWith('/')) {
-      failures.push(`Link '${link.label}' route must start with /`)
+    if (!isCanonicalForgeLinkRoute(link.target, link.route)) {
+      failures.push(`Link '${link.label}' route must be the canonical /module/${link.target} path`)
     }
     for (const [key, value] of Object.entries(link.context ?? {})) {
       if (!PLACEHOLDER.test(value)) {
