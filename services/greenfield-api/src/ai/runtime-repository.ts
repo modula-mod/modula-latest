@@ -523,13 +523,23 @@ export class AIProviderRuntimeRepository {
   }
 
   async consumedUnits(limit: Database['ai_usage_limits'], bucketStart: Date): Promise<number> {
+    // One limit and bucket can hold several consumption rows: consumeQuota
+    // keys each row by provider and model as well, so a limit used through
+    // two providers (or two models of one provider) splits across rows.
+    // Reading a single row here under-counted preflight and would have shown
+    // headroom that is not there (find 185). Sum them all. The unit filter
+    // matters too: setUsageLimit can re-point an existing limit id at a
+    // different unit, and rows recorded under the old unit are not units of
+    // the new one. consumed_units is BIGINT, so pg hands the sum back as a
+    // string; coerce before any caller does arithmetic on it.
     const row = await this.db
       .selectFrom('ai_quota_consumption')
-      .select('consumed_units')
+      .select(sql<string>`coalesce(sum(consumed_units), 0)::text`.as('total'))
       .where('limit_id', '=', limit.limit_id)
       .where('bucket_start', '=', bucketStart)
+      .where('unit', '=', limit.unit)
       .executeTakeFirst()
-    return row?.consumed_units ?? 0
+    return Number(row?.total ?? 0)
   }
 
   async consumeQuota(input: {
