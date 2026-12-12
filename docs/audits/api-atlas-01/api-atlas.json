@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/policy-changelog-1212",
-      "sourceSha256": "15b0dd76f2135a5bb69508c8f7bbc7fba4eda5523c254037889595e3e1124c37",
-      "capturedAt": "2026-12-12T22:20:46.824Z",
+      "branch": "fix/screen-event-privacy-1212",
+      "sourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658",
+      "capturedAt": "2026-12-12T23:19:39.845Z",
       "routeCount": 1818
     },
     "status": "PASS"
@@ -3768,6 +3768,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -4303,6 +4304,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -4499,6 +4501,7 @@
           "services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts",
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -7054,6 +7057,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -7520,6 +7524,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -44117,6 +44122,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44235,6 +44241,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44339,6 +44346,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44459,6 +44467,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44564,6 +44573,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44686,6 +44696,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44792,6 +44803,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -44914,6 +44926,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45032,6 +45045,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45144,6 +45158,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45254,6 +45269,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45356,6 +45372,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45462,6 +45479,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45583,6 +45601,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45690,6 +45709,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45808,6 +45828,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -45926,6 +45947,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -46028,6 +46050,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -46136,6 +46159,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -46240,6 +46264,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -46356,6 +46381,7 @@
         "clients": [],
         "server": [],
         "tests": [
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts"
         ]
       },
@@ -147208,6 +147234,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
@@ -147439,6 +147466,7 @@
           "services/greenfield-api/tests/broadcast-channels.test.ts",
           "services/greenfield-api/tests/calls.integration.test.ts",
           "services/greenfield-api/tests/collections-drafts.integration.test.ts",
+          "services/greenfield-api/tests/communities-event-privacy.test.ts",
           "services/greenfield-api/tests/communities.integration.test.ts",
           "services/greenfield-api/tests/community-notes.test.ts",
           "services/greenfield-api/tests/company-pages.integration.test.ts",
