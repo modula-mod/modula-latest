@@ -158,6 +158,7 @@ import {registerCollectionsDraftsRoutes} from './register-collections-drafts-rou
 import {registerInMailStoryDraftsRoutes} from './register-inmail-story-drafts-routes.js'
 import {registerGoalsRoutes} from './register-goals-routes.js'
 import {registerHandlesRoutes} from './register-handles-routes.js'
+import {registerTrustRoutes} from './register-trust-routes.js'
 import {registerFinanceRoutes} from './register-finance-routes.js'
 import {registerProfileTabsRoutes} from './register-profile-tabs-routes.js'
 import {registerProfilePackagesRoutes} from './register-profile-packages-routes.js'
@@ -411,6 +412,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerInMailStoryDraftsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerGoalsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerHandlesRoutes(app, db, {profileConfig, writeConfig, handleCheckConfig, mutationsAllowed})
+  await registerTrustRoutes(app, db, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfileTabsRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerProfilePackagesRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})
   await registerPostComposerRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed})

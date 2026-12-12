@@ -971,11 +971,15 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   }, 60_000)
 
   it('refuses to roll back the forward-only signing issuance boundary', async () => {
+    // 187 (introductions) is reversible and sits above the boundary:
+    // roll it back, prove 186 still refuses, then restore the tip.
+    expect(await migrateDown(adminUrl!)).toBe('187_double_opt_in_introductions')
     await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 186 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
     expect(sharedTip.rows[0]?.id).toBe('186_publisher_signing_issuance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
     expect(sharedVersion.rows[0]?.value).toBe('186')
+    expect(await migrateUp(adminUrl!)).toEqual(['187_double_opt_in_introductions'])
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

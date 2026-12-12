@@ -101,6 +101,7 @@ export type AccountExport = {
   following: Record<string, unknown>[]
   followers: Record<string, unknown>[]
   followRequests: Record<string, unknown>[]
+  introductions: Record<string, unknown>[]
   blocks: Record<string, unknown>[]
   mutes: Record<string, unknown>[]
   conversations: Record<string, unknown>[]
@@ -296,7 +297,7 @@ export class AccountExportService {
         .execute(),
     ])
 
-    const [followingRows, followerRows, followRequests, blocks, mutes] = await Promise.all([
+    const [followingRows, followerRows, followRequests, blocks, mutes, introductionRows] = await Promise.all([
       actorIds.length === 0 ? Promise.resolve([]) : this.db
         .selectFrom('follows')
         .select(['id', 'follower_actor_id', 'followed_actor_id', 'created_at', 'updated_at', 'deleted_at'])
@@ -334,6 +335,19 @@ export class AccountExportService {
         .where('deleted_at', 'is', null)
         .orderBy('created_at', 'desc')
         .execute(),
+      // Introductions (migration 187): the rows this account is part of,
+      // with the decisions selected only to present the exporter's own.
+      actorIds.length === 0 ? Promise.resolve([]) : this.db
+        .selectFrom('introductions')
+        .select(['id', 'introducer_actor_id', 'party_a_actor_id', 'party_b_actor_id', 'note', 'state',
+          'party_a_decision', 'party_b_decision', 'expires_at', 'resolved_at', 'created_at'])
+        .where(eb => eb.or([
+          eb('introducer_actor_id', 'in', actorIds),
+          eb('party_a_actor_id', 'in', actorIds),
+          eb('party_b_actor_id', 'in', actorIds),
+        ]))
+        .orderBy('created_at', 'desc')
+        .execute(),
     ])
     await resolveHandles([
       ...followingRows.map(row => row.followed_actor_id),
@@ -342,6 +356,7 @@ export class AccountExportService {
       ...followRequests.map(row => row.target_actor_id),
       ...blocks.map(row => row.blocked_actor_id),
       ...mutes.map(row => row.muted_actor_id),
+      ...introductionRows.flatMap(row => [row.introducer_actor_id, row.party_a_actor_id, row.party_b_actor_id]),
     ])
 
     const conversationMemberships = actorIds.length === 0 ? [] : await this.db
@@ -771,6 +786,20 @@ export class AccountExportService {
         createdAt: iso(row.created_at),
         updatedAt: iso(row.updated_at),
         resolvedAt: iso(row.resolved_at),
+      })),
+      // Only the exporter's own decision: an export must not become the
+      // way to learn who declined an introduction.
+      introductions: introductionRows.map(row => ({
+        id: row.id,
+        introducerHandle: handleByActorId.get(row.introducer_actor_id) ?? null,
+        partyHandles: [handleByActorId.get(row.party_a_actor_id) ?? null, handleByActorId.get(row.party_b_actor_id) ?? null],
+        note: row.note,
+        state: row.state,
+        yourDecision: actorIds.includes(row.party_a_actor_id) ? row.party_a_decision
+          : actorIds.includes(row.party_b_actor_id) ? row.party_b_decision : null,
+        expiresAt: iso(row.expires_at),
+        resolvedAt: iso(row.resolved_at),
+        createdAt: iso(row.created_at),
       })),
       blocks: blocks.map(row => ({
         id: row.id,

@@ -1,6 +1,7 @@
 import {sql} from 'kysely'
 import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
+import {policyNormaliseHandle} from '../accounts/handle.js'
 
 export type ImpersonationSignal = 'handle_similarity' | 'display_name_match' | 'report'
 export type ImpersonationAlertState = 'open' | 'dismissed' | 'confirmed'
@@ -33,9 +34,39 @@ export function handleDistance(a: string, b: string): number {
 }
 
 /**
- * One account impersonating another, as P19 defines it: a handle within
- * edit distance 2 of the verified handle (after normalisation), or an exact
- * display-name match on a different handle. Returns the strongest signal.
+ * Display names compared the way a reader reads them: case, spacing and
+ * diacritics folded, so "Stefan" with and without its diacritic is one
+ * name. Handles are ASCII by validation; display names are not.
+ */
+export function normalizeDisplayName(name: string): string {
+  return name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+/**
+ * One account impersonating another (P19, tightened 2026-12-12, Matei's
+ * ideas Modula 16). Three corrections to the first version:
+ *
+ * 1. A separator or leet variant of the verified handle is the STRONGEST
+ *    signal, not the same account. The old code returned null whenever
+ *    the normalised handles were equal, so `andrei.modula` versus
+ *    `andreimodula` -- the textbook impersonation -- could never alert.
+ *    Only the identical handle (case aside) is the same account, and the
+ *    scan already excludes the caller's own row. Distance is measured on
+ *    the policy normalisation the handle namespace already uses, so
+ *    `m0dula` and `modula` are distance 0 here too.
+ * 2. An exact display-name match alone no longer alerts. Common
+ *    Romanian names are common: two people called Andrei Popescu with
+ *    unrelated handles are two people, and alerting on the name alone
+ *    would fill the review queue with neighbours. The name corroborates
+ *    a handle that is already close or that contains the verified
+ *    handle; it is never sufficient by itself.
+ * 3. Short handles get a shorter leash: distance 2 on a five-letter
+ *    handle is a different word, so under seven characters only
+ *    distance 1 (or a corroborated distance 2) alerts.
+ *
+ * An alert is a prompt for human review, never an action: nothing here
+ * suspends, renames or labels the suspect.
  */
 export function impersonationSignal(
   verifiedHandle: string,
@@ -43,15 +74,21 @@ export function impersonationSignal(
   suspectHandle: string,
   suspectDisplayName: string,
 ): {signal: ImpersonationSignal; distance: number; displayNameMatch: boolean} | null {
-  // Same handle after normalisation is the same account, not impersonation.
-  if (normalizeHandle(verifiedHandle) === normalizeHandle(suspectHandle)) return null
-  const distance = handleDistance(verifiedHandle, suspectHandle)
-  const displayNameMatch =
-    verifiedDisplayName.trim().length > 0 &&
-    verifiedDisplayName.trim().toLowerCase() === suspectDisplayName.trim().toLowerCase() &&
-    normalizeHandle(verifiedHandle) !== normalizeHandle(suspectHandle)
-  if (distance <= MAX_HANDLE_DISTANCE) return {signal: 'handle_similarity', distance, displayNameMatch}
-  if (displayNameMatch) return {signal: 'display_name_match', distance, displayNameMatch}
+  const raw = (h: string) => h.replace(/^@/, '').trim().toLowerCase()
+  if (raw(verifiedHandle) === raw(suspectHandle)) return null
+  const left = policyNormaliseHandle(normalizeHandle(verifiedHandle))
+  const right = policyNormaliseHandle(normalizeHandle(suspectHandle))
+  const distance = handleDistance(left, right)
+  const verifiedName = normalizeDisplayName(verifiedDisplayName)
+  const displayNameMatch = verifiedName.length > 0 && verifiedName === normalizeDisplayName(suspectDisplayName)
+  if (distance === 0) return {signal: 'handle_similarity', distance, displayNameMatch}
+  const shortest = Math.min(left.length, right.length)
+  const allowed = shortest < 7 && !displayNameMatch ? 1 : MAX_HANDLE_DISTANCE
+  if (distance <= allowed) return {signal: 'handle_similarity', distance, displayNameMatch}
+  const contains = shortest >= 5 && (left.includes(right) || right.includes(left))
+  if (displayNameMatch && (contains || distance <= MAX_HANDLE_DISTANCE + 1)) {
+    return {signal: 'display_name_match', distance, displayNameMatch}
+  }
   return null
 }
 
@@ -204,8 +241,8 @@ export class ImpersonationService {
       conflict('Impersonation monitoring requires a verified account or an active paid verified tier')
     }
     const normalized = normalizeHandle(owner.handle)
-    const minLength = Math.max(1, owner.handle.length - MAX_HANDLE_DISTANCE)
-    const maxLength = owner.handle.length + MAX_HANDLE_DISTANCE
+    const minLength = Math.max(1, owner.handle.length - (MAX_HANDLE_DISTANCE + 1))
+    const maxLength = owner.handle.length + MAX_HANDLE_DISTANCE + 1
     const candidates = await this.db
       .selectFrom('greenfield_accounts as suspect')
       .innerJoin('actors as suspect_actor', 'suspect_actor.account_id', 'suspect.account_id')
@@ -218,7 +255,7 @@ export class ImpersonationService {
       .where('suspect.account_id', '<>', accountId)
       .where('suspect.status', '=', 'active')
       .where('suspect_actor.deleted_at', 'is', null)
-      // Prefilter only: length within 2, either handle containing the other,
+      // Prefilter only: length within 3, either handle containing the other,
       // or an exact display-name match. The exact Levenshtein / name check
       // runs in code afterwards, so over-matching here only costs a scan.
       .where(

@@ -407,6 +407,7 @@ export const RULES = [
   {id: "R-post-saves", prefix: "post_saves", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Saves are private curation."},
   {id: "R-follows", prefix: "follows", owner: "social", privacy: "account-private", replication: "replicable", notes: "The social graph moves with the account (in-app MX-00 copy; V3 EXT-018)."},
   {id: "R-follow-requests", prefix: "follow_requests", owner: "social", privacy: "account-private", replication: "replicable", notes: "Pending edges move with the account; the destination re-confirms them."},
+  {id: "R-introductions", prefix: "introductions", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Double opt-in introduction consent records, including who declined; the decisions are private even from the other parties, so the row never leaves the home node."},
   {id: "R-blocks", prefix: "blocks", owner: "social", privacy: "account-private", replication: "replicable", notes: "Blocks move with the account (in-app MX-00 copy)."},
   {id: "R-mutes", prefix: "mutes", owner: "social", privacy: "account-private", replication: "replicable", notes: "Mutes move with the account (in-app MX-00 copy)."},
   {id: "R-reports", prefix: "reports", owner: "social", privacy: "account-private", replication: "non-replicable", notes: "Abuse reports are node-local; they never move."},
