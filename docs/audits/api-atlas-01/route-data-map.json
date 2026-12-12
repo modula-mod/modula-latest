@@ -12004,6 +12004,30 @@
     "confidence": "method-level-static",
     "evidence": []
   },
+  "GET /v1/legal/policies": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/legal/policies/:documentId": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
+  "GET /v1/legal/policies/:documentId/diff": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "unresolved",
+    "evidence": []
+  },
   "GET /v1/link-previews": {
     "reads": [
       "greenfield_link_previews"
