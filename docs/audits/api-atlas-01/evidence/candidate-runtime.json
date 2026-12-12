@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T19:41:11.697Z",
+  "capturedAt": "2026-12-12T22:31:22.797Z",
   "source": {
-    "branch": "feature/greenfield-online-signing-issuance-20261205",
-    "headAtCapture": "dbf9891518fd48edaad76e5876fb1bd420a40479",
+    "branch": "feat/moliboo-presence-1212",
+    "headAtCapture": "cbfe870ce91b044a389fa0bfbe18b376af655f15",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "78a8270fa20240473732e440eeaae7dc6c9e38a720a1dc2a0cfdfcb7676144ec"
+    "apiSourceSha256": "7d1641d5b02c9ce652185d3a1641cf6071dee5fb5f6ea53393c5b8b85aabee1b"
   },
   "runtimeRoutes": [
     {
@@ -20408,6 +20408,290 @@
               "minimum": 1,
               "maximum": 50,
               "default": 50
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/presence",
+      "path": "/v1/me/moliboo/presence",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/presence",
+      "path": "/v1/me/moliboo/presence",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/presence/return",
+      "path": "/v1/me/moliboo/presence/return",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/moliboo/presence/quiet",
+      "path": "/v1/me/moliboo/presence/quiet",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hours"
+          ],
+          "properties": {
+            "hours": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 72
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/moliboo/presence/quiet",
+      "path": "/v1/me/moliboo/presence/quiet",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/passport",
+      "path": "/v1/me/moliboo/passport",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/passport",
+      "path": "/v1/me/moliboo/passport",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/moliboo/passport",
+      "path": "/v1/me/moliboo/passport",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "language": {
+              "type": "string",
+              "enum": [
+                "system",
+                "en",
+                "ro",
+                "ro-en"
+              ]
+            },
+            "plainLanguage": {
+              "type": "boolean"
+            },
+            "literalFirst": {
+              "type": "boolean"
+            },
+            "pace": {
+              "type": "string",
+              "enum": [
+                "slow",
+                "normal",
+                "fast"
+              ]
+            },
+            "verbosity": {
+              "type": "string",
+              "enum": [
+                "brief",
+                "normal",
+                "detailed"
+              ]
+            },
+            "captions": {
+              "type": "string",
+              "enum": [
+                "always",
+                "on-request",
+                "off"
+              ]
+            },
+            "humour": {
+              "type": "string",
+              "enum": [
+                "off",
+                "gentle",
+                "playful"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/dictionary",
+      "path": "/v1/me/moliboo/dictionary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/dictionary",
+      "path": "/v1/me/moliboo/dictionary",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/dictionary/export",
+      "path": "/v1/me/moliboo/dictionary/export",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/dictionary/export",
+      "path": "/v1/me/moliboo/dictionary/export",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/moliboo/dictionary",
+      "path": "/v1/me/moliboo/dictionary",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "term",
+            "meaning"
+          ],
+          "properties": {
+            "term": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "meaning": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 400
+            },
+            "useInChat": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "DELETE",
+      "url": "/v1/me/moliboo/dictionary/:entryId",
+      "path": "/v1/me/moliboo/dictionary/:entryId",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entryId"
+          ],
+          "properties": {
+            "entryId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/keys",
+      "path": "/v1/me/keys",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/keys",
+      "path": "/v1/me/keys",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/me/keys/revoke",
+      "path": "/v1/me/keys/revoke",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keyId"
+          ],
+          "properties": {
+            "keyId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           }
         }

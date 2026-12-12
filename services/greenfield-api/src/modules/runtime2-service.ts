@@ -468,6 +468,9 @@ export class GreenfieldModuleRuntime2Service {
         .where('permission', '=', permission)
         .executeTakeFirst()
       if (!row || row.state !== 'granted') throw moduleError('FORBIDDEN', `Module service permission denied: ${permission}`)
+      // Keys on the Ring (187): last-used is stamped only on real enforcement.
+      await sql`UPDATE greenfield_module_permission_states SET last_used_at = NOW()
+        WHERE installation_id = ${providerInstallationId} AND permission = ${permission}`.execute(this.db)
     }
   }
 

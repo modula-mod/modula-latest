@@ -12907,9 +12907,12 @@
       "greenfield_message_pins",
       "greenfield_module_installation_settings",
       "greenfield_module_releases",
+      "greenfield_moliboo_communication_passport",
+      "greenfield_moliboo_dictionary_entries",
       "greenfield_moliboo_genesis_certificates",
       "greenfield_moliboo_genesis_dna",
       "greenfield_moliboo_genesis_instances",
+      "greenfield_moliboo_presence_state",
       "greenfield_nodus_backup_consents",
       "greenfield_nodus_backup_snapshots",
       "greenfield_post_drafts",
@@ -13957,6 +13960,32 @@
       "services/greenfield-api/src/domains/drafts/inmail-drafts.ts#toDto"
     ]
   },
+  "GET /v1/me/keys": {
+    "reads": [
+      "greenfield_ai_account_preferences",
+      "greenfield_module_permission_states"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#listKeys"
+    ]
+  },
+  "POST /v1/me/keys/revoke": {
+    "reads": [],
+    "writes": [
+      "greenfield_ai_account_preferences",
+      "greenfield_module_permission_states"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#revokeKey"
+    ]
+  },
   "GET /v1/me/mascot-progress": {
     "reads": [
       "greenfield_mascot_progress"
@@ -14071,6 +14100,62 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion"
     ]
   },
+  "GET /v1/me/moliboo/dictionary": {
+    "reads": [
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#entryDto",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#listDictionary"
+    ]
+  },
+  "PUT /v1/me/moliboo/dictionary": {
+    "reads": [
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#entryDto",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#upsertDictionaryEntry"
+    ]
+  },
+  "DELETE /v1/me/moliboo/dictionary/:entryId": {
+    "reads": [
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "writes": [
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#deleteDictionaryEntry"
+    ]
+  },
+  "GET /v1/me/moliboo/dictionary/export": {
+    "reads": [
+      "greenfield_moliboo_dictionary_entries"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#entryDto",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#listDictionary"
+    ]
+  },
   "GET /v1/me/moliboo/events": {
     "reads": [
       "greenfield_moliboo_events"
@@ -14157,6 +14242,98 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#getGenesisForAccount",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#loadCompanion",
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#revealCompanion"
+    ]
+  },
+  "GET /v1/me/moliboo/passport": {
+    "reads": [
+      "greenfield_moliboo_communication_passport"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#getPassport"
+    ]
+  },
+  "PUT /v1/me/moliboo/passport": {
+    "reads": [
+      "greenfield_moliboo_communication_passport"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_moliboo_communication_passport"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#getPassport",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#setPassport"
+    ]
+  },
+  "GET /v1/me/moliboo/presence": {
+    "reads": [
+      "greenfield_moliboo_presence_state"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#getPresence",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#row"
+    ]
+  },
+  "DELETE /v1/me/moliboo/presence/quiet": {
+    "reads": [
+      "greenfield_moliboo_presence_state"
+    ],
+    "writes": [
+      "greenfield_moliboo_presence_state"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#endQuiet",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#getPresence",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#row"
+    ]
+  },
+  "POST /v1/me/moliboo/presence/quiet": {
+    "reads": [
+      "greenfield_moliboo_presence_state"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_moliboo_presence_state"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#getPresence",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#row",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#startQuiet"
+    ]
+  },
+  "POST /v1/me/moliboo/presence/return": {
+    "reads": [
+      "greenfield_moliboo_presence_state",
+      "intelligence_missions",
+      "intelligence_runs"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_moliboo_presence_state"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#recordReturn",
+      "services/greenfield-api/src/domains/moliboo-presence/service.ts#row"
     ]
   },
   "GET /v1/me/moliboos/:instanceId/bonding": {
@@ -17102,6 +17279,7 @@
       "greenfield_module_storage_allocations"
     ],
     "writes": [
+      "greenfield_module_permission_states",
       "greenfield_module_service_invocations"
     ],
     "emits": [],
