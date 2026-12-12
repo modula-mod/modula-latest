@@ -139,6 +139,84 @@ describeIfDb('Gubic home (continue playing, opt-in friend activity)', () => {
     expect((await home.home(users.me.accountId, new Date(now.getTime() + 31 * 24 * 3_600_000))).friendActivity).toEqual([])
   })
 
+  it('never shares a hidden or removed game, achievement included (review 6310584952)', async () => {
+    await home.updateSharing(users.friend.accountId, {shareAchievements: true})
+    expect((await home.home(users.me.accountId, now)).friendActivity.map(item => item.kind))
+      .toEqual(['achievement', 'recentlyPlayed'])
+    // Hidden after the unlock: both kinds disappear, not just the play.
+    await db.updateTable('greenfield_gubic_library_items').set({hidden: true})
+      .where('account_id', '=', users.friend.accountId).where('game_id', '=', GAME).execute()
+    expect((await home.home(users.me.accountId, now)).friendActivity).toEqual([])
+    await db.updateTable('greenfield_gubic_library_items').set({hidden: false})
+      .where('account_id', '=', users.friend.accountId).where('game_id', '=', GAME).execute()
+    expect((await home.home(users.me.accountId, now)).friendActivity).toHaveLength(2)
+    // Removed from the library altogether: fail closed the same way.
+    await db.deleteFrom('greenfield_gubic_library_items')
+      .where('account_id', '=', users.friend.accountId).where('game_id', '=', GAME).execute()
+    expect((await home.home(users.me.accountId, now)).friendActivity).toEqual([])
+    await played(users.friend.accountId, GAME, new Date(now.getTime() - 3_600_000))
+    // Own Continue Playing honours hidden too.
+    await db.updateTable('greenfield_gubic_library_items').set({hidden: true})
+      .where('account_id', '=', users.me.accountId).where('game_id', '=', GAME).execute()
+    expect((await home.home(users.me.accountId, now)).continuePlaying).toEqual([])
+    await db.updateTable('greenfield_gubic_library_items').set({hidden: false})
+      .where('account_id', '=', users.me.accountId).where('game_id', '=', GAME).execute()
+  })
+
+  it('scopes the friend graph to the primary identity, never pooling actors (review 6310584952)', async () => {
+    const secondary = async (accountId: string, label: string) => {
+      const id = `actor-secondary-${label}-${suffix}`
+      await db.insertInto('actors').values({id, account_id: accountId, kind: 'person', created_at: now, updated_at: now, deleted_at: null, version: 1}).execute()
+      return id
+    }
+    const shareAll = async (accountId: string) => {
+      await played(accountId, GAME, new Date(now.getTime() - 3_600_000))
+      await db.insertInto('greenfield_gubic_achievement_unlocks').values({
+        account_id: accountId, game_id: GAME, achievement_key: 'first-star',
+        session_id: null, unlocked_at: new Date(now.getTime() - 1_800_000),
+      }).execute()
+      await home.updateSharing(accountId, {shareRecentlyPlayed: true, shareAchievements: true})
+    }
+    const mySecondary = await secondary(users.me.accountId, 'me')
+
+    // Split mutuality: my secondary follows their primary, their
+    // primary follows my primary, and my primary is mutual only with
+    // their secondary. Pooled across actors this looked mutual twice;
+    // primary to primary it never is.
+    const split = await createUser(`ghsplit${suffix}`.slice(0, 20))
+    const splitSecondary = await secondary(split.accountId, 'split')
+    await follow(mySecondary, split.actorId)
+    await follow(split.actorId, users.me.actorId)
+    await follow(users.me.actorId, splitSecondary)
+    await follow(splitSecondary, users.me.actorId)
+    await shareAll(split.accountId)
+
+    // Primary-mutual, but a secondary identity is Invisible: the
+    // account-level activity is suppressed whole.
+    const masked = await createUser(`ghmasked${suffix}`.slice(0, 20))
+    const maskedSecondary = await secondary(masked.accountId, 'masked')
+    await follow(users.me.actorId, masked.actorId)
+    await follow(masked.actorId, users.me.actorId)
+    await db.insertInto('greenfield_actor_presence').values({actor_id: maskedSecondary, last_active_at: now, focus_masked: true, focus_idle_pinned: false}).execute()
+    await shareAll(masked.accountId)
+
+    // Primary-mutual, but a block exists between secondary identities.
+    const xblocked = await createUser(`ghxblock${suffix}`.slice(0, 20))
+    const xblockedSecondary = await secondary(xblocked.accountId, 'xblock')
+    await follow(users.me.actorId, xblocked.actorId)
+    await follow(xblocked.actorId, users.me.actorId)
+    await db.insertInto('blocks').values({id: `xblock-${suffix}`, blocker_actor_id: xblockedSecondary, blocked_actor_id: mySecondary} as any).execute()
+    await shareAll(xblocked.accountId)
+
+    const handles = (await home.home(users.me.accountId, now)).friendActivity.map(item => item.identity.handle)
+    expect(handles.some(handle => handle.startsWith('ghsplit'))).toBe(false)
+    expect(handles.some(handle => handle.startsWith('ghmasked'))).toBe(false)
+    expect(handles.some(handle => handle.startsWith('ghxblock'))).toBe(false)
+    // The plain primary-mutual friend is unaffected.
+    expect(handles.every(handle => handle.startsWith('ghfriend'))).toBe(true)
+    expect(handles).toHaveLength(2)
+  })
+
   it('validates the sharing choice and serves it over the routes', async () => {
     await expect(home.updateSharing(users.me.accountId, {})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
     await expect(home.updateSharing(users.me.accountId, {shareRecentlyPlayed: 'yes'})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})

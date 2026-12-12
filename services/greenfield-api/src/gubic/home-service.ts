@@ -144,11 +144,18 @@ export class GubicHomeService {
           .where('last_played_at', '>=', since).execute()
         : [],
       achievementAccounts.length
+        // Inner join on a visible library item, deliberately: a game
+        // hidden after the unlock, or removed from the library
+        // altogether, shares no achievement either. Fail closed —
+        // removal is at least as strong a signal as hiding.
         ? this.db.selectFrom('greenfield_gubic_achievement_unlocks as unlock')
           .innerJoin('greenfield_gubic_achievements as achievement', join => join
             .onRef('achievement.game_id', '=', 'unlock.game_id').onRef('achievement.achievement_key', '=', 'unlock.achievement_key'))
+          .innerJoin('greenfield_gubic_library_items as library', join => join
+            .onRef('library.account_id', '=', 'unlock.account_id').onRef('library.game_id', '=', 'unlock.game_id'))
           .select(['unlock.account_id', 'unlock.game_id', 'unlock.achievement_key', 'unlock.unlocked_at', 'achievement.title'])
           .where('unlock.account_id', 'in', achievementAccounts)
+          .where('library.hidden', '=', false)
           .where('unlock.unlocked_at', '>=', since).execute()
         : [],
     ])
@@ -180,34 +187,66 @@ export class GubicHomeService {
       .slice(0, ACTIVITY_LIMIT)
   }
 
+  /**
+   * Identity-scoped, not pooled across person actors. Gubic play state
+   * is account-level and a session carries no acting actor, so the
+   * only identity it can honestly be attributed to is the primary one
+   * (actor-<accountId>, created at registration; secondary identities
+   * come from identity transfer). Mutuality is therefore primary to
+   * primary only: a secondary following someone, or being followed by
+   * them, never completes a mutual pair. Suppression runs the other
+   * way and fails closed, because the activity being shown is
+   * account-level: a block in either direction between ANY person
+   * actors of the two accounts, or an Invisible Focus on ANY of the
+   * friend's person actors, hides the whole account.
+   */
   private async friends(accountId: string) {
-    const ownActors = (await this.db.selectFrom('actors').select('id')
-      .where('account_id', '=', accountId).where('kind', '=', 'person').where('deleted_at', 'is', null).execute())
-      .map(row => row.id)
-    if (!ownActors.length) return []
-    const [following, followers, blocks] = await Promise.all([
+    const ownPrimary = `actor-${accountId}`
+    const ownActors = await this.db.selectFrom('actors').select('id')
+      .where('account_id', '=', accountId).where('kind', '=', 'person').where('deleted_at', 'is', null).execute()
+    if (!ownActors.some(actor => actor.id === ownPrimary)) return []
+    const [following, followers] = await Promise.all([
       this.db.selectFrom('follows').select('followed_actor_id')
-        .where('follower_actor_id', 'in', ownActors).where('deleted_at', 'is', null).execute(),
+        .where('follower_actor_id', '=', ownPrimary).where('deleted_at', 'is', null).execute(),
       this.db.selectFrom('follows').select('follower_actor_id')
-        .where('followed_actor_id', 'in', ownActors).where('deleted_at', 'is', null).execute(),
-      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id'])
-        .where(eb => eb.or([eb('blocker_actor_id', 'in', ownActors), eb('blocked_actor_id', 'in', ownActors)]))
-        .where('deleted_at', 'is', null).execute(),
+        .where('followed_actor_id', '=', ownPrimary).where('deleted_at', 'is', null).execute(),
     ])
     const followerSet = new Set(followers.map(row => row.follower_actor_id))
-    const blocked = new Set(blocks.flatMap(row => [row.blocker_actor_id, row.blocked_actor_id]))
     const mutual = [...new Set(following.map(row => row.followed_actor_id))]
-      .filter(actorId => followerSet.has(actorId) && !blocked.has(actorId) && !ownActors.includes(actorId))
+      .filter(actorId => followerSet.has(actorId) && actorId !== ownPrimary)
     if (!mutual.length) return []
 
-    const [actors, presence] = await Promise.all([
-      this.db.selectFrom('actors').select(['id', 'account_id'])
-        .where('id', 'in', mutual).where('kind', '=', 'person').where('deleted_at', 'is', null).execute(),
+    // Primary person actors of other accounts only.
+    const candidates = (await this.db.selectFrom('actors').select(['id', 'account_id'])
+      .where('id', 'in', mutual).where('kind', '=', 'person').where('deleted_at', 'is', null).execute())
+      .filter(actor => actor.account_id && actor.account_id !== accountId && actor.id === `actor-${actor.account_id}`)
+    if (!candidates.length) return []
+
+    const candidateAccounts = candidates.map(actor => actor.account_id!)
+    const friendActors = await this.db.selectFrom('actors').select(['id', 'account_id'])
+      .where('account_id', 'in', candidateAccounts).where('kind', '=', 'person').where('deleted_at', 'is', null).execute()
+    const accountByActor = new Map(friendActors.map(actor => [actor.id, actor.account_id!]))
+    const [blocks, presence] = await Promise.all([
+      this.db.selectFrom('blocks').select(['blocker_actor_id', 'blocked_actor_id'])
+        .where(eb => eb.or([
+          eb.and([eb('blocker_actor_id', 'in', ownActors.map(a => a.id)), eb('blocked_actor_id', 'in', friendActors.map(a => a.id))]),
+          eb.and([eb('blocker_actor_id', 'in', friendActors.map(a => a.id)), eb('blocked_actor_id', 'in', ownActors.map(a => a.id))]),
+        ]))
+        .where('deleted_at', 'is', null).execute(),
       this.db.selectFrom('greenfield_actor_presence').select(['actor_id', 'focus_masked'])
-        .where('actor_id', 'in', mutual).execute(),
+        .where('actor_id', 'in', friendActors.map(actor => actor.id)).execute(),
     ])
-    const invisible = new Set(presence.filter(row => row.focus_masked).map(row => row.actor_id))
-    const visible = actors.filter(actor => actor.account_id && actor.account_id !== accountId && !invisible.has(actor.id))
+    const suppressed = new Set<string>()
+    for (const block of blocks) {
+      for (const actorId of [block.blocker_actor_id, block.blocked_actor_id]) {
+        const account = accountByActor.get(actorId)
+        if (account) suppressed.add(account)
+      }
+    }
+    for (const row of presence) {
+      if (row.focus_masked) suppressed.add(accountByActor.get(row.actor_id)!)
+    }
+    const visible = candidates.filter(actor => !suppressed.has(actor.account_id!))
     if (!visible.length) return []
 
     const [accounts, identities] = await Promise.all([
@@ -218,17 +257,14 @@ export class GubicHomeService {
     ])
     const handleByAccount = new Map(accounts.map(row => [row.account_id, row.primary_handle]))
     const nameByActor = new Map(identities.map(row => [row.actor_id, row.display_name]))
-    // One entry per account even if it somehow has several person actors.
-    const byAccount = new Map<string, {accountId: string; handle: string; displayName: string}>()
-    for (const actor of visible) {
+    // One entry per account by construction: candidates are primary actors.
+    return visible.flatMap(actor => {
       const handle = handleByAccount.get(actor.account_id!)
-      if (!handle || byAccount.has(actor.account_id!)) continue
-      byAccount.set(actor.account_id!, {
+      return handle ? [{
         accountId: actor.account_id!,
         handle,
         displayName: nameByActor.get(actor.id)?.trim() || handle,
-      })
-    }
-    return [...byAccount.values()]
+      }] : []
+    })
   }
 }
