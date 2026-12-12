@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T16:42:30.989Z",
+  "capturedAt": "2026-12-12T17:06:17.936Z",
   "source": {
-    "branch": "feat/find29-gubic-home-1212",
-    "headAtCapture": "66f46915abb76523aabcc95581d3dd1368d3ba27",
+    "branch": "feat/forge-checklist-answer-provenance-1212",
+    "headAtCapture": "754350c25eefadfe80eb7377e48044f68b143d56",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b2bb0fd088c00f5e805da8a785979e252ce9a43f16314b5a1b5cdb3d96cc2e1b"
+    "apiSourceSha256": "97edc02b9ea7090eab6e97072269f0c06567c5c4ec43f23780fced09b7e5c243"
   },
   "runtimeRoutes": [
     {
@@ -28087,6 +28087,115 @@
           }
         }
       },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/forge/drafts/:id/checklist",
+      "path": "/v1/forge/drafts/:id/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/forge/drafts/:id/checklist",
+      "path": "/v1/forge/drafts/:id/checklist",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/forge/drafts/:id/declarations",
+      "path": "/v1/forge/drafts/:id/declarations",
+      "prefix": "",
+      "schema": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/ai/executions/:executionId/provenance",
+      "path": "/v1/ai/executions/:executionId/provenance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/ai/executions/:executionId/provenance",
+      "path": "/v1/ai/executions/:executionId/provenance",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/executions/:executionId/corrections",
+      "path": "/v1/ai/executions/:executionId/corrections",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/ai/executions/:executionId/corrections/:correctionId/withdraw",
+      "path": "/v1/ai/executions/:executionId/corrections/:correctionId/withdraw",
+      "prefix": "",
+      "schema": null,
       "config": null,
       "handler": ""
     },
