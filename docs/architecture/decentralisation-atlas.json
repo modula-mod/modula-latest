@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "c6f23e558d57ec7b50b1f51ad64d0743a7744d07",
-    "migrationTip": "183_product_page_metadata",
+    "migrationsTreeSha": "6697cd0749b7aeacdb4dd2eff983ac6b0b84329e",
+    "migrationTip": "182_product_page_metadata",
     "migrationCount": 181,
     "counts": {
       "tables": 577,
@@ -5088,7 +5088,7 @@
     },
     {
       "table": "greenfield_product_page_revisions",
-      "introducedIn": "183_product_page_metadata.sql",
+      "introducedIn": "182_product_page_metadata.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "greenfield-api",
@@ -5097,7 +5097,7 @@
       "replication": "non-replicable",
       "classificationRule": "R-product-page-revisions",
       "classificationSource": "rule",
-      "notes": "Reviewed product-page metadata (183): pending and rejected rows plus reviewer identity and reasons are node-local moderation state; only the approved page is served, through the API."
+      "notes": "Reviewed product-page metadata (182): pending and rejected rows plus reviewer identity and reasons are node-local moderation state; only the approved page is served, through the API."
     },
     {
       "table": "greenfield_product_privacy_declarations",
@@ -5727,7 +5727,7 @@
     },
     {
       "table": "greenfield_review_developer_responses",
-      "introducedIn": "183_product_page_metadata.sql",
+      "introducedIn": "182_product_page_metadata.sql",
       "source": "migration",
       "owner": "registry",
       "writer": "greenfield-api",
@@ -5736,7 +5736,7 @@
       "replication": "replicable",
       "classificationRule": "R-review-developer-responses",
       "classificationSource": "rule",
-      "notes": "Developer responses to public reviews (183); hidden rows are moderated out at read time, like greenfield_module_reviews."
+      "notes": "Developer responses to public reviews (182); hidden rows are moderated out at read time, like greenfield_module_reviews."
     },
     {
       "table": "greenfield_runtime_session_events",

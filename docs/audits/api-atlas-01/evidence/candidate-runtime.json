@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T03:30:53.745Z",
+  "capturedAt": "2026-12-12T11:19:00.840Z",
   "source": {
     "branch": "feat/product-page-metadata-1212",
-    "headAtCapture": "32e2d3f3923c739682569948acc2c35d13866f07",
+    "headAtCapture": "99dcbd9f5d91e490c9984d60f9e1423c5a18d6a3",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1f6a941763450bbda7feb6a905449d3afe9a07cd1d45ae3dbcf55cc08c54285d"
+    "apiSourceSha256": "a0bcd63341d3ca3d54bf26996a15f5356dfdca25b0848d685ac04db10217bb7a"
   },
   "runtimeRoutes": [
     {
