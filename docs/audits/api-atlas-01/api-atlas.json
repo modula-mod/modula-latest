@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/handle-marketplace-v1",
-      "sourceSha256": "c901b5cbc05ecbe33cd5ff770bab7c218d1e7de46391aa6676655f6d6e83ef39",
-      "capturedAt": "2026-12-12T11:14:50.256Z",
+      "branch": "fix/circuit-event-order-1212",
+      "sourceSha256": "fa9a673ff0ca79172a6b0b233965e4cb1338ce281dd04eb19f95af3626ffa5c9",
+      "capturedAt": "2026-12-12T15:57:48.618Z",
       "routeCount": 1764
     },
     "status": "PASS"
@@ -72448,6 +72448,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -72567,6 +72568,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_revisions",
           "intelligence_circuits"
         ],
@@ -72783,6 +72785,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -72905,6 +72908,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -73125,6 +73129,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -73241,6 +73246,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_revisions",
           "intelligence_circuits",
@@ -73360,6 +73366,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -73483,6 +73490,7 @@
       "data": {
         "reads": [
           "greenfield_developer_organisation_memberships",
+          "intelligence_circuit_events",
           "intelligence_circuit_provenance",
           "intelligence_circuit_reuses",
           "intelligence_circuit_revisions",
@@ -194532,7 +194540,15 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/intelligence/circuits/:circuitId/events"
+        "POST /v1/intelligence/circuits",
+        "DELETE /v1/intelligence/circuits/:circuitId",
+        "POST /v1/intelligence/circuits/:circuitId/activate",
+        "POST /v1/intelligence/circuits/:circuitId/deprecate",
+        "GET /v1/intelligence/circuits/:circuitId/events",
+        "POST /v1/intelligence/circuits/:circuitId/quarantine",
+        "POST /v1/intelligence/circuits/:circuitId/reuse",
+        "POST /v1/intelligence/circuits/:circuitId/revisions",
+        "POST /v1/intelligence/circuits/:circuitId/validate"
       ],
       "routeWrites": [
         "POST /v1/intelligence/circuits",

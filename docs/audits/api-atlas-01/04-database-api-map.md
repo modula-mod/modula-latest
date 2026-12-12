@@ -8372,7 +8372,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `177_intelligence_circuits_service.sql`
-- Routes reading: `GET /v1/intelligence/circuits/:circuitId/events`
+- Routes reading: `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `GET /v1/intelligence/circuits/:circuitId/events`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
 - Routes writing: `POST /v1/intelligence/circuits`, `DELETE /v1/intelligence/circuits/:circuitId`, `POST /v1/intelligence/circuits/:circuitId/activate`, `POST /v1/intelligence/circuits/:circuitId/deprecate`, `POST /v1/intelligence/circuits/:circuitId/quarantine`, `POST /v1/intelligence/circuits/:circuitId/reuse`, `POST /v1/intelligence/circuits/:circuitId/revisions`, `POST /v1/intelligence/circuits/:circuitId/validate`
 - API/worker source reads: `services/greenfield-api/src/intelligence/circuits/service.ts`
 - API/worker source writes: `services/greenfield-api/src/intelligence/circuits/service.ts`

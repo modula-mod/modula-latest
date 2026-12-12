@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T11:14:50.256Z",
+  "capturedAt": "2026-12-12T15:57:48.618Z",
   "source": {
-    "branch": "feat/handle-marketplace-v1",
-    "headAtCapture": "fcb1ff9262987acb53fa9b0d1133807320debfe4",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c901b5cbc05ecbe33cd5ff770bab7c218d1e7de46391aa6676655f6d6e83ef39"
+    "branch": "fix/circuit-event-order-1212",
+    "headAtCapture": "944511b889e6e0a5f4761619fe98ae87f5b56dac",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "fa9a673ff0ca79172a6b0b233965e4cb1338ce281dd04eb19f95af3626ffa5c9"
   },
   "runtimeRoutes": [
     {
