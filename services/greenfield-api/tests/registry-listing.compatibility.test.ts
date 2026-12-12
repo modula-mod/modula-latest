@@ -153,6 +153,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '180_finance',
       '181_handle_marketplace',
       '182_product_page_metadata',
+      '183_gubic_activity_sharing',
     ])
 
     const created = await createServer(loadConfig())
