@@ -523,7 +523,7 @@ export class CommunityService {
   }
 
   async listEvents(communityId: string, viewerActorId: string | null, limit: number, cursor: string | null): Promise<CommunityEventDto[]> {
-    await this.communityAccess(communityId, viewerActorId)
+    const access = await this.communityAccess(communityId, viewerActorId)
     let query = this.db.selectFrom('greenfield_community_events').selectAll()
       .where('community_id', '=', communityId).where('deleted_at', 'is', null)
       .orderBy('starts_at', 'asc').orderBy('event_id', 'asc').limit(limit + 1)
@@ -536,15 +536,15 @@ export class CommunityService {
       ]))
     }
     const rows = await query.execute()
-    return this.eventDtos(rows, viewerActorId)
+    return this.eventDtos(rows, viewerActorId, access.membership)
   }
 
   async getEvent(communityId: string, eventId: string, viewerActorId: string | null): Promise<CommunityEventDto> {
-    await this.communityAccess(communityId, viewerActorId)
+    const access = await this.communityAccess(communityId, viewerActorId)
     const row = await this.db.selectFrom('greenfield_community_events').selectAll()
       .where('community_id', '=', communityId).where('event_id', '=', eventId).where('deleted_at', 'is', null).executeTakeFirst()
     if (!row) throw domainError('NOT_FOUND', 'Community event not found')
-    return this.eventDto(row, viewerActorId)
+    return this.eventDto(row, viewerActorId, access.membership)
   }
 
   async createEvent(
@@ -854,14 +854,32 @@ export class CommunityService {
     }
   }
 
-  private async eventDto(row: Database['greenfield_community_events'], viewerActorId: string | null): Promise<CommunityEventDto> {
-    return (await this.eventDtos([row], viewerActorId))[0]!
+  private async eventDto(
+    row: Database['greenfield_community_events'],
+    viewerActorId: string | null,
+    membership: MembershipRow | null,
+  ): Promise<CommunityEventDto> {
+    return (await this.eventDtos([row], viewerActorId, membership))[0]!
   }
 
   private async eventDtos(
     rows: Database['greenfield_community_events'][],
     viewerActorId: string | null,
+    membership: MembershipRow | null,
   ): Promise<CommunityEventDto[]> {
+    // A public community's events are readable by non-members, but the
+    // meeting link and the exact location name are not part of that: the
+    // title, time and location type stay public, the place itself is for
+    // active members only. There is no coarser location in the schema to
+    // fall back to, so both fields are null rather than approximated.
+    // "Active" means what it means everywhere else in this service
+    // (requireActiveMembership): pending, banned, left and restricted do
+    // not qualify, and neither does an anonymous viewer. Event status
+    // does not change the audience; a cancelled event is gated the same
+    // way. Private communities never reach here for a non-member at all:
+    // communityAccess has already answered 404. The membership is the one
+    // that access check read, not a second query that could disagree.
+    const canSeeEventLocation = membership?.status === 'active' && membership.role !== 'restricted'
     if (rows.length === 0) return []
     const eventIds = rows.map(row => row.event_id)
     const [countRows, viewerRows] = await Promise.all([
@@ -886,7 +904,11 @@ export class CommunityService {
       startsAt: row.starts_at.toISOString(),
       endsAt: row.ends_at.toISOString(),
       timezone: row.timezone,
-      location: {type: row.location_type, name: row.location_name, onlineUrl: row.online_url},
+      location: {
+        type: row.location_type,
+        name: canSeeEventLocation ? row.location_name : null,
+        onlineUrl: canSeeEventLocation ? row.online_url : null,
+      },
       coverAttachmentId: row.cover_attachment_id,
       coverUrl: attachmentUrl(this.config.publicApiUrl, row.cover_attachment_id),
       capacity: row.capacity,
