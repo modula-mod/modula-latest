@@ -205,12 +205,19 @@ export class CommentService {
    * - 'followers': a live follows row (follower = actor, followed = author)
    *   at gate time, so unfollowing after posting removes the right.
    * - 'mentioned': resolved from the post text at gate time with the shared
-   *   mention extractor against active handles. greenfield_mentions alone
-   *   cannot answer this: normal post create, edits and scheduled publish
-   *   never store mention rows, so stored rows would refuse people the post
-   *   plainly mentions (and keep admitting a mention an edit removed).
-   *   Consequence, stated honestly: if a handle is renamed/released and
-   *   re-registered, the text then names its current active holder.
+   *   mention extractor against the ACTING actor's own live profiles.handle
+   *   (profile and actor not deleted, case-insensitive) — never any handle
+   *   of its account. Secondary organisation/team identities and pages have
+   *   their own profiles.handle and no greenfield_handles row, so an
+   *   account/primary-handle match would both refuse a plainly mentioned
+   *   secondary/page identity and admit it (including a page role holder
+   *   from another account) when only the owner's primary was mentioned.
+   *   greenfield_mentions alone cannot answer this: normal post create,
+   *   edits and scheduled publish never store mention rows, so stored rows
+   *   would refuse people the post plainly mentions (and keep admitting a
+   *   mention an edit removed). Consequence, stated honestly: if a handle
+   *   is renamed/released and re-registered, the text then names its
+   *   current live holder.
    * Refusals are FORBIDDEN with a deterministic details.reason.
    */
   private async assertReplyPermission(
@@ -234,17 +241,20 @@ export class CommentService {
     }
     if (post.reply_permission === 'mentioned') {
       const handles = extractMentionHandles(post.text ?? '')
-      const actor = handles.length
-        ? await trx.selectFrom('actors').select('account_id').where('id', '=', actorId).where('deleted_at', 'is', null).executeTakeFirst()
-        : undefined
-      const mentioned = actor?.account_id
-        ? await trx.selectFrom('greenfield_handles').select('handle')
-            .where('handle', 'in', handles)
-            .where('status', '=', 'active')
-            .where('account_id', '=', actor.account_id)
+      // The acting identity itself, not its account: profiles.handle is the
+      // one handle every identity (primary, secondary, page) carries.
+      const identity = handles.length
+        ? await trx.selectFrom('profiles')
+            .innerJoin('actors', 'actors.id', 'profiles.actor_id')
+            .select('profiles.handle as handle')
+            .where('profiles.actor_id', '=', actorId)
+            .where('profiles.deleted_at', 'is', null)
+            .where('actors.deleted_at', 'is', null)
             .executeTakeFirst()
         : undefined
-      if (!mentioned) refuse('Only people mentioned in this post can reply to it', 'reply-permission-mentioned')
+      if (!identity || !handles.includes(identity.handle.toLowerCase())) {
+        refuse('Only people mentioned in this post can reply to it', 'reply-permission-mentioned')
+      }
       return
     }
     // The column CHECK makes this unreachable; fail closed if it ever is not.

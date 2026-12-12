@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "fix/find150a-reply-permission-1212",
-      "sourceSha256": "a28910a11a8230eedf539911b4462a577a6f8d6b54f09c88a54bca07b0a9f34a",
-      "capturedAt": "2026-12-12T07:26:25.082Z",
+      "sourceSha256": "2a904c830ad3719153feca9a8dd4d656421bd53b582849b15d82ad455908d51c",
+      "capturedAt": "2026-12-12T07:41:39.032Z",
       "routeCount": 1760
     },
     "status": "PASS"
@@ -89194,6 +89194,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89304,6 +89305,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89417,6 +89419,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89530,6 +89533,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89638,6 +89642,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89746,6 +89751,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89854,6 +89860,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -89972,6 +89979,7 @@
         "server": [],
         "tests": [
           "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts",
           "services/greenfield-api/tests/identity-transfer.integration.test.ts"
         ]
       },
@@ -121632,7 +121640,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/company-pages.integration.test.ts"
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts"
         ]
       },
       "automatedTest": true,
@@ -121736,7 +121745,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/company-pages.integration.test.ts"
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts"
         ]
       },
       "automatedTest": true,
@@ -121854,7 +121864,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/company-pages.integration.test.ts"
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts"
         ]
       },
       "automatedTest": true,
@@ -121965,7 +121976,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/company-pages.integration.test.ts"
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts"
         ]
       },
       "automatedTest": true,
@@ -122075,7 +122087,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/company-pages.integration.test.ts"
+          "services/greenfield-api/tests/company-pages.integration.test.ts",
+          "services/greenfield-api/tests/find150a-reply-permission.test.ts"
         ]
       },
       "automatedTest": true,
@@ -172959,7 +172972,6 @@
       "sourceReads": [
         "services/greenfield-api/src/accounts/handle.ts",
         "services/greenfield-api/src/domains/account-export/service.ts",
-        "services/greenfield-api/src/domains/comments/service.ts",
         "services/greenfield-api/src/domains/mentions/service.ts"
       ],
       "sourceWrites": [

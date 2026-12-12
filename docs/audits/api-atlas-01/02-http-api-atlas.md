@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T07:26:25.082Z for branch `fix/find150a-reply-permission-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-12T07:41:39.032Z for branch `fix/find150a-reply-permission-1212`; this does not claim deployment.
 
 - Runtime method routes: 1760
 - Application routes: 1254
@@ -39346,7 +39346,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39395,7 +39395,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39444,7 +39444,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39493,7 +39493,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39542,7 +39542,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39591,7 +39591,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39640,7 +39640,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -39689,7 +39689,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -51645,7 +51645,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -51694,7 +51694,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -51743,7 +51743,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -51792,7 +51792,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -51841,7 +51841,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: none observed
-- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`
+- Tests: `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/find150a-reply-permission.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

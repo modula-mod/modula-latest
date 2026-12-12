@@ -4039,7 +4039,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `004_greenfield_sovereign_core.sql`
 - Routes reading: `POST /v1/comments/:commentId/replies`, `GET /v1/me/export`, `POST /v1/posts/:postId/comments`, `POST /v1/posts/:postId/quote`
 - Routes writing: `POST /v1/accounts/me/handle`, `POST /v1/accounts/register`, `PATCH /v1/profiles/me`
-- API/worker source reads: `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/comments/service.ts`, `services/greenfield-api/src/domains/mentions/service.ts`
+- API/worker source reads: `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/mentions/service.ts`
 - API/worker source writes: `services/greenfield-api/src/accounts/service.ts`
 - Disposition: active read/write or ledger/schema table
 

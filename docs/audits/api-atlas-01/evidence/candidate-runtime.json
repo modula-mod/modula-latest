@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T07:26:25.082Z",
+  "capturedAt": "2026-12-12T07:41:39.032Z",
   "source": {
     "branch": "fix/find150a-reply-permission-1212",
-    "headAtCapture": "4b3b4fc37554309287f2dc88d538e1e43a4cacdd",
+    "headAtCapture": "26f6fac8347b35689e4b5c3e35551ebfb257e74b",
     "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "a28910a11a8230eedf539911b4462a577a6f8d6b54f09c88a54bca07b0a9f34a"
+    "apiSourceSha256": "2a904c830ad3719153feca9a8dd4d656421bd53b582849b15d82ad455908d51c"
   },
   "runtimeRoutes": [
     {

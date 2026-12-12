@@ -21,6 +21,8 @@ describeIf('find 150a reply permission', () => {
 
   const call = (user: User, method: string, url: string, payload?: unknown) =>
     app.inject({method: method as any, url, headers: {authorization: `Bearer ${user.accessToken}`}, payload: payload as any})
+  const callAs = (user: User, actorId: string, method: string, url: string, payload?: unknown) =>
+    app.inject({method: method as any, url, headers: {authorization: `Bearer ${user.accessToken}`, 'x-acting-actor': actorId}, payload: payload as any})
   const post = async (text: string, replyPermission?: string) => {
     const res = await call(author, 'POST', '/v1/posts', {text, ...(replyPermission ? {replyPermission} : {})})
     expect(res.statusCode).toBe(201)
@@ -111,6 +113,59 @@ describeIf('find 150a reply permission', () => {
     const edit = await call(author, 'PATCH', `/v1/posts/${p.id}`, {text: 'mention removed', expectedVersion: p.version})
     expect(edit.statusCode).toBe(200)
     expect((await comment(mentioned, p.id)).statusCode).toBe(403)
+  })
+
+  it('mentioned is the acting identity, not its account: secondary/page both directions, page role holder, nested refusal', async () => {
+    const suffix = Date.now().toString(36)
+    const createIdentity = async (kind: string, handle: string) => {
+      const res = await call(mentioned, 'POST', '/v1/me/identities', {kind, handle, displayName: `Identity ${handle}`})
+      expect(res.statusCode, res.body).toBe(201)
+      return res.json().data as {actorId: string; handle: string}
+    }
+    const team = await createIdentity('team', `r150-team-${suffix}`)
+    const page = await createIdentity('organisation', `r150-page-${suffix}`)
+    expect((await call(mentioned, 'POST', `/v1/me/identities/${page.actorId}/page`, {category: 'company'})).statusCode).toBe(201)
+    // Stranger is an Editor of the page from another account.
+    expect((await call(mentioned, 'POST', `/v1/pages/${page.actorId}/roles`, {personHandle: stranger.handle, role: 'editor'})).statusCode).toBe(201)
+    const commentAs = (user: User, actorId: string, postId: string, text = 'hello') =>
+      callAs(user, actorId, 'POST', `/v1/posts/${postId}/comments`, {text})
+
+    // Secondary mentioned (mixed case): admitted acting as itself, and the
+    // primary of the same account is refused — it was not mentioned.
+    const teamPost = await post(`hi @${team.handle.toUpperCase()} only the team`, 'mentioned')
+    const teamOk = await commentAs(mentioned, team.actorId, teamPost.id, 'team here')
+    expect(teamOk.statusCode, teamOk.body).toBe(201)
+    expect(teamOk.json().data.author_actor_id).toBe(team.actorId)
+    const primaryRefused = await comment(mentioned, teamPost.id)
+    expect(primaryRefused.statusCode).toBe(403)
+    expect(reason(primaryRefused)).toBe('reply-permission-mentioned')
+
+    // Page mentioned: admitted acting as the page, including by its Editor
+    // from another account; the owner's primary is still refused.
+    const pagePost = await post(`hi @${page.handle} only the page`, 'mentioned')
+    expect((await commentAs(stranger, page.actorId, pagePost.id, 'editor as page')).statusCode).toBe(201)
+    expect((await comment(mentioned, pagePost.id)).statusCode).toBe(403)
+
+    // Primary-only mention: the primary is admitted, but neither the
+    // secondary nor the page (owner or foreign Editor acting as it) is,
+    // on the comment route or nested under an admitted comment.
+    const primaryPost = await post(`hi @${mentioned.handle} only you personally`, 'mentioned')
+    const primaryOk = await comment(mentioned, primaryPost.id, 'primary here')
+    expect(primaryOk.statusCode).toBe(201)
+    for (const res of [
+      await commentAs(mentioned, team.actorId, primaryPost.id),
+      await commentAs(mentioned, page.actorId, primaryPost.id),
+      await commentAs(stranger, page.actorId, primaryPost.id),
+    ]) {
+      expect(res.statusCode).toBe(403)
+      expect(reason(res)).toBe('reply-permission-mentioned')
+    }
+    const nested = await callAs(stranger, page.actorId, 'POST', `/v1/comments/${primaryOk.json().data.comment_id}/replies`, {text: 'sneak as page'})
+    expect(nested.statusCode).toBe(403)
+    expect(reason(nested)).toBe('reply-permission-mentioned')
+    const nestedTeam = await callAs(mentioned, team.actorId, 'POST', `/v1/comments/${primaryOk.json().data.comment_id}/replies`, {text: 'sneak as team'})
+    expect(nestedTeam.statusCode).toBe(403)
+    expect(reason(nestedTeam)).toBe('reply-permission-mentioned')
   })
 
   it('none refuses everyone else but never the author; everyone admits a stranger; invalid permission is a 400', async () => {
