@@ -579,6 +579,7 @@ export const WRITER_FALLBACKS = {
   greenfield_moliboo_outfit_sets: {writer: "system", reason: "Seeded catalogue (same pattern as items/buffs); service reads."},
   greenfield_moliboo_quests: {writer: "system", reason: "Seeded catalogue; service reads."},
   greenfield_moliboo_skills: {writer: "system", reason: "Seeded catalogue; service reads."},
+  greenfield_moliboo_inventory_entitlements: {writer: "greenfield-api", reason: "I1 inventory unlock entitlements (migration 186); the only I1 effect is an act (name_change), so no application write site exists yet. I2/I3 unlock scrolls write here through domains/moliboo-inventory; API reads and exports."},
   greenfield_premium_catalogue_versions: {writer: "system", reason: "Seeded by migration (1 INSERT); service reads."},
   greenfield_premium_tiers: {writer: "system", reason: "Seeded by migration (1 INSERT); service reads."},
   greenfield_premium_capabilities: {writer: "system", reason: "Seeded by migration; service reads."},

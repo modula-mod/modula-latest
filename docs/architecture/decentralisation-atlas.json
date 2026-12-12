@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "2134d5128c7d77681252bbd85a2ddec28a4139ec",
-    "migrationTip": "185_explainable_notifications",
-    "migrationCount": 185,
+    "migrationsTreeSha": "94b63a29904423579d1216e6f98428f6047cdc14",
+    "migrationTip": "186_moliboo_inventory_scrolls",
+    "migrationCount": 186,
     "counts": {
-      "tables": 584,
+      "tables": 591,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 291,
         "secret": 30,
         "internal": 163
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 328
+        "non-replicable": 335
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 464,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 31
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 22,
         "modules": 97,
-        "moliboo": 33,
+        "moliboo": 40,
         "newsroom": 3,
         "notifications": 12,
         "platform": 26,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 60
+      "writerFromFallback": 61
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -4457,6 +4457,67 @@
       "notes": "Wardrobe/inventory moves with the account (in-app MX-00 copy: module-supported items; V3 EXT-042)."
     },
     {
+      "table": "greenfield_moliboo_inventory_entitlements",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "fallback",
+      "writerFallbackReason": "I1 inventory unlock entitlements (migration 186); the only I1 effect is an act (name_change), so no application write site exists yet. I2/I3 unlock scrolls write here through domains/moliboo-inventory; API reads and exports.",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_grants",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_instances",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_ledger",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_inventory_stacks",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_moliboo_items",
       "introducedIn": "083_moliboo_game_systems.sql",
       "source": "migration",
@@ -4571,6 +4632,30 @@
       "classificationRule": "R-moliboo-mkt-transfers",
       "classificationSource": "rule",
       "notes": "Transfer history asserted as metadata only."
+    },
+    {
+      "table": "greenfield_moliboo_name_history",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_moliboo_naming_state",
+      "introducedIn": "186_moliboo_inventory_scrolls.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_moliboo_outfit_sets",
