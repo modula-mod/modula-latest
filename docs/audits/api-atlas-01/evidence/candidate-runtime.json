@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T03:28:37.583Z",
+  "capturedAt": "2026-12-12T11:28:03.231Z",
   "source": {
     "branch": "feat/explainable-notifications-1212",
-    "headAtCapture": "03c455265eefa0a4fb2a401b980d8d68c384a9d2",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "6849649607cab98ec64d63669753f6945924f53863a91fd0ecf49274d027abb1"
+    "headAtCapture": "e1c613b5a6d989dc498163b330452a3c1b4c43d0",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "518b6b938067de7939c4596dc62102dec636dd7dfc035ecec00c7f7e55e78ef0"
   },
   "runtimeRoutes": [
     {
