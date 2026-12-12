@@ -15,7 +15,7 @@
  * to a source that really was in that execution's context (anything else
  * is refused). The ledger records no source owner, so no producer can be
  * flagged yet -- `flagScope: 'owner_only'` states that rather than
- * pretending a notification happened. Events are append-only (185).
+ * pretending a notification happened. Events are append-only (184).
  *
  * Nodus on-device answers never reach this service and are out of scope.
  */

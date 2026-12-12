@@ -67,5 +67,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON forge_draft_declarations, ai_answer_corr
 GRANT SELECT, INSERT ON ai_answer_correction_events TO modula_api, modula_worker;
 GRANT SELECT ON forge_draft_declarations, ai_answer_corrections, ai_answer_correction_events TO modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '185')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '184')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

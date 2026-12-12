@@ -2,7 +2,7 @@
  * Find 25: live, server-evaluated Forge submission checklist.
  *
  * Every row is evaluated here, on the server, from the stored draft, its
- * uploaded assets, the creator's stored declarations (migration 185) and
+ * uploaded assets, the creator's stored declarations (migration 184) and
  * the stored server-validation result -- never from client-supplied
  * pass/fail. It is guidance, not approval: `guidanceNotApproval` is always
  * true, `canSubmitForReview` re-proves the submit gate (validated +
