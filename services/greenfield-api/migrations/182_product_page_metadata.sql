@@ -17,9 +17,7 @@
 -- published or superseded release of the same product - validated in the
 -- service at submit time and re-checked at read time, never external URLs.
 --
--- Numbering: 181 is the open Codex signing draft (#426) and 182 is Handles
--- (#441); 182 avoids both. Repository validation will report the 181/182
--- gap until those land - that is sequencing, not a collision.
+-- Numbering: 182 follows 181_handle_marketplace (#441).
 -- No sequences (ledger-security sequence-coverage check).
 
 CREATE TABLE greenfield_product_page_revisions (

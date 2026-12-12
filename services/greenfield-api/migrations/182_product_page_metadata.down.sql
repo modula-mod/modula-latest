@@ -1,6 +1,6 @@
--- Rollback for 181_product_page_metadata: drop the two new tables and
--- restore the prior schema version. Reviewed product pages and developer
--- responses exist only from 181 onward, so nothing needs converting back;
+-- Rollback for 182_product_page_metadata: drop the two new tables and
+-- restore the prior schema version (181). Reviewed product pages and developer
+-- responses exist only from 182 onward, so nothing needs converting back;
 -- releases, presentation assets and reviews are untouched.
 
 DROP TABLE IF EXISTS greenfield_review_developer_responses;

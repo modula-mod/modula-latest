@@ -222,6 +222,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '178_intelligence_governance_tiers',
       '179_intelligence_ledger_privacy',
       '180_finance',
+      '181_handle_marketplace',
       '182_product_page_metadata',
     ])
     const verified = new pg.Client({connectionString: predecessorUrl})
@@ -309,6 +310,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
     // 171 is reversible (post edit text cap): the next migrateDown rolls it back to 170,
     // and the sequence below then walks the chain back through 170, 169, 168 and on to 136.
     expect(await migrateDown(freshUrl)).toBe('182_product_page_metadata')
+    expect(await migrateDown(freshUrl)).toBe('181_handle_marketplace')
     expect(await migrateDown(freshUrl)).toBe('180_finance')
     expect(await migrateDown(freshUrl)).toBe('179_intelligence_ledger_privacy')
     expect(await migrateDown(freshUrl)).toBe('178_intelligence_governance_tiers')
@@ -744,6 +746,7 @@ describeIfDb.sequential('API-FIX-01, module-platform, distribution, Premium and 
       '178_intelligence_governance_tiers',
       '179_intelligence_ledger_privacy',
       '180_finance',
+      '181_handle_marketplace',
       '182_product_page_metadata',
     ])
     const status = await migrateStatus(qaUrl)

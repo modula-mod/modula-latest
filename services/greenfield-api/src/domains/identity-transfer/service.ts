@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {sql} from 'kysely'
 import type {ModulaDb} from '../../database/client.js'
-import {assertHandleAvailable, canonicalHandle, validateHandle} from '../../accounts/handle.js'
+import {assertHandleAvailable, canonicalHandle, handleConflict, isUniqueViolation, lockHandleForClaim, validateHandle} from '../../accounts/handle.js'
 import {ageGroupForDateOfBirth} from '../teen-safety/policy.js'
 import {TEEN_SAFETY_DEFAULTS} from '../../config/env.js'
 import {invalidatePublicIdentity} from '../../premium/badges.js'
@@ -134,14 +134,11 @@ export class IdentityTransferService {
     // primary handle — enforced by the shared helpers plus the profile
     // uniqueness check below.
     const handle = validateHandle(input.handle)
-    await assertHandleAvailable(this.db, handle)
-    const existingProfile = await this.db
-      .selectFrom('profiles')
-      .select('id')
-      .where(sql`lower(handle)`, '=', handle)
-      .where('deleted_at', 'is', null)
-      .executeTakeFirst()
-    if (existingProfile) throw domainError('CONFLICT', 'Handle is unavailable')
+    // The one namespace resolver (Handles v1 design 2.2): primary,
+    // profile/page, bot, blocked, reserved and released-hold in a
+    // single answer. The old check never saw bots. Re-resolved under
+    // the per-handle lock inside the transaction below.
+    await assertHandleAvailable(this.db, handle, {forAccountId: accountId})
 
     const secondaryCount = await this.db
       .selectFrom('actors')
@@ -157,7 +154,10 @@ export class IdentityTransferService {
     const now = new Date()
     const actorId = `actor-${randomUUID()}`
     const profileId = `profile-${randomUUID()}`
+    try {
     await this.db.transaction().execute(async trx => {
+      await lockHandleForClaim(trx, handle)
+      await assertHandleAvailable(trx, handle, {forAccountId: accountId})
       await trx
         .insertInto('actors')
         .values({id: actorId, account_id: accountId, kind, created_at: now, updated_at: now, deleted_at: null, version: 1})
@@ -197,6 +197,10 @@ export class IdentityTransferService {
         })
         .execute()
     })
+    } catch (error) {
+      if (isUniqueViolation(error)) throw handleConflict()
+      throw error
+    }
     await evaluateBadgesForActor(this.db, `actor-${accountId}`)
     const created = await this.listIdentities(accountId)
     return created.identities.find(item => item.actorId === actorId)!

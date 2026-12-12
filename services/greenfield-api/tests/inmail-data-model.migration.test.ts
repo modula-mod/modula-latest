@@ -169,6 +169,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     // chain stays at 135.
 
     expect(await migrateDown(url)).toBe('182_product_page_metadata')
+    expect(await migrateDown(url)).toBe('181_handle_marketplace')
     expect(await migrateDown(url)).toBe('180_finance')
 
     expect(await migrateDown(url)).toBe('179_intelligence_ledger_privacy')
