@@ -9,7 +9,7 @@ import {GreenfieldGubicService} from '../modules/gubic-service.js'
  * built only from state that already exists — library items, play
  * sessions and achievement unlocks (082), the follow graph, blocks,
  * and the Focus presence row (169). The one new table is the person's
- * sharing choice (184); no row means private.
+ * sharing choice (183); no row means private.
  *
  * Deliberately absent, because no real contract backs them yet:
  * in-game events, asynchronous challenges, leaderboards and scores

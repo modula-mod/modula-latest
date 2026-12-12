@@ -1,4 +1,4 @@
--- 184_gubic_activity_sharing: opt-in Gubic friend activity (find 29).
+-- 183_gubic_activity_sharing: opt-in Gubic friend activity (find 29).
 --
 -- Play sessions, the library and achievement unlocks already exist
 -- (082). The only new state Gubic home needs is the person's sharing
@@ -21,5 +21,5 @@ CREATE TABLE greenfield_gubic_activity_sharing (
 GRANT SELECT, INSERT, UPDATE ON greenfield_gubic_activity_sharing TO modula_api;
 GRANT SELECT ON greenfield_gubic_activity_sharing TO modula_worker, modula_backup;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '184')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '183')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
