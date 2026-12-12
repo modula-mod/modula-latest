@@ -100,6 +100,7 @@ import {
   FORGE_EXTENSION_MV3_PERMISSIONS,
   FORGE_FRONTEND_CONTRACT_LIMIT_BYTES,
   FORGE_FRONTEND_SCHEMA_VERSION,
+  FORGE_GAME_ARTIFACT_LIMIT_BYTES,
   FORGE_PACKAGE_LIMIT_BYTES,
   FORGE_PLUGIN_HOOKS,
   FORGE_PRODUCT_SCHEMA,
@@ -4386,6 +4387,178 @@ export function monetisationAgreementFailures(input: ForgeDraftInput, generated:
 }
 
 /**
+ * Measured size of one generated contribution (find 172).
+ *
+ * This is a report, not a new budget. The only limits applied are the
+ * ones that already existed: the 10 MiB generator limit for
+ * module/panel/plugin/extension/tool, and the 50 MiB compressed game
+ * artifact. The frontend-contract and record-schema caps stay in the
+ * per-type size checks that already owned them.
+ *
+ * What changed is what gets measured. `packageBytes` is only the
+ * canonical {manifest, product, package} JSON; payload files ride
+ * separately, the frontend contract is ingested separately at publish,
+ * and opening media are stored uploads. Panels, plugins and extensions
+ * had no size check at all and the tool check measured the envelope
+ * rather than the contents, so the already-declared generator limit now
+ * covers canonical package + frontend contract (when present) + every
+ * payload file + resolved opening media for those types too. That is a
+ * real tightening, stated plainly; template output is far under it and
+ * the universal round-trip suite proves every template still passes.
+ *
+ * `productManifestBytes` is reported but never added: the product
+ * manifest's content is already inside the canonical package, and its
+ * standalone bytes are a different formatting of the same document.
+ * Games are never double-counted either — the tgz is the shipped,
+ * gzipped form and the only thing the 50 MiB limit measures, while its
+ * uncompressed members are listed separately so a reviewer can see
+ * what is inside it, what a user downloads (canonical package + tgz)
+ * and what publish stores (those plus the members). No gzip figure is
+ * invented for anything that does not ship gzipped, and no timing
+ * numbers: byte counts of deterministic codegen are reproducible,
+ * timings are not.
+ *
+ * No per-type budgets below the hard limits, no delta and no waiver.
+ * Budgets just above measured need a measured corpus first; the report
+ * stored in validation_json is how that corpus starts. A delta needs a
+ * stored comparable report per release, and a waiver needs a schema,
+ * an approver, expiry and audit.
+ */
+export type ForgeMeasuredSizeReport = {
+  schema: 'modula.forge-measured-size.1'
+  contributionType: ForgeContributionType
+  canonicalPackageBytes: number
+  /** Null for types with no frontend contract, rather than a fake 0-byte file. */
+  frontendContractBytes: number | null
+  /** Standalone product-manifest bytes; content already in the canonical package, so not added to any total. */
+  productManifestBytes: number
+  payloadFiles: Array<{path: string; bytes: number}>
+  payloadBytes: number
+  openingMedia: {assets: Array<{slot: string; path: string; bytes: number}>; totalBytes: number}
+  /** Present only for games, where the artifact and its members must not be summed into one total. */
+  game?: {
+    artifactPath: string
+    artifactBytes: number
+    memberBytes: number
+    downloadBytes: number
+    storedBytes: number
+  }
+  limit: 'generator' | 'game-artifact'
+  limitBytes: number
+  measuredBytes: number
+  overageBytes: number
+}
+
+const FORGE_GAME_ARTIFACT_PATH = 'game/game.tgz'
+
+function measuredSizeCheck(input: ForgeDraftInput, generated: ForgeGeneratedContribution): ForgeValidationCheck {
+  const failures: string[] = []
+  const payloadFiles = generated.files
+    .map(file => ({path: file.path, bytes: file.bytes.length}))
+    .sort((a, b) => a.path.localeCompare(b.path))
+  const payloadBytes = payloadFiles.reduce((total, file) => total + file.bytes, 0)
+  // Opening media are measured from the resolved draft: the service
+  // resolves every declaration against the stored uploads before
+  // generation (resolveForgeOpeningAssets), filling sizeBytes from the
+  // upload itself. An asset that reaches validation without a size was
+  // never resolved, so it fails closed by name instead of counting as
+  // the 0 bytes the old module-only check would have given it.
+  const openingAssets: Array<{slot: string; path: string; bytes: number}> = []
+  for (const {asset, path} of collectOpeningAssets(input.opening)) {
+    const slot = openingAssetSlot(path)
+    if (typeof asset.sizeBytes !== 'number' || !Number.isFinite(asset.sizeBytes) || asset.sizeBytes < 0) {
+      failures.push(`Opening media ${asset.path} (${slot}) has no resolved upload size, so its shipped bytes cannot be measured`)
+      continue
+    }
+    openingAssets.push({slot, path: asset.path, bytes: asset.sizeBytes})
+  }
+  openingAssets.sort((a, b) => a.slot.localeCompare(b.slot))
+  const openingMediaBytes = openingAssets.reduce((total, asset) => total + asset.bytes, 0)
+  const canonicalPackageBytes = generated.packageBytes.length
+  const frontendContractBytes = generated.frontendBytes ? generated.frontendBytes.length : null
+
+  let game: ForgeMeasuredSizeReport['game']
+  let limit: ForgeMeasuredSizeReport['limit']
+  let limitBytes: number
+  let measuredBytes: number
+  if (input.contributionType === 'game') {
+    const artifact = payloadFiles.find(file => file.path === FORGE_GAME_ARTIFACT_PATH)
+    const memberBytes = payloadFiles
+      .filter(file => file.path !== FORGE_GAME_ARTIFACT_PATH)
+      .reduce((total, file) => total + file.bytes, 0)
+    if (!artifact) failures.push(`Game artifact ${FORGE_GAME_ARTIFACT_PATH} is missing, so its shipped bytes cannot be measured`)
+    const artifactBytes = artifact?.bytes ?? 0
+    game = {
+      artifactPath: FORGE_GAME_ARTIFACT_PATH,
+      artifactBytes,
+      memberBytes,
+      downloadBytes: canonicalPackageBytes + artifactBytes,
+      storedBytes: canonicalPackageBytes + memberBytes + artifactBytes,
+    }
+    limit = 'game-artifact'
+    limitBytes = FORGE_GAME_ARTIFACT_LIMIT_BYTES
+    measuredBytes = artifactBytes
+  } else {
+    limit = 'generator'
+    limitBytes = FORGE_PACKAGE_LIMIT_BYTES
+    measuredBytes = canonicalPackageBytes + (frontendContractBytes ?? 0) + payloadBytes + openingMediaBytes
+  }
+  const overageBytes = Math.max(0, measuredBytes - limitBytes)
+  if (overageBytes > 0) {
+    // Name what to shrink, largest first. For a game the artifact is
+    // the measured thing and its uncompressed members are the
+    // attribution; for everything else the contributors are exactly
+    // the terms of the measured total.
+    const contributors = game
+      ? [
+          {label: `${game.artifactPath} (compressed artifact)`, bytes: game.artifactBytes},
+          ...payloadFiles
+            .filter(file => file.path !== FORGE_GAME_ARTIFACT_PATH)
+            .map(file => ({label: `${file.path} (uncompressed member)`, bytes: file.bytes})),
+        ]
+      : [
+          {label: 'canonical package', bytes: canonicalPackageBytes},
+          ...(frontendContractBytes === null ? [] : [{label: 'frontend contract', bytes: frontendContractBytes}]),
+          ...payloadFiles.map(file => ({label: file.path, bytes: file.bytes})),
+          ...openingAssets.map(asset => ({label: `${asset.path} (opening media)`, bytes: asset.bytes})),
+        ]
+    const largest = contributors
+      .sort((a, b) => b.bytes - a.bytes || a.label.localeCompare(b.label))
+      .slice(0, 3)
+      .map(contributor => `${contributor.label} ${contributor.bytes} bytes`)
+      .join(', ')
+    failures.push(
+      game
+        ? `Game artifact ${game.artifactPath} is ${measuredBytes} bytes, ${overageBytes} bytes over the 50 MiB game artifact limit (${limitBytes}); largest contributors: ${largest}`
+        : `Measured shipped bytes are ${measuredBytes}, ${overageBytes} bytes over the 10 MiB generator limit (${limitBytes}); largest contributors: ${largest}`,
+    )
+  }
+
+  const report: ForgeMeasuredSizeReport = {
+    schema: 'modula.forge-measured-size.1',
+    contributionType: input.contributionType,
+    canonicalPackageBytes,
+    frontendContractBytes,
+    productManifestBytes: generated.productManifestBytes.length,
+    payloadFiles,
+    payloadBytes,
+    openingMedia: {assets: openingAssets, totalBytes: openingMediaBytes},
+    ...(game ? {game} : {}),
+    limit,
+    limitBytes,
+    measuredBytes,
+    overageBytes,
+  }
+  return {
+    id: 'measured-size',
+    name: 'Measured shipped size (existing limits over package, payload and media)',
+    passed: failures.length === 0,
+    failures,
+    details: report,
+  }
+}
+
+/**
  * The dispatcher: one entry point for every contribution type. Modules
  * keep the v5 generator; the other types dispatch to their pure
  * generator + validator. Codegen stays deterministic everywhere: no
@@ -4416,18 +4589,26 @@ export function validateGeneratedContribution(
   generated: ForgeGeneratedContribution,
   opts: {hostSurface?: ForgeHostSurface; familySet?: ForgeFamilyMember[]} = {},
 ): ForgeValidationResult {
-  switch (input.contributionType) {
-    case 'module':
-      return validateGeneratedModule(input, generated as ForgeGeneratedModule)
-    case 'panel':
-      return validateGeneratedPanel(input, generated)
-    case 'game':
-      return validateGeneratedGame(input, generated)
-    case 'plugin':
-      return validateGeneratedPlugin(input, generated)
-    case 'extension':
-      return validateGeneratedExtension(input, generated)
-    case 'tool':
-      return validateGeneratedTool(input, generated, opts)
-  }
+  const result = ((): ForgeValidationResult => {
+    switch (input.contributionType) {
+      case 'module':
+        return validateGeneratedModule(input, generated as ForgeGeneratedModule)
+      case 'panel':
+        return validateGeneratedPanel(input, generated)
+      case 'game':
+        return validateGeneratedGame(input, generated)
+      case 'plugin':
+        return validateGeneratedPlugin(input, generated)
+      case 'extension':
+        return validateGeneratedExtension(input, generated)
+      case 'tool':
+        return validateGeneratedTool(input, generated, opts)
+    }
+  })()
+  // One shared measured-size check for every type, appended here so no
+  // per-type validator can forget it. It only reads the generated
+  // bytes: no package byte, hash or template pin changes, and the
+  // report rides in the existing validation_json as check details.
+  const measured = measuredSizeCheck(input, generated)
+  return {...result, passed: result.passed && measured.passed, checks: [...result.checks, measured]}
 }

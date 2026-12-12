@@ -330,6 +330,7 @@ describeIfDb('forge codegen + publish', () => {
       'monetisation',
       'ads-sdk',
       'family-links',
+      'measured-size',
       'dependencies',
     ])
 
