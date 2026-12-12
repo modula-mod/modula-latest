@@ -5,8 +5,8 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "ab955c04c7d7dba8f2e1e058c498fe00559c1e55",
-    "migrationTip": "185_forge_checklist_answer_provenance",
+    "migrationsTreeSha": "4bd1d16c5d55049c46babccc37e38aa17763ede6",
+    "migrationTip": "184_forge_checklist_answer_provenance",
     "migrationCount": 181,
     "counts": {
       "tables": 578,
@@ -237,7 +237,7 @@
     },
     {
       "table": "ai_answer_correction_events",
-      "introducedIn": "185_forge_checklist_answer_provenance.sql",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
       "source": "migration",
       "owner": "ai",
       "writer": "greenfield-api",
@@ -249,7 +249,7 @@
     },
     {
       "table": "ai_answer_corrections",
-      "introducedIn": "185_forge_checklist_answer_provenance.sql",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
       "source": "migration",
       "owner": "ai",
       "writer": "greenfield-api",
@@ -688,7 +688,7 @@
     },
     {
       "table": "forge_draft_declarations",
-      "introducedIn": "185_forge_checklist_answer_provenance.sql",
+      "introducedIn": "184_forge_checklist_answer_provenance.sql",
       "source": "migration",
       "owner": "modules",
       "writer": "greenfield-api",

@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/forge-checklist-answer-provenance-1212",
-      "sourceSha256": "54d4d5b4d261f445e3dfd64ef020e7776ba3f6d5e8cac26b2fe3f6aadd828d55",
-      "capturedAt": "2026-12-12T03:10:47.231Z",
+      "sourceSha256": "1d3f755555dff411267d925999382a4fa414cddabee0c230f320f3ba99f2d22b",
+      "capturedAt": "2026-12-12T11:25:09.206Z",
       "routeCount": 1766
     },
     "status": "PASS"
@@ -67292,8 +67292,8 @@
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/modules/gubic-service.ts#categories",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+          "services/greenfield-api/src/modules/gubic-service.ts#categories"
         ],
         "confidence": "method-level-static"
       },
@@ -67399,8 +67399,8 @@
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/modules/gubic-service.ts#featuredGames",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+          "services/greenfield-api/src/modules/gubic-service.ts#featuredGames"
         ],
         "confidence": "method-level-static"
       },
@@ -67506,6 +67506,7 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#listGames"
         ],
         "confidence": "method-level-static"
@@ -67613,8 +67614,8 @@
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
+          "services/greenfield-api/src/modules/gubic-service.ts#getGame"
         ],
         "confidence": "method-level-static"
       },
@@ -67824,10 +67825,10 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
           "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
-          "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames"
+          "services/greenfield-api/src/modules/gubic-service.ts#getGame"
         ],
         "confidence": "method-level-static"
       },
@@ -67942,10 +67943,10 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
           "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
           "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames",
           "services/greenfield-api/src/modules/gubic-service.ts#packageInstallPlan"
         ],
         "confidence": "partial-static"
@@ -68388,8 +68389,8 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames",
           "services/greenfield-api/src/modules/gubic-service.ts#versions"
         ],
         "confidence": "method-level-static"
@@ -69667,10 +69668,10 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#eligibility",
           "services/greenfield-api/src/modules/gubic-service.ts#entitlement",
           "services/greenfield-api/src/modules/gubic-service.ts#getGame",
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames",
           "services/greenfield-api/src/modules/gubic-service.ts#myGames"
         ],
         "confidence": "method-level-static"
@@ -69777,6 +69778,7 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#listGames",
           "services/greenfield-api/src/modules/gubic-service.ts#newReleases"
         ],
@@ -69885,7 +69887,7 @@
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/modules/gubic-service.ts#listGames",
+          "services/greenfield-api/src/modules/gubic-service.ts#allGames",
           "services/greenfield-api/src/modules/gubic-service.ts#publisherDetail"
         ],
         "confidence": "method-level-static"
@@ -128370,7 +128372,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "mpsIngest.getLatest"
+        "mpsIngest.getLatestPublic"
       ],
       "authentication": "none",
       "authorization": {
@@ -128427,6 +128429,7 @@
       ],
       "data": {
         "reads": [
+          "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_product_family_members",
           "greenfield_product_identity_aliases",
@@ -128437,7 +128440,8 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/product-standard/ingest-service.ts#get",
-          "services/greenfield-api/src/product-standard/ingest-service.ts#getLatest",
+          "services/greenfield-api/src/product-standard/ingest-service.ts#getLatestPublic",
+          "services/greenfield-api/src/product-standard/ingest-service.ts#publicIngestions",
           "services/greenfield-api/src/product-standard/ingest-service.ts#resolveCanonicalProductId"
         ],
         "confidence": "method-level-static"
@@ -128479,7 +128483,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "mpsIngest.get"
+        "mpsIngest.getPublic"
       ],
       "authentication": "none",
       "authorization": {
@@ -128536,15 +128540,20 @@
       ],
       "data": {
         "reads": [
+          "greenfield_module_releases",
           "greenfield_mps_ingestions",
           "greenfield_product_family_members",
+          "greenfield_product_identity_aliases",
           "greenfield_product_privacy_declarations",
           "greenfield_release_frontends",
           "greenfield_release_presentation_assets"
         ],
         "writes": [],
         "evidence": [
-          "services/greenfield-api/src/product-standard/ingest-service.ts#get"
+          "services/greenfield-api/src/product-standard/ingest-service.ts#get",
+          "services/greenfield-api/src/product-standard/ingest-service.ts#getPublic",
+          "services/greenfield-api/src/product-standard/ingest-service.ts#publicIngestions",
+          "services/greenfield-api/src/product-standard/ingest-service.ts#resolveCanonicalProductId"
         ],
         "confidence": "method-level-static"
       },
@@ -138330,8 +138339,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -138467,8 +138475,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -138583,7 +138590,6 @@
       ],
       "data": {
         "reads": [
-          "greenfield_module_ratings",
           "greenfield_module_releases"
         ],
         "writes": [
@@ -138607,8 +138613,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -138736,8 +138741,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -138868,8 +138872,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -138994,8 +138997,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -139125,8 +139127,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -139167,7 +139168,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "registry.listVersions"
+        "registry.listPublicVersions"
       ],
       "authentication": "none",
       "authorization": {
@@ -139227,6 +139228,7 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/registry-service.ts#listPublicVersions",
           "services/greenfield-api/src/modules/registry-service.ts#listVersions"
         ],
         "confidence": "method-level-static"
@@ -139242,8 +139244,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -139298,7 +139299,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "registry.getVersionDetail"
+        "registry.getPublicVersionDetail"
       ],
       "authentication": "none",
       "authorization": {
@@ -139361,6 +139362,7 @@
         ],
         "writes": [],
         "evidence": [
+          "services/greenfield-api/src/modules/registry-service.ts#getPublicVersionDetail",
           "services/greenfield-api/src/modules/registry-service.ts#getVersion",
           "services/greenfield-api/src/modules/registry-service.ts#getVersionDetail",
           "services/greenfield-api/src/modules/registry-service.ts#listVersions",
@@ -139379,8 +139381,7 @@
           "src/data/repositories/api/ApiModuleRepository.ts"
         ],
         "server": [
-          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts",
-          "services/greenfield-api/src/domains/module-reviews/service.ts"
+          "services/greenfield-api/scripts/api-fix-01d-crypto-acceptance.ts"
         ],
         "tests": [
           "scripts/verify-phase7i-f5-auth-foundation.mjs",
@@ -150304,7 +150305,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "185_forge_checklist_answer_provenance.sql",
+      "migrationIntroduced": "184_forge_checklist_answer_provenance.sql",
       "sourceReads": [],
       "sourceWrites": [
         "services/greenfield-api/src/ai/answer-provenance.ts"
@@ -150332,7 +150333,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "185_forge_checklist_answer_provenance.sql",
+      "migrationIntroduced": "184_forge_checklist_answer_provenance.sql",
       "sourceReads": [
         "services/greenfield-api/src/ai/answer-provenance.ts"
       ],
@@ -154946,7 +154947,7 @@
       "ownershipColumns": [],
       "softDelete": false,
       "timestamps": [],
-      "migrationIntroduced": "185_forge_checklist_answer_provenance.sql",
+      "migrationIntroduced": "184_forge_checklist_answer_provenance.sql",
       "sourceReads": [
         "services/greenfield-api/src/forge/checklist.ts"
       ],
@@ -178592,16 +178593,14 @@
       ],
       "migrationIntroduced": "038_phase7m_b10_module_marketplace.sql",
       "sourceReads": [
-        "services/greenfield-api/src/modules/marketplace-service.ts"
+        "services/greenfield-api/src/modules/catalogue-truth.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/modules/marketplace-service.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
-      "routeReads": [
-        "PUT /v1/registry/modules/:moduleId/rating"
-      ],
+      "routeReads": [],
       "routeWrites": [
         "PUT /v1/registry/modules/:moduleId/rating"
       ],
@@ -181184,6 +181183,8 @@
         "POST /v1/newsroom/release-notes",
         "POST /v1/newsroom/release-notes/:editionId/send",
         "GET /v1/plugins",
+        "GET /v1/product-standard/products/:productId",
+        "GET /v1/product-standard/products/:productId/versions/:version",
         "GET /v1/providers/:capabilityRole",
         "PUT /v1/providers/:capabilityRole/default",
         "GET /v1/providers/:capabilityRole/resolve",
@@ -181427,7 +181428,8 @@
       "migrationIntroduced": "113_module_ratings_reviews.sql",
       "sourceReads": [
         "services/greenfield-api/src/domains/moderation/repository.ts",
-        "services/greenfield-api/src/domains/module-reviews/service.ts"
+        "services/greenfield-api/src/domains/module-reviews/service.ts",
+        "services/greenfield-api/src/modules/catalogue-truth.ts"
       ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/moderation/repository.ts",
@@ -186981,7 +186983,8 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/product-standard/products/:productId"
+        "GET /v1/product-standard/products/:productId",
+        "GET /v1/product-standard/products/:productId/versions/:version"
       ],
       "routeWrites": [
         "POST /v1/admin/product-standard/ingest"
