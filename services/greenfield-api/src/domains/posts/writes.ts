@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import type {CreatePostInput, PostEditDto, SocialPostDto, UpdatePostInput} from '@modula/api-contracts'
+import type {CreatePostInput, PostEditDto, SocialPostDto, TightenReplyPermissionInput, UpdatePostInput} from '@modula/api-contracts'
 import {sql, type Transaction} from 'kysely'
 import type {AppConfig} from '../../config/index.js'
 import type {ModulaDb} from '../../database/client.js'
@@ -87,6 +87,9 @@ export class PostWriteService {
       })
     }
     const requestedAudience = input.audience ?? 'public'
+    if (input.replyPermission !== undefined && !['everyone', 'followers', 'mentioned', 'none'].includes(input.replyPermission)) {
+      throw Object.assign(new Error('Invalid reply permission'), {code: 'VALIDATION_FAILED'})
+    }
     const feed = input.feed ?? 'following'
     const idempotencyKey = input.idempotencyKey ?? null
     if (idempotencyKey) {
@@ -521,6 +524,56 @@ export class PostWriteService {
       }
       throw error
     }
+    const post = await this.posts.getByIdForAuthor(postId, actorId)
+    if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+    return post
+  }
+
+  /**
+   * Find 150a: the author may tighten who can reply, at any time (this is
+   * not a text edit, so the 1-hour/5-edit window does not apply).
+   * Tightening only, as a partial order: everyone -> followers|mentioned|none
+   * and followers|mentioned -> none. Loosening, and the lateral
+   * followers <-> mentioned move (neither set contains the other, so it
+   * would admit new people), are refused until that product decision is
+   * made. Existing replies stay visible; only new comments/replies are
+   * gated. Version-checked under the post row lock (the comment gate takes
+   * the same lock, so the two serialise) and audited. Community posts stay
+   * 'everyone' here: their comment gate is find 138, not this endpoint.
+   */
+  async tightenReplyPermission(actorId: string, postId: string, input: TightenReplyPermissionInput): Promise<SocialPostDto> {
+    const next = input?.replyPermission
+    if (!['everyone', 'followers', 'mentioned', 'none'].includes(next) || !Number.isInteger(input?.expectedVersion)) {
+      throw Object.assign(new Error('Invalid reply permission'), {code: 'VALIDATION_FAILED'})
+    }
+    const allowed: Record<string, string[]> = {
+      everyone: ['followers', 'mentioned', 'none'],
+      followers: ['none'],
+      mentioned: ['none'],
+      none: [],
+    }
+    await this.db.transaction().execute(async trx => {
+      const row = await trx.selectFrom('posts').selectAll().where('id', '=', postId).where('deleted_at', 'is', null).forUpdate().executeTakeFirst()
+      if (!row) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
+      if (row.author_actor_id !== actorId) throw Object.assign(new Error('Only the author can change who can reply'), {code: 'FORBIDDEN'})
+      if (row.community_id) throw Object.assign(new Error('Community posts do not carry a reply permission yet'), {code: 'VALIDATION_FAILED'})
+      if (row.version !== input.expectedVersion) throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+      if (next === row.reply_permission) return
+      if (!allowed[row.reply_permission]?.includes(next)) {
+        throw Object.assign(new Error('Reply permission can only be tightened'), {code: 'VALIDATION_FAILED'})
+      }
+      const now = new Date()
+      const updated = await trx.updateTable('posts')
+        .set({reply_permission: next, version: row.version + 1, updated_at: now})
+        .where('id', '=', postId).where('version', '=', input.expectedVersion)
+        .executeTakeFirst()
+      if (Number(updated.numUpdatedRows ?? 0) === 0) throw Object.assign(new Error('Version conflict'), {code: 'CONFLICT'})
+      await new AuditRepository(trx).append(
+        'post.reply_permission_tightened',
+        {from: row.reply_permission, to: next},
+        {type: 'post', id: postId, actorId},
+      )
+    })
     const post = await this.posts.getByIdForAuthor(postId, actorId)
     if (!post) throw Object.assign(new Error('Post not found'), {code: 'NOT_FOUND'})
     return post
