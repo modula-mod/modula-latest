@@ -151,7 +151,7 @@ describeIfDb('GET /v1/registry/products tolerates a release with no manifest.com
       '178_intelligence_governance_tiers',
       '179_intelligence_ledger_privacy',
       '180_finance',
-      '186_explainable_notifications',
+      '185_explainable_notifications',
     ])
 
     const created = await createServer(loadConfig())

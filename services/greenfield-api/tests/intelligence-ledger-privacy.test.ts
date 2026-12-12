@@ -209,7 +209,7 @@ describeIfDb('Intelligence ledger privacy integration', () => {
 
   it('runs the migration chain to 180 and requires authentication', async () => {
     const version = await db.selectFrom('schema_metadata').select(['value']).where('key', '=', 'schema_version').executeTakeFirstOrThrow()
-    expect(version.value).toBe('186')
+    expect(version.value).toBe('185')
     expect((await app.inject({method: 'GET', url: `${missions}/${randomUUID()}/erasure`})).statusCode).toBe(401)
     expect((await app.inject({method: 'POST', url: `${missions}/${randomUUID()}/erasure`})).statusCode).toBe(401)
     // The application roles can never edit or withdraw a tombstone.

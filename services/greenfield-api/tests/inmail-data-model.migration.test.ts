@@ -119,13 +119,13 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('186_explainable_notifications')
+    expect((await migrateUp(url)).at(-1)).toBe('185_explainable_notifications')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('186')
+    expect(version.rows[0]?.value).toBe('185')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('186_explainable_notifications')
+    expect(tip.rows[0]?.id).toBe('185_explainable_notifications')
     const status = await migrateStatus(url)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
@@ -168,7 +168,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
     // chain stays at 135.
 
-    expect(await migrateDown(url)).toBe('186_explainable_notifications')
+    expect(await migrateDown(url)).toBe('185_explainable_notifications')
 
     expect(await migrateDown(url)).toBe('180_finance')
 

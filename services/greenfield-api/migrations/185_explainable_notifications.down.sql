@@ -1,4 +1,4 @@
--- 186 down: restore the migration-110 push enqueue function and drop the
+-- 184 down: restore the migration-110 push enqueue function and drop the
 -- priority classification, rules and digest columns.
 
 CREATE OR REPLACE FUNCTION push_enqueue_for_notification() RETURNS TRIGGER AS $$
@@ -35,5 +35,5 @@ ALTER TABLE notifications
   DROP COLUMN IF EXISTS priority_reason,
   DROP COLUMN IF EXISTS priority_tier;
 
-INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '185')
+INSERT INTO schema_metadata (key, value) VALUES ('schema_version', '184')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();

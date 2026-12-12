@@ -3,7 +3,7 @@ import {sql} from 'kysely'
 import type {ModulaWorkerDb} from '../database.js'
 
 /**
- * Low-priority notification digest (find 30, migration 186).
+ * Low-priority notification digest (find 30, migration 185).
  *
  * Rows the classifier recorded as `digest` or `held` carry a due instant
  * (18:00 in the identity's saved time zone, or the end of a snooze). This
@@ -21,7 +21,7 @@ import type {ModulaWorkerDb} from '../database.js'
  *
  * Admin announcement mirrors never digest-push: admin-sends.ts enqueued
  * the broadcast push directly and the Activity copy is in-app only. The
- * migration-186 classifier gives them no digest_due_at; this pass also
+ * migration-185 classifier gives them no digest_due_at; this pass also
  * stamps any such row that somehow carries one, without a push, rather
  * than leaving it due forever or counting it in a summary. The test is
  * the type, not channels -- social and live rows are in-app too.
