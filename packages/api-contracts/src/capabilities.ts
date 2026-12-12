@@ -30,6 +30,9 @@ export type BackendCapability =
   | 'productPage'
   | 'moliboo:bonding'
   | 'family-centre:manage'
+  | 'imports:manage'
+  | 'wants:manage'
+  | 'things:manage'
 
 export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'social:read',
@@ -60,6 +63,9 @@ export const PREVIEW_ACTOR_CAPABILITIES: BackendCapability[] = [
   'productPage',
   'moliboo:bonding',
   'family-centre:manage',
+  'imports:manage',
+  'wants:manage',
+  'things:manage',
 ]
 
 export const STANDARD_SESSION_CAPABILITIES = PREVIEW_ACTOR_CAPABILITIES

@@ -13855,6 +13855,80 @@
       "services/greenfield-api/src/domains/identity-transfer/service.ts#transferDto"
     ]
   },
+  "GET /v1/me/imported-records": {
+    "reads": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/imports/service.ts#listRecords"
+    ]
+  },
+  "GET /v1/me/imports": {
+    "reads": [
+      "greenfield_import_batches"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/imports/service.ts#listBatches"
+    ]
+  },
+  "POST /v1/me/imports": {
+    "reads": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "writes": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/imports/service.ts#commit",
+      "services/greenfield-api/src/domains/imports/service.ts#committedBatch",
+      "services/greenfield-api/src/domains/imports/service.ts#presentHashes"
+    ]
+  },
+  "POST /v1/me/imports/:id/undo": {
+    "reads": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "writes": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/imports/service.ts#undo"
+    ]
+  },
+  "POST /v1/me/imports/dry-run": {
+    "reads": [
+      "greenfield_import_batches",
+      "greenfield_imported_records"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/imports/service.ts#committedBatch",
+      "services/greenfield-api/src/domains/imports/service.ts#dryRun",
+      "services/greenfield-api/src/domains/imports/service.ts#presentHashes"
+    ]
+  },
   "GET /v1/me/inmail/drafts": {
     "reads": [
       "greenfield_inmail_draft_attachments",
@@ -15144,6 +15218,142 @@
       "services/greenfield-api/src/domains/drafts/story-drafts.ts#ownedDraft",
       "services/greenfield-api/src/domains/drafts/story-drafts.ts#publish",
       "services/greenfield-api/src/domains/drafts/story-drafts.ts#toDto"
+    ]
+  },
+  "GET /v1/me/thing-transfer-offers": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_thing_transfer_offers",
+      "greenfield_things"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#listOffers"
+    ]
+  },
+  "POST /v1/me/thing-transfer-offers/:id/accept": {
+    "reads": [
+      "greenfield_thing_transfer_offers"
+    ],
+    "writes": [
+      "greenfield_thing_history",
+      "greenfield_thing_transfer_offers",
+      "greenfield_things"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#decideOffer"
+    ]
+  },
+  "POST /v1/me/thing-transfer-offers/:id/decline": {
+    "reads": [
+      "greenfield_thing_transfer_offers"
+    ],
+    "writes": [
+      "greenfield_thing_history",
+      "greenfield_thing_transfer_offers",
+      "greenfield_things"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#decideOffer"
+    ]
+  },
+  "GET /v1/me/things": {
+    "reads": [
+      "greenfield_things"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#list"
+    ]
+  },
+  "POST /v1/me/things": {
+    "reads": [
+      "greenfield_things"
+    ],
+    "writes": [
+      "greenfield_thing_history",
+      "greenfield_things"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#create"
+    ]
+  },
+  "GET /v1/me/things/:id": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_thing_history",
+      "greenfield_things"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#get",
+      "services/greenfield-api/src/domains/things/service.ts#owned"
+    ]
+  },
+  "POST /v1/me/things/:id/history": {
+    "reads": [
+      "greenfield_things"
+    ],
+    "writes": [
+      "greenfield_thing_history"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#addHistory",
+      "services/greenfield-api/src/domains/things/service.ts#owned"
+    ]
+  },
+  "DELETE /v1/me/things/:id/history/:entryId": {
+    "reads": [
+      "greenfield_thing_history",
+      "greenfield_things"
+    ],
+    "writes": [
+      "greenfield_thing_history"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#deletePrivateHistory",
+      "services/greenfield-api/src/domains/things/service.ts#owned"
+    ]
+  },
+  "POST /v1/me/things/:id/transfer-offers": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_thing_transfer_offers",
+      "greenfield_things"
+    ],
+    "writes": [
+      "greenfield_thing_transfer_offers"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/things/service.ts#offerTransfer",
+      "services/greenfield-api/src/domains/things/service.ts#owned"
     ]
   },
   "GET /v1/me/verification": {
@@ -22528,6 +22738,119 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": []
+  },
+  "GET /v1/wants": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#list"
+    ]
+  },
+  "POST /v1/wants": {
+    "reads": [
+      "greenfield_wants"
+    ],
+    "writes": [
+      "greenfield_want_joins",
+      "greenfield_wants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#create",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "GET /v1/wants/:id": {
+    "reads": [],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#get",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "POST /v1/wants/:id/claim": {
+    "reads": [
+      "forge_drafts",
+      "greenfield_wants"
+    ],
+    "writes": [
+      "greenfield_wants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#claim",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "POST /v1/wants/:id/close": {
+    "reads": [],
+    "writes": [
+      "greenfield_wants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#close",
+      "services/greenfield-api/src/domains/wants/service.ts#get",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "DELETE /v1/wants/:id/join": {
+    "reads": [
+      "greenfield_want_joins"
+    ],
+    "writes": [
+      "greenfield_want_joins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#get",
+      "services/greenfield-api/src/domains/wants/service.ts#leave",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "POST /v1/wants/:id/join": {
+    "reads": [
+      "that"
+    ],
+    "writes": [
+      "greenfield_want_joins"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#get",
+      "services/greenfield-api/src/domains/wants/service.ts#join",
+      "services/greenfield-api/src/domains/wants/service.ts#load"
+    ]
+  },
+  "POST /v1/wants/:id/release": {
+    "reads": [],
+    "writes": [
+      "greenfield_wants"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/wants/service.ts#get",
+      "services/greenfield-api/src/domains/wants/service.ts#load",
+      "services/greenfield-api/src/domains/wants/service.ts#release"
+    ]
   },
   "GET /v1/widgets": {
     "reads": [

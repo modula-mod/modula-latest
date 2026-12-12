@@ -1,13 +1,13 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 186 ordered up migrations, latest `186_publisher_signing_issuance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 187 ordered up migrations, latest `187_switching_importers_wants_things.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 592
-- Tables with API/worker source references: 566
+- Production tables: 599
+- Tables with API/worker source references: 573
 - Orphan candidates requiring manual confirmation: 26
 - Write-only candidates: 47
 - Read-only candidates: 41
@@ -688,9 +688,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `107_forge_codegen_publish.sql`
-- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `GET /v1/forge/drafts`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/assets`, `GET /v1/forge/drafts/:id/checklist`, `PUT /v1/forge/drafts/:id/declarations`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/submit-release-job`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/publish`
+- Routes reading: `GET /v1/admin/forge/reviews`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `GET /v1/forge/drafts`, `POST /v1/forge/drafts`, `GET /v1/forge/drafts/:id`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/assets`, `GET /v1/forge/drafts/:id/checklist`, `PUT /v1/forge/drafts/:id/declarations`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `GET /v1/forge/drafts/:id/status`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/submit-release-job`, `POST /v1/forge/drafts/:id/validate`, `POST /v1/forge/families/:id/validate`, `POST /v1/miniapps`, `POST /v1/miniapps/:id/publish`, `POST /v1/wants/:id/claim`
 - Routes writing: `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/forge/reviews/:id/reject`, `POST /v1/forge/drafts`, `PATCH /v1/forge/drafts/:id`, `POST /v1/forge/drafts/:id/generate`, `POST /v1/forge/drafts/:id/publish`, `POST /v1/forge/drafts/:id/submit-for-review`, `POST /v1/forge/drafts/:id/validate`
-- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/forge/checklist.ts`, `services/greenfield-api/src/forge/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/miniapps/service.ts`, `services/greenfield-api/src/domains/wants/service.ts`, `services/greenfield-api/src/forge/checklist.ts`, `services/greenfield-api/src/forge/service.ts`
 - API/worker source writes: `services/greenfield-api/src/forge/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -926,9 +926,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: `created_at`, `updated_at`
 - Migration introduced: `004_greenfield_sovereign_core.sql`
-- Routes reading: `POST /v1/account/data-exports`, `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/account/deletion-requests`, `POST /v1/accounts/forgot-password`, `GET /v1/accounts/me`, `PATCH /v1/accounts/me`, `GET /v1/accounts/me/age`, `POST /v1/accounts/me/date-of-birth`, `POST /v1/accounts/me/handle`, `POST /v1/accounts/me/modula-mail/provision`, `POST /v1/accounts/me/password`, `POST /v1/accounts/recovery/complete`, `POST /v1/accounts/recovery/request`, `POST /v1/accounts/resend-verification`, `POST /v1/accounts/reset-password`, `POST /v1/accounts/verify-email`, `POST /v1/admin/commerce/entitlements`, `PUT /v1/admin/developer/build-services/:serviceId`, `GET /v1/admin/developer/codes`, `POST /v1/admin/developer/codes/:codeId/revoke`, `POST /v1/admin/developer/namespaces/:namespace/verify`, `GET /v1/admin/developer/organisations`, `GET /v1/admin/developer/product-governance`, `POST /v1/admin/developer/product-governance/:requestId/decide`, `GET /v1/admin/developer/products`, `POST /v1/admin/developer/products/:productId/sources/:sourceId/verify-signing`, `GET /v1/admin/developer/programme`, `PATCH /v1/admin/developer/programme/:accountId`, `GET /v1/admin/developer/publishers`, `POST /v1/admin/developer/publishers/:publisherId/owners`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/gubic/games/:gameId/review`, `GET /v1/admin/gubic/submissions`, `POST /v1/admin/gubic/submissions/:submissionId/decision`, `GET /v1/admin/moderation/module-reviews`, `POST /v1/admin/moderation/module-reviews/:reviewId/hide`, `POST /v1/admin/moderation/module-reviews/:reviewId/unhide`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/product-standard/ingest`, `POST /v1/admin/push/sends`, `PUT /v1/admin/qa/premium/:handle`, `GET /v1/admin/qa/verification/applications`, `GET /v1/admin/qa/verification/impersonation-alerts`, `PUT /v1/admin/qa/verification/paid-tier/:handle`, `GET /v1/admin/qa/verification/trusted-verifiers`, `POST /v1/admin/qa/verification/trusted-verifiers`, `POST /v1/admin/qa/verification/trusted-verifiers/:orgId/members`, `DELETE /v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle`, `POST /v1/admin/qa/verification/trusted-verifiers/:orgId/transitions`, `GET /v1/admin/registry/artifacts/orphans`, `POST /v1/admin/registry/modules/import`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys/:keyId/revoke`, `POST /v1/admin/registry/releases/:releaseId/signature`, `POST /v1/admin/registry/sync`, `GET /v1/admin/registry/sync-runs`, `GET /v1/admin/signing/approval-candidates/:jobId`, `POST /v1/admin/signing/approval-candidates/:jobId/approve`, `POST /v1/admin/signing/approval-candidates/:jobId/invalidate`, `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `POST /v1/auth/passkeys/registration/options`, `POST /v1/auth/totp/enroll`, `GET /v1/backend/products/:productId/accounts/:accountId`, `POST /v1/calls/:callId/accept`, `POST /v1/calls/:callId/cancel`, `POST /v1/calls/:callId/decline`, `POST /v1/calls/:callId/end`, `GET /v1/calls/:callId/signalling`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/community-notes/:noteId/ratings`, `GET /v1/community-notes/eligibility`, `POST /v1/conversations/:id/calls`, `POST /v1/developer/organisations/:organisationId/members`, `GET /v1/family-centre/children`, `POST /v1/family-centre/children/:teenActorId/allow-public-profile`, `PATCH /v1/family-centre/children/:teenActorId/limits`, `GET /v1/family-centre/children/:teenActorId/summary`, `POST /v1/family-centre/links`, `GET /v1/gubic/games/:gameId/lobbies`, `POST /v1/gubic/games/:gameId/lobbies`, `GET /v1/gubic/home`, `GET /v1/gubic/lobbies/:lobbyId`, `POST /v1/gubic/lobbies/:lobbyId/join`, `POST /v1/gubic/lobbies/:lobbyId/ready`, `POST /v1/gubic/lobbies/:lobbyId/start`, `POST /v1/gubic/lobbies/join`, `GET /v1/me/export`, `POST /v1/me/identities/:actorId/transfers`, `GET /v1/me/identity-transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `POST /v1/me/identity-transfers/:transferId/cancel`, `POST /v1/me/identity-transfers/:transferId/decline`, `GET /v1/me/identity-transfers/incoming`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/recap`, `POST /v1/me/verification/impersonation-alerts/scan`, `POST /v1/me/verification/impersonation-reports`, `POST /v1/modules/:moduleId/records/:collection/:recordId/shares`, `POST /v1/newsroom/release-notes/:editionId/send`, `POST /v1/pages/:actorId/roles`, `POST /v1/posts/:postId/community-notes`, `PATCH /v1/profiles/me`, `GET /v1/registry/modules/:moduleId/reviews`, `POST /v1/registry/modules/:moduleId/reviews`, `PUT /v1/registry/modules/:moduleId/reviews/:reviewId`, `GET /v1/safety/me/settings`, `PATCH /v1/safety/me/settings`, `POST /v1/sessions`, `POST /v1/sessions/apple`, `POST /v1/sessions/email-code`, `POST /v1/sessions/email-code/request`, `POST /v1/sessions/passkey/options`, `POST /v1/sessions/recovery-code`, `POST /v1/support/cases`, `GET /v1/verification/trusted-verifiers/:orgId`, `POST /v1/verification/trusted-verifiers/:orgId/verifications`, `POST /v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke`
+- Routes reading: `POST /v1/account/data-exports`, `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/account/deletion-requests`, `POST /v1/accounts/forgot-password`, `GET /v1/accounts/me`, `PATCH /v1/accounts/me`, `GET /v1/accounts/me/age`, `POST /v1/accounts/me/date-of-birth`, `POST /v1/accounts/me/handle`, `POST /v1/accounts/me/modula-mail/provision`, `POST /v1/accounts/me/password`, `POST /v1/accounts/recovery/complete`, `POST /v1/accounts/recovery/request`, `POST /v1/accounts/resend-verification`, `POST /v1/accounts/reset-password`, `POST /v1/accounts/verify-email`, `POST /v1/admin/commerce/entitlements`, `PUT /v1/admin/developer/build-services/:serviceId`, `GET /v1/admin/developer/codes`, `POST /v1/admin/developer/codes/:codeId/revoke`, `POST /v1/admin/developer/namespaces/:namespace/verify`, `GET /v1/admin/developer/organisations`, `GET /v1/admin/developer/product-governance`, `POST /v1/admin/developer/product-governance/:requestId/decide`, `GET /v1/admin/developer/products`, `POST /v1/admin/developer/products/:productId/sources/:sourceId/verify-signing`, `GET /v1/admin/developer/programme`, `PATCH /v1/admin/developer/programme/:accountId`, `GET /v1/admin/developer/publishers`, `POST /v1/admin/developer/publishers/:publisherId/owners`, `POST /v1/admin/forge/reviews/:id/approve`, `POST /v1/admin/gubic/games/:gameId/review`, `GET /v1/admin/gubic/submissions`, `POST /v1/admin/gubic/submissions/:submissionId/decision`, `GET /v1/admin/moderation/module-reviews`, `POST /v1/admin/moderation/module-reviews/:reviewId/hide`, `POST /v1/admin/moderation/module-reviews/:reviewId/unhide`, `POST /v1/admin/newsroom/editions/:editionId/send`, `POST /v1/admin/product-standard/ingest`, `POST /v1/admin/push/sends`, `PUT /v1/admin/qa/premium/:handle`, `GET /v1/admin/qa/verification/applications`, `GET /v1/admin/qa/verification/impersonation-alerts`, `PUT /v1/admin/qa/verification/paid-tier/:handle`, `GET /v1/admin/qa/verification/trusted-verifiers`, `POST /v1/admin/qa/verification/trusted-verifiers`, `POST /v1/admin/qa/verification/trusted-verifiers/:orgId/members`, `DELETE /v1/admin/qa/verification/trusted-verifiers/:orgId/members/:handle`, `POST /v1/admin/qa/verification/trusted-verifiers/:orgId/transitions`, `GET /v1/admin/registry/artifacts/orphans`, `POST /v1/admin/registry/modules/import`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys`, `POST /v1/admin/registry/publishers/:publisherId/signing-keys/:keyId/revoke`, `POST /v1/admin/registry/releases/:releaseId/signature`, `POST /v1/admin/registry/sync`, `GET /v1/admin/registry/sync-runs`, `GET /v1/admin/signing/approval-candidates/:jobId`, `POST /v1/admin/signing/approval-candidates/:jobId/approve`, `POST /v1/admin/signing/approval-candidates/:jobId/invalidate`, `GET /v1/admin/signing/grants`, `POST /v1/admin/signing/grants`, `POST /v1/admin/signing/grants/:grantId/resume`, `POST /v1/admin/signing/grants/:grantId/revoke`, `POST /v1/admin/signing/grants/:grantId/suspend`, `POST /v1/auth/passkeys/registration/options`, `POST /v1/auth/totp/enroll`, `GET /v1/backend/products/:productId/accounts/:accountId`, `POST /v1/calls/:callId/accept`, `POST /v1/calls/:callId/cancel`, `POST /v1/calls/:callId/decline`, `POST /v1/calls/:callId/end`, `GET /v1/calls/:callId/signalling`, `GET /v1/calls/ids/:code`, `POST /v1/calls/ids/:code/calls`, `POST /v1/community-notes/:noteId/ratings`, `GET /v1/community-notes/eligibility`, `POST /v1/conversations/:id/calls`, `POST /v1/developer/organisations/:organisationId/members`, `GET /v1/family-centre/children`, `POST /v1/family-centre/children/:teenActorId/allow-public-profile`, `PATCH /v1/family-centre/children/:teenActorId/limits`, `GET /v1/family-centre/children/:teenActorId/summary`, `POST /v1/family-centre/links`, `GET /v1/gubic/games/:gameId/lobbies`, `POST /v1/gubic/games/:gameId/lobbies`, `GET /v1/gubic/home`, `GET /v1/gubic/lobbies/:lobbyId`, `POST /v1/gubic/lobbies/:lobbyId/join`, `POST /v1/gubic/lobbies/:lobbyId/ready`, `POST /v1/gubic/lobbies/:lobbyId/start`, `POST /v1/gubic/lobbies/join`, `GET /v1/me/export`, `POST /v1/me/identities/:actorId/transfers`, `GET /v1/me/identity-transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `POST /v1/me/identity-transfers/:transferId/cancel`, `POST /v1/me/identity-transfers/:transferId/decline`, `GET /v1/me/identity-transfers/incoming`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/recap`, `GET /v1/me/thing-transfer-offers`, `GET /v1/me/things/:id`, `POST /v1/me/things/:id/transfer-offers`, `POST /v1/me/verification/impersonation-alerts/scan`, `POST /v1/me/verification/impersonation-reports`, `POST /v1/modules/:moduleId/records/:collection/:recordId/shares`, `POST /v1/newsroom/release-notes/:editionId/send`, `POST /v1/pages/:actorId/roles`, `POST /v1/posts/:postId/community-notes`, `PATCH /v1/profiles/me`, `GET /v1/registry/modules/:moduleId/reviews`, `POST /v1/registry/modules/:moduleId/reviews`, `PUT /v1/registry/modules/:moduleId/reviews/:reviewId`, `GET /v1/safety/me/settings`, `PATCH /v1/safety/me/settings`, `POST /v1/sessions`, `POST /v1/sessions/apple`, `POST /v1/sessions/email-code`, `POST /v1/sessions/email-code/request`, `POST /v1/sessions/passkey/options`, `POST /v1/sessions/recovery-code`, `POST /v1/support/cases`, `GET /v1/verification/trusted-verifiers/:orgId`, `POST /v1/verification/trusted-verifiers/:orgId/verifications`, `POST /v1/verification/trusted-verifiers/:orgId/verifications/:verificationId/revoke`
 - Routes writing: `POST /v1/account/data-requests/:requestId/advance`, `POST /v1/accounts/me/date-of-birth`, `POST /v1/accounts/me/handle`, `POST /v1/accounts/register`, `POST /v1/accounts/verify-email`, `PATCH /v1/profiles/me`
-- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/accounts/recovery.ts`, `services/greenfield-api/src/accounts/service.ts`, `services/greenfield-api/src/app/register-admin-push-routes.ts`, `services/greenfield-api/src/app/register-admin-push-rules-routes.ts`, `services/greenfield-api/src/app/register-newsroom-routes.ts`, `services/greenfield-api/src/app/register-routes.ts`, `services/greenfield-api/src/auth/apple/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/passkeys/service.ts`, `services/greenfield-api/src/authentication/service.ts`, `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/cli/api-atlas-identities.ts`, `services/greenfield-api/src/developers/publisher-governance-service.ts`, `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/directory/routes.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/community-notes/service.ts`, `services/greenfield-api/src/domains/company-pages/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/module-reviews/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/recap/service.ts`, `services/greenfield-api/src/domains/search/repository.ts`, `services/greenfield-api/src/domains/teen-safety/service.ts`, `services/greenfield-api/src/entitlements/routes.ts`, `services/greenfield-api/src/entitlements/service.ts`, `services/greenfield-api/src/forge/service.ts`, `services/greenfield-api/src/gubic/home-service.ts`, `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/modules/permission-service.ts`, `services/greenfield-api/src/modules/publisher-service.ts`, `services/greenfield-api/src/modules/record-sharing-service.ts`, `services/greenfield-api/src/premium/impersonation.ts`, `services/greenfield-api/src/premium/paid-verified-tier.ts`, `services/greenfield-api/src/premium/service.ts`, `services/greenfield-api/src/premium/trusted-verifiers.ts`, `services/greenfield-api/src/premium/verification-service.ts`, `services/greenfield-api/src/publisher/human-release-approval-service.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`, `services/greenfield-api/src/publisher/signing-identity-service.ts`, `services/greenfield-api/src/support/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/push/rules.ts`, `services/greenfield-worker/src/search/post-projector.ts`, `services/greenfield-worker/src/search/profile-projector.ts`
+- API/worker source reads: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/handle.ts`, `services/greenfield-api/src/accounts/recovery.ts`, `services/greenfield-api/src/accounts/service.ts`, `services/greenfield-api/src/app/register-admin-push-routes.ts`, `services/greenfield-api/src/app/register-admin-push-rules-routes.ts`, `services/greenfield-api/src/app/register-newsroom-routes.ts`, `services/greenfield-api/src/app/register-routes.ts`, `services/greenfield-api/src/auth/apple/service.ts`, `services/greenfield-api/src/auth/mfa/totp.ts`, `services/greenfield-api/src/auth/passkeys/service.ts`, `services/greenfield-api/src/authentication/service.ts`, `services/greenfield-api/src/backend-fabric/routes.ts`, `services/greenfield-api/src/cli/api-atlas-identities.ts`, `services/greenfield-api/src/developers/publisher-governance-service.ts`, `services/greenfield-api/src/developers/service.ts`, `services/greenfield-api/src/directory/routes.ts`, `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/calls/service.ts`, `services/greenfield-api/src/domains/community-notes/service.ts`, `services/greenfield-api/src/domains/company-pages/service.ts`, `services/greenfield-api/src/domains/identity-transfer/service.ts`, `services/greenfield-api/src/domains/messaging/service.ts`, `services/greenfield-api/src/domains/module-reviews/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`, `services/greenfield-api/src/domains/newsroom/service.ts`, `services/greenfield-api/src/domains/push/admin-sends.ts`, `services/greenfield-api/src/domains/recap/service.ts`, `services/greenfield-api/src/domains/search/repository.ts`, `services/greenfield-api/src/domains/teen-safety/service.ts`, `services/greenfield-api/src/domains/things/service.ts`, `services/greenfield-api/src/domains/wants/service.ts`, `services/greenfield-api/src/entitlements/routes.ts`, `services/greenfield-api/src/entitlements/service.ts`, `services/greenfield-api/src/forge/service.ts`, `services/greenfield-api/src/gubic/home-service.ts`, `services/greenfield-api/src/gubic/play-service.ts`, `services/greenfield-api/src/mail/identity-service.ts`, `services/greenfield-api/src/modules/gubic-service.ts`, `services/greenfield-api/src/modules/permission-service.ts`, `services/greenfield-api/src/modules/publisher-service.ts`, `services/greenfield-api/src/modules/record-sharing-service.ts`, `services/greenfield-api/src/premium/impersonation.ts`, `services/greenfield-api/src/premium/paid-verified-tier.ts`, `services/greenfield-api/src/premium/service.ts`, `services/greenfield-api/src/premium/trusted-verifiers.ts`, `services/greenfield-api/src/premium/verification-service.ts`, `services/greenfield-api/src/publisher/human-release-approval-service.ts`, `services/greenfield-api/src/publisher/signing-grant-service.ts`, `services/greenfield-api/src/publisher/signing-identity-service.ts`, `services/greenfield-api/src/support/service.ts`, `services/greenfield-worker/src/digests/digests.ts`, `services/greenfield-worker/src/push/rules.ts`, `services/greenfield-worker/src/search/post-projector.ts`, `services/greenfield-worker/src/search/profile-projector.ts`
 - API/worker source writes: `services/greenfield-api/src/account-data/service.ts`, `services/greenfield-api/src/accounts/service.ts`, `services/greenfield-api/src/domains/teen-safety/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -4245,6 +4245,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `POST /v1/me/identities/:actorId/transfers`, `GET /v1/me/identity-transfers`, `POST /v1/me/identity-transfers/:transferId/accept`, `POST /v1/me/identity-transfers/:transferId/cancel`, `POST /v1/me/identity-transfers/:transferId/decline`, `GET /v1/me/identity-transfers/incoming`
 - API/worker source reads: `services/greenfield-api/src/domains/identity-transfer/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/identity-transfer/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_import_batches`
+
+- Purpose: application state for greenfield import batches
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `GET /v1/me/imported-records`, `GET /v1/me/imports`, `POST /v1/me/imports`, `POST /v1/me/imports/:id/undo`, `POST /v1/me/imports/dry-run`
+- Routes writing: `POST /v1/me/imports`, `POST /v1/me/imports/:id/undo`
+- API/worker source reads: `services/greenfield-api/src/domains/imports/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/imports/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_imported_records`
+
+- Purpose: application state for greenfield imported records
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `GET /v1/me/imported-records`, `POST /v1/me/imports`, `POST /v1/me/imports/:id/undo`, `POST /v1/me/imports/dry-run`
+- Routes writing: `POST /v1/me/imports`, `POST /v1/me/imports/:id/undo`
+- API/worker source reads: `services/greenfield-api/src/domains/imports/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/imports/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_inmail_draft_attachments`
@@ -8225,6 +8259,57 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/accounts/service.ts`, `services/greenfield-api/src/domains/teen-safety/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_thing_history`
+
+- Purpose: application state for greenfield thing history
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `GET /v1/me/things/:id`, `DELETE /v1/me/things/:id/history/:entryId`
+- Routes writing: `POST /v1/me/thing-transfer-offers/:id/accept`, `POST /v1/me/thing-transfer-offers/:id/decline`, `POST /v1/me/things`, `POST /v1/me/things/:id/history`, `DELETE /v1/me/things/:id/history/:entryId`
+- API/worker source reads: `services/greenfield-api/src/domains/things/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/things/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_thing_transfer_offers`
+
+- Purpose: application state for greenfield thing transfer offers
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `GET /v1/me/thing-transfer-offers`, `POST /v1/me/thing-transfer-offers/:id/accept`, `POST /v1/me/thing-transfer-offers/:id/decline`, `POST /v1/me/things/:id/transfer-offers`
+- Routes writing: `POST /v1/me/thing-transfer-offers/:id/accept`, `POST /v1/me/thing-transfer-offers/:id/decline`, `POST /v1/me/things/:id/transfer-offers`
+- API/worker source reads: `services/greenfield-api/src/domains/things/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/things/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_things`
+
+- Purpose: application state for greenfield things
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `GET /v1/me/thing-transfer-offers`, `GET /v1/me/things`, `POST /v1/me/things`, `GET /v1/me/things/:id`, `POST /v1/me/things/:id/history`, `DELETE /v1/me/things/:id/history/:entryId`, `POST /v1/me/things/:id/transfer-offers`
+- Routes writing: `POST /v1/me/thing-transfer-offers/:id/accept`, `POST /v1/me/thing-transfer-offers/:id/decline`, `POST /v1/me/things`
+- API/worker source reads: `services/greenfield-api/src/domains/things/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/things/service.ts`
+- Disposition: active read/write or ledger/schema table
+
 ### `greenfield_tools`
 
 - Purpose: application state for greenfield tools
@@ -8461,6 +8546,40 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Routes writing: `PUT /v1/admin/qa/verification/paid-tier/:handle`, `POST /v1/me/verification/paid-tier/cancel`
 - API/worker source reads: `services/greenfield-api/src/premium/badges.ts`, `services/greenfield-api/src/premium/impersonation.ts`, `services/greenfield-api/src/premium/paid-verified-tier.ts`
 - API/worker source writes: `services/greenfield-api/src/premium/paid-verified-tier.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_want_joins`
+
+- Purpose: application state for greenfield want joins
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `DELETE /v1/wants/:id/join`
+- Routes writing: `POST /v1/wants`, `DELETE /v1/wants/:id/join`, `POST /v1/wants/:id/join`
+- API/worker source reads: `services/greenfield-api/src/domains/wants/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/wants/service.ts`
+- Disposition: active read/write or ledger/schema table
+
+### `greenfield_wants`
+
+- Purpose: application state for greenfield wants
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_switching_importers_wants_things.sql`
+- Routes reading: `POST /v1/wants`, `POST /v1/wants/:id/claim`
+- Routes writing: `POST /v1/wants`, `POST /v1/wants/:id/claim`, `POST /v1/wants/:id/close`, `POST /v1/wants/:id/release`
+- API/worker source reads: `services/greenfield-api/src/domains/wants/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/wants/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_widgets`
