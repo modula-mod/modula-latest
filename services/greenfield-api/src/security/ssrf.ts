@@ -89,16 +89,60 @@ function isBlockedIpv4(address: string): boolean {
   )
 }
 
+/** Eight 16-bit groups, or null. Handles brackets, `::`, and a dotted tail. */
+function parseIpv6Groups(address: string): number[] | null {
+  let normalized = address.trim().toLowerCase()
+  if (normalized.startsWith('[') && normalized.endsWith(']')) normalized = normalized.slice(1, -1)
+  if (normalized.includes('%')) return null // zone ids are never a public target
+  if (normalized.includes('.')) {
+    const lastColon = normalized.lastIndexOf(':')
+    if (lastColon < 0) return null
+    const ipv4 = parseIpv4(normalized.slice(lastColon + 1))
+    if (!ipv4) return null
+    const hi = ((ipv4[0]! << 8) | ipv4[1]!).toString(16)
+    const lo = ((ipv4[2]! << 8) | ipv4[3]!).toString(16)
+    normalized = `${normalized.slice(0, lastColon + 1)}${hi}:${lo}`
+  }
+  const halves = normalized.split('::')
+  if (halves.length > 2) return null
+  const parseHalf = (half: string): number[] | null => {
+    if (half === '') return []
+    const groups: number[] = []
+    for (const part of half.split(':')) {
+      if (!/^[0-9a-f]{1,4}$/.test(part)) return null
+      groups.push(parseInt(part, 16))
+    }
+    return groups
+  }
+  const head = parseHalf(halves[0]!)
+  if (!head) return null
+  if (halves.length === 1) return head.length === 8 ? head : null
+  const tail = parseHalf(halves[1]!)
+  if (!tail || head.length + tail.length > 7) return null
+  return [...head, ...Array(8 - head.length - tail.length).fill(0), ...tail]
+}
+
 function isBlockedIpv6(address: string): boolean {
-  const normalized = address.toLowerCase()
-  if (normalized === '::1' || normalized === '::') return true
-  // IPv4-mapped / IPv4-compatible addresses — validate the embedded IPv4.
-  const mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(normalized)
-  if (mapped) return isBlockedIpv4(mapped[1]!)
-  if (normalized.startsWith('fe80:') || normalized.startsWith('fe8') || normalized.startsWith('fe9')) return true // link-local
-  if (normalized.startsWith('fea') || normalized.startsWith('feb')) return true // link-local
-  if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true // unique local
-  if (normalized.startsWith('ff')) return true // multicast
+  const groups = parseIpv6Groups(address)
+  if (!groups) return true // fail closed on anything we cannot parse
+  const [a, b, c, d, e, f, g, h] = groups as [number, number, number, number, number, number, number, number]
+  const embeddedIpv4 = (hi: number, lo: number) =>
+    isBlockedIpv4(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`)
+  if (groups.every(group => group === 0)) return true // :: unspecified
+  if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0 && f === 0 && g === 0 && h === 1) return true // ::1
+  // IPv4-mapped ::ffff:0:0/96 and deprecated IPv4-compatible ::/96. The URL
+  // parser renders these in hex (::ffff:7f00:1), so a dotted-only check
+  // would wave loopback straight through.
+  if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0 && (f === 0xffff || f === 0)) return embeddedIpv4(g, h)
+  if (a === 0x64 && b === 0xff9b && c === 0 && d === 0 && e === 0 && f === 0) return embeddedIpv4(g, h) // NAT64 well-known
+  if (a === 0x64 && b === 0xff9b && c === 1) return true // NAT64 local-use 64:ff9b:1::/48
+  if (a === 0x100 && b === 0 && c === 0 && d === 0) return true // discard-only 100::/64
+  if (a === 0x2001 && b === 0) return true // Teredo 2001::/32
+  if (a === 0x2001 && b === 0xdb8) return true // documentation 2001:db8::/32
+  if (a === 0x2002) return embeddedIpv4(b, c) // 6to4 embeds its IPv4 endpoint
+  if ((a & 0xfe00) === 0xfc00) return true // unique local fc00::/7
+  if ((a & 0xffc0) === 0xfe80) return true // link-local fe80::/10
+  if ((a & 0xff00) === 0xff00) return true // multicast ff00::/8
   return false
 }
 
@@ -107,25 +151,60 @@ export function isBlockedIp(address: string, family?: number): boolean {
   return resolvedFamily === 6 ? isBlockedIpv6(address) : isBlockedIpv4(address)
 }
 
-export async function assertSafeHttpsUrl(rawUrl: string): Promise<URL> {
+/** `URL.hostname` keeps the brackets on an IPv6 literal (`[::1]`). */
+function urlHostname(url: URL): string {
+  return url.hostname.startsWith('[') && url.hostname.endsWith(']')
+    ? url.hostname.slice(1, -1)
+    : url.hostname
+}
+
+function isIpLiteral(hostname: string): boolean {
+  return parseIpv4(hostname) !== null || hostname.includes(':')
+}
+
+/**
+ * Everything that can be decided without DNS: https only, no credentials, a
+ * real hostname, and no blocked IP literal. This must run at connect time as
+ * well as parse time — Node skips the `lookup` hook entirely for an IP
+ * literal, so `safeLookup` alone never sees `https://127.0.0.1/`.
+ */
+function assertSafeTarget(url: URL): void {
+  assertHttps(url)
+  if (url.username || url.password) {
+    throw Object.assign(new SsrfBlockedError('URL credentials are not allowed'), {code: 'FORBIDDEN'})
+  }
+  const hostname = urlHostname(url)
+  if (hostname === '') {
+    throw Object.assign(new SsrfBlockedError('Invalid URL'), {code: 'VALIDATION_FAILED'})
+  }
+  if (isIpLiteral(hostname) && isBlockedIp(hostname)) {
+    throw Object.assign(new SsrfBlockedError('Blocked IP address'), {code: 'FORBIDDEN'})
+  }
+}
+
+/**
+ * Parse and syntax-check an https URL WITHOUT resolving it, for values stored
+ * now and fetched later (a bot webhook, say). A hostname that does not resolve
+ * yet is not an error here, and no lookup is spent on account input; the
+ * resolution check that counts is the one `safeFetch` makes at connect time.
+ */
+export function validateHttpsUrlSyntax(rawUrl: string): URL {
   let url: URL
   try {
     url = new URL(rawUrl)
   } catch {
     throw Object.assign(new SsrfBlockedError('Invalid URL'), {code: 'VALIDATION_FAILED'})
   }
-  assertHttps(url)
-  if (url.username || url.password) {
-    throw Object.assign(new SsrfBlockedError('URL credentials are not allowed'), {code: 'FORBIDDEN'})
-  }
-  if (parseIpv4(url.hostname) || url.hostname.includes(':')) {
-    if (isBlockedIp(url.hostname)) {
-      throw Object.assign(new SsrfBlockedError('Blocked IP address'), {code: 'FORBIDDEN'})
-    }
-    return url
-  }
+  assertSafeTarget(url)
+  return url
+}
+
+export async function assertSafeHttpsUrl(rawUrl: string): Promise<URL> {
+  const url = validateHttpsUrlSyntax(rawUrl)
+  const hostname = urlHostname(url)
+  if (isIpLiteral(hostname)) return url
   await new Promise<void>((resolve, reject) => {
-    safeLookup(url.hostname, {}, err => {
+    safeLookup(hostname, {}, err => {
       if (err) {
         reject(Object.assign(err instanceof Error ? err : new Error(String(err)), {code: 'FORBIDDEN'}))
         return
@@ -200,7 +279,8 @@ async function performRequest(url: URL, options: SafeFetchOptions): Promise<{
   headers: IncomingHttpHeaders
   body: Buffer
 }> {
-  assertHttps(url)
+  assertSafeTarget(url)
+  const hostname = urlHostname(url)
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const maxBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES
 
@@ -208,7 +288,7 @@ async function performRequest(url: URL, options: SafeFetchOptions): Promise<{
     const req = https.request(
       {
         method: options.method ?? 'GET',
-        hostname: url.hostname,
+        hostname,
         port: url.port || 443,
         path: `${url.pathname}${url.search}`,
         headers: options.headers,
@@ -243,7 +323,7 @@ async function performRequest(url: URL, options: SafeFetchOptions): Promise<{
       },
     )
     req.on('timeout', () => {
-      req.destroy(new Error(`Request to ${url.hostname} timed out after ${timeoutMs}ms`))
+      req.destroy(new Error(`Request to ${hostname} timed out after ${timeoutMs}ms`))
     })
     req.on('error', reject)
     if (options.signal) {
