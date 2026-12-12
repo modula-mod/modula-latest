@@ -19,6 +19,57 @@
       "services/greenfield-api/src/bridges/atproto/service.ts#webClientMetadata"
     ]
   },
+  "GET /public/embeds/identity-card/:token": {
+    "reads": [
+      "greenfield_identity_embed_tokens",
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profile_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#project",
+      "services/greenfield-api/src/domains/distribution/service.ts#publicIdentityByActor",
+      "services/greenfield-api/src/domains/distribution/service.ts#resolveEmbed"
+    ]
+  },
+  "GET /public/identities/:handle": {
+    "reads": [
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profile_links",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#project",
+      "services/greenfield-api/src/domains/distribution/service.ts#publicIdentityByHandle"
+    ]
+  },
+  "GET /sitemap-identities.xml": {
+    "reads": [
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#sitemapEntries"
+    ]
+  },
   "POST /v1/account/data-exports": {
     "reads": [
       "greenfield_account_data_requests",
@@ -14701,6 +14752,86 @@
       "services/greenfield-api/src/domains/profile-packages/service.ts#exportDocument",
       "services/greenfield-api/src/domains/profile-packages/service.ts#ownRow",
       "services/greenfield-api/src/domains/profile-packages/service.ts#tabsToSection"
+    ]
+  },
+  "GET /v1/me/public-identity": {
+    "reads": [
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profiles"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#settings"
+    ]
+  },
+  "PUT /v1/me/public-identity": {
+    "reads": [
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_public_identity_settings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#setIndexingOptIn",
+      "services/greenfield-api/src/domains/distribution/service.ts#settings"
+    ]
+  },
+  "GET /v1/me/public-identity/embeds": {
+    "reads": [
+      "greenfield_identity_embed_tokens"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#embedSummary",
+      "services/greenfield-api/src/domains/distribution/service.ts#listEmbeds"
+    ]
+  },
+  "POST /v1/me/public-identity/embeds": {
+    "reads": [
+      "greenfield_identity_embed_tokens",
+      "greenfield_public_identity_settings",
+      "greenfield_teen_safety_settings",
+      "profile_links",
+      "profiles"
+    ],
+    "writes": [
+      "greenfield_identity_embed_tokens"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "partial-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#baseQuery",
+      "services/greenfield-api/src/domains/distribution/service.ts#createEmbed",
+      "services/greenfield-api/src/domains/distribution/service.ts#embedSummary",
+      "services/greenfield-api/src/domains/distribution/service.ts#project",
+      "services/greenfield-api/src/domains/distribution/service.ts#publicIdentityByActor"
+    ]
+  },
+  "DELETE /v1/me/public-identity/embeds/:id": {
+    "reads": [],
+    "writes": [
+      "greenfield_identity_embed_tokens"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/distribution/service.ts#revokeEmbed"
     ]
   },
   "GET /v1/me/recap": {
