@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-12T09:53:31.679Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "branch": "feat/find210a-quotes-list-1212",
+    "headAtCapture": "851c14d7d8b4ece9bb123c35ab63d6d694c06896",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "242934e26da7cc8a1af5d7fd0fac0ac780751bd4dcefc130f4ef3e3bc37083dd"
   },
   "runtimeRoutes": [
     {
@@ -12094,6 +12094,58 @@
       "path": "/v1/posts/:postId/quote",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/posts/:postId/quotes",
+      "path": "/v1/posts/:postId/quotes",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },

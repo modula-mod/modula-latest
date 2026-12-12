@@ -22,8 +22,8 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/accounts/me/age` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-teen-safety-routes.ts:97` |
 | GET | `/v1/accounts/me/app-preferences` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:62` |
 | PATCH | `/v1/accounts/me/app-preferences` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:63` |
-| GET | `/v1/accounts/me/appearance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:301` |
-| PATCH | `/v1/accounts/me/appearance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:306` |
+| GET | `/v1/accounts/me/appearance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:323` |
+| PATCH | `/v1/accounts/me/appearance` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:328` |
 | GET | `/v1/accounts/me/blocks` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/settings-v2/routes.ts:65` |
 | POST | `/v1/accounts/me/date-of-birth` | no | yes | no | yes | no | profile:update | no | no | no | `services/greenfield-api/src/app/register-teen-safety-routes.ts:79` |
 | POST | `/v1/accounts/me/handle` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:766` |
@@ -38,8 +38,8 @@ This matrix distinguishes transport reachability from application authorization.
 | PATCH | `/v1/accounts/me/privacy` | no | yes | no | yes | no | profile:update | no | no | no | `services/greenfield-api/src/app/register-routes.ts:747` |
 | DELETE | `/v1/accounts/me/sessions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:814` |
 | GET | `/v1/accounts/me/sessions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:809` |
-| POST | `/v1/accounts/recovery/complete` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:327` |
-| POST | `/v1/accounts/recovery/request` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:319` |
+| POST | `/v1/accounts/recovery/complete` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:349` |
+| POST | `/v1/accounts/recovery/request` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:341` |
 | POST | `/v1/accounts/register` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:594` |
 | POST | `/v1/accounts/resend-verification` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:630` |
 | POST | `/v1/accounts/reset-password` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:656` |
@@ -505,9 +505,9 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/effects/featured` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-effects-routes.ts:107` |
 | GET | `/v1/extensions` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1434` |
 | GET | `/v1/extensions/:extensionId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1442` |
-| PATCH | `/v1/extensions/:extensionId/configuration` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:358` |
-| POST | `/v1/extensions/:extensionId/disable` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:348` |
-| POST | `/v1/extensions/:extensionId/enable` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:338` |
+| PATCH | `/v1/extensions/:extensionId/configuration` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:380` |
+| POST | `/v1/extensions/:extensionId/disable` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:370` |
+| POST | `/v1/extensions/:extensionId/enable` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:360` |
 | DELETE | `/v1/extensions/:extensionId/install` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1468` |
 | POST | `/v1/extensions/:extensionId/install` | no | yes | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1458` |
 | PATCH | `/v1/extensions/:extensionId/preferences` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1478` |
@@ -557,11 +557,11 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/forge/drafts/:id/submit-for-review` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:623` |
 | POST | `/v1/forge/drafts/:id/validate` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:613` |
 | POST | `/v1/forge/families/:id/validate` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/forge/routes.ts:673` |
-| GET | `/v1/function-jobs/:jobId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:375` |
-| POST | `/v1/function-jobs/:jobId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:385` |
+| GET | `/v1/function-jobs/:jobId` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:397` |
+| POST | `/v1/function-jobs/:jobId/cancel` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:407` |
 | GET | `/v1/functions` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:1510` |
 | POST | `/v1/functions/:functionId/invoke` | no | yes | no | yes | no | none | no | yes | no | `services/greenfield-api/src/app/register-routes.ts:1515` |
-| POST | `/v1/functions/:functionId/jobs` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:397` |
+| POST | `/v1/functions/:functionId/jobs` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:419` |
 | GET | `/v1/gifs/search` | no | yes | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-composer-routes.ts:36` |
 | GET | `/v1/gifs/status` | no | yes | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-composer-routes.ts:21` |
 | GET | `/v1/gifs/trending` | no | yes | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-composer-routes.ts:26` |
@@ -1058,6 +1058,7 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/posts/:postId/poll` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2216` |
 | POST | `/v1/posts/:postId/poll/vote` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-routes.ts:2242` |
 | POST | `/v1/posts/:postId/quote` | no | yes | no | yes | no | post:create | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:269` |
+| GET | `/v1/posts/:postId/quotes` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:288` |
 | DELETE | `/v1/posts/:postId/reaction` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:107` |
 | PUT | `/v1/posts/:postId/reaction` | no | yes | no | yes | no | post:engage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:93` |
 | GET | `/v1/posts/:postId/reactions` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:120` |
@@ -1187,7 +1188,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/safety/capabilities` | no | yes | no | no | no | social:read | no | no | no | `services/greenfield-api/src/app/register-teen-safety-routes.ts:63` |
 | GET | `/v1/safety/me/settings` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-teen-safety-routes.ts:107` |
 | PATCH | `/v1/safety/me/settings` | no | yes | no | yes | no | family-centre:manage | no | no | no | `services/greenfield-api/src/app/register-teen-safety-routes.ts:117` |
-| GET | `/v1/saves` | no | yes | no | yes | no | saved:manage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:283` |
+| GET | `/v1/saves` | no | yes | no | yes | no | saved:manage | no | no | no | `services/greenfield-api/src/app/register-phase6s-routes.ts:305` |
 | GET | `/v1/search` | yes | no | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3167` |
 | DELETE | `/v1/search/recent` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3204` |
 | GET | `/v1/search/recent` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/app/register-routes.ts:3184` |
