@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-10T22:03:15.121Z",
+  "capturedAt": "2026-12-12T02:48:07.075Z",
   "source": {
-    "branch": "feat/finance-invoice-sharing",
-    "headAtCapture": "c264fadfaa0033daae654668fbb58cc608462193",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "cfc63180eef8272abad555f18c2ec3eba550d223e107b567c29e5e7d20c8fced"
+    "branch": "fix/product-hub-catalogue-truth-1211",
+    "headAtCapture": "80daeb27a22b3177f4896c14917b5e9c15ce1881",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "6514ea474592f27c52a52a8065e274c195666837890d03ee6a47e3b6673defad"
   },
   "runtimeRoutes": [
     {

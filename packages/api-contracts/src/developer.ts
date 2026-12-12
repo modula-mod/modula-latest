@@ -1,5 +1,11 @@
 export type DeveloperProgrammeState = 'NOT_ENROLLED' | 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'TERMINATED'
-export type DeveloperProductKind = 'module' | 'addon' | 'plugin' | 'function' | 'tool' | 'widget' | 'connector' | 'backend-service' | 'backend-engine' | 'game-module' | 'service' | 'engine' | 'game' | 'integration' | 'theme'
+/** Developer product kinds: the registry kinds plus the three developer aliases. Migration 172 added panel/extension to the DB; this list is the one code copy. */
+export const DEVELOPER_PRODUCT_KINDS = [
+  'module', 'addon', 'plugin', 'function', 'tool', 'widget', 'connector',
+  'backend-service', 'backend-engine', 'game-module', 'service', 'engine',
+  'game', 'integration', 'theme', 'panel', 'extension',
+] as const
+export type DeveloperProductKind = (typeof DEVELOPER_PRODUCT_KINDS)[number]
 export type DeveloperProductVisibility = 'PRIVATE' | 'INTERNAL' | 'UNLISTED' | 'BETA' | 'PUBLIC'
 export type DeveloperReleaseChannel = 'DEVELOPMENT' | 'INTERNAL' | 'ALPHA' | 'BETA' | 'RC' | 'STABLE'
 export type DeveloperReviewState = 'DRAFT' | 'SUBMITTED' | 'AUTOMATED_REVIEW' | 'MANUAL_REVIEW' | 'CHANGES_REQUIRED' | 'APPROVED' | 'REJECTED' | 'PUBLISHED' | 'SUSPENDED' | 'REMOVED'
