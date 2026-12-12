@@ -2812,9 +2812,18 @@ export interface Database {
     item_id: string; name: string; slot: string; rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
     access: 'free' | 'earnable' | 'premium'; family: string | null; set_id: string | null; icon_key: string
     palette: unknown; sort_order: Generated<number>; active: Generated<boolean>; created_at: Generated<Date>
-    item_type: Generated<'character' | 'cosmetic'>; character_id: string | null; wearable: Generated<boolean>
+    item_type: Generated<'character' | 'cosmetic' | 'scroll'>; character_id: string | null; wearable: Generated<boolean>
     revoked_at: Date | null; updated_at: Generated<Date>
+    effect_kind: Generated<'name_change' | null>; stackable: Generated<boolean>; bound_default: Generated<boolean>
+    description: Generated<string | null>; definition_version: Generated<number>
   }
+  greenfield_moliboo_inventory_stacks: {account_id: string; item_id: string; bound: Generated<boolean>; quantity: Generated<number>; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_moliboo_inventory_instances: {inventory_instance_id: string; account_id: string; item_id: string; bound: Generated<boolean>; enhancement_level: Generated<number>; provenance: Generated<unknown>; acquired_at: Generated<Date>; consumed_at: Date | null; revoked_at: Date | null; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_moliboo_inventory_grants: {grant_id: string; account_id: string; item_id: string; quantity: number; bound: Generated<boolean>; source: 'achievement' | 'quest' | 'milestone' | 'seasonal' | 'gift' | 'admin_grant' | 'system' | 'qa_fixture'; source_ref: string; idempotency_key: string; inventory_instance_ids: Generated<unknown>; created_at: Generated<Date>}
+  greenfield_moliboo_name_history: {history_id: string; account_id: string; instance_id: string; kind: 'first_naming' | 'free_correction' | 'scroll' | 'safety' | 'undo'; previous_name: string | null; new_name: string; created_at: Generated<Date>}
+  greenfield_moliboo_naming_state: {account_id: string; free_corrections_used: Generated<number>; created_at: Generated<Date>; updated_at: Generated<Date>}
+  greenfield_moliboo_inventory_ledger: {ledger_id: string; account_id: string; item_id: string; entry_type: 'consumption' | 'undo'; effect_kind: 'name_change'; quantity_delta: number; bound: Generated<boolean>; inventory_instance_id: string | null; history_id: string | null; undoes_ledger_id: string | null; idempotency_key: string; request_hash: string; undo_until: Date | null; created_at: Generated<Date>}
+  greenfield_moliboo_inventory_entitlements: {account_id: string; entitlement_key: string; version: Generated<number>; source_item_id: string | null; granted_at: Generated<Date>; expires_at: Date | null; revoked_at: Date | null}
   greenfield_moliboo_inventory: {
     account_id: string; item_id: string
     source: 'quest' | 'achievement' | 'collection' | 'premium_entitlement' | 'admin_grant' | 'gift' | 'qa_fixture' | 'purchase' | 'promotion' | 'migration' | 'system' | 'marketplace'

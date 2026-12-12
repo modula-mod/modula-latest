@@ -499,6 +499,20 @@
       "excerpt": "throw new Error('bad cursor')"
     },
     {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 396,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* and inventing a season here would be fake earning. When seasonal"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 674,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "// that does not exist yet rather than a fake season."
+    },
+    {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
       "line": 461,
       "marker": "throw new Error",
@@ -4489,6 +4503,20 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('bad cursor')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 396,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "* and inventing a season here would be fake earning. When seasonal"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/moliboo-inventory/service.ts",
+      "line": 674,
+      "marker": "fake",
+      "classification": "implementation-word-review",
+      "excerpt": "// that does not exist yet rather than a fake season."
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
