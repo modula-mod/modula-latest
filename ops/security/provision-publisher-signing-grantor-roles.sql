@@ -4,12 +4,12 @@
 \if :{?grantor_andrei_password}
 \else
   \echo 'MODULA_SIGNING_GRANTOR_ANDREI_PASSWORD is required from the secret source'
-  \quit 2
+  SELECT 1 / 0;
 \endif
 \if :{?grantor_muse_password}
 \else
   \echo 'MODULA_SIGNING_GRANTOR_MUSE_PASSWORD is required from the secret source'
-  \quit 2
+  SELECT 1 / 0;
 \endif
 
 BEGIN;

@@ -174,6 +174,13 @@ Supported configuration is disabled by default:
 - `MODULA_SIGNING_VAULT_MOUNT=transit` (optional)
 - `MODULA_SIGNING_VAULT_NAMESPACE=...` (optional)
 
+In the production Compose layout, the source at
+`/dev/shm/modula-production-signing-vault/token` is a directory mounted at
+`/run/signing-token`; its token file is `/run/signing-token/token`. Set the
+runner's token-file variable to that file and verify its presence and mode
+without reading or logging the token. Only the signing runner receives this
+mount and the private Vault network.
+
 The original PostgreSQL authorization boundary uses eight mutually isolated
 login roles; migration 182 adds two individually bound grantor logins.
 Store each URL in the environment-specific secret source; never place a literal
