@@ -4,6 +4,7 @@ import {loadConfig} from '../src/config/env.js'
 import {createDb, type ModulaDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {DeveloperService} from '../src/developers/service.js'
+import {PublisherGovernanceService} from '../src/developers/publisher-governance-service.js'
 import {setAuthorizedPublisherTrust} from './helpers/authorized-publication-fixture.js'
 
 const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -12,6 +13,7 @@ const describeIfDb = databaseUrl ? describe : describe.skip
 describeIfDb('Greenfield Backend V1 developer domain', () => {
   let db: ModulaDb
   let service: DeveloperService
+  let governance: PublisherGovernanceService
   const suffix = randomUUID().replaceAll('-', '').slice(0, 10)
   const owner = {accountId: `dev-owner-${suffix}`, handle: `devowner${suffix}`}
   const attacker = {accountId: `dev-attacker-${suffix}`, handle: `devattacker${suffix}`}
@@ -28,8 +30,16 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     await seedAccount(db, owner)
     await seedAccount(db, attacker)
     await seedAccount(db, designer)
-    await seedAccount(db, admin)
-    service = new DeveloperService(db, loadConfig({
+    const governanceUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
+    if (!governanceUrl) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required')
+    const operator = await db.selectFrom('greenfield_publisher_release_authority_principals')
+      .select('account_id').where('database_role', '=', new URL(governanceUrl).username)
+      .where('authority', '=', 'PUBLISHER_TRUST_AUTHORITY').where('active', '=', true).executeTakeFirstOrThrow()
+    const operatorAccount = await db.selectFrom('greenfield_accounts').select('primary_handle')
+      .where('account_id', '=', operator.account_id).executeTakeFirstOrThrow()
+    admin.accountId = operator.account_id
+    admin.handle = operatorAccount.primary_handle
+    const config = loadConfig({
       ...process.env,
       NODE_ENV: 'test',
       MODULA_ENVIRONMENT: 'development',
@@ -40,7 +50,10 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
       MODULA_PUBLIC_API_URL: 'https://api.test.modula.digital',
       MODULA_ALLOWED_ORIGINS: 'https://modula.digital',
       MODULA_ADMIN_HANDLES: admin.handle,
-    }))
+      MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: governanceUrl,
+    })
+    service = new DeveloperService(db, config)
+    governance = new PublisherGovernanceService(db, config)
   })
 
   afterAll(async () => db?.destroy())
@@ -55,20 +68,21 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     expect((await service.acceptOrganisationInvitation(attacker.accountId, organisationId)).state).toBe('ACTIVE')
     await service.createPublisher(owner.accountId, {publisherId, displayName: 'Example Publisher'})
     expect(await service.claimNamespace(owner.accountId, publisherId, namespace)).toMatchObject({verified: false})
-    expect((await service.verifyNamespace(admin.accountId, namespace)).verified_at).toBeInstanceOf(Date)
+    expect((await governance.verifyNamespace(admin.accountId, namespace, 'Independent fixture namespace review')).verified_at).toBeInstanceOf(Date)
     await expect(service.claimNamespace(owner.accountId, publisherId, 'digital.modula.evil')).rejects.toMatchObject({code: 'FORBIDDEN'})
     await expect(service.claimNamespace(attacker.accountId, publisherId, `attacker.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 
   it('records exact agreement hashes and explicit programme transitions without legal text', async () => {
     const hash = createHash('sha256').update('developer-agreement-fixture-v1').digest('hex')
-    await db.insertInto('greenfield_developer_agreements').values({agreement_id: 'developer-programme-fixture', version: '1.0.0', document_hash: hash, effective_at: new Date(Date.now() - 1_000), superseded_at: null, created_at: new Date()}).execute()
-    const accepted = await service.acceptAgreement(owner.accountId, 'developer-programme-fixture', '1.0.0', hash)
+    const agreementId = `developer-programme-fixture-${suffix}`
+    await db.insertInto('greenfield_developer_agreements').values({agreement_id: agreementId, version: '1.0.0', document_hash: hash, effective_at: new Date(Date.now() - 1_000), superseded_at: null, created_at: new Date()}).execute()
+    const accepted = await service.acceptAgreement(owner.accountId, agreementId, '1.0.0', hash)
     expect(accepted.document_hash).toBe(hash)
-    await expect(service.acceptAgreement(attacker.accountId, 'developer-programme-fixture', '1.0.0', '0'.repeat(64))).rejects.toMatchObject({code: 'CONFLICT'})
+    await expect(service.acceptAgreement(attacker.accountId, agreementId, '1.0.0', '0'.repeat(64))).rejects.toMatchObject({code: 'CONFLICT'})
     expect((await service.enrol(owner.accountId)).state).toBe('PENDING')
-    expect((await service.setProgrammeState(admin.accountId, owner.accountId, 'ACTIVE', 'Fixture operator approval')).state).toBe('ACTIVE')
-    await expect(service.setProgrammeState(attacker.accountId, owner.accountId, 'SUSPENDED')).rejects.toMatchObject({code: 'FORBIDDEN'})
+    expect((await governance.setProgrammeState(admin.accountId, owner.accountId, 'ACTIVE', 'Fixture operator approval')).state).toBe('ACTIVE')
+    await expect(governance.setProgrammeState(attacker.accountId, owner.accountId, 'SUSPENDED', 'Unauthorized fixture review')).rejects.toMatchObject({code: 'FORBIDDEN'})
   })
 
   it('allows private development before publisher verification and gates public review', async () => {
@@ -174,11 +188,11 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     await db.insertInto('greenfield_publishers').values({publisher_id: orphanPublisherId, display_name: 'Orphan Publisher', website: null, status: 'pending', trust_level: 'untrustedManifest', created_at: now, updated_at: now, verified_at: null, suspended_at: null, revoked_at: null}).execute()
     // No owner row yet: nobody can act for this publisher.
     await expect(service.claimNamespace(owner.accountId, orphanPublisherId, `orphan.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
-    const linked = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
+    const linked = await governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
     expect(linked).toMatchObject({publisherId: orphanPublisherId, ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
     expect(linked.publisherOwnerId).toBeTruthy()
     // Idempotent: re-linking the same owner returns the same row, not a duplicate.
-    const relinked = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
+    const relinked = await governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId})
     expect(relinked.publisherOwnerId).toBe(linked.publisherOwnerId)
     // The link grants publisher access.
     expect(await service.claimNamespace(owner.accountId, orphanPublisherId, `orphan.${suffix}`)).toMatchObject({verified: false})
@@ -187,23 +201,24 @@ describeIfDb('Greenfield Backend V1 developer domain', () => {
     await seedAccount(db, developer)
     await service.inviteOrganisationMember(owner.accountId, organisationId, {accountId: developer.accountId, role: 'DEVELOPER'})
     await service.acceptOrganisationInvitation(developer.accountId, organisationId)
-    const linkedOrg = await service.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId})
+    const linkedOrg = await governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId})
     expect(linkedOrg).toMatchObject({publisherId: orphanPublisherId, ownerType: 'ORGANISATION', accountId: null, organisationId})
     expect(await service.claimNamespace(developer.accountId, orphanPublisherId, `dev.${suffix}`)).toMatchObject({verified: false})
     await expect(service.claimNamespace(attacker.accountId, orphanPublisherId, `attacker.${suffix}`)).rejects.toMatchObject({code: 'FORBIDDEN'})
     // The seeded first-party publisher has no owner row: link the fixture owner to it (the step-2 enrolment shape).
-    const modula = await service.linkPublisherOwner(admin.accountId, 'modula', {accountId: owner.accountId})
+    const modula = await governance.linkPublisherOwner(admin.accountId, 'modula', {accountId: owner.accountId,
+      reason: 'Independent fixture first-party owner review'})
     expect(modula).toMatchObject({publisherId: 'modula', ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null})
     const publishers = await service.listAdminPublishers(admin.accountId, {})
     expect(publishers.items.find(item => item.publisherId === 'modula')!.owners).toContainEqual({ownerType: 'ACCOUNT', accountId: owner.accountId, organisationId: null, actorId: null})
     // Refusals: non-admin, unknown publisher, unknown owner, and ambiguous input.
-    await expect(service.linkPublisherOwner(attacker.accountId, orphanPublisherId, {accountId: attacker.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
-    await expect(service.linkPublisherOwner(owner.accountId, orphanPublisherId, {accountId: owner.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
-    await expect(service.linkPublisherOwner(admin.accountId, `missing.${suffix}`, {accountId: owner.accountId})).rejects.toMatchObject({code: 'NOT_FOUND'})
-    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
-    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
-    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
-    await expect(service.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId, organisationId})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(governance.linkPublisherOwner(attacker.accountId, orphanPublisherId, {accountId: attacker.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(governance.linkPublisherOwner(owner.accountId, orphanPublisherId, {accountId: owner.accountId})).rejects.toMatchObject({code: 'FORBIDDEN'})
+    await expect(governance.linkPublisherOwner(admin.accountId, `missing.${suffix}`, {accountId: owner.accountId})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {organisationId: `missing-${suffix}`})).rejects.toMatchObject({code: 'NOT_FOUND'})
+    await expect(governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
+    await expect(governance.linkPublisherOwner(admin.accountId, orphanPublisherId, {accountId: owner.accountId, organisationId})).rejects.toMatchObject({code: 'VALIDATION_FAILED'})
   })
 
   it('lists all products for admins with visibility and state filters', async () => {

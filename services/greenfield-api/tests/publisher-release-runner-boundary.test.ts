@@ -20,6 +20,7 @@ import {RestrictedPublisherPublicationAuthority} from '../src/publisher/restrict
 import {RestrictedPublisherSigningRunner} from '../src/publisher/restricted-signing-runner.js'
 import {RestrictedPublisherTrustVerifier} from '../src/publisher/restricted-trust-verifier.js'
 import {DisposableEd25519SigningProvider} from '../src/publisher/signing-provider.js'
+import {GreenfieldEntitlementService} from '../src/entitlements/service.js'
 import {adapterManifest} from './helpers/registry-fixtures.js'
 
 const adminUrl = process.env.MODULA_TEST_DATABASE_URL
@@ -30,12 +31,13 @@ const verifierUrl = process.env.MODULA_TRUST_VERIFIER_DATABASE_URL
 const publicationUrl = process.env.MODULA_PUBLICATION_AUTHORITY_DATABASE_URL
 const publisherTrustUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL
 const signingIdentityUrl = process.env.MODULA_SIGNING_IDENTITY_AUTHORITY_DATABASE_URL
+const grantorUrl = process.env.MODULA_SIGNING_GRANTOR_ANDREI_DATABASE_URL
 const quarantineAuthorityUrl = process.env.MODULA_QUARANTINE_AUTHORITY_DATABASE_URL
 const revocationAuthorityUrl = process.env.MODULA_REVOCATION_AUTHORITY_DATABASE_URL
 const apiUrl = process.env.MODULA_API_DATABASE_URL
 const workerUrl = process.env.MODULA_WORKER_DATABASE_URL
 const describeDb = adminUrl && superuserUrl && runnerUrl && approverUrl && verifierUrl && publicationUrl && publisherTrustUrl
-  && signingIdentityUrl && quarantineAuthorityUrl && revocationAuthorityUrl && apiUrl && workerUrl ? describe : describe.skip
+  && signingIdentityUrl && grantorUrl && quarantineAuthorityUrl && revocationAuthorityUrl && apiUrl && workerUrl ? describe : describe.skip
 
 describe('publisher signing governance static security boundary', () => {
   it('contains no backend, statistics, or session-variable authorization', async () => {
@@ -90,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 160 (125 forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 182 (forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -100,6 +102,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   let publication: ModulaDb
   let publisherTrust: ModulaDb
   let signingIdentity: ModulaDb
+  let grantor: ModulaDb
   let quarantineAuthority: ModulaDb
   let revocationAuthority: ModulaDb
   let revocationAuthorityPeer: ModulaDb
@@ -119,7 +122,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   const keyId = `r2-key-${suffix}`
   const providerKeyRef = `test/${suffix}`
   let identityId: string
-  const authorizationId = `psa_${randomUUID()}`
+  let grantId: string
   const jobId = `prj_${randomUUID()}`
   const signingRequestId = `psr_${randomUUID()}`
   let releaseId: string
@@ -140,6 +143,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     publication = createDb(publicationUrl!, undefined, {max: 1, applicationName: 'r2-boundary-publication'})
     publisherTrust = createDb(publisherTrustUrl!, undefined, {max: 1, applicationName: 'r3a-publisher-trust'})
     signingIdentity = createDb(signingIdentityUrl!, undefined, {max: 1, applicationName: 'r3a2-signing-identity'})
+    grantor = createDb(grantorUrl!, undefined, {max: 1, applicationName: 'r3a2-signing-grantor'})
     quarantineAuthority = createDb(quarantineAuthorityUrl!, undefined, {max: 1, applicationName: 'r3a2-quarantine-authority'})
     revocationAuthority = createDb(revocationAuthorityUrl!, undefined, {max: 1, applicationName: 'r3a3-revocation-authority'})
     revocationAuthorityPeer = createDb(revocationAuthorityUrl!, undefined, {max: 1, applicationName: 'r4a3-revocation-authority-peer'})
@@ -147,16 +151,48 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     worker = createDb(workerUrl!, undefined, {max: 1, applicationName: 'r3a-worker-role'})
     const now = new Date()
     await admin.insertInto('greenfield_accounts').values({account_id: builderId, primary_handle: `r2${suffix}`, status: 'active', created_at: now, updated_at: now}).execute()
+    // Test-only verified billing evidence for this third-party fixture. The
+    // online publication boundary requires a current paid annual entitlement.
+    const annualOfferId = 'modula.builder.publish.annual'
+    const billingReceiptId = `disposable-builder-payment-${randomUUID()}`
+    await admin.insertInto('greenfield_offers').values({offer_id: annualOfferId,
+      product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
+      capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
+      commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
+      trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: builderId,
+      created_at: now, updated_at: now,
+    }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
+    await admin.updateTable('greenfield_billing_adapter_registrations')
+      .set({state: 'ACTIVE', service_id: 'disposable-billing-verifier', updated_at: now})
+      .where('adapter', '=', 'WEB').execute()
+    await admin.insertInto('greenfield_external_billing_receipts').values({
+      receipt_id: billingReceiptId, adapter: 'WEB', external_transaction_id: billingReceiptId,
+      owner_account_id: builderId, owner_organisation_id: null,
+      product_id: 'modula.builder-programme', offer_id: annualOfferId,
+      state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
+      verified_by_service_id: 'disposable-billing-verifier', observed_at: now, created_at: now,
+    }).execute()
+    await new GreenfieldEntitlementService(admin).grant(builderId, {
+      offerId: annualOfferId, accountId: builderId, source: 'WEB',
+      externalReceiptId: billingReceiptId, provenanceReference: billingReceiptId,
+      expiresAt: new Date(now.getTime() + 365 * 24 * 60 * 60_000).toISOString(),
+    })
     await admin.insertInto('greenfield_publishers').values({
       publisher_id: publisherId, display_name: 'R2 boundary publisher', website: null,
       status: 'verified', trust_level: 'verifiedPublisher', created_at: now, updated_at: now,
       verified_at: now, suspended_at: null, revoked_at: null,
     }).execute()
+    const trustActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(publisherTrustUrl!).username} AND authority = 'PUBLISHER_TRUST_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
     await admin.insertInto('greenfield_publisher_namespaces').values({
       namespace, publisher_id: publisherId, verification_method: 'disposable-test',
-      verification_evidence: {fixture: 'GF-SIGNER-08A-R2'}, verified_at: now,
+      verification_evidence: {fixture: 'GF-SIGNER-08A-R2'}, verified_at: null,
       revoked_at: null, created_at: now,
     }).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(${trustActor}, ${namespace},
+      'Disposable canonical signing boundary namespace review')`.execute(publisherTrust)
     const manifest = adapterManifest(moduleId, version, {
       publisher: {publisherId, displayName: 'R2 boundary publisher'},
       source: {provider: 'github', repository, commit: sourceCommit, manifestPath: 'module.manifest.json', releaseTag, releaseAssetName: `${moduleId}-${version}.tgz`},
@@ -167,11 +203,39 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       repository, releaseTag, releaseCommit: sourceCommit, artifactSha256,
     })
     releaseId = release.releaseId
-    await admin.insertInto('greenfield_developer_products').values({
+    await api.insertInto('greenfield_developer_profiles').values({
+      account_id: builderId, display_name: 'Disposable builder', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await api.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: builderId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null,
+      created_at: now, updated_at: now,
+    }).execute()
+    await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${builderId}, 'ACTIVE', 'Disposable canonical signing boundary membership')`.execute(publisherTrust)
+    await sql`SELECT public.greenfield_publisher_owner_authority_link(${trustActor}, ${publisherId}, ${builderId}, 'Disposable canonical signing boundary owner')`.execute(publisherTrust)
+    await api.insertInto('greenfield_developer_products').values({
       product_id: moduleId, publisher_id: publisherId, owner_account_id: builderId,
       owner_organisation_id: null, extension_id: moduleId, kind: 'module', display_name: moduleId,
-      description: 'R2 boundary fixture', visibility: 'PRIVATE', state: 'ACTIVE', created_at: now, updated_at: now,
+      description: 'R2 boundary fixture', visibility: 'PRIVATE', state: 'DRAFT', created_at: now, updated_at: now,
     }).execute()
+    const sourceId = randomUUID()
+    const source = await api.insertInto('greenfield_developer_source_connections').values({
+      source_connection_id: sourceId, product_id: moduleId, provider: 'github', repository,
+      repository_id: null, default_branch: 'main', credential_ref: null, state: 'ACTIVE',
+      created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
+    }).returning(['signing_challenge']).executeTakeFirstOrThrow()
+    await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${sourceId},
+      ${JSON.stringify({sourceConnectionId: sourceId, productId: moduleId, sourceBranch: 'main',
+        repository, repositoryId: 'disposable-repository', commit: sourceCommit,
+        challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
+      'Disposable canonical signing boundary source proof')`.execute(publisherTrust)
+    const activation = await sql<{request_id: string}>`
+      SELECT public.greenfield_product_governance_request(${moduleId}, ${builderId}, 'ACTIVATE', NULL,
+        'Disposable canonical signing boundary activation') AS request_id
+    `.execute(api)
+    await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
+      'Disposable canonical signing boundary approval')`.execute(publisherTrust)
     const publicKey = provider.createIdentity({providerKeyRef})
     const registration = await sql<{identity_id: string}>`
       SELECT greenfield_signing_identity_authority_register(
@@ -181,12 +245,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       ) AS identity_id
     `.execute(signingIdentity)
     identityId = registration.rows[0]!.identity_id
-    await admin.insertInto('greenfield_publisher_signing_authorizations').values({
-      authorization_id: authorizationId, publisher_id: publisherId, product_id: moduleId, account_id: builderId,
-      state: 'ACTIVE', first_party_authorized: false, valid_from: new Date(now.getTime() - 60_000),
-      valid_until: new Date(now.getTime() + 3_600_000), granted_by_account_id: builderId,
-      suspended_at: null, revoked_at: null, reason: 'disposable boundary test', created_at: now, updated_at: now,
-    }).execute()
+    const grantorActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(grantorUrl!).username} AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
+    const probationaryGrantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, TRUE,
+        'Disposable canonical signing boundary probation') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
+    // Test-only clock travel completes probation after the real authority issued its first episode.
+    await admin.updateTable('greenfield_publisher_signing_grants').set({
+      valid_from: new Date(now.getTime() - 31 * 86400_000), valid_until: new Date(now.getTime() - 86400_000),
+    }).where('grant_id', '=', probationaryGrantId).execute()
+    grantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, FALSE,
+        'Disposable canonical signing boundary authorization') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
     const approvalFacts = buildPublisherReleaseApprovalFacts({manifest, sourceSha: sourceCommit, artifactSha256})
     approvalSha256 = approvalFactsSha256(approvalFacts)
     await admin.insertInto('greenfield_publisher_release_jobs').values({
@@ -223,6 +297,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
     })
     await admin.updateTable('greenfield_publisher_release_jobs').set({
       state: 'signing', signing_request_id: signingRequestId, sign_requested_by_account_id: builderId,
+      signing_grant_id: grantId, signing_product_epoch: 1,
     } as never).where('job_id', '=', jobId).execute()
     queueJobId = await enqueueReleaseJobWork(admin, {jobId, workType: RELEASE_JOB_SIGN, accountId: builderId, moduleId})
   }, 60_000)
@@ -230,7 +305,7 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
   afterAll(async () => {
     await Promise.all([
       admin, runner, runnerPeer, approver, verifierDb, publication, publisherTrust,
-      signingIdentity, quarantineAuthority, revocationAuthority, revocationAuthorityPeer, api, worker, superuser,
+      signingIdentity, grantor, quarantineAuthority, revocationAuthority, revocationAuthorityPeer, api, worker, superuser,
     ].filter(Boolean).map(db => db.destroy()))
   })
 
@@ -506,10 +581,13 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       publisher_id: trustPublisherId,
       verification_method: 'disposable-test',
       verification_evidence: {fixture: 'GF-SIGNER-R3A'},
-      verified_at: startedAt,
+      verified_at: null,
       revoked_at: null,
       created_at: startedAt,
     }).execute()
+    await sql`SELECT public.greenfield_namespace_authority_verify(
+      'r3a-publisher-trust-account', ${trustNamespace}, 'Disposable publisher trust namespace review'
+    )`.execute(publisherTrust)
 
     const assigned = await sql<{greenfield_publisher_trust_authority_set: string}>`
       SELECT greenfield_publisher_trust_authority_set(
@@ -686,6 +764,19 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .set({reason: 'rewritten reason'})
       .where('quarantine_id', '=', signingQuarantineId).execute())
 
+    const grantorActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(grantorUrl!).username}
+        AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY'
+    `.execute(admin)).rows[0]!.account_id
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'SUSPEND',
+      'Disposable pause before runner claim')`.execute(grantor)
+    expect(await signingRunner.runOnce()).toBe(false)
+    expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_job_authorized(${jobId}) AS allowed`
+      .execute(admin)).rows[0]?.allowed).toBe(false)
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'RESUME',
+      'Disposable resume after runner denial')`.execute(grantor)
+
     expect(await signingRunner.runOnce()).toBe(true)
     const pending = await sql<{
       job_id: string; signature_id: string; statement: PublisherReleaseStatement; statement_sha256: string;
@@ -730,6 +821,22 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       ) AS state
     `.execute(quarantineAuthority)
     expect(publicationLift.rows[0]).toEqual({state: 'verified'})
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'SUSPEND',
+      'Disposable pause before independent publication')`.execute(grantor)
+    await expect(sql`SELECT public.greenfield_publication_authority_publish(${jobId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    await expect(sql`SELECT public.greenfield_registry_publication_authority_publish(${releaseId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    expect((await admin.selectFrom('greenfield_module_releases').select('release_state')
+      .where('release_id', '=', releaseId).executeTakeFirstOrThrow()).release_state).toBe('verified')
+    await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${grantId}, 'RESUME',
+      'Disposable resume after publication denial')`.execute(grantor)
+    await admin.updateTable('greenfield_billing_adapter_registrations').set({state: 'DISABLED'})
+      .where('adapter', '=', 'WEB').execute()
+    await expect(sql`SELECT public.greenfield_publication_authority_publish(${jobId})`
+      .execute(publication)).rejects.toMatchObject({code: '42501'})
+    await admin.updateTable('greenfield_billing_adapter_registrations').set({state: 'ACTIVE'})
+      .where('adapter', '=', 'WEB').execute()
     await admin.updateTable('background_jobs').set({available_at: new Date()})
       .where('id', '=', publicationQueueId).execute()
     expect(await publicationRunner.runOnce()).toBe(true)
@@ -863,113 +970,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .where('identity_id', '=', rotatedIdentityId).execute())
   }, 60_000)
 
-  it('rolls back the reversible tip, refuses the forward-only 135, and restores the tip', async () => {
-    // 179 is reversible (intelligence ledger privacy): the first migrateDown rolls it back to 178;
-    // 178 is reversible (intelligence governance tiers): the next migrateDown rolls it back to 177;
-    // 177 is reversible (Circuit Memory service): the next migrateDown rolls it back to 176;
-    // 176 is reversible (intelligence knowledge): the next migrateDown rolls it back to 175;
-    // 175 is reversible (personal goals): the next migrateDown rolls it back to 174; 174 is reversible
-    // (PQXDH KEM prekey): the next migrateDown rolls it back to 173; 173 is reversible (In-Mail and Story
-    // drafts): the next migrateDown rolls it back to 172; 172 is reversible (Forge universal codegen):
-    // the next migrateDown rolls it back to 171; 171 is reversible (post edit text cap): the next
-    // migrateDown rolls it back to 170; 170 is reversible (company pages): the next migrateDown rolls it
-    // back to 169; 169 is reversible (Focus, quiet hours manual mode and presence): the next migrateDown
-    // rolls it back to 168; 168 is reversible (identity transfer badges): the next migrateDown rolls it
-    // back to 167;
-    // 167 is reversible (P18 Mini Apps + Bots): the first migrateDown rolls it back to 166; 166 is reversible
-    // (P9 Stage 2 AR effects): the next migrateDown rolls it back to 165; 165 is reversible
-    // (P14 E2E DMs): the next migrateDown rolls it back to 164; 164 is reversible
-    // (profile tabs): the next migrateDown rolls it back to 163; 163 is reversible (profile assemblies):
-    // the next migrateDown rolls it back to 162; 162 is reversible (quiet hours canonical): the next
-    // migrateDown rolls it back to 161;
-    // 161 is reversible (quiet-hours canonical copy): the first migrateDown rolls it back to 160;
-    // 160 is reversible (outbox unpublished partial index): the next migrateDown rolls it back to 159;
-    // 159 is reversible (P20 Year in Review / Recap): the second migrateDown rolls it back to 158; 158 is
-    // reversible (P19 verification tiers + Trusted Verifiers): the third migrateDown rolls it back to 157;
-    // 157 is reversible (teen safety): the fourth migrateDown rolls it back to 156; 156 is reversible (P12
-    // long-form posts): the fifth migrateDown rolls it back to 155; 155 is reversible (starter packs): the
-    // sixth migrateDown rolls it back to 154; 154 is reversible (P9 AR effects, Stage 1): the seventh
-    // migrateDown rolls it back to 153; 153 is reversible (Stories+ interactivity): the eighth migrateDown
-    // rolls it back to 152; 152 is reversible (Community Notes): the ninth migrateDown rolls it back to 151;
-    // 151 is reversible (P7 Reels completion): the tenth migrateDown rolls it back to 150; 150 is reversible
-    // (P1 LIVE streaming): the eleventh migrateDown rolls it back to 149; 149 is reversible (post scheduling,
-    // drafts and edits): the twelfth migrateDown rolls it back to 148; 148 is reversible (P10 discovery
-    // grants): the thirteenth migrateDown rolls it back to 147; 147 is reversible (creator monetisation): the
-    // fourteenth migrateDown rolls it back to 146; 146 is reversible (ads reporting + settlement): the
-    // fifteenth migrateDown rolls it back to 145; 145 is reversible (registry product monetisation): the
-    // sixteenth migrateDown rolls it back to 144; 144 is reversible (P5 audio rooms): the seventeenth
-    // migrateDown rolls it back to 143; 143 is reversible (broadcast channels): the eighteenth migrateDown
-    // rolls it back to 142; 142 is reversible (P10 discovery tables): the nineteenth migrateDown rolls it
-    // back to 141; 141 is reversible (Forge draft assets): the twentieth migrateDown rolls it back to 140;
-    // 140 is reversible (GBA retro-emulation runtime category): the twenty-first migrateDown rolls it back to
-    // 139; 139 is reversible (composer panels): the twenty-second migrateDown rolls it back to 138; 138 is
-    // reversible (browser-extension contribution type): the twenty-third migrateDown rolls it back to 137;
-    // 137 is reversible (post polls): the twenty-fourth migrateDown rolls it back to 136; 136 is reversible
-    // (custom feeds): the twenty-fifth migrateDown rolls it back to 135; 135 is forward-only (Foundry
-    // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
-    // ledger stays at 135. 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151,
-    // 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171,
-    // 172, 173, 174 and 175 are re-applied afterwards so the shared primary database is
-    // left at the tip the later workflow steps expect.
-
-    expect(await migrateDown(adminUrl!)).toBe('181_handle_marketplace')
-
-    expect(await migrateDown(adminUrl!)).toBe('180_finance')
-
-    expect(await migrateDown(adminUrl!)).toBe('179_intelligence_ledger_privacy')
-    expect(await migrateDown(adminUrl!)).toBe('178_intelligence_governance_tiers')
-    expect(await migrateDown(adminUrl!)).toBe('177_intelligence_circuits_service')
-    expect(await migrateDown(adminUrl!)).toBe('176_intelligence_knowledge')
-    expect(await migrateDown(adminUrl!)).toBe('175_goals')
-    expect(await migrateDown(adminUrl!)).toBe('174_pqxdh_kem_prekey')
-    expect(await migrateDown(adminUrl!)).toBe('173_inmail_story_drafts')
-    expect(await migrateDown(adminUrl!)).toBe('172_forge_universal_codegen')
-    expect(await migrateDown(adminUrl!)).toBe('171_post_edit_text_cap')
-    expect(await migrateDown(adminUrl!)).toBe('170_company_pages')
-    expect(await migrateDown(adminUrl!)).toBe('169_focus_quiet_manual_and_presence')
-    expect(await migrateDown(adminUrl!)).toBe('168_identity_transfer_badges')
-    expect(await migrateDown(adminUrl!)).toBe('167_p18_miniapps_bots')
-    expect(await migrateDown(adminUrl!)).toBe('166_p9_stage2_ar_effects')
-    expect(await migrateDown(adminUrl!)).toBe('165_p14_e2e_dms')
-    expect(await migrateDown(adminUrl!)).toBe('164_profile_tabs')
-    expect(await migrateDown(adminUrl!)).toBe('163_m163_profile_assemblies')
-    expect(await migrateDown(adminUrl!)).toBe('162_quiet_hours_canonical')
-    expect(await migrateDown(adminUrl!)).toBe('161_m12_m13_sync_keys')
-    expect(await migrateDown(adminUrl!)).toBe('160_outbox_unpublished_index')
-    expect(await migrateDown(adminUrl!)).toBe('159_p20_year_in_review_recaps')
-    expect(await migrateDown(adminUrl!)).toBe('158_p19_verification_tiers_trusted_verifiers')
-    expect(await migrateDown(adminUrl!)).toBe('157_teen_safety')
-    expect(await migrateDown(adminUrl!)).toBe('156_p12_long_form_posts')
-    expect(await migrateDown(adminUrl!)).toBe('155_starter_packs')
-    expect(await migrateDown(adminUrl!)).toBe('154_p9_effects')
-    expect(await migrateDown(adminUrl!)).toBe('153_stories_interactivity')
-    expect(await migrateDown(adminUrl!)).toBe('152_community_notes')
-    expect(await migrateDown(adminUrl!)).toBe('151_reels_completion')
-    expect(await migrateDown(adminUrl!)).toBe('150_live_streaming')
-    expect(await migrateDown(adminUrl!)).toBe('149_post_scheduling_drafts_edits')
-    expect(await migrateDown(adminUrl!)).toBe('148_p10_discovery_grants')
-    expect(await migrateDown(adminUrl!)).toBe('147_creator_monetisation')
-    expect(await migrateDown(adminUrl!)).toBe('146_ads_reporting_settlement')
-    expect(await migrateDown(adminUrl!)).toBe('145_registry_product_monetisation')
-    expect(await migrateDown(adminUrl!)).toBe('144_audio_rooms')
-    expect(await migrateDown(adminUrl!)).toBe('143_broadcast_channels')
-    expect(await migrateDown(adminUrl!)).toBe('142_p10_discovery')
-    expect(await migrateDown(adminUrl!)).toBe('141_forge_draft_assets')
-    expect(await migrateDown(adminUrl!)).toBe('140_gubic_retro_emulation_runtime_category')
-    expect(await migrateDown(adminUrl!)).toBe('139_composer_panel_contributions')
-    expect(await migrateDown(adminUrl!)).toBe('138_browser_extension_contribution_type')
-    expect(await migrateDown(adminUrl!)).toBe('137_post_polls')
-    expect(await migrateDown(adminUrl!)).toBe('136_custom_feeds')
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+  it('refuses to roll back the forward-only signing issuance boundary', async () => {
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 182 is prohibited/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('135_foundry_provenance')
+    expect(sharedTip.rows[0]?.id).toBe('182_publisher_signing_issuance')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('135')
-    expect(await migrateUp(adminUrl!)).toEqual(['136_custom_feeds', '137_post_polls', '138_browser_extension_contribution_type', '139_composer_panel_contributions', '140_gubic_retro_emulation_runtime_category', '141_forge_draft_assets', '142_p10_discovery', '143_broadcast_channels', '144_audio_rooms', '145_registry_product_monetisation', '146_ads_reporting_settlement', '147_creator_monetisation', '148_p10_discovery_grants', '149_post_scheduling_drafts_edits', '150_live_streaming', '151_reels_completion', '152_community_notes', '153_stories_interactivity', '154_p9_effects', '155_starter_packs', '156_p12_long_form_posts', '157_teen_safety', '158_p19_verification_tiers_trusted_verifiers', '159_p20_year_in_review_recaps', '160_outbox_unpublished_index', '161_m12_m13_sync_keys', '162_quiet_hours_canonical', '163_m163_profile_assemblies', '164_profile_tabs', '165_p14_e2e_dms', '166_p9_stage2_ar_effects', '167_p18_miniapps_bots', '168_identity_transfer_badges', '169_focus_quiet_manual_and_presence', '170_company_pages', '171_post_edit_text_cap', '172_forge_universal_codegen', '173_inmail_story_drafts', '174_pqxdh_kem_prekey', '175_goals', '176_intelligence_knowledge', '177_intelligence_circuits_service', '178_intelligence_governance_tiers', '179_intelligence_ledger_privacy', '180_finance', '181_handle_marketplace'])
-    const restoredTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(restoredTip.rows[0]?.id).toBe('181_handle_marketplace')
-    const restoredVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(restoredVersion.rows[0]?.value).toBe('181')
+    expect(sharedVersion.rows[0]?.value).toBe('182')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them
@@ -1020,6 +1026,47 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       await scratchPool.query(`DROP DATABASE IF EXISTS "${scratchDatabase}"`)
       await scratchPool.end()
       await fs.rm(scratchDir, {recursive: true, force: true})
+    }
+  }, 180_000)
+
+  it('retains the reversible main migration chain below signing issuance', async () => {
+    const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
+    const databaseName = `modula_r2_rollback179_${suffix}`
+    const pool = new pg.Pool({connectionString: superuserUrl!})
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-179-'))
+    try {
+      await pool.query(`CREATE DATABASE "${databaseName}" OWNER modula_migrator`)
+      const target = new URL(adminUrl!)
+      target.pathname = `/${databaseName}`
+      const url = target.toString()
+      const migrations = (await listMigrationFiles()).filter(migration => Number(migration.id.slice(0, 3)) <= 179)
+      for (const migration of migrations) {
+        await fs.copyFile(migration.file, path.join(directory, migration.name))
+        await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'),
+          path.join(directory, migration.name.replace(/\.sql$/, '.down.sql')))
+      }
+      expect((await migrateUp(url, directory)).at(-1)).toBe('179_intelligence_ledger_privacy')
+      const reversible = migrations.filter(migration => Number(migration.id.slice(0, 3)) > 135).map(migration => migration.id)
+      for (const migrationId of [...reversible].reverse()) {
+        expect(await migrateDown(url, directory)).toBe(migrationId)
+      }
+      await expect(migrateDown(url, directory)).rejects.toThrow(/unsafe automated downgrade of 135 is prohibited/i)
+      const client = new pg.Client({connectionString: url})
+      await client.connect()
+      try {
+        const atBoundary = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+        expect(atBoundary.rows[0]?.value).toBe('135')
+        expect(await migrateUp(url, directory)).toEqual(reversible)
+        const restored = await client.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
+        expect(restored.rows[0]?.value).toBe('179')
+      } finally {
+        await client.end()
+      }
+    } finally {
+      await pool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1', [databaseName])
+      await pool.query(`DROP DATABASE IF EXISTS "${databaseName}"`)
+      await pool.end()
+      await fs.rm(directory, {recursive: true, force: true})
     }
   }, 180_000)
 

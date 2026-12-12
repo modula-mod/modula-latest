@@ -920,17 +920,17 @@
   },
   "POST /v1/admin/developer/namespaces/:namespace/verify": {
     "reads": [
-      "greenfield_accounts"
-    ],
-    "writes": [
+      "greenfield_accounts",
       "greenfield_publisher_namespaces"
     ],
+    "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/developers/service.ts#requireAdmin",
-      "services/greenfield-api/src/developers/service.ts#verifyNamespace"
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#verifyNamespace",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
   "GET /v1/admin/developer/organisations": {
@@ -948,6 +948,37 @@
       "services/greenfield-api/src/developers/service.ts#requireAdmin"
     ]
   },
+  "GET /v1/admin/developer/product-governance": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_products",
+      "greenfield_product_governance_events",
+      "greenfield_product_governance_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#listRequests",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin"
+    ]
+  },
+  "POST /v1/admin/developer/product-governance/:requestId/decide": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_product_governance_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#decide",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
+    ]
+  },
   "GET /v1/admin/developer/products": {
     "reads": [
       "greenfield_accounts",
@@ -960,6 +991,21 @@
     "evidence": [
       "services/greenfield-api/src/developers/service.ts#listAdminProducts",
       "services/greenfield-api/src/developers/service.ts#requireAdmin"
+    ]
+  },
+  "POST /v1/admin/developer/products/:productId/sources/:sourceId/verify-signing": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_developer_source_connections"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#verifyGithubSource",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
   "GET /v1/admin/developer/programme": {
@@ -978,17 +1024,17 @@
   },
   "PATCH /v1/admin/developer/programme/:accountId": {
     "reads": [
-      "greenfield_accounts"
-    ],
-    "writes": [
+      "greenfield_accounts",
       "greenfield_developer_programme_memberships"
     ],
+    "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/developers/service.ts#requireAdmin",
-      "services/greenfield-api/src/developers/service.ts#setProgrammeState"
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#setProgrammeState",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
   "GET /v1/admin/developer/publishers": {
@@ -1010,19 +1056,17 @@
   "POST /v1/admin/developer/publishers/:publisherId/owners": {
     "reads": [
       "greenfield_accounts",
-      "greenfield_developer_organisations",
       "greenfield_publisher_owners",
       "greenfield_publishers"
     ],
-    "writes": [
-      "greenfield_publisher_owners"
-    ],
+    "writes": [],
     "emits": [],
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
-      "services/greenfield-api/src/developers/service.ts#linkPublisherOwner",
-      "services/greenfield-api/src/developers/service.ts#requireAdmin"
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#linkPublisherOwner",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requireAdmin",
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#withGovernance"
     ]
   },
   "GET /v1/admin/effects": {
@@ -2947,6 +2991,130 @@
     "confidence": "partial-static",
     "evidence": [
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "GET /v1/admin/signing/approval-candidates/:jobId": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods",
+      "greenfield_publisher_release_jobs"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#candidate",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover"
+    ]
+  },
+  "POST /v1/admin/signing/approval-candidates/:jobId/approve": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#approve",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#withApprover"
+    ]
+  },
+  "POST /v1/admin/signing/approval-candidates/:jobId/invalidate": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_auth_identities",
+      "greenfield_authentication_methods"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#invalidate",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#requireApprover",
+      "services/greenfield-api/src/publisher/human-release-approval-service.ts#withApprover"
+    ]
+  },
+  "GET /v1/admin/signing/grants": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_signing_grant_events",
+      "greenfield_publisher_signing_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#list",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#requireGrantor",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
+    ]
+  },
+  "POST /v1/admin/signing/grants": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_signing_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#issue",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#requireGrantor",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
+    ]
+  },
+  "POST /v1/admin/signing/grants/:grantId/resume": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_signing_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#change",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#requireGrantor",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
+    ]
+  },
+  "POST /v1/admin/signing/grants/:grantId/revoke": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_signing_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#change",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#requireGrantor",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
+    ]
+  },
+  "POST /v1/admin/signing/grants/:grantId/suspend": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_publisher_signing_grants"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#change",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#requireGrantor",
+      "services/greenfield-api/src/publisher/signing-grant-service.ts#withGrantor"
     ]
   },
   "POST /v1/ads/fill": {
@@ -7686,6 +7854,18 @@
       "services/greenfield-api/src/developers/service.ts#requireOrganisationRole"
     ]
   },
+  "POST /v1/developer/product-transfers/:requestId/accept": {
+    "reads": [
+      "greenfield_product_governance_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#acceptTransfer"
+    ]
+  },
   "GET /v1/developer/products": {
     "reads": [
       "greenfield_developer_organisation_memberships",
@@ -7829,6 +8009,18 @@
       "services/greenfield-api/src/developers/service.ts#requireProductAccess",
       "services/greenfield-api/src/developers/service.ts#revokeInstallCode",
       "services/greenfield-api/src/developers/service.ts#revokeInstallCodeRow"
+    ]
+  },
+  "POST /v1/developer/products/:productId/governance-requests": {
+    "reads": [
+      "greenfield_product_governance_requests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/developers/publisher-governance-service.ts#requestProduct"
     ]
   },
   "POST /v1/developer/products/:productId/redeem": {
@@ -8017,7 +8209,7 @@
   },
   "GET /v1/developer/signing-grants": {
     "reads": [
-      "greenfield_publisher_signing_authorizations"
+      "greenfield_publisher_signing_grants"
     ],
     "writes": [],
     "emits": [],
@@ -9438,6 +9630,30 @@
       "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
       "services/greenfield-api/src/forge/service.ts#setStatus",
       "services/greenfield-api/src/forge/service.ts#submitForReview"
+    ]
+  },
+  "POST /v1/forge/drafts/:id/submit-release-job": {
+    "reads": [
+      "forge_draft_assets",
+      "forge_drafts",
+      "forge_reviews",
+      "greenfield_forge_release_job_links",
+      "greenfield_module_releases",
+      "greenfield_module_versions"
+    ],
+    "writes": [
+      "greenfield_forge_release_job_links"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/forge/service.ts#loadDraftAssets",
+      "services/greenfield-api/src/forge/service.ts#loadDraftForOwner",
+      "services/greenfield-api/src/forge/service.ts#loadReviews",
+      "services/greenfield-api/src/forge/service.ts#rederive",
+      "services/greenfield-api/src/forge/service.ts#resolveHostSurfaceForTool",
+      "services/greenfield-api/src/forge/service.ts#submitReleaseJob"
     ]
   },
   "POST /v1/forge/drafts/:id/validate": {
@@ -19511,8 +19727,10 @@
   },
   "POST /v1/publisher/release-jobs/:jobId/sign": {
     "reads": [
+      "greenfield_developer_products",
       "greenfield_publisher_release_jobs",
-      "greenfield_publisher_signing_audit_events"
+      "greenfield_publisher_signing_audit_events",
+      "greenfield_publisher_signing_grants"
     ],
     "writes": [],
     "emits": [],

@@ -20,6 +20,8 @@ export type SensitiveAuthAction =
   | 'account_delete'
   | 'dimon_operation'
   | 'delete_module_data'
+  | 'signing_authorization_admin'
+  | 'publisher_governance_admin'
   | 'change_handle'
 
 export type StepUpEvaluation = {
@@ -66,6 +68,8 @@ const ACTION_POLICIES: Record<SensitiveAuthAction, ActionPolicy> = {
   dimon_operation: {requiredStrength: 'phishing_resistant', acceptableMethods: [['passkey']], recentWindowSeconds: 5 * 60},
   // Deleting a module's data (uninstall choice deleteData, #192): the same policy as revoke_all_sessions.
   delete_module_data: RECENT_MEDIUM_POLICY,
+  signing_authorization_admin: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
+  publisher_governance_admin: {requiredStrength: 'strong', acceptableMethods: [['passkey'], ['password', 'totp']], recentWindowSeconds: DEFAULT_RECENT_WINDOW_SECONDS},
   // Handle change (Handles v1 design 2.2): a stolen session must not rename
   // instantly. Recent MEDIUM, not strong, on purpose: strong would lock out
   // every account without TOTP/passkey from ever changing its handle. The

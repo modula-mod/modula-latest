@@ -127,6 +127,8 @@ import {sendBrowserVisibleMedia} from './media-response.js'
 import {registerBackendFabricRoutes} from '../backend-fabric/routes.js'
 import {registerDeveloperRoutes} from '../developers/routes.js'
 import {registerPublisherConsoleRoutes, type PublisherConsoleTestOptions} from '../publisher/routes.js'
+import {registerSigningGrantRoutes} from '../publisher/signing-grant-routes.js'
+import {registerHumanReleaseApprovalRoutes} from '../publisher/human-release-approval-routes.js'
 import {registerForgeRoutes} from '../forge/routes.js'
 import {registerEffectsRoutes} from './register-effects-routes.js'
 import {registerGubicPlayRoutes} from '../gubic/routes.js'
@@ -4038,6 +4040,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerAdsRoutes(app, db, config, {feedConfig, writeConfig})
 
   await registerDeveloperRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  await registerSigningGrantRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   const publisherReleaseJobRunner = await registerPublisherConsoleRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, options.publisherConsole)
   await registerForgeRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   await registerEffectsRoutes(app, db, config, {profileConfig, writeConfig})
@@ -4054,6 +4057,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   await registerMonetisationRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig}, {provider: monetisationProvider})
   await registerFinanceRoutes(app, db, config, {profileConfig, writeConfig, mutationsAllowed, monetisationProvider})
   await registerProviderRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
+  await registerHumanReleaseApprovalRoutes(app, db, config, greenfieldSessions, {profileConfig, writeConfig})
   return {publisherReleaseJobRunner}
 }
 

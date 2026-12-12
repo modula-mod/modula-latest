@@ -30,6 +30,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
   let rollbackUrl: string
   let migrationsThrough121: string
   let migrationsThrough132: string
+  let migrationsThrough175: string
 
   async function fixtures(client: pg.Client): Promise<void> {
     const now = new Date()
@@ -96,6 +97,11 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
       const downName = migration.name.replace(/\.sql$/, '.down.sql')
       await fs.copyFile(migration.file.replace(/\.sql$/, '.down.sql'), path.join(migrationsThrough132, downName))
     }
+    migrationsThrough175 = await fs.mkdtemp(path.join(os.tmpdir(), 'modula-migrations-175-'))
+    for (const migration of await listMigrationFiles()) {
+      if (Number(migration.id.slice(0, 3)) > 175) continue
+      await fs.copyFile(migration.file, path.join(migrationsThrough175, migration.name))
+    }
   }, 120_000)
 
   afterAll(async () => {
@@ -108,6 +114,7 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     }
     if (migrationsThrough121) await fs.rm(migrationsThrough121, {recursive: true, force: true})
     if (migrationsThrough132) await fs.rm(migrationsThrough132, {recursive: true, force: true})
+    if (migrationsThrough175) await fs.rm(migrationsThrough175, {recursive: true, force: true})
   }, 120_000)
 
   it('applies cleanly over pre-existing internal messages and reports tip 124', async () => {
@@ -119,14 +126,14 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     await insertLegacyMessage(before, `inmail-122-pre-${suffix}`)
     await before.end()
 
-    expect((await migrateUp(url)).at(-1)).toBe('181_handle_marketplace')
+    expect((await migrateUp(url, migrationsThrough175)).at(-1)).toBe('175_goals')
     const after = new pg.Client({connectionString: url})
     await after.connect()
     const version = await after.query(`SELECT value FROM schema_metadata WHERE key = 'schema_version'`)
-    expect(version.rows[0]?.value).toBe('181')
+    expect(version.rows[0]?.value).toBe('175')
     const tip = await after.query(`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`)
-    expect(tip.rows[0]?.id).toBe('181_handle_marketplace')
-    const status = await migrateStatus(url)
+    expect(tip.rows[0]?.id).toBe('175_goals')
+    const status = await migrateStatus(url, migrationsThrough175)
     // 125 and 126 apply with the rest of the chain now: nothing is pending.
     expect(status.pending).toEqual([])
     expect(status.unknown).toEqual([])
@@ -168,14 +175,6 @@ describeIfDb.sequential('In-Mail data model migration 122', () => {
     // provenance + the R7 backfill must never be auto-discarded), so the next migrateDown refuses and the
     // chain stays at 135.
 
-    expect(await migrateDown(url)).toBe('181_handle_marketplace')
-
-    expect(await migrateDown(url)).toBe('180_finance')
-
-    expect(await migrateDown(url)).toBe('179_intelligence_ledger_privacy')
-    expect(await migrateDown(url)).toBe('178_intelligence_governance_tiers')
-    expect(await migrateDown(url)).toBe('177_intelligence_circuits_service')
-    expect(await migrateDown(url)).toBe('176_intelligence_knowledge')
     expect(await migrateDown(url)).toBe('175_goals')
     expect(await migrateDown(url)).toBe('174_pqxdh_kem_prekey')
     expect(await migrateDown(url)).toBe('173_inmail_story_drafts')

@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import pg from 'pg'
+import {sql} from 'kysely'
 import {symbols} from 'pino'
 import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest'
 import {loadConfig} from '../src/config/env.js'
@@ -7,6 +8,7 @@ import {createServer} from '../src/app/create-server.js'
 import {createDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
 import {DeveloperService} from '../src/developers/service.js'
+import {GreenfieldEntitlementService} from '../src/entitlements/service.js'
 import {GreenfieldPublisherSigningKeyService} from '../src/modules/release-signing.js'
 import {PublisherReleaseJobProcessor} from '../src/publisher/release-job-processor.js'
 import {PublisherReleaseJobRunner} from '../src/publisher/release-job-runner.js'
@@ -38,14 +40,16 @@ import {
   type FixtureSigner,
 } from './helpers/builder-release-fixture.js'
 
-const databaseUrl = process.env.MODULA_TEST_DATABASE_URL
-const adminDatabaseUrl = process.env.MODULA_TEST_DATABASE_ADMIN_URL ?? databaseUrl
+let databaseUrl = process.env.MODULA_TEST_DATABASE_URL
+let adminDatabaseUrl = process.env.MODULA_TEST_DATABASE_ADMIN_URL ?? databaseUrl
 const describeIfDb = databaseUrl ? describe : describe.skip
 const suffix = randomUUID().slice(0, 8)
 
 describeIfDb('BUILDER-01 publisher release console', () => {
   let app: Awaited<ReturnType<typeof createServer>>['app']
   let db: Awaited<ReturnType<typeof createServer>>['db']
+  let setupDb: Awaited<ReturnType<typeof createDb>>
+  let apiRoleDb: Awaited<ReturnType<typeof createDb>>
   let owner: {accountId: string; token: string}
   let otherPublisher: {accountId: string; token: string}
   let founderAdmin: {accountId: string; token: string}
@@ -54,10 +58,13 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   let publisher: ReturnType<typeof recordingPublisher>
   let signer: FixtureSigner
   let onlineIdentityId: string
+  let onlineGrantId: string
   let onlineSigningKeyId: string
   let onlineIdentityLifecycle: PublisherOnlineSigningIdentityService
   let authorityRoles: AuthorizedPublicationRoleFixture
   let authorityAdminPool: pg.Pool
+  let isolatedMaintenanceUrl: string
+  let isolatedDbName: string
   let offlineSigningIdentityId: string
   let approverDb: ReturnType<typeof createDb>
   let signingRunnerDb: ReturnType<typeof createDb>
@@ -72,13 +79,6 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   const requestLogs: string[] = []
   let logWrite: ReturnType<typeof vi.spyOn>
   let patch = 0
-  let previousNamespace: {
-    publisher_id: string
-    verification_method: string
-    verification_evidence: unknown
-    verified_at: Date | null
-    revoked_at: Date | null
-  } | null = null
   const adminHandle = `bfounder${suffix}`.slice(0, 20)
   const nextPatch = () => ++patch
 
@@ -140,9 +140,35 @@ describeIfDb('BUILDER-01 publisher release console', () => {
   }
 
   beforeAll(async () => {
-    configureRegistryTestEnv(databaseUrl!, '4063')
+    // This suite creates fixed publisher/namespace fixtures and restricted
+    // authority logins. Its own database prevents cross-suite collisions and
+    // makes role assertions independent of unrelated migration suites.
+    if (!databaseUrl || !adminDatabaseUrl) throw new Error('Disposable database URLs are required')
+    const shared = new URL(databaseUrl)
+    isolatedDbName = `${shared.pathname.slice(1)}_builder_${suffix}`
+    if (!/^[a-z][a-z0-9_]{0,62}$/.test(isolatedDbName)) throw new Error('Invalid disposable Builder database name')
+    const adminUrl = new URL(adminDatabaseUrl)
+    adminUrl.pathname = '/postgres'
+    isolatedMaintenanceUrl = adminUrl.toString()
+    const maintenance = new pg.Client({connectionString: isolatedMaintenanceUrl})
+    await maintenance.connect()
+    try {
+      const ownerRole = decodeURIComponent(shared.username).replaceAll('"', '""')
+      await maintenance.query(`CREATE DATABASE "${isolatedDbName}" OWNER "${ownerRole}"`)
+    } finally { await maintenance.end() }
+    shared.pathname = `/${isolatedDbName}`
+    databaseUrl = shared.toString()
+    adminUrl.pathname = `/${isolatedDbName}`
+    adminDatabaseUrl = adminUrl.toString()
+    configureRegistryTestEnv(databaseUrl, '4063')
     process.env.MODULA_ADMIN_HANDLES = adminHandle
     await migrateUp(databaseUrl!)
+    setupDb = createDb(databaseUrl!, undefined, {max: 1, applicationName: 'builder-fixture-setup'})
+    const apiRoleUrl = process.env.MODULA_API_DATABASE_URL
+    if (!apiRoleUrl) throw new Error('MODULA_API_DATABASE_URL is required for product governance fixtures')
+    const scopedApiUrl = new URL(apiRoleUrl)
+    scopedApiUrl.pathname = `/${isolatedDbName}`
+    apiRoleDb = createDb(scopedApiUrl.toString(), undefined, {max: 1, applicationName: 'builder-governance-requester'})
     source = new FixtureGithubSource()
     const bootstrapDb = createDb(databaseUrl!, undefined, {applicationName: 'builder-authority-bootstrap'})
     if (!adminDatabaseUrl) throw new Error('MODULA_TEST_DATABASE_ADMIN_URL is required for authority role fixtures')
@@ -193,19 +219,23 @@ describeIfDb('BUILDER-01 publisher release console', () => {
 
     // Isolated reserved fixture identities (idempotent across runs on one disposable DB).
     const now = new Date()
-    await db.insertInto('greenfield_publishers').values({publisher_id: BUILDER_TEST_PUBLISHER_ID, display_name: 'Builder Test Publisher', website: null, status: 'verified', trust_level: 'verifiedPublisher', created_at: now, updated_at: now, verified_at: now, suspended_at: null, revoked_at: null})
+    await setupDb.insertInto('greenfield_publishers').values({publisher_id: BUILDER_TEST_PUBLISHER_ID, display_name: 'Builder Test Publisher', website: null, status: 'verified', trust_level: 'verifiedPublisher', created_at: now, updated_at: now, verified_at: now, suspended_at: null, revoked_at: null})
       .onConflict(oc => oc.column('publisher_id').doNothing()).execute()
     await db.insertInto('greenfield_publisher_owners').values({publisher_owner_id: randomUUID(), publisher_id: BUILDER_TEST_PUBLISHER_ID, owner_type: 'ACCOUNT', account_id: owner.accountId, organisation_id: null, created_at: now}).execute()
-    // `test.modula` is shared with other suites on the same disposable DB: borrow it for this suite and restore it in afterAll.
-    previousNamespace = await db.selectFrom('greenfield_publisher_namespaces').selectAll().where('namespace', '=', BUILDER_TEST_NAMESPACE).executeTakeFirst() ?? null
-    await db.insertInto('greenfield_publisher_namespaces').values({namespace: BUILDER_TEST_NAMESPACE, publisher_id: BUILDER_TEST_PUBLISHER_ID, verification_method: 'operatorReview', verification_evidence: {fixture: 'builder-01'}, verified_at: now, revoked_at: null, created_at: now})
-      .onConflict(oc => oc.column('namespace').doUpdateSet({
-        publisher_id: BUILDER_TEST_PUBLISHER_ID,
-        verification_method: 'operatorReview',
-        verification_evidence: {fixture: 'builder-01'},
-        verified_at: now,
-        revoked_at: null,
-      })).execute()
+    // This hardened suite requires an isolated disposable database; namespace claims are never reassigned by fixtures.
+    await setupDb.insertInto('greenfield_publisher_namespaces').values({namespace: BUILDER_TEST_NAMESPACE,
+      publisher_id: BUILDER_TEST_PUBLISHER_ID, verification_method: 'operatorReview',
+      verification_evidence: {fixture: 'builder-01'}, verified_at: null, revoked_at: null, created_at: now}).execute()
+    const trustActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(authorityRoles.urls.publisherTrustAuthority).username}
+        AND authority = 'PUBLISHER_TRUST_AUTHORITY' AND active
+    `.execute(setupDb)).rows[0]!.account_id
+    const trust = createDb(authorityRoles.urls.publisherTrustAuthority, undefined, {max: 1, applicationName: 'builder-namespace-trust'})
+    try {
+      await sql`SELECT public.greenfield_namespace_authority_verify(${trustActor}, ${BUILDER_TEST_NAMESPACE},
+        'Disposable builder namespace verification')`.execute(trust)
+    } finally { await trust.destroy() }
     await db.insertInto('greenfield_developer_products').values({product_id: BUILDER_TEST_MODULE_ID, publisher_id: BUILDER_TEST_PUBLISHER_ID, owner_account_id: owner.accountId, owner_organisation_id: null, extension_id: null, kind: 'module', display_name: 'Builder Release Fixture', description: 'BUILDER-01 isolated test fixture', visibility: 'PRIVATE', state: 'DRAFT', created_at: now, updated_at: now} as never)
       .onConflict(oc => oc.column('product_id').doUpdateSet({
         publisher_id: BUILDER_TEST_PUBLISHER_ID, owner_account_id: owner.accountId, owner_organisation_id: null,
@@ -249,27 +279,34 @@ describeIfDb('BUILDER-01 publisher release console', () => {
           identityId: onlineIdentityId,
           reason: 'disposable Publisher Console fixture teardown',
         }).catch(() => undefined)
-        await db.updateTable('greenfield_publisher_signing_authorizations').set({
-          state: 'REVOKED', suspended_at: null, revoked_at: now, updated_at: now,
-        }).where('publisher_id', '=', BUILDER_TEST_PUBLISHER_ID).where('account_id', '=', owner.accountId).where('state', '!=', 'REVOKED').execute()
-      }
-      if (previousNamespace && previousNamespace.publisher_id !== BUILDER_TEST_PUBLISHER_ID) {
-        await db.updateTable('greenfield_publisher_namespaces').set({
-          publisher_id: previousNamespace.publisher_id,
-          verification_method: previousNamespace.verification_method,
-          verification_evidence: previousNamespace.verification_evidence,
-          verified_at: previousNamespace.verified_at,
-          revoked_at: previousNamespace.revoked_at,
-        }).where('namespace', '=', BUILDER_TEST_NAMESPACE).execute()
-      } else if (!previousNamespace || previousNamespace.publisher_id === BUILDER_TEST_PUBLISHER_ID) {
-        await db.deleteFrom('greenfield_publisher_namespaces').where('namespace', '=', BUILDER_TEST_NAMESPACE).where('publisher_id', '=', BUILDER_TEST_PUBLISHER_ID).execute()
+        if (onlineGrantId) {
+          const grantorUrl = authorityRoles.urls.signingGrantorAndrei
+          const grantor = createDb(grantorUrl, undefined, {max: 1, applicationName: 'builder-grant-teardown'})
+          try {
+            const grantorActor = (await sql<{account_id: string}>`
+              SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+              WHERE database_role = ${new URL(grantorUrl).username}
+                AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY' AND active
+            `.execute(setupDb)).rows[0]!.account_id
+            await sql`SELECT public.greenfield_signing_grant_change(${grantorActor}, ${onlineGrantId}, 'REVOKE',
+              'Disposable builder signing fixture teardown')`.execute(grantor)
+          } finally { await grantor.destroy() }
+        }
       }
     }
     await app?.close()
     await db?.destroy()
+    await setupDb?.destroy()
+    await apiRoleDb?.destroy()
     await Promise.all([approverDb, signingRunnerDb, trustVerifierDb, publicationAuthorityDb].filter(Boolean).map(authorityDb => authorityDb.destroy()))
     if (authorityAdminPool && authorityRoles) await dropAuthorizedPublicationRoles(authorityAdminPool, authorityRoles)
     await authorityAdminPool?.end()
+    if (isolatedMaintenanceUrl && isolatedDbName) {
+      const maintenance = new pg.Client({connectionString: isolatedMaintenanceUrl})
+      await maintenance.connect()
+      try { await maintenance.query(`DROP DATABASE "${isolatedDbName}" WITH (FORCE)`) }
+      finally { await maintenance.end() }
+    }
     logWrite?.mockRestore()
     network.mockRestore()
   })
@@ -734,7 +771,7 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       const after = await getJob(late.jobId)
       expect(after.state).toBe('publishing')
       expect(after.error.code).toBe('PUBLICATION_RETRY')
-      expect(await db.selectFrom('greenfield_publication_failure_events').select('disposition').where('release_job_id', '=', late.jobId).execute()).toContainEqual({disposition: 'RETRYING'})
+      expect(await setupDb.selectFrom('greenfield_publication_failure_events').select('disposition').where('release_job_id', '=', late.jobId).execute()).toContainEqual({disposition: 'RETRYING'})
       expect(publisher.calls.some(c => c.version === late.release.version)).toBe(false)
     })
   })
@@ -757,16 +794,38 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       onlineSigningKeyId = `builder-${suffix}-online-1`
       const providerKeyRef = `test/builder-${suffix}-online-1`
       onlineSigningProvider.createIdentity({providerKeyRef})
-      await db.updateTable('greenfield_developer_products').set({state: 'ACTIVE', updated_at: now} as never)
-        .where('product_id', '=', BUILDER_TEST_MODULE_ID).execute()
       await db.insertInto('greenfield_developer_profiles').values({
         account_id: owner.accountId, display_name: 'Builder Signing Fixture', biography: '', website: null,
         status: 'ACTIVE', created_at: now, updated_at: now,
       }).onConflict(oc => oc.column('account_id').doUpdateSet({status: 'ACTIVE', updated_at: now})).execute()
       await db.insertInto('greenfield_developer_programme_memberships').values({
-        programme_membership_id: randomUUID(), account_id: owner.accountId, organisation_id: null, state: 'ACTIVE',
-        state_reason: null, started_at: now, ended_at: null, created_at: now, updated_at: now,
-      }).onConflict(oc => oc.columns(['account_id', 'organisation_id']).doUpdateSet({state: 'ACTIVE', started_at: now, ended_at: null, updated_at: now})).execute()
+        programme_membership_id: randomUUID(), account_id: owner.accountId, organisation_id: null, state: 'PENDING',
+        state_reason: null, started_at: null, ended_at: null, created_at: now, updated_at: now,
+      }).onConflict(oc => oc.columns(['account_id', 'organisation_id']).doNothing()).execute()
+      const trustUrl = authorityRoles.urls.publisherTrustAuthority
+      const trust = createDb(trustUrl, undefined, {max: 1, applicationName: 'builder-online-trust'})
+      const trustActor = (await sql<{account_id: string}>`
+        SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+        WHERE database_role = ${new URL(trustUrl).username} AND authority = 'PUBLISHER_TRUST_AUTHORITY' AND active
+      `.execute(setupDb)).rows[0]!.account_id
+      try {
+        await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'ACTIVE',
+          'Disposable builder membership approval')`.execute(trust)
+        const source = await db.selectFrom('greenfield_developer_source_connections')
+          .select(['source_connection_id', 'product_id', 'repository', 'default_branch', 'signing_challenge'])
+          .where('product_id', '=', BUILDER_TEST_MODULE_ID).executeTakeFirstOrThrow()
+        await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${source.source_connection_id},
+          ${JSON.stringify({sourceConnectionId: source.source_connection_id, productId: source.product_id,
+            sourceBranch: source.default_branch, repository: source.repository,
+            repositoryId: 'builder-disposable-repository', commit: BUILDER_TEST_COMMIT,
+            challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
+          'Disposable builder repository control review')`.execute(trust)
+        const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
+          ${BUILDER_TEST_MODULE_ID}, ${owner.accountId}, 'ACTIVATE', NULL,
+          'Disposable builder owner activation request') AS request_id`.execute(apiRoleDb)
+        await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
+          'Disposable builder independent activation')`.execute(trust)
+      } finally { await trust.destroy() }
       onlineIdentityLifecycle = new PublisherOnlineSigningIdentityService(db, {
         ...loadConfig(), signingIdentityAuthorityDatabaseUrl: authorityRoles.urls.signingIdentityAuthority,
       }, onlineSigningProvider)
@@ -781,13 +840,26 @@ describeIfDb('BUILDER-01 publisher release console', () => {
         validUntil: new Date(now.getTime() + 24 * 60 * 60_000),
       })
       onlineIdentityId = registeredIdentity.identityId
-      await db.insertInto('greenfield_publisher_signing_authorizations').values({
-        authorization_id: `psa_${randomUUID()}`, publisher_id: BUILDER_TEST_PUBLISHER_ID, product_id: BUILDER_TEST_MODULE_ID,
-        account_id: owner.accountId, state: 'ACTIVE', first_party_authorized: false,
-        valid_from: new Date(now.getTime() - 60_000), valid_until: new Date(now.getTime() + 24 * 60 * 60_000),
-        granted_by_account_id: founderAdmin.accountId, suspended_at: null, revoked_at: null,
-        reason: 'GREENFIELD-SIGNER-01 disposable integration fixture', created_at: now, updated_at: now,
-      }).execute()
+      const grantorUrl = authorityRoles.urls.signingGrantorAndrei
+      const grantor = createDb(grantorUrl, undefined, {max: 1, applicationName: 'builder-online-grantor'})
+      try {
+        const grantorActor = (await sql<{account_id: string}>`
+          SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+          WHERE database_role = ${new URL(grantorUrl).username}
+            AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY' AND active
+        `.execute(setupDb)).rows[0]!.account_id
+        onlineGrantId = (await sql<{grant_id: string}>`SELECT public.greenfield_signing_grant_issue(
+          ${grantorActor}, ${BUILDER_TEST_PUBLISHER_ID}, ${owner.accountId}, FALSE, TRUE,
+          'Disposable builder first probationary grant') AS grant_id`.execute(grantor)).rows[0]!.grant_id
+        // Test-only clock travel; standard authorization still comes from the real function.
+        await setupDb.updateTable('greenfield_publisher_signing_grants').set({
+          valid_from: new Date(now.getTime() - 31 * 86400_000),
+          valid_until: new Date(now.getTime() - 86400_000),
+        }).where('grant_id', '=', onlineGrantId).execute()
+        onlineGrantId = (await sql<{grant_id: string}>`SELECT public.greenfield_signing_grant_issue(
+          ${grantorActor}, ${BUILDER_TEST_PUBLISHER_ID}, ${owner.accountId}, FALSE, FALSE,
+          'Disposable builder standard authorization') AS grant_id`.execute(grantor)).rows[0]!.grant_id
+      } finally { await grantor.destroy() }
     })
 
     it('lists only public permitted identity facts and rejects arbitrary signing payloads', async () => {
@@ -853,7 +925,34 @@ describeIfDb('BUILDER-01 publisher release console', () => {
       ]))
       const auditEvent = await db.selectFrom('greenfield_publisher_signing_audit_events').select('event_id').where('job_id', '=', jobId).executeTakeFirstOrThrow()
       await expect(db.updateTable('greenfield_publisher_signing_audit_events').set({details: {tampered: true}} as never)
-        .where('event_id', '=', auditEvent.event_id).execute()).rejects.toThrow(/append-only/)
+        .where('event_id', '=', auditEvent.event_id).execute()).rejects.toThrow(/append-only|permission denied/)
+
+      // Disposable verified payment evidence; the real annual entitlement gate still runs at publication.
+      const paidAt = new Date()
+      const annualOfferId = 'modula.builder.publish.annual'
+      const receiptId = `disposable-builder-payment-${randomUUID()}`
+      await setupDb.insertInto('greenfield_offers').values({offer_id: annualOfferId,
+        product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
+        capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
+        commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
+        trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: owner.accountId,
+        created_at: paidAt, updated_at: paidAt,
+      }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
+      await setupDb.updateTable('greenfield_billing_adapter_registrations')
+        .set({state: 'ACTIVE', service_id: 'disposable-billing-verifier', updated_at: paidAt})
+        .where('adapter', '=', 'WEB').execute()
+      await setupDb.insertInto('greenfield_external_billing_receipts').values({
+        receipt_id: receiptId, adapter: 'WEB', external_transaction_id: receiptId,
+        owner_account_id: owner.accountId, owner_organisation_id: null,
+        product_id: 'modula.builder-programme', offer_id: annualOfferId,
+        state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
+        verified_by_service_id: 'disposable-billing-verifier', observed_at: paidAt, created_at: paidAt,
+      }).execute()
+      await new GreenfieldEntitlementService(setupDb).grant(owner.accountId, {
+        offerId: annualOfferId, accountId: owner.accountId, source: 'WEB',
+        externalReceiptId: receiptId, provenanceReference: receiptId,
+        expiresAt: new Date(paidAt.getTime() + 365 * 86400_000).toISOString(),
+      })
 
       const publish = await api(owner.token, 'POST', `/v1/publisher/release-jobs/${jobId}/publish`, {})
       expect(publish.statusCode, publish.body).toBe(202)
@@ -905,14 +1004,21 @@ describeIfDb('BUILDER-01 publisher release console', () => {
 
     it('rejects a suspended Builder Programme member', async () => {
       const {jobId} = await validatedJob({signer: null})
-      await db.updateTable('greenfield_developer_programme_memberships').set({state: 'SUSPENDED', updated_at: new Date()} as never)
-        .where('account_id', '=', owner.accountId).execute()
+      const trustUrl = authorityRoles.urls.publisherTrustAuthority
+      const trust = createDb(trustUrl, undefined, {max: 1, applicationName: 'builder-programme-suspension'})
+      const trustActor = (await sql<{account_id: string}>`
+        SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+        WHERE database_role = ${new URL(trustUrl).username} AND authority = 'PUBLISHER_TRUST_AUTHORITY' AND active
+      `.execute(setupDb)).rows[0]!.account_id
+      await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'SUSPENDED',
+        'Disposable builder membership suspension')`.execute(trust)
       const response = await api(owner.token, 'POST', `/v1/publisher/release-jobs/${jobId}/sign`, {})
       expect(response.statusCode, response.body).toBe(403)
       expect(consoleCode(response)).toBe('SIGNING_AUTHORIZATION_REQUIRED')
       expect((await getJob(jobId)).state).toBe('ready_for_signing')
-      await db.updateTable('greenfield_developer_programme_memberships').set({state: 'ACTIVE', updated_at: new Date()} as never)
-        .where('account_id', '=', owner.accountId).execute()
+      await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${owner.accountId}, 'ACTIVE',
+        'Disposable builder membership restoration')`.execute(trust)
+      await trust.destroy()
     })
 
     it('authority-controlled rotation retires the old identity and binds a new public key', async () => {

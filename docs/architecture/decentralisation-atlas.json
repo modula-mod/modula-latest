@@ -5,27 +5,27 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "acb2d556e729e3a515d35a8e297441de13ea8aa7",
-    "migrationTip": "181_handle_marketplace",
-    "migrationCount": 181,
+    "migrationsTreeSha": "87ecff4da6b9bd8b19a7fb2958598fa04d7a4b79",
+    "migrationTip": "182_publisher_signing_issuance",
+    "migrationCount": 182,
     "counts": {
-      "tables": 577,
+      "tables": 585,
       "byPrivacy": {
         "public": 106,
         "account-private": 279,
         "secret": 30,
-        "internal": 162
+        "internal": 170
       },
       "byReplication": {
         "replicable": 158,
         "metadata-only": 94,
-        "non-replicable": 325
+        "non-replicable": 333
       },
       "byWriter": {
         "greenfield-api": 450,
         "greenfield-worker": 27,
         "api+worker": 69,
-        "system": 31
+        "system": 39
       },
       "byOwner": {
         "accounts": 29,
@@ -36,7 +36,7 @@
         "calls": 8,
         "connections": 8,
         "data-platform": 8,
-        "developer": 16,
+        "developer": 19,
         "discovery": 7,
         "gubic": 9,
         "intelligence": 43,
@@ -44,12 +44,12 @@
         "mail": 11,
         "media": 2,
         "messaging": 22,
-        "modules": 96,
+        "modules": 97,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 11,
         "platform": 26,
-        "registry": 41,
+        "registry": 45,
         "search": 7,
         "social": 105,
         "safety": 3,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 60
+      "writerFromFallback": 67
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -3012,6 +3012,19 @@
       "notes": "Finance bookkeeping (migration 180): manual entries, invoices, lines, manual payment records and settings move with the account; share token hashes are classified separately as secret and are non-exportable. Creator earnings stay in the creator ledger."
     },
     {
+      "table": "greenfield_forge_release_job_links",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-forge-release-jobs",
+      "classificationSource": "rule",
+      "notes": "Immutable local bridge between Forge review and the governed release job."
+    },
+    {
       "table": "greenfield_function_implementations",
       "introducedIn": "070_module_platform_functions_actions.sql",
       "source": "migration",
@@ -5102,6 +5115,32 @@
       "classificationSource": "rule"
     },
     {
+      "table": "greenfield_product_governance_events",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "developer",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 180 restricted product and source governance functions append events.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-product-governance",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_product_governance_requests",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "developer",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 180 authenticated owner request and restricted decision functions write requests.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-product-governance",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_product_identity_aliases",
       "introducedIn": "054_greenfield_mps_v1_product_contract.sql",
       "source": "migration",
@@ -5166,6 +5205,19 @@
       "notes": "Custom profile tabs (migration 164): the ordered tab set on a social profile page - built-ins (posts/media/video/modules/saved, reorderable and hideable, never deletable) plus owner-created collection/module/feed/link tabs. Targets are references re-pointed at the importer's own content on fork/import, never the source owner's content."
     },
     {
+      "table": "greenfield_programme_governance_events",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "developer",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 180 restricted programme authority function appends events.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-programme-governance",
+      "classificationSource": "rule"
+    },
+    {
       "table": "greenfield_publication_failure_events",
       "introducedIn": "095_publisher_signing_integration_completion.sql",
       "source": "migration",
@@ -5176,6 +5228,19 @@
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-publication-failure-events",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_publisher_governance_events",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 180 restricted namespace and owner authority functions append events.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-pub-general",
       "classificationSource": "rule"
     },
     {
@@ -5310,9 +5375,35 @@
       "introducedIn": "091_greenfield_online_signing_authority.sql",
       "source": "migration",
       "owner": "registry",
-      "writer": "greenfield-api",
+      "writer": "system",
       "writerSource": "fallback",
-      "writerFallbackReason": "Mentioned in publisher/signing-authority.ts; no write site matched by the usage scan.",
+      "writerFallbackReason": "Historical migration 091 grant table; migration 180 cuts signing over to publisher-scoped episodes. No supported runtime writer.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-pub-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_publisher_signing_grant_events",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 182 grantor authority functions append authentic events.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-pub-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_publisher_signing_grants",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 182 restricted grantor authority functions create and transition episodes; no direct application DML.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-pub-general",
@@ -5607,6 +5698,19 @@
       "writer": "greenfield-api",
       "writerSource": "fallback",
       "writerFallbackReason": "Migration backfills a row (1 INSERT); runtime decisions are recorded by the API release flow.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-release-general",
+      "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_release_approver_principal_events",
+      "introducedIn": "182_publisher_signing_issuance.sql",
+      "source": "migration",
+      "owner": "registry",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Migration 182 operator bootstrap script appends the restricted human approver principal binding; ordinary API and worker roles cannot write it.",
       "privacy": "internal",
       "replication": "non-replicable",
       "classificationRule": "R-release-general",
