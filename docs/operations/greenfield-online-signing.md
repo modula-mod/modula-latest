@@ -87,11 +87,12 @@ release job. The archive must already be packaged and uploaded; this route
 does not upload it, sign it or approve it. A fresh release-job approval is
 required for the verified archive bytes.
 
-The grantor and release approver must differ. This is enforced by the database
-job gate as well as the API. For Vault Notes rc.6, if Andrei grants Muse, his
-existing approval cannot be used for online signing; an independent authorized
-approver must reapprove the exact candidate. An agent operating a grantor
-account does not count as a second human. Identity/key enrollment remains a
+The grantor and release approver ordinarily differ. The database job gate and
+API enforce this, with the narrow founder exception described below. For Vault
+Notes rc.6, if Andrei grants Muse, his older approval cannot be reused: the
+authorized approver must invalidate it, Muse must validate the job again, and
+the approver must record a fresh decision for the exact candidate. A grantor
+agent does not count as a second human. Identity/key enrollment remains a
 separate two-human procedure: record a proposed publisher, purpose, Vault key
 public fingerprint and validity window; obtain independent human approval;
 read the Vault public key again at execution; register only its public half;
@@ -142,7 +143,7 @@ test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
 disposable database. Local test completion is distinct from independent
 security review, human governance, merge/CI, deployment and production pilot.
-Before a pilot, verify the signing worker has the provider configuration and
+Before a pilot, verify the signing runner has the provider configuration and
 restricted credentials by presence and role identity, confirm Vault policy
 and run the first grant through the authenticated operator route. After a
 governed first-party publication, verify Product Hub retrieval and installation
