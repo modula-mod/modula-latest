@@ -10,6 +10,7 @@ import {AuditRepository} from '../domains/audit/repository.js'
 import {GreenfieldEventBus} from '../events/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from './module-errors.js'
+import {isCanonicalDate, isCanonicalDateTime} from './typed-date.js'
 import {collectionPermission, GreenfieldModuleRuntimeAccessService, type GreenfieldModuleRuntimeContext} from './runtime-access.js'
 import {GreenfieldModuleViewService} from './view-service.js'
 import {GreenfieldModuleIdentityMigrationService} from './identity-migration-service.js'
@@ -50,8 +51,12 @@ export type ModuleRecordQuery = {
   updatedTo?: string
   filters?: Record<string, unknown>
   contains?: Record<string, unknown>
+  ranges?: Record<string, ModuleRecordRange>
   recordState?: 'active' | 'deleted'
 }
+
+/** Typed bounds over one filterable date/dateTime field. Values must be canonical (see typed-date.ts). */
+export type ModuleRecordRange = {gt?: string; gte?: string; lt?: string; lte?: string}
 
 export type ModuleRecordSyncQuery = {after?: string; limit?: number}
 export type ModuleRecordReverseReferenceQuery = {sourceModuleId?: string; sourceRecordType?: string; fieldPath?: string; limit?: number}
@@ -87,6 +92,7 @@ export class GreenfieldModuleRecordService {
     for (const key of Object.keys(contains)) {
       if (!definition.filterableFields.includes(key)) throw moduleError('VALIDATION_FAILED', `Unsupported filter field ${key}`)
     }
+    const ranges = validateRecordRanges(definition, input.ranges)
 
     let query = this.db
       .selectFrom('greenfield_module_records')
@@ -118,6 +124,20 @@ export class GreenfieldModuleRecordService {
         query = query.where(sql<boolean>`((greenfield_module_records.data -> ${field}) @> ${element}::jsonb)`) as typeof query
       }
     }
+    for (const [field, bounds] of Object.entries(ranges)) {
+      // Canonical fixed-width strings, so text comparison is chronological.
+      // A missing/null field never matches a bound (SQL semantics, stated
+      // rather than special-cased). Two fields express a real agenda overlap
+      // window: startsAt < windowEnd AND endsAt > windowStart includes
+      // multi-day records that began before the window.
+      const operators = {gt: '>', gte: '>=', lt: '<', lte: '<='} as const
+      for (const op of ['gt', 'gte', 'lt', 'lte'] as const) {
+        const value = bounds[op]
+        if (value !== undefined) {
+          query = query.where(sql`greenfield_module_records.data ->> ${field}`, operators[op], value) as typeof query
+        }
+      }
+    }
     if (input.q) {
       if (definition.searchableFields.length === 0) throw moduleError('VALIDATION_FAILED', 'Collection is not searchable')
       query = query.where('search_text', 'ilike', `%${escapeLike(input.q)}%`)
@@ -131,6 +151,11 @@ export class GreenfieldModuleRecordService {
     if (sortField === 'createdAt') query = query.orderBy('created_at', direction)
     else if (sortField === 'updatedAt') query = query.orderBy('updated_at', direction)
     else query = query.orderBy(sql`greenfield_module_records.data ->> ${sortField}`, direction)
+    // Deterministic tie-break on every ordering, so offset pagination over
+    // equal sort values (e.g. equal start times) is stable within a snapshot.
+    // Honest limit: offset cursors still shift under concurrent inserts; a
+    // keyset cursor is a later slice.
+    query = query.orderBy('record_id', 'asc') as typeof query
 
     const rows = await query.limit(limit + 1).offset(offset).execute()
     const items = rows.slice(0, limit)
@@ -1133,6 +1158,71 @@ export class GreenfieldModuleRecordService {
   }
 }
 
+const RANGE_OPERATORS = ['gt', 'gte', 'lt', 'lte'] as const
+const MAX_RANGE_FIELDS = 4
+
+/**
+ * Fail-closed typed range rules: the field must be declared filterable AND
+ * typed date/dateTime (no range over free text), every bound is validated
+ * with the same helper as writes, at most 4 range fields, at least one bound
+ * per field, gt+gte (or lt+lte) is ambiguous and rejected rather than
+ * merged, and a lower+upper pair must be coherent (lower < upper, or equal
+ * only when both bounds are inclusive).
+ */
+function validateRecordRanges(
+  definition: GreenfieldModuleCollectionDefinition,
+  input: Record<string, ModuleRecordRange> | undefined,
+): Record<string, ModuleRecordRange> {
+  if (input === undefined) return {}
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw moduleError('VALIDATION_FAILED', 'Invalid module record range')
+  }
+  const entries = Object.entries(input)
+  if (entries.length > MAX_RANGE_FIELDS) {
+    throw moduleError('VALIDATION_FAILED', `At most ${MAX_RANGE_FIELDS} range fields are supported`)
+  }
+  const fieldsByName = new Map(definition.fields.map(field => [field.name, field]))
+  const ranges: Record<string, ModuleRecordRange> = {}
+  for (const [name, bounds] of entries) {
+    const field = fieldsByName.get(name)
+    if (!definition.filterableFields.includes(name) || !field || (field.type !== 'date' && field.type !== 'dateTime')) {
+      throw moduleError('VALIDATION_FAILED', `Unsupported range field ${name}`)
+    }
+    if (!bounds || typeof bounds !== 'object' || Array.isArray(bounds)) {
+      throw moduleError('VALIDATION_FAILED', `Invalid range for field ${name}`)
+    }
+    for (const key of Object.keys(bounds)) {
+      if (!(RANGE_OPERATORS as readonly string[]).includes(key)) {
+        throw moduleError('VALIDATION_FAILED', `Unsupported range operator ${key} for field ${name}`)
+      }
+    }
+    const present = RANGE_OPERATORS.filter(op => bounds[op] !== undefined)
+    if (present.length === 0) throw moduleError('VALIDATION_FAILED', `Range for field ${name} needs at least one bound`)
+    if (bounds.gt !== undefined && bounds.gte !== undefined) {
+      throw moduleError('VALIDATION_FAILED', `Range for field ${name} must not combine gt and gte`)
+    }
+    if (bounds.lt !== undefined && bounds.lte !== undefined) {
+      throw moduleError('VALIDATION_FAILED', `Range for field ${name} must not combine lt and lte`)
+    }
+    const isCanonical = field.type === 'date' ? isCanonicalDate : isCanonicalDateTime
+    for (const op of present) {
+      if (!isCanonical(bounds[op])) {
+        throw moduleError('VALIDATION_FAILED', `Range bound ${name}.${op} must be ${field.type === 'date' ? 'a canonical date (YYYY-MM-DD)' : 'a canonical UTC dateTime (YYYY-MM-DDTHH:MM:SS.sssZ)'}`)
+      }
+    }
+    const lower = bounds.gt ?? bounds.gte
+    const upper = bounds.lt ?? bounds.lte
+    if (lower !== undefined && upper !== undefined) {
+      const bothInclusive = bounds.gte !== undefined && bounds.lte !== undefined
+      if (lower > upper || (lower === upper && !bothInclusive)) {
+        throw moduleError('VALIDATION_FAILED', `Range for field ${name} is incoherent`)
+      }
+    }
+    ranges[name] = bounds
+  }
+  return ranges
+}
+
 function validateRecordData(
   definition: GreenfieldModuleCollectionDefinition,
   data: Record<string, unknown>,
@@ -1168,8 +1258,16 @@ function validateFieldValue(field: GreenfieldModuleFieldDefinition, value: unkno
     }
     return
   }
-  if (['text', 'multilineText', 'url', 'assetReference', 'date', 'dateTime'].includes(field.type) && typeof value !== 'string') {
+  if (['text', 'multilineText', 'url', 'assetReference'].includes(field.type) && typeof value !== 'string') {
     throw moduleError('VALIDATION_FAILED', `Field ${field.name} must be text`)
+  }
+  // Strict canonical forms, rejected rather than coerced (see typed-date.ts).
+  // An empty string is not a date: absent/null means unset on optional fields.
+  if (field.type === 'date' && !isCanonicalDate(value)) {
+    throw moduleError('VALIDATION_FAILED', `Field ${field.name} must be a canonical date (YYYY-MM-DD)`)
+  }
+  if (field.type === 'dateTime' && !isCanonicalDateTime(value)) {
+    throw moduleError('VALIDATION_FAILED', `Field ${field.name} must be a canonical UTC dateTime (YYYY-MM-DDTHH:MM:SS.sssZ)`)
   }
   if (field.type === 'number' && typeof value !== 'number') throw moduleError('VALIDATION_FAILED', `Field ${field.name} must be numeric`)
   if (field.type === 'boolean' && typeof value !== 'boolean') throw moduleError('VALIDATION_FAILED', `Field ${field.name} must be boolean`)
