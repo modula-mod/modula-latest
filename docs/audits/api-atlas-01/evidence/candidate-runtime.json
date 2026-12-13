@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T23:19:39.845Z",
+  "capturedAt": "2026-12-13T12:08:14.578Z",
   "source": {
-    "branch": "fix/screen-event-privacy-1212",
-    "headAtCapture": "3e9666a6af18609de4b366b8d71a4fe1599f9c7a",
+    "branch": "downloadable-export-then-delete-1213",
+    "headAtCapture": "e78a57c287fb17b0dbcd7f1ad211a58a581b5e94",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658"
+    "apiSourceSha256": "353d6653fcccdd66b5dd89581ea88654b725659fd96622bb84ac9088e1cda607"
   },
   "runtimeRoutes": [
     {
