@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-13T13:31:14.881Z for branch `fix/channel-honesty-1213`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-13T13:58:58.324Z for branch `feat/utility-panel-vocabulary-1213`; this does not claim deployment.
 
 - Runtime method routes: 1818
 - Application routes: 1296

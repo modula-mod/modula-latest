@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/channel-honesty-1213",
+      "branch": "feat/utility-panel-vocabulary-1213",
       "sourceSha256": "06522c2e30aefe96d6cb698bf74d12970d9a23a1b856dd23176197cc1bd94620",
-      "capturedAt": "2026-12-13T13:31:14.881Z",
+      "capturedAt": "2026-12-13T13:58:58.324Z",
       "routeCount": 1818
     },
     "status": "PASS"

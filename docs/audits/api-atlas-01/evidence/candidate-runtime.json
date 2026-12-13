@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T13:31:14.881Z",
+  "capturedAt": "2026-12-13T13:58:58.324Z",
   "source": {
-    "branch": "fix/channel-honesty-1213",
-    "headAtCapture": "e9d0262b0e8b65fa82670a74ff17778e430dc793",
+    "branch": "feat/utility-panel-vocabulary-1213",
+    "headAtCapture": "f778342ec1460c9b6550c2b5f1fe938546179892",
     "worktreeDirtyAtCapture": false,
     "apiSourceSha256": "06522c2e30aefe96d6cb698bf74d12970d9a23a1b856dd23176197cc1bd94620"
   },
