@@ -5,7 +5,10 @@ import {fileURLToPath} from 'node:url'
 import pg from 'pg'
 import {sql} from 'kysely'
 import {expect} from 'vitest'
+import {loadConfig} from '../../src/config/env.js'
 import {createDb, type ModulaDb} from '../../src/database/client.js'
+import {PublisherGovernanceService} from '../../src/developers/publisher-governance-service.js'
+import {GreenfieldEntitlementService} from '../../src/entitlements/service.js'
 import {GreenfieldModuleReleaseService} from '../../src/modules/release-service.js'
 import {GreenfieldRegistryAuthorityService, type RegistryAuthorityConfig} from '../../src/modules/registry-authority-service.js'
 import {
@@ -24,6 +27,7 @@ import {DisposableEd25519SigningProvider} from '../../src/publisher/signing-prov
 import {adapterManifest, evidenceFor} from './registry-fixtures.js'
 
 const grantsFile = join(dirname(fileURLToPath(import.meta.url)), '../../../../ops/security/publisher-release-runner-grants.sql')
+const signingGrantsFile = join(dirname(fileURLToPath(import.meta.url)), '../../../../ops/security/publisher-signing-authorization-grants.sql')
 
 type AuthorityName =
   | 'runner'
@@ -34,6 +38,8 @@ type AuthorityName =
   | 'signingIdentityAuthority'
   | 'quarantineAuthority'
   | 'revocationAuthority'
+  | 'signingGrantorAndrei'
+  | 'signingGrantorMuse'
 
 type AuthorityRole = {name: string; password: string}
 
@@ -178,10 +184,10 @@ function databaseUrlForRole(baseUrl: string, role: AuthorityRole): string {
   return url.toString()
 }
 
-async function runGrantInstaller(databaseUrl: string, variables: Record<string, string>): Promise<void> {
+async function runGrantInstaller(databaseUrl: string, variables: Record<string, string>, file = grantsFile): Promise<void> {
   const args = ['--no-psqlrc', '--dbname', databaseUrl]
   for (const [name, value] of Object.entries(variables)) args.push(`--set=${name}=${value}`)
-  args.push('--file', grantsFile)
+  args.push('--file', file)
   await new Promise<void>((resolve, reject) => {
     const child = spawn('psql', args, {stdio: ['ignore', 'pipe', 'pipe']})
     let output = ''
@@ -220,6 +226,8 @@ export async function provisionAuthorizedPublicationRoles(input: {
     signingIdentityAuthority: role('signing_identity'),
     quarantineAuthority: role('quarantine'),
     revocationAuthority: role('revocation'),
+    signingGrantorAndrei: role('grantor_andrei'),
+    signingGrantorMuse: role('grantor_muse'),
   }
   const created: AuthorityRole[] = []
   try {
@@ -239,6 +247,8 @@ export async function provisionAuthorizedPublicationRoles(input: {
       signingIdentity: `${accountPrefix}-signing-identity`,
       quarantine: `${accountPrefix}-quarantine`,
       revocation: `${accountPrefix}-revocation`,
+      signingGrantorAndrei: `${accountPrefix}-grantor-andrei`,
+      signingGrantorMuse: `${accountPrefix}-grantor-muse`,
     }
     const now = new Date()
     await input.targetDb.insertInto('greenfield_accounts').values(Object.entries(actorAccounts).map(([kind, accountId]) => ({
@@ -265,6 +275,12 @@ export async function provisionAuthorizedPublicationRoles(input: {
       revocation_authority_role: roles.revocationAuthority.name,
       revocation_authority_account_id: actorAccounts.revocation,
     })
+    await runGrantInstaller(input.targetDatabaseUrl, {
+      grantor_andrei_role: roles.signingGrantorAndrei.name,
+      grantor_muse_role: roles.signingGrantorMuse.name,
+      grantor_andrei_account_id: actorAccounts.signingGrantorAndrei,
+      grantor_muse_account_id: actorAccounts.signingGrantorMuse,
+    }, signingGrantsFile)
     return {
       roles,
       urls: Object.fromEntries(Object.entries(roles).map(([name, authority]) => [
@@ -386,6 +402,29 @@ export async function setAuthorizedPublisherTrust(input: {
   }
 }
 
+/** Use the bound publisher-trust actor for current-schema governance fixtures. */
+export async function publisherGovernanceFixture(
+  db: ModulaDb,
+  databaseUrl: string,
+  authorityUrl = process.env.MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL,
+) {
+  if (!authorityUrl) throw new Error('MODULA_PUBLISHER_TRUST_AUTHORITY_DATABASE_URL is required')
+  const principal = new URL(authorityUrl).username
+  const actor = await db.selectFrom('greenfield_publisher_release_authority_principals')
+    .select('account_id').where('database_role', '=', principal)
+    .where('authority', '=', 'PUBLISHER_TRUST_AUTHORITY').where('active', '=', true)
+    .executeTakeFirstOrThrow()
+  const account = await db.selectFrom('greenfield_accounts').select('primary_handle')
+    .where('account_id', '=', actor.account_id).executeTakeFirstOrThrow()
+  const config = loadConfig({
+    ...process.env,
+    MODULA_DATABASE_URL: databaseUrl,
+    MODULA_ADMIN_HANDLES: account.primary_handle,
+    MODULA_PUBLISHER_GOVERNANCE_DATABASE_URL: authorityUrl,
+  })
+  return {actorId: actor.account_id, service: new PublisherGovernanceService(db, config)}
+}
+
 /**
  * Publishes one valid registry fixture through the authority-separated path.
  * Direct release publication and direct signature verification are deliberately
@@ -419,7 +458,6 @@ export async function publishAuthorizedRegistryFixture(input: {
   const provider = new DisposableEd25519SigningProvider({allowInsecureTestProvider: true})
   const keyId = `r4a2-listing-key-${input.suffix}`
   const providerKeyRef = `test/registry-listing-${input.suffix}`
-  const authorizationId = `psa_${randomUUID()}`
   const jobId = `prj_${randomUUID()}`
   const signingRequestId = `psr_${randomUUID()}`
 
@@ -428,6 +466,14 @@ export async function publishAuthorizedRegistryFixture(input: {
   const verifierDb = createDb(input.authorityUrls.trustVerifier, undefined, {max: 1, applicationName: 'r4a2-listing-verifier'})
   const publication = createDb(input.authorityUrls.publicationAuthority, undefined, {max: 1, applicationName: 'r4a2-listing-publication'})
   const signingIdentity = createDb(input.authorityUrls.signingIdentityAuthority, undefined, {max: 1, applicationName: 'r4a2-listing-signing-identity'})
+  const trust = createDb(input.authorityUrls.publisherTrustAuthority, undefined, {max: 1, applicationName: 'r4a2-listing-publisher-trust'})
+  const apiBaseUrl = process.env.MODULA_API_DATABASE_URL
+  if (!apiBaseUrl) throw new Error('MODULA_API_DATABASE_URL is required for owner-requested fixture activation')
+  const apiUrl = new URL(apiBaseUrl)
+  apiUrl.pathname = new URL(input.authorityUrls.runner).pathname
+  const apiDb = createDb(apiUrl.toString(), undefined, {max: 1, applicationName: 'r4a2-listing-api'})
+  const grantorUrl = input.authorityUrls.signingGrantorAndrei
+  const grantor = createDb(grantorUrl, undefined, {max: 1, applicationName: 'r4a2-listing-grantor'})
 
   try {
     await input.adminDb.insertInto('greenfield_accounts').values({
@@ -442,16 +488,52 @@ export async function publishAuthorizedRegistryFixture(input: {
     await input.adminDb.insertInto('greenfield_publisher_namespaces').values({
       namespace, publisher_id: publisherId, verification_method: 'disposable-authority-separated-test',
       verification_evidence: {fixture: 'GF-SIGNER-R4A2-01', productionApproval: false},
-      verified_at: now, revoked_at: null, created_at: now,
+      verified_at: null, revoked_at: null, created_at: now,
     }).execute()
+    const trustActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(input.authorityUrls.publisherTrustAuthority).username}
+        AND authority = 'PUBLISHER_TRUST_AUTHORITY' AND active
+    `.execute(input.adminDb)).rows[0]!.account_id
+    await sql`SELECT public.greenfield_namespace_authority_verify(${trustActor}, ${namespace},
+      'Disposable listing namespace review')`.execute(trust)
 
     const pending = await new GreenfieldModuleReleaseService(input.adminDb).importPendingReview(manifest, evidence)
     await input.adminDb.insertInto('greenfield_developer_products').values({
       product_id: input.moduleId, publisher_id: publisherId, owner_account_id: builderId,
       owner_organisation_id: null, extension_id: input.moduleId, kind: 'module', display_name: input.moduleId,
-      description: 'Authority-separated registry listing fixture', visibility: 'PRIVATE', state: 'ACTIVE',
+      description: 'Authority-separated registry listing fixture', visibility: 'PRIVATE', state: 'DRAFT',
       created_at: now, updated_at: now,
     }).execute()
+    await input.adminDb.insertInto('greenfield_developer_profiles').values({
+      account_id: builderId, display_name: 'Listing builder', biography: '', website: null,
+      status: 'ACTIVE', created_at: now, updated_at: now,
+    }).execute()
+    await input.adminDb.insertInto('greenfield_developer_programme_memberships').values({
+      programme_membership_id: randomUUID(), account_id: builderId, organisation_id: null,
+      state: 'PENDING', state_reason: null, started_at: null, ended_at: null,
+      created_at: now, updated_at: now,
+    }).execute()
+    await sql`SELECT public.greenfield_programme_authority_set(${trustActor}, ${builderId}, 'ACTIVE',
+      'Disposable listing programme review')`.execute(trust)
+    await sql`SELECT public.greenfield_publisher_owner_authority_link(${trustActor}, ${publisherId}, ${builderId},
+      'Disposable listing publisher ownership review')`.execute(trust)
+    const sourceId = randomUUID()
+    const source = await input.adminDb.insertInto('greenfield_developer_source_connections').values({
+      source_connection_id: sourceId, product_id: input.moduleId, provider: 'github', repository,
+      repository_id: null, default_branch: 'main', credential_ref: null, state: 'ACTIVE',
+      created_by_account_id: builderId, created_at: now, updated_at: now, revoked_at: null,
+    }).returning('signing_challenge').executeTakeFirstOrThrow()
+    await sql`SELECT public.greenfield_source_authority_verify(${trustActor}, ${sourceId},
+      ${JSON.stringify({sourceConnectionId: sourceId, productId: input.moduleId, sourceBranch: 'main',
+        repository, repositoryId: 'listing-disposable-repository', commit: sourceCommit,
+        challenge: source.signing_challenge, proofPath: '.well-known/modula-signing-source.json'})}::jsonb,
+      'Disposable listing repository control review')`.execute(trust)
+    const activation = await sql<{request_id: string}>`SELECT public.greenfield_product_governance_request(
+      ${input.moduleId}, ${builderId}, 'ACTIVATE', NULL, 'Disposable listing owner activation request'
+    ) AS request_id`.execute(apiDb)
+    await sql`SELECT public.greenfield_product_governance_decide(${trustActor}, ${activation.rows[0]!.request_id}, TRUE,
+      'Disposable listing independent activation')`.execute(trust)
 
     const publicKey = provider.createIdentity({providerKeyRef})
     const registration = await sql<{identity_id: string}>`
@@ -462,13 +544,47 @@ export async function publishAuthorizedRegistryFixture(input: {
       ) AS identity_id
     `.execute(signingIdentity)
     const identityId = registration.rows[0]!.identity_id
-    await input.adminDb.insertInto('greenfield_publisher_signing_authorizations').values({
-      authorization_id: authorizationId, publisher_id: publisherId, product_id: input.moduleId, account_id: builderId,
-      state: 'ACTIVE', first_party_authorized: false, valid_from: new Date(now.getTime() - 60_000),
-      valid_until: new Date(now.getTime() + 3_600_000), granted_by_account_id: builderId,
-      suspended_at: null, revoked_at: null,
-      reason: 'automated disposable test authorization; not human production approval', created_at: now, updated_at: now,
+    const grantorActor = (await sql<{account_id: string}>`
+      SELECT account_id FROM public.greenfield_publisher_release_authority_principals
+      WHERE database_role = ${new URL(grantorUrl).username}
+        AND authority = 'SIGNING_AUTHORIZATION_AUTHORITY' AND active
+    `.execute(input.adminDb)).rows[0]!.account_id
+    const probationaryGrantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, TRUE,
+        'Disposable listing probationary authorization') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
+    // Test-only clock travel; production authorization is never fabricated.
+    await input.adminDb.updateTable('greenfield_publisher_signing_grants').set({
+      valid_from: new Date(now.getTime() - 31 * 86400_000), valid_until: new Date(now.getTime() - 86400_000),
+    }).where('grant_id', '=', probationaryGrantId).execute()
+    const grantId = (await sql<{grant_id: string}>`
+      SELECT public.greenfield_signing_grant_issue(${grantorActor}, ${publisherId}, ${builderId}, FALSE, FALSE,
+        'Disposable listing standard authorization') AS grant_id
+    `.execute(grantor)).rows[0]!.grant_id
+    const annualOfferId = 'modula.builder.publish.annual'
+    const receiptId = `disposable-listing-payment-${randomUUID()}`
+    await input.adminDb.insertInto('greenfield_offers').values({offer_id: annualOfferId,
+      product_id: 'modula.builder-programme', kind: 'SUBSCRIPTION', display_name: 'Builder annual publication',
+      capabilities: sql`${JSON.stringify(['builder.publish'])}::jsonb`,
+      commercial_terms: sql`${JSON.stringify({currency: 'EUR', priceMinor: 1000})}::jsonb`,
+      trial_duration_seconds: null, state: 'ACTIVE', created_by_account_id: builderId,
+      created_at: now, updated_at: now,
+    }).onConflict(oc => oc.column('offer_id').doNothing()).execute()
+    await input.adminDb.updateTable('greenfield_billing_adapter_registrations')
+      .set({state: 'ACTIVE', service_id: 'disposable-listing-billing-verifier', updated_at: now})
+      .where('adapter', '=', 'WEB').execute()
+    await input.adminDb.insertInto('greenfield_external_billing_receipts').values({
+      receipt_id: receiptId, adapter: 'WEB', external_transaction_id: receiptId,
+      owner_account_id: builderId, owner_organisation_id: null,
+      product_id: 'modula.builder-programme', offer_id: annualOfferId,
+      state: 'VERIFIED', evidence_hash: 'b'.repeat(64),
+      verified_by_service_id: 'disposable-listing-billing-verifier', observed_at: now, created_at: now,
     }).execute()
+    await new GreenfieldEntitlementService(input.adminDb).grant(builderId, {
+      offerId: annualOfferId, accountId: builderId, source: 'WEB',
+      externalReceiptId: receiptId, provenanceReference: receiptId,
+      expiresAt: new Date(now.getTime() + 365 * 86400_000).toISOString(),
+    })
 
     const approvalFacts = buildPublisherReleaseApprovalFacts({manifest, sourceSha: sourceCommit, artifactSha256: evidence.artifactSha256})
     const approvalSha256 = approvalFactsSha256(approvalFacts)
@@ -494,8 +610,11 @@ export async function publishAuthorizedRegistryFixture(input: {
       )
     `.execute(approver)
     expect(approved.rows[0]?.greenfield_release_approver_record).toBe(approvalSha256)
+    const product = await input.adminDb.selectFrom('greenfield_developer_products')
+      .select('signing_epoch').where('product_id', '=', input.moduleId).executeTakeFirstOrThrow()
     await input.adminDb.updateTable('greenfield_publisher_release_jobs').set({
       state: 'signing', signing_request_id: signingRequestId, sign_requested_by_account_id: builderId,
+      signing_grant_id: grantId, signing_product_epoch: product.signing_epoch,
     } as never).where('job_id', '=', jobId).execute()
     await enqueueReleaseJobWork(input.adminDb, {jobId, workType: RELEASE_JOB_SIGN, accountId: builderId, moduleId: input.moduleId})
 
@@ -551,7 +670,7 @@ export async function publishAuthorizedRegistryFixture(input: {
       publicationAuthorityAccountId: job.publication_authorized_by_account_id,
     }
   } finally {
-    await Promise.all([runner, approver, verifierDb, publication, signingIdentity].map(db => db.destroy()))
+    await Promise.all([runner, approver, verifierDb, publication, signingIdentity, trust, grantor, apiDb].map(db => db.destroy()))
   }
 }
 

@@ -142,6 +142,13 @@
       "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
     },
     {
+      "file": "services/greenfield-api/src/app/register-legal-policy-routes.ts",
+      "line": 67,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Policy registry is invalid: ${problems.join('; ')}`)"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -248,21 +255,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 654,
+      "line": 664,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 682,
+      "line": 692,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 684,
+      "line": 694,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -738,63 +745,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 565,
+      "line": 567,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 804,
+      "line": 806,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 805,
+      "line": 807,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3553,
+      "line": 3564,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3554,
+      "line": 3565,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3590,
+      "line": 3601,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 573,
+      "line": 575,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 580,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -1382,63 +1389,84 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 318,
+      "line": 352,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 324,
+      "line": 357,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 325,
+      "line": 358,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 326,
+      "line": 359,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 331,
+      "line": 364,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 365,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 366,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 367,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "name: placeholder.name,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 332,
+      "line": 368,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "description: placeholder.description,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 333,
+      "line": 369,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 336,
+      "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "trust: placeholder.trust,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 341,
+      "line": 377,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -2466,6 +2494,13 @@
       "excerpt": "| 'development-mock'"
     },
     {
+      "file": "packages/greenfield-contracts/src/legal-policy.ts",
+      "line": 281,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Cannot diff versions of different policy documents')"
+    },
+    {
       "file": "packages/greenfield-directory/src/postgres-store.ts",
       "line": 53,
       "marker": "throw new Error",
@@ -2621,7 +2656,7 @@
     },
     {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",
-      "line": 48,
+      "line": 62,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "| 'PLACEHOLDER'"
@@ -4113,6 +4148,13 @@
       "excerpt": "/** Test-only payment provider override (the in-memory fake). Never read from environment or production config. */"
     },
     {
+      "file": "services/greenfield-api/src/app/register-legal-policy-routes.ts",
+      "line": 67,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error(`Policy registry is invalid: ${problems.join('; ')}`)"
+    },
+    {
       "file": "services/greenfield-api/src/auth/apple/service.ts",
       "line": 46,
       "marker": "throw new Error",
@@ -4219,21 +4261,21 @@
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 654,
+      "line": 664,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid Modula API configuration: ${message}`)"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 682,
+      "line": 692,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "if (raw.MODULA_DATABASE_URL.includes('placeholder') || raw.MODULA_DATABASE_URL.includes('change-me')) {"
     },
     {
       "file": "services/greenfield-api/src/config/env.ts",
-      "line": 684,
+      "line": 694,
       "marker": "placeholder",
       "classification": "configuration-safety-guard",
       "excerpt": "refuse('placeholder database credentials are not allowed')"
@@ -4709,63 +4751,63 @@
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 565,
+      "line": 567,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const PLACEHOLDER = /^\\{[a-z][a-z0-9.]*\\}$/"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 804,
+      "line": 806,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "// only {placeholder} references are allowed."
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 805,
+      "line": 807,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (typeof value !== 'string' || !PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 806,
+      "line": 808,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "fail('FORGE_UNGENERATABLE', `Draft links[${index}].context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3553,
+      "line": 3564,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!PLACEHOLDER.test(value)) {"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3554,
+      "line": 3565,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "failures.push(`Link '${link.label}' context.${key} must be a {placeholder} reference, not a literal`)"
     },
     {
       "file": "services/greenfield-api/src/forge/codegen.ts",
-      "line": 3590,
+      "line": 3601,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "* 7. Link context placeholders resolve: each {placeholder} is"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 573,
+      "line": 575,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error('A single file part named file is required')"
     },
     {
       "file": "services/greenfield-api/src/forge/routes.ts",
-      "line": 580,
+      "line": 582,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Upload exceeds the ${OPENING_MAX_VIDEO_BYTES} byte single-asset cap`)"
@@ -5353,63 +5395,84 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 318,
+      "line": 352,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 324,
+      "line": 357,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 325,
+      "line": 358,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 326,
+      "line": 359,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 331,
+      "line": 364,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 365,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 366,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 367,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "name: placeholder.name,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 332,
+      "line": 368,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "description: placeholder.description,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 333,
+      "line": 369,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 336,
+      "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
       "excerpt": "trust: placeholder.trust,"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 341,
+      "line": 377,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -6437,6 +6500,13 @@
       "excerpt": "| 'development-mock'"
     },
     {
+      "file": "packages/greenfield-contracts/src/legal-policy.ts",
+      "line": 281,
+      "marker": "throw new Error",
+      "classification": "ordinary-error-handling-review",
+      "excerpt": "throw new Error('Cannot diff versions of different policy documents')"
+    },
+    {
       "file": "packages/greenfield-directory/src/postgres-store.ts",
       "line": 53,
       "marker": "throw new Error",
@@ -6592,7 +6662,7 @@
     },
     {
       "file": "packages/greenfield-module-registry-contracts/src/registry.ts",
-      "line": 48,
+      "line": 62,
       "marker": "PLACEHOLDER",
       "classification": "possible-runtime-placeholder",
       "excerpt": "| 'PLACEHOLDER'"

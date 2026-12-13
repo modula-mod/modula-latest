@@ -27,7 +27,8 @@
       "raw": "/v1/notifications/${encodeURIComponent(activityId)}/read",
       "normalized": "/v1/notifications/:param/read",
       "matchedRoutes": [
-        "POST /v1/notifications/:notificationId/read"
+        "POST /v1/notifications/:notificationId/read",
+        "DELETE /v1/notifications/priority-rules/:ruleId"
       ],
       "status": "matched"
     },

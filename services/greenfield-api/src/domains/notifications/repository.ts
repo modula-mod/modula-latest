@@ -66,6 +66,9 @@ export class NotificationRepository {
       title: row.title ?? undefined,
       deepLink: row.deep_link ?? undefined,
       readAt: row.read_at?.toISOString() ?? null,
+      priorityTier: row.priority_tier ?? undefined,
+      priorityReason: row.priority_reason ?? undefined,
+      digestDueAt: row.digest_due_at?.toISOString() ?? undefined,
       createdAt: row.created_at.toISOString(),
     }))
   }
