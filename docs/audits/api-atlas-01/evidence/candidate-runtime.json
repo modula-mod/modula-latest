@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T14:43:43.983Z",
+  "capturedAt": "2026-12-13T16:09:11.142Z",
   "source": {
-    "branch": "feat/panel-theme-distribution-1213",
-    "headAtCapture": "63ab57303f10d95d864c1ec2d6e73fba20d1891a",
+    "branch": "fix/bulk-signout-others-1213",
+    "headAtCapture": "429982c8b122f9c18d39679e7cb3fba56d0f4449",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef"
+    "apiSourceSha256": "865b0f33b375721ee0a441105322299548b0b89be8078b1cf5445a7ec202f126"
   },
   "runtimeRoutes": [
     {

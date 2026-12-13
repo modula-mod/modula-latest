@@ -365,4 +365,44 @@ describeIf('GF-AUTH-FLOWS-01a integration', () => {
       expect((await me(second.json().data.accessToken)).statusCode).toBe(401)
     })
   })
+
+  describe('bulk sign-out revokes other sessions only', () => {
+    it('lists live sessions with current marked, keeps step-up, and current survives the bulk DELETE', async () => {
+      const current = await signedIn('bulk')
+      const other = (await login(current.email)).json().data as {accessToken: string; refreshToken: string; sessionId: string}
+      const expired = (await login(current.email)).json().data as {sessionId: string}
+      const revoked = (await login(current.email)).json().data as {sessionId: string}
+      await db.updateTable('greenfield_sessions').set({expires_at: new Date(Date.now() - 1000)}).where('session_id', '=', expired.sessionId).execute()
+      const revokeOne = await app.inject({method: 'DELETE', url: `/v1/sessions/${revoked.sessionId}`, headers: {authorization: `Bearer ${current.session.accessToken}`}})
+      expect(revokeOne.statusCode).toBe(200)
+
+      const list = () => app.inject({method: 'GET', url: '/v1/accounts/me/sessions', headers: {authorization: `Bearer ${current.session.accessToken}`}})
+      const before = await list()
+      expect(before.statusCode).toBe(200)
+      const rows = before.json().data as Array<{sessionId: string; current: boolean; status: string}>
+      expect(rows.map(row => row.sessionId).sort()).toEqual([current.session.sessionId, other.sessionId].sort())
+      expect(rows.filter(row => row.current).map(row => row.sessionId)).toEqual([current.session.sessionId])
+      expect(rows.every(row => row.status === 'active')).toBe(true)
+
+      // Step-up still gates the bulk action: a stale recent-auth is refused
+      // and nothing is revoked.
+      await db.updateTable('greenfield_sessions').set({recent_authentication_at: new Date(Date.now() - 16 * 60_000)}).where('session_id', '=', current.session.sessionId).execute()
+      const refused = await app.inject({method: 'DELETE', url: '/v1/accounts/me/sessions', headers: {authorization: `Bearer ${current.session.accessToken}`}})
+      expect(refused.statusCode).toBe(401)
+      expect(refused.json().error.code).toBe('STEP_UP_REQUIRED')
+      expect((await me(other.accessToken)).statusCode).toBe(200)
+
+      await db.updateTable('greenfield_sessions').set({recent_authentication_at: new Date()}).where('session_id', '=', current.session.sessionId).execute()
+      const bulk = await app.inject({method: 'DELETE', url: '/v1/accounts/me/sessions', headers: {authorization: `Bearer ${current.session.accessToken}`}})
+      expect(bulk.statusCode).toBe(200)
+      expect(bulk.json().data).toEqual({revoked: true})
+      // The caller stays signed in; the other session is dead on both tokens.
+      expect((await me(current.session.accessToken)).statusCode).toBe(200)
+      expect((await me(other.accessToken)).statusCode).toBe(401)
+      expect((await refresh(other.refreshToken)).statusCode).toBe(401)
+      const after = await list()
+      expect((after.json().data as Array<{sessionId: string; current: boolean}>).map(row => [row.sessionId, row.current]))
+        .toEqual([[current.session.sessionId, true]])
+    })
+  })
 })
