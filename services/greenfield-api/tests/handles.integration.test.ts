@@ -170,6 +170,81 @@ describeIfDb('Handles v1 + namespace (migration 181)', () => {
     expect(res.json().error.code).toBe('STEP_UP_REQUIRED')
   })
 
+  it('profile edit step-up: a stale or missing recent auth cannot rename, with no partial update', async () => {
+    const user = await createVerifiedUser(h('phs'), 'Profile Handle Step')
+    const next = h('phsnew')
+    const before = await db.selectFrom('profiles')
+      .select(['handle', 'display_name', 'bio', 'version', 'updated_at'])
+      .where('actor_id', '=', `actor-${user.accountId}`).executeTakeFirstOrThrow()
+
+    // Missing recent authentication (the legacy-session shape) fails
+    // closed, and so does a recent authentication outside the
+    // 15-minute change_handle window.
+    for (const recentAuthenticationAt of [null, new Date(Date.now() - 60 * 60 * 1000)]) {
+      await db.updateTable('greenfield_sessions')
+        .set({recent_authentication_at: recentAuthenticationAt, authentication_strength: 'medium'})
+        .where('account_id', '=', user.accountId).execute()
+      const refused = await authed(user.accessToken, 'PATCH', '/v1/profiles/me', {
+        handle: next, displayName: 'Must Not Persist', bio: 'Must not persist either',
+      })
+      expect(refused.statusCode, refused.body).toBe(401)
+      expect(refused.json().error.code).toBe('STEP_UP_REQUIRED')
+
+      // No partial change: neither the handle nor the profile fields
+      // travelling with it were written.
+      const account = await db.selectFrom('greenfield_accounts').select('primary_handle')
+        .where('account_id', '=', user.accountId).executeTakeFirstOrThrow()
+      expect(account.primary_handle).toBe(user.handle)
+      const profile = await db.selectFrom('profiles')
+        .select(['handle', 'display_name', 'bio', 'version', 'updated_at'])
+        .where('actor_id', '=', `actor-${user.accountId}`).executeTakeFirstOrThrow()
+      expect(profile).toEqual(before)
+      expect(await db.selectFrom('greenfield_handles').select('handle')
+        .where('handle', '=', next).executeTakeFirst()).toBeUndefined()
+    }
+
+    // The session is still stale here: an ordinary edit with no handle
+    // needs no step-up.
+    const ordinary = await authed(user.accessToken, 'PATCH', '/v1/profiles/me', {
+      displayName: 'Stale Ordinary Edit', bio: 'Ordinary bio',
+    })
+    expect(ordinary.statusCode, ordinary.body).toBe(200)
+    expect(ordinary.json().data).toMatchObject({
+      handle: user.handle, displayName: 'Stale Ordinary Edit', bio: 'Ordinary bio',
+    })
+
+    // Nor does resubmitting the current handle, including the case and
+    // surrounding-whitespace variants the route already normalises away.
+    const same = await authed(user.accessToken, 'PATCH', '/v1/profiles/me', {
+      handle: `  ${user.handle.toUpperCase()}  `, displayName: 'Stale Same Handle',
+    })
+    expect(same.statusCode, same.body).toBe(200)
+    expect(same.json().data).toMatchObject({handle: user.handle, displayName: 'Stale Same Handle'})
+  })
+
+  it('profile edit step-up: a recent medium authentication can rename and edit together', async () => {
+    const user = await createVerifiedUser(h('phr'), 'Profile Handle Recent')
+    const next = h('phrnew')
+    // Exactly the change_handle policy: medium strength (not strong),
+    // inside the 15-minute recent window.
+    await db.updateTable('greenfield_sessions')
+      .set({recent_authentication_at: new Date(Date.now() - 10 * 60 * 1000), authentication_strength: 'medium'})
+      .where('account_id', '=', user.accountId).execute()
+
+    const updated = await authed(user.accessToken, 'PATCH', '/v1/profiles/me', {
+      handle: `  ${next.toUpperCase()}  `, displayName: 'Renamed Profile', bio: 'Renamed bio',
+    })
+    expect(updated.statusCode, updated.body).toBe(200)
+    expect(updated.json().data).toMatchObject({handle: next, displayName: 'Renamed Profile', bio: 'Renamed bio'})
+
+    const account = await db.selectFrom('greenfield_accounts').select('primary_handle')
+      .where('account_id', '=', user.accountId).executeTakeFirstOrThrow()
+    expect(account.primary_handle).toBe(next)
+    const profile = await db.selectFrom('profiles').select(['handle', 'display_name', 'bio'])
+      .where('actor_id', '=', `actor-${user.accountId}`).executeTakeFirstOrThrow()
+    expect(profile).toEqual({handle: next, display_name: 'Renamed Profile', bio: 'Renamed bio'})
+  })
+
   it('concurrent claim of one handle via two paths: exactly one wins', async () => {
     const a = await createVerifiedUser(h('hg'), 'Handle G')
     const b = await createVerifiedUser(h('hh'), 'Handle H')

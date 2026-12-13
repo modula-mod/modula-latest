@@ -2928,6 +2928,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
         const currentProfile = await profiles.getByActorId(auth.actorId, auth.actorId)
         if (!currentProfile) return sendError(reply, 'NOT_FOUND', 'Profile not found', request.id)
         if (requestedHandle !== currentProfile.handle.toLowerCase()) {
+          // A profile edit must not be a step-up bypass around
+          // POST /v1/accounts/me/handle. Check the same change_handle
+          // policy before either the handle or the profile is changed,
+          // so a refusal writes nothing at all.
+          // Same-handle (after the existing trim/lowercase normalisation)
+          // and no-handle edits stay ordinary profile updates.
+          if (!requireStepUp('change_handle', auth, reply, request.id)) return
           await accounts.changeHandle(auth.accountId, requestedHandle)
         }
       }
