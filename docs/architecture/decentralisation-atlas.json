@@ -5,27 +5,27 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "2e32c877e015a901ee280de06c4c66990b8f6207",
+    "migrationTip": "187_moliboo_genesis_uniqueness",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 593,
       "byPrivacy": {
         "public": 107,
         "account-private": 284,
         "secret": 30,
-        "internal": 171
+        "internal": 172
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 337
       },
       "byWriter": {
         "greenfield-api": 457,
         "greenfield-worker": 27,
         "api+worker": 69,
-        "system": 39
+        "system": 40
       },
       "byOwner": {
         "accounts": 29,
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 22,
         "modules": 98,
-        "moliboo": 33,
+        "moliboo": 34,
         "newsroom": 3,
         "notifications": 12,
         "platform": 26,
@@ -58,7 +58,7 @@
       },
       "withRowLevel": 52,
       "withNeedsDecision": 9,
-      "writerFromFallback": 67
+      "writerFromFallback": 68
     },
     "sources": [
       "services/greenfield-api/migrations (table enumeration)",
@@ -4455,6 +4455,20 @@
       "classificationSource": "override",
       "needsDecision": "moliboo-identity",
       "notes": "Moliboo identity moves with the account (V3 EXT-040). Appearance, memory, capabilities, assets and certificates are separate domains (V3 section 6), each under its own rule."
+    },
+    {
+      "table": "greenfield_moliboo_genesis_trait_claims",
+      "introducedIn": "187_moliboo_genesis_uniqueness.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "system",
+      "writerSource": "fallback",
+      "writerFallbackReason": "Written only by the migration 187 legacy backfill and the DB trigger greenfield_moliboo_genesis_dna_claim on DNA insert; no application write site in api/worker source. modula_api holds INSERT only so the trigger can claim inside the birth transaction; no UPDATE or DELETE grant.",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-genesis-trait-claims",
+      "classificationSource": "rule",
+      "notes": "Hash-only Genesis uniqueness claim registry (migration 187 provisional): seed and exact-DNA fingerprints only, no account or instance id, no traits, no raw seed. Tombstones survive account deletion so a Moliboo is never reissued on this node. Cross-node uniqueness would need a dedicated claim protocol, not row replication; seed fingerprints never move."
     },
     {
       "table": "greenfield_moliboo_inventory",

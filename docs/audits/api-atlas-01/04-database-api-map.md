@@ -1,14 +1,14 @@
 # Database to API Map
 
-Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 186 ordered up migrations, latest `186_publisher_signing_issuance.sql`.
+Production PostgreSQL: 16.9; schema migration `073_backup_sequence_acl_defaults`; 73 applied migrations. Git contains 187 ordered up migrations, latest `187_moliboo_genesis_uniqueness.sql`.
 
 No row values were collected. This inventory is PostgreSQL catalogue metadata plus static source references.
 
 ## Reconciliation
 
-- Production tables: 592
+- Production tables: 593
 - Tables with API/worker source references: 566
-- Orphan candidates requiring manual confirmation: 26
+- Orphan candidates requiring manual confirmation: 27
 - Write-only candidates: 47
 - Read-only candidates: 41
 
@@ -5709,6 +5709,23 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
 
+### `greenfield_moliboo_genesis_trait_claims`
+
+- Purpose: application state for greenfield moliboo genesis trait claims
+- Primary key: none observed
+- Foreign keys: none
+- Ownership/workspace/user/module columns: none observed
+- Indexes: none observed
+- Unique constraints: none observed
+- Soft delete: none
+- Timestamps: none observed
+- Migration introduced: `187_moliboo_genesis_uniqueness.sql`
+- Routes reading: none observed
+- Routes writing: none observed
+- API/worker source reads: none observed
+- API/worker source writes: none observed
+- Disposition: ORPHAN CANDIDATE — no static API/worker reference
+
 ### `greenfield_moliboo_inventory`
 
 - Purpose: application state for greenfield moliboo inventory
@@ -10090,6 +10107,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - `greenfield_extension_entity_metadata`
 - `greenfield_module_quarantine_events`
 - `greenfield_module_sync_sources`
+- `greenfield_moliboo_genesis_trait_claims`
 - `greenfield_notification_batches`
 - `greenfield_programme_governance_events`
 - `greenfield_publication_failure_events`

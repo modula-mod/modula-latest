@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T23:19:39.845Z",
+  "capturedAt": "2026-12-13T12:06:05.408Z",
   "source": {
-    "branch": "fix/screen-event-privacy-1212",
-    "headAtCapture": "3e9666a6af18609de4b366b8d71a4fe1599f9c7a",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658"
+    "branch": "feat/moliboo-unique-dna-slice-a-1213",
+    "headAtCapture": "e88aa60bd17418526a727751f5a81bc1aef8bbfe",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "c8e82022d5b93aac9926aa57cdb8ee16f45e4c47c22cf56c3c2db102d70a08d1"
   },
   "runtimeRoutes": [
     {

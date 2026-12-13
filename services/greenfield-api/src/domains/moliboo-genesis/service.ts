@@ -211,8 +211,44 @@ function statementFor(row: CertificateRow): CertificateStatement {
  * account serialize on a per-account advisory lock inside one
  * transaction, and the account's UNIQUE constraint is the final guard.
  */
+export type GenesisCandidate = {seed: string; dna: GenesisDna}
+
+/**
+ * UNIQUE-DNA Slice A. The database claim registry (migration 187) is the
+ * guarantee that a seed or an exact full DNA is never issued twice; this
+ * loop is only recovery. Appearance is not claimed while births are DNA
+ * v1, so this does not yet promise a never-repeated look (DNA v2, Slice B).
+ */
+export const GENESIS_BIRTH_ATTEMPTS = 16
+
+const RESEED_CONSTRAINTS = new Set([
+  'moliboo_genesis_seed_claim',
+  'moliboo_genesis_dna_claim',
+  // Fresh-ID collisions are harmless to retry the same way.
+  'greenfield_moliboo_genesis_instances_registry_id_key',
+  'greenfield_moliboo_genesis_certificates_registry_id_key',
+  'greenfield_moliboo_genesis_instances_pkey',
+  'greenfield_moliboo_genesis_certificates_pkey',
+])
+
+function isReseedConflict(error: unknown): boolean {
+  const candidate = error as {code?: unknown; constraint?: unknown; message?: unknown}
+  if (candidate?.code !== '23505') return false
+  if (typeof candidate.constraint === 'string' && RESEED_CONSTRAINTS.has(candidate.constraint)) return true
+  return typeof candidate.message === 'string'
+    && /Moliboo Genesis (seed|DNA) already claimed/.test(candidate.message)
+}
+
 export class MolibooGenesisService {
-  constructor(private readonly db: ModulaDb) {}
+  constructor(
+    private readonly db: ModulaDb,
+    // Test seam only: forced collisions must not require finding real
+    // colliding seeds. Production always uses a fresh CSPRNG seed.
+    private readonly candidateProvider: () => GenesisCandidate = () => {
+      const seed = generateDnaSeed()
+      return {seed, dna: deriveDna(seed)}
+    },
+  ) {}
 
   private get exec(): Exec {
     return this.db as unknown as Kysely<any>
@@ -224,83 +260,107 @@ export class MolibooGenesisService {
    * the birth (the reveal) or returned an already-born companion.
    */
   async ensureGenesisForAccount(accountId: string): Promise<{companion: GenesisCompanion; created: boolean}> {
-    const created = await this.db.transaction().execute(async trx => {
-      await sql`SELECT pg_advisory_xact_lock(hashtext(${'moliboo-genesis:' + accountId})::bigint)`.execute(trx)
-      const existing = await trx
-        .selectFrom('greenfield_moliboo_genesis_instances')
-        .selectAll()
-        .where('account_id', '=', accountId)
-        .executeTakeFirst()
-      if (existing) return false
+    // Attempt loop OUTSIDE the transaction: a claim conflict aborts the
+    // transaction, so instance, DNA, certificate and claims roll back
+    // together -- no partial births, no orphan claims.
+    let created = false
+    let born = false
+    for (let attempt = 1; attempt <= GENESIS_BIRTH_ATTEMPTS && !born; attempt++) {
+      try {
+        created = await this.db.transaction().execute(async trx => {
+          await sql`SELECT pg_advisory_xact_lock(hashtext(${'moliboo-genesis:' + accountId})::bigint)`.execute(trx)
+          const existing = await trx
+            .selectFrom('greenfield_moliboo_genesis_instances')
+            .selectAll()
+            .where('account_id', '=', accountId)
+            .executeTakeFirst()
+          if (existing) return false
 
-      const now = new Date()
-      const instanceId = uuidv7()
-      const instanceRegistryId = newGenesisRegistryId()
-      const certificateRegistryId = newCertificateRegistryId()
-      const dnaSeed = generateDnaSeed()
-      const dna = deriveDna(dnaSeed)
-      const statement = buildCertificateStatement({
-        certificateRegistryId,
-        instanceRegistryId,
-        instanceId,
-        origin: 'Modula Genesis',
-        born: now,
-      })
-      await trx
-        .insertInto('greenfield_moliboo_genesis_instances')
-        .values({
-          instance_id: instanceId,
-          account_id: accountId,
-          registry_id: instanceRegistryId,
-          character_id: null,
-          name: null,
-          origin: 'Modula Genesis',
-          bond: 'Original',
-          transfer_status: 'non-transferable',
-          born_at: now,
-          created_at: now,
-          updated_at: now,
+          const now = new Date()
+          const instanceId = uuidv7()
+          const instanceRegistryId = newGenesisRegistryId()
+          const certificateRegistryId = newCertificateRegistryId()
+          // Fresh candidate every attempt: never derived from the account,
+          // the previous seed or an attempt counter.
+          const {seed: dnaSeed, dna} = this.candidateProvider()
+          const statement = buildCertificateStatement({
+            certificateRegistryId,
+            instanceRegistryId,
+            instanceId,
+            origin: 'Modula Genesis',
+            born: now,
+          })
+          await trx
+            .insertInto('greenfield_moliboo_genesis_instances')
+            .values({
+              instance_id: instanceId,
+              account_id: accountId,
+              registry_id: instanceRegistryId,
+              character_id: null,
+              name: null,
+              origin: 'Modula Genesis',
+              bond: 'Original',
+              transfer_status: 'non-transferable',
+              born_at: now,
+              created_at: now,
+              updated_at: now,
+            })
+            .execute()
+          await trx
+            .insertInto('greenfield_moliboo_genesis_dna')
+            .values({
+              instance_id: instanceId,
+              dna_version: 1,
+              dna_seed: dnaSeed,
+              appearance: jsonb(dna.appearance),
+              temperament: jsonb(dna.temperament),
+              personality: jsonb(dna.personality),
+              aptitudes: jsonb(dna.aptitudes),
+              lineage: jsonb(dna.lineage),
+              created_at: now,
+              updated_at: now,
+            })
+            .execute()
+          await trx
+            .insertInto('greenfield_moliboo_genesis_certificates')
+            .values({
+              certificate_id: uuidv7(),
+              registry_id: certificateRegistryId,
+              instance_id: instanceId,
+              certificate_type: 'origin',
+              instance_registry_id: instanceRegistryId,
+              born_at: now,
+              origin: 'Modula Genesis',
+              family: 'Unique lineage',
+              bond: 'Original',
+              transfer_status: 'non-transferable',
+              immutable_hash: certificateStatementHash(statement),
+              signature: null,
+              signature_key_id: null,
+              signature_state: 'unsigned',
+              issued_at: now,
+              created_at: now,
+              updated_at: now,
+            })
+            .execute()
+          return true
+
         })
-        .execute()
-      await trx
-        .insertInto('greenfield_moliboo_genesis_dna')
-        .values({
-          instance_id: instanceId,
-          dna_version: 1,
-          dna_seed: dnaSeed,
-          appearance: jsonb(dna.appearance),
-          temperament: jsonb(dna.temperament),
-          personality: jsonb(dna.personality),
-          aptitudes: jsonb(dna.aptitudes),
-          lineage: jsonb(dna.lineage),
-          created_at: now,
-          updated_at: now,
-        })
-        .execute()
-      await trx
-        .insertInto('greenfield_moliboo_genesis_certificates')
-        .values({
-          certificate_id: uuidv7(),
-          registry_id: certificateRegistryId,
-          instance_id: instanceId,
-          certificate_type: 'origin',
-          instance_registry_id: instanceRegistryId,
-          born_at: now,
-          origin: 'Modula Genesis',
-          family: 'Unique lineage',
-          bond: 'Original',
-          transfer_status: 'non-transferable',
-          immutable_hash: certificateStatementHash(statement),
-          signature: null,
-          signature_key_id: null,
-          signature_state: 'unsigned',
-          issued_at: now,
-          created_at: now,
-          updated_at: now,
-        })
-        .execute()
-      return true
-    })
+        born = true
+      } catch (error) {
+        // Retry only a claim (or fresh-ID) conflict. Every other error
+        // propagates exactly as before.
+        if (!isReseedConflict(error)) throw error
+        if (attempt === GENESIS_BIRTH_ATTEMPTS) {
+          fail('GENESIS_UNIQUENESS_EXHAUSTED',
+            'Moliboo Genesis could not claim a unique seed and DNA after '
+            + GENESIS_BIRTH_ATTEMPTS + ' attempts; trait space may be filling')
+        }
+        // Next attempt re-takes the per-account lock and re-checks for an
+        // existing companion first, so a concurrent same-account winner
+        // is returned rather than fought.
+      }
+    }
 
     const companion = await this.getGenesisForAccount(accountId)
     if (!companion) fail('SERVER_ERROR', 'Genesis companion could not be loaded after birth')

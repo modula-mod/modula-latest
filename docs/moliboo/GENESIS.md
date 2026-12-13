@@ -14,9 +14,9 @@ Registry §5, DNA §6, data architecture §16.
 When an account is created, a Personal Moliboo is born — it is not chosen.
 The companion is a private, non-transferable personal agent identity, born
 on registration day. Its registry identity is `MLB-GEN-[UUID]`
-(`greenfield_moliboo_genesis_instances.instance_registry_id`); its
+(`greenfield_moliboo_genesis_instances.registry_id`); its
 Certificate of Origin is `MLB-CERT-[UUID]`
-(`greenfield_moliboo_genesis_certificates.certificate_registry_id`).
+(`greenfield_moliboo_genesis_certificates.registry_id`).
 
 Hard separations (non-negotiable, enforced by design):
 
@@ -73,11 +73,25 @@ Nothing was invented, nothing renumbered.
 
 `services/greenfield-api/src/domains/moliboo-genesis/dna.ts` (pure logic,
 no I/O). A 32-byte seed is generated at birth and stored server-side
-(`greenfield_moliboo_genesis_dna.seed_hex` — never exposed through any
+(`greenfield_moliboo_genesis_dna.dna_seed` — never exposed through any
 endpoint). `deriveDna(seed)` deterministically derives, via SHA-256 field
 derivation: body/silhouette, eyes, palettes, humour, patience,
 communication, and 2 aptitudes from the doc §7.2 list of 14. Same seed
-always gives the same DNA; a different seed gives a different companion.
+always gives the same DNA. A different seed does **not** by itself give a
+different companion: 2^256 seeds map onto roughly 3.6e12 DNA v1 tuples
+and only 400 nominal appearances (240 rendered).
+
+Uniqueness Slice A (migration 187, provisional number): the database
+computes canonical fingerprints from the traits on every DNA insert and
+claims the seed and the exact full DNA in a hash-only registry
+(`greenfield_moliboo_genesis_trait_claims`, no account/instance/traits/raw
+seed). Claims survive account deletion, DNA is immutable, and the birth
+service reseeds with a fresh seed on a claim conflict (bounded, then
+fails closed). Legacy beings were backfilled with DISTINCT claims without
+changing traits, seeds, names or certificates. Appearance is
+fingerprinted but deliberately **not** claimed while births are DNA v1 —
+claiming 400 looks would stop births. "Never the same look" needs the
+DNA v2 trait space plus renderer (Slice B) and is not claimed yet.
 
 ## Certificate of Origin (§4.1)
 
