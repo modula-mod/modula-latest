@@ -207,6 +207,10 @@ importers:
         version: 5.9.3
 
   packages/dimon-contracts:
+    dependencies:
+      '@modula/greenfield-protocol':
+        specifier: workspace:*
+        version: link:../greenfield-protocol
     devDependencies:
       typescript:
         specifier: ~5.9.2
