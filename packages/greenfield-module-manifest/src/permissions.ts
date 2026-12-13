@@ -6,12 +6,26 @@ export type GreenfieldModulePermission = {
   risk?: GreenfieldModulePermissionRisk
 }
 
+/**
+ * Every reserved DIMON capability, all inactive. This mirrors
+ * DIMON_CAPABILITIES in @modula/dimon-contracts (the canonical list)
+ * instead of importing it: the explicit package build orders in
+ * package.json and ops/docker build this package before
+ * dimon-contracts, so an import would break those builds. A test in
+ * the API suite pins the two lists equal, so they cannot drift the
+ * way the old five-of-nine list did. Reserved means recognised and
+ * refused for third parties, never granted or honoured.
+ */
 export const RESERVED_DIMON_PERMISSIONS = [
   'dimon:account:read',
   'dimon:account:link',
   'dimon:transaction:request',
   'dimon:transaction:approve',
   'dimon:ledger:audit',
+  'dimon:asset:read',
+  'dimon:asset:mint:request',
+  'dimon:asset:transfer:request',
+  'dimon:asset:entitlement:read',
 ] as const
 
 /**

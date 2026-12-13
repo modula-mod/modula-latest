@@ -74,6 +74,7 @@ export type PolicyDecisionCode =
   | 'CONNECTION_NOT_HEALTHY'
   | 'REAUTHENTICATION_REQUIRED'
   | 'TRANSACTION_CONFIRMATION_REQUIRED'
+  | 'DIMON_INACTIVE'
   | 'ADMIN_ROLE_REQUIRED'
   | 'FORBIDDEN'
 export type NotificationCategory = 'social' | 'module' | 'AI' | 'connector' | 'automation' | 'security' | 'system' | 'DIMON' | 'marketplace'
