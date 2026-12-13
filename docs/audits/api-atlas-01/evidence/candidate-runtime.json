@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T17:00:51.029Z",
+  "capturedAt": "2026-12-13T17:33:39.211Z",
   "source": {
-    "branch": "feat/moliboo-p0-catalogue-1213",
-    "headAtCapture": "e7acf8d7cda89f868560a15eb146859d878624e6",
+    "branch": "feat/dimon-slices1-2-1213",
+    "headAtCapture": "43088c9fce444bb406d33dea26d80572e0ba3490",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "75d7081d418031f6e622c3e61858f6e3247b5f64dbbc3cbdbcd992ef432d6f87"
+    "apiSourceSha256": "2755ab00d370bf645f659bd03bbec9c4ced19630195bf42d253d420a4d906e45"
   },
   "runtimeRoutes": [
     {
