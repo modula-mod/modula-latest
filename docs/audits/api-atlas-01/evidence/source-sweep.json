@@ -2,6 +2,13 @@
   "methodology": "Literal marker scan. Findings are classified, not automatically treated as production defects.",
   "findings": [
     {
+      "file": "services/greenfield-api/src/account-data/service.ts",
+      "line": 220,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
+    },
+    {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 84,
       "marker": "throw new Error",
@@ -304,10 +311,24 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 183,
+      "line": 184,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
+      "line": 28,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
+      "line": 316,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
     },
     {
       "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
@@ -507,7 +528,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
-      "line": 461,
+      "line": 480,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error()"
@@ -560,6 +581,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/policy/engine.ts",
+      "line": 192,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// or capability to allow, confirmed or otherwise. The old stub"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
@@ -2471,6 +2499,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid avatar URI: ${uri}`)"
+    },
+    {
+      "file": "packages/dimon-contracts/src/events.ts",
+      "line": 6,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md.)"
     },
     {
       "file": "packages/greenfield-connector-contracts/src/connection-state.ts",
@@ -4008,6 +4043,13 @@
   ],
   "productionReview": [
     {
+      "file": "services/greenfield-api/src/account-data/service.ts",
+      "line": 220,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md;"
+    },
+    {
       "file": "services/greenfield-api/src/ai/moliboo-identity.ts",
       "line": 84,
       "marker": "throw new Error",
@@ -4310,10 +4352,24 @@
     },
     {
       "file": "services/greenfield-api/src/database/types.ts",
-      "line": 183,
+      "line": 184,
       "marker": "mock",
       "classification": "development-adapter-or-comment",
       "excerpt": "export type GreenfieldAIProviderConfigurationMode = 'disabled' | 'platform-managed' | 'customer-managed' | 'local' | 'development-mock' | 'server-managed' | 'account-managed' | 'local-runtime' | 'future'"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
+      "line": 28,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
+    },
+    {
+      "file": "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
+      "line": 316,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md."
     },
     {
       "file": "services/greenfield-api/src/domains/audio-rooms/policy.ts",
@@ -4513,7 +4569,7 @@
     },
     {
       "file": "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
-      "line": 461,
+      "line": 480,
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error()"
@@ -4566,6 +4622,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "if (!developers) throw new Error('Newsroom release notes need the publisher service configured')"
+    },
+    {
+      "file": "services/greenfield-api/src/domains/policy/engine.ts",
+      "line": 192,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// or capability to allow, confirmed or otherwise. The old stub"
     },
     {
       "file": "services/greenfield-api/src/domains/posts/writes.ts",
@@ -6477,6 +6540,13 @@
       "marker": "throw new Error",
       "classification": "ordinary-error-handling-review",
       "excerpt": "throw new Error(`Invalid avatar URI: ${uri}`)"
+    },
+    {
+      "file": "packages/dimon-contracts/src/events.ts",
+      "line": 6,
+      "marker": "stub",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "* docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md.)"
     },
     {
       "file": "packages/greenfield-connector-contracts/src/connection-state.ts",

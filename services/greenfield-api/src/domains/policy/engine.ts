@@ -187,11 +187,13 @@ export class GreenfieldPolicyEngine {
   }
 
   private evaluateDimon(input: ResolvedPolicyInput): PolicyDecision | null {
-    if (!input.action.startsWith('dimon.')) return null
-    if (input.action.startsWith('dimon.transaction') && input.currentState !== 'confirmation-confirmed') {
-      return deny('TRANSACTION_CONFIRMATION_REQUIRED', ['require-confirmation'], true)
-    }
-    return allow(true)
+    // DIMON is not active yet: no coin, wallet, balance, ledger, chain
+    // or settlement exists in GreenField, so there is no DIMON action
+    // or capability to allow, confirmed or otherwise. The old stub
+    // default-allowed every non-transaction dimon.* action; deny by
+    // default until a real, authorised system replaces this outright.
+    if (!input.action.startsWith('dimon.') && !(input.capability ?? '').startsWith('dimon:')) return null
+    return deny('DIMON_INACTIVE', [], true)
   }
 
   private async evaluateConnection(input: ResolvedPolicyInput): Promise<PolicyDecision | null> {

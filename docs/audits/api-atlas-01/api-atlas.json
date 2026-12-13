@@ -9,20 +9,20 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feature/signing-control-plane-20261213",
-      "sourceSha256": "18ae14e41173ab70dde5944f925937309f11bc0addbc58551ae7fcf4a5949b36",
-      "capturedAt": "2026-12-13T15:07:34.247Z",
-      "routeCount": 1819
+      "sourceSha256": "7b138023512a11a1641cb1182ef50c6d7f878f89870328232bd5a69fafafba8e",
+      "capturedAt": "2026-12-13T20:48:34.763Z",
+      "routeCount": 1821
     },
     "status": "PASS"
   },
   "reconciliation": {
-    "runtimeMethodRoutes": 1819,
-    "applicationRuntimeRoutes": 1297,
-    "mappedApplicationRoutes": 1297,
+    "runtimeMethodRoutes": 1821,
+    "applicationRuntimeRoutes": 1298,
+    "mappedApplicationRoutes": 1298,
     "runtimeOnlyRoutes": 0,
-    "sourceRoutes": 1297,
+    "sourceRoutes": 1298,
     "sourceOnlyRoutes": 0,
-    "explicitlyExcludedFrameworkRoutes": 522,
+    "explicitlyExcludedFrameworkRoutes": 523,
     "frameworkRoutes": [
       {
         "method": "OPTIONS",
@@ -2146,6 +2146,11 @@
       },
       {
         "method": "HEAD",
+        "path": "/v1/moliboos/wardrobe/catalogue",
+        "reason": "Fastify automatic HEAD companion for GET"
+      },
+      {
+        "method": "HEAD",
         "path": "/v1/moliboos/marketplace/certificates/:certificateId",
         "reason": "Fastify automatic HEAD companion for GET"
       },
@@ -2636,7 +2641,7 @@
       }
     ],
     "duplicates": [],
-    "equation": "1819 = 1297 application + 522 framework-derived"
+    "equation": "1821 = 1298 application + 523 framework-derived"
   },
   "routes": [
     {
@@ -3822,6 +3827,7 @@
           "services/greenfield-api/tests/moliboo-game.integration.test.ts",
           "services/greenfield-api/tests/moliboo-genesis.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/monetisation.test.ts",
           "services/greenfield-api/tests/newsroom-compose-api.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
@@ -6511,7 +6517,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "greenfieldSessions.revokeAllForAccount"
+        "greenfieldSessions.revokeOtherSessions"
       ],
       "authentication": "greenfield bearer access session",
       "authorization": {
@@ -6578,8 +6584,8 @@
         ],
         "evidence": [
           "services/greenfield-api/src/sessions/service.ts#insertEvent",
-          "services/greenfield-api/src/sessions/service.ts#revokeAllForAccount",
-          "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+          "services/greenfield-api/src/sessions/service.ts#revokeFamily",
+          "services/greenfield-api/src/sessions/service.ts#revokeOtherSessions"
         ],
         "confidence": "method-level-static"
       },
@@ -6597,6 +6603,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
@@ -6702,6 +6709,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
@@ -7111,6 +7119,7 @@
           "services/greenfield-api/tests/moliboo-game.integration.test.ts",
           "services/greenfield-api/tests/moliboo-genesis.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/monetisation.test.ts",
           "services/greenfield-api/tests/newsroom-compose-api.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
@@ -7578,6 +7587,7 @@
           "services/greenfield-api/tests/moliboo-game.integration.test.ts",
           "services/greenfield-api/tests/moliboo-genesis.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/monetisation.test.ts",
           "services/greenfield-api/tests/newsroom-compose-api.test.ts",
           "services/greenfield-api/tests/nodus-backup.test.ts",
@@ -14388,7 +14398,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 298
+        "line": 313
       },
       "handler": "inline",
       "controllerServices": [
@@ -14461,7 +14471,6 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createAccessory",
-          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getAccessory",
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow"
         ],
         "confidence": "method-level-static"
@@ -14474,7 +14483,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -14497,7 +14507,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 314
+        "line": 329
       },
       "handler": "inline",
       "controllerServices": [
@@ -14607,7 +14617,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 225
+        "line": 240
       },
       "handler": "inline",
       "controllerServices": [
@@ -14711,7 +14721,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 237
+        "line": 252
       },
       "handler": "inline",
       "controllerServices": [
@@ -14821,7 +14831,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 280
+        "line": 295
       },
       "handler": "inline",
       "controllerServices": [
@@ -14894,7 +14904,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createEdition",
-          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getEdition",
+          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#editionById",
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter"
         ],
         "confidence": "method-level-static"
@@ -14907,7 +14917,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -14930,7 +14941,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 254
+        "line": 269
       },
       "handler": "inline",
       "controllerServices": [
@@ -15007,7 +15018,7 @@
         ],
         "evidence": [
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createListing",
-          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
+          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listingById",
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow",
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow",
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter",
@@ -15023,7 +15034,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -89102,9 +89114,6 @@
           "greenfield_message_pins",
           "greenfield_module_installation_settings",
           "greenfield_module_releases",
-          "greenfield_moliboo_genesis_certificates",
-          "greenfield_moliboo_genesis_dna",
-          "greenfield_moliboo_genesis_instances",
           "greenfield_nodus_backup_consents",
           "greenfield_nodus_backup_snapshots",
           "greenfield_post_drafts",
@@ -89135,8 +89144,7 @@
         "evidence": [
           "services/greenfield-api/src/domains/account-export/service.ts#datesToIso",
           "services/greenfield-api/src/domains/account-export/service.ts#getAccountExport",
-          "services/greenfield-api/src/domains/account-export/service.ts#profileToJson",
-          "services/greenfield-api/src/domains/account-export/service.ts#readMoliboo"
+          "services/greenfield-api/src/domains/account-export/service.ts#profileToJson"
         ],
         "confidence": "partial-static"
       },
@@ -96427,6 +96435,7 @@
         "tests": [
           "services/greenfield-api/tests/moliboo-bonding.integration.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts"
         ]
       },
@@ -96539,6 +96548,7 @@
         "tests": [
           "services/greenfield-api/tests/moliboo-bonding.integration.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts"
         ]
       },
@@ -96656,6 +96666,7 @@
         "tests": [
           "services/greenfield-api/tests/moliboo-bonding.integration.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts"
         ]
       },
@@ -96679,7 +96690,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 177
+        "line": 192
       },
       "handler": "inline",
       "controllerServices": [
@@ -96760,7 +96771,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -96783,7 +96795,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 180
+        "line": 195
       },
       "handler": "inline",
       "controllerServices": [
@@ -96874,7 +96886,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -96897,7 +96910,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 174
+        "line": 189
       },
       "handler": "inline",
       "controllerServices": [
@@ -97004,7 +97017,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 164
+        "line": 179
       },
       "handler": "inline",
       "controllerServices": [
@@ -97129,7 +97142,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 210
+        "line": 225
       },
       "handler": "inline",
       "controllerServices": [
@@ -97231,7 +97244,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 196
+        "line": 211
       },
       "handler": "inline",
       "controllerServices": [
@@ -97338,7 +97351,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 213
+        "line": 228
       },
       "handler": "inline",
       "controllerServices": [
@@ -122488,7 +122501,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 136
+        "line": 134
       },
       "handler": "inline",
       "controllerServices": [
@@ -122566,7 +122579,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -122589,7 +122603,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 141
+        "line": 139
       },
       "handler": "inline",
       "controllerServices": [
@@ -122668,7 +122682,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -122691,7 +122706,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 152
+        "line": 167
       },
       "handler": "inline",
       "controllerServices": [
@@ -122792,7 +122807,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 112
+        "line": 111
       },
       "handler": "inline",
       "controllerServices": [
@@ -122870,7 +122885,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -122893,7 +122909,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 126
+        "line": 124
       },
       "handler": "inline",
       "controllerServices": [
@@ -122971,7 +122987,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -123076,7 +123093,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -123099,7 +123117,7 @@
       "apiVersion": "v1",
       "source": {
         "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
-        "line": 102
+        "line": 101
       },
       "handler": "inline",
       "controllerServices": [
@@ -123170,7 +123188,8 @@
         "writes": [],
         "evidence": [
           "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
-          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow"
+          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow",
+          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#publicAccessoryListing"
         ],
         "confidence": "method-level-static"
       },
@@ -123182,7 +123201,8 @@
         "clients": [],
         "server": [],
         "tests": [
-          "services/greenfield-api/tests/moliboo-marketplace.test.ts"
+          "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
         ]
       },
       "automatedTest": true,
@@ -123854,6 +123874,108 @@
         "idempotencyConcurrency": "Safe read; every request re-evaluates current trust and withdrawal state.",
         "versioningCompatibility": "Compatibility endpoint for native PackageManager; catalogue schema is fixed at modula.moliboo.catalog.1."
       }
+    },
+    {
+      "id": "GET /v1/moliboos/wardrobe/catalogue",
+      "domain": "Platform",
+      "method": "GET",
+      "effectiveRoute": "/v1/moliboos/wardrobe/catalogue",
+      "routePrefix": "/",
+      "publicUrl": "https://api.modula.digital/v1/moliboos/wardrobe/catalogue",
+      "apiVersion": "v1",
+      "source": {
+        "file": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts",
+        "line": 152
+      },
+      "handler": "inline",
+      "controllerServices": [
+        "marketplace.wardrobeCatalogue"
+      ],
+      "authentication": "none",
+      "authorization": {
+        "visibility": "PUBLIC",
+        "anonymousAllowed": true,
+        "optionalSession": true,
+        "sessionRequired": false,
+        "sessionKind": "none",
+        "serviceAssertionRequired": false,
+        "verifiedEmailRequired": false,
+        "adminRequired": false,
+        "capabilities": [],
+        "serviceOperations": [],
+        "moduleInstallationRequired": false,
+        "modulePermissionRequired": false,
+        "ownership": {
+          "rule": "public/optional-viewer policy; downstream visibility checks must enforce privacy",
+          "accountScoped": false,
+          "actorScoped": false,
+          "workspaceScoped": false,
+          "parameterizedResource": false,
+          "evidenceStrength": "downstream-or-none"
+        }
+      },
+      "rateLimit": null,
+      "request": {
+        "params": [],
+        "query": [
+          "any))"
+        ],
+        "body": [],
+        "explicitFastifySchema": true,
+        "manualValidationObserved": false,
+        "pagination": {
+          "style": "none observed",
+          "defaultPageSize": null,
+          "maximumPageSize": null,
+          "nextCursor": false,
+          "previousCursor": false,
+          "stability": "not a list or unpaginated"
+        }
+      },
+      "response": {
+        "explicitFastifySchema": false,
+        "schema": null,
+        "envelope": "Greenfield success/failure envelope (statically inferred)"
+      },
+      "successCodes": [
+        200
+      ],
+      "expectedErrors": [
+        404,
+        500
+      ],
+      "data": {
+        "reads": [
+          "greenfield_moliboo_inventory",
+          "greenfield_moliboo_items",
+          "greenfield_moliboo_quests"
+        ],
+        "writes": [],
+        "evidence": [
+          "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#wardrobeCatalogue"
+        ],
+        "confidence": "method-level-static"
+      },
+      "storage": [],
+      "eventsProduced": [],
+      "jobsProduced": [],
+      "externalIntegrations": [],
+      "callers": {
+        "clients": [],
+        "server": [],
+        "tests": [
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts"
+        ]
+      },
+      "automatedTest": true,
+      "runtimeRegistration": true,
+      "sourceRegistration": true,
+      "publicEdge": false,
+      "featureState": "enabled",
+      "liveProbe": null,
+      "status": "candidate-registered-not-production-probed",
+      "notes": "Registered in the local candidate runtime; production deployment is not implied. Fastify route schema is registered.",
+      "contract": null
     },
     {
       "id": "POST /v1/monetisation/webhooks/stripe",
@@ -147407,6 +147529,7 @@
           "services/greenfield-api/tests/moliboo-game.integration.test.ts",
           "services/greenfield-api/tests/moliboo-genesis.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/monetisation.test.ts",
           "services/greenfield-api/tests/newsroom-compose-api.test.ts",
@@ -147639,6 +147762,7 @@
           "services/greenfield-api/tests/moliboo-game.integration.test.ts",
           "services/greenfield-api/tests/moliboo-genesis.test.ts",
           "services/greenfield-api/tests/moliboo-marketplace.test.ts",
+          "services/greenfield-api/tests/moliboo-p0-catalogue.test.ts",
           "services/greenfield-api/tests/moliboo-signed-packs.integration.test.ts",
           "services/greenfield-api/tests/monetisation.test.ts",
           "services/greenfield-api/tests/newsroom-compose-api.test.ts",
@@ -179983,9 +180107,11 @@
       "timestamps": [],
       "migrationIntroduced": "161_m12_m13_sync_keys.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/mascot-progress/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/mascot-progress/service.ts"
       ],
       "jobReads": [],
@@ -188156,9 +188282,11 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "jobReads": [],
@@ -188231,6 +188359,7 @@
       "timestamps": [],
       "migrationIntroduced": "115_moliboo_care_actions.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
         "services/greenfield-api/src/domains/recap/service.ts"
       ],
@@ -188312,6 +188441,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188354,10 +188484,12 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts"
       ],
@@ -188393,6 +188525,7 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-celebrations/service.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts",
         "services/greenfield-api/src/domains/recap/service.ts"
@@ -188441,9 +188574,11 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "jobReads": [],
@@ -188478,7 +188613,7 @@
       "timestamps": [],
       "migrationIntroduced": "099_moliboo_genesis_registry.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/moliboo-genesis/service.ts"
       ],
@@ -188490,7 +188625,6 @@
       "routeReads": [
         "POST /v1/admin/moliboo/certificates/:certificateId/signature",
         "GET /v1/me/digest/daily",
-        "GET /v1/me/export",
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
         "POST /v1/me/moliboo/genesis/name",
@@ -188522,7 +188656,7 @@
       "timestamps": [],
       "migrationIntroduced": "099_moliboo_genesis_registry.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-genesis/service.ts"
       ],
       "sourceWrites": [
@@ -188531,7 +188665,6 @@
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
-        "GET /v1/me/export",
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
         "POST /v1/me/moliboo/genesis/name",
@@ -188561,20 +188694,20 @@
       "timestamps": [],
       "migrationIntroduced": "099_moliboo_genesis_registry.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/account-export/service.ts",
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/daily-digest/service.ts",
         "services/greenfield-api/src/domains/moliboo-bonding/service.ts",
         "services/greenfield-api/src/domains/moliboo-genesis/service.ts",
         "services/greenfield-api/src/domains/recap/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-genesis/service.ts"
       ],
       "jobReads": [],
       "jobWrites": [],
       "routeReads": [
         "GET /v1/me/digest/daily",
-        "GET /v1/me/export",
         "GET /v1/me/moliboo/certificates",
         "GET /v1/me/moliboo/genesis",
         "POST /v1/me/moliboo/genesis/name",
@@ -188610,10 +188743,13 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts",
+        "services/greenfield-api/src/domains/moliboo-marketplace/service.ts",
         "services/greenfield-api/src/domains/moliboos/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
@@ -188627,7 +188763,8 @@
         "GET /v1/moliboo/inventory",
         "POST /v1/moliboo/outfits",
         "PATCH /v1/moliboo/outfits/:outfitId",
-        "POST /v1/moliboo/quests/:questId/claim"
+        "POST /v1/moliboo/quests/:questId/claim",
+        "GET /v1/moliboos/wardrobe/catalogue"
       ],
       "routeWrites": [
         "POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire",
@@ -188683,7 +188820,8 @@
         "GET /v1/moliboos/marketplace/accessories",
         "GET /v1/moliboos/marketplace/accessories/:accessoryId",
         "GET /v1/moliboos/marketplace/listings",
-        "GET /v1/moliboos/marketplace/listings/:listingId"
+        "GET /v1/moliboos/marketplace/listings/:listingId",
+        "GET /v1/moliboos/wardrobe/catalogue"
       ],
       "routeWrites": [],
       "orphanCandidate": false,
@@ -188704,6 +188842,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188742,6 +188881,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188774,6 +188914,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188806,6 +188947,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188843,6 +188985,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188875,6 +189018,7 @@
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [
@@ -188949,7 +189093,9 @@
       "softDelete": false,
       "timestamps": [],
       "migrationIntroduced": "112_moliboo_marketplace.sql",
-      "sourceReads": [],
+      "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts"
+      ],
       "sourceWrites": [
         "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
@@ -188960,7 +189106,7 @@
         "POST /v1/me/moliboos/marketplace/adoptions"
       ],
       "orphanCandidate": false,
-      "writeOnlyCandidate": true,
+      "writeOnlyCandidate": false,
       "readOnlyCandidate": false
     },
     {
@@ -189080,9 +189226,11 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "jobReads": [],
@@ -189117,7 +189265,8 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
-        "services/greenfield-api/src/domains/moliboo-game/service.ts"
+        "services/greenfield-api/src/domains/moliboo-game/service.ts",
+        "services/greenfield-api/src/domains/moliboo-marketplace/service.ts"
       ],
       "sourceWrites": [],
       "jobReads": [],
@@ -189134,7 +189283,8 @@
         "POST /v1/moliboo/outfits",
         "PATCH /v1/moliboo/outfits/:outfitId",
         "GET /v1/moliboo/quests",
-        "POST /v1/moliboo/quests/:questId/claim"
+        "POST /v1/moliboo/quests/:questId/claim",
+        "GET /v1/moliboos/wardrobe/catalogue"
       ],
       "routeWrites": [],
       "orphanCandidate": false,
@@ -189185,9 +189335,11 @@
       "timestamps": [],
       "migrationIntroduced": "083_moliboo_game_systems.sql",
       "sourceReads": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "sourceWrites": [
+        "services/greenfield-api/src/domains/account-export/moliboo-data.ts",
         "services/greenfield-api/src/domains/moliboo-game/service.ts"
       ],
       "jobReads": [],

@@ -2859,7 +2859,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:298",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:313",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2891,7 +2891,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:314",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:329",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2916,7 +2916,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:225",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:240",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2948,7 +2948,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:237",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:252",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2973,7 +2973,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:280",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:295",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -2998,7 +2998,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:254",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:269",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24690,7 +24690,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:177",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:192",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24722,7 +24722,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:180",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:195",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24747,7 +24747,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:174",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:189",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24770,7 +24770,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:164",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:179",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24795,7 +24795,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:210",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:225",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24818,7 +24818,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:196",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:211",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -24850,7 +24850,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:213",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:228",
         "x-modula-auth": "legacy or bridged bearer session",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -30900,7 +30900,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:136",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:134",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -30927,7 +30927,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:141",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:139",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -30954,7 +30954,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:152",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:167",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -30974,7 +30974,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:112",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:111",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -31001,7 +31001,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:126",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:124",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -31048,7 +31048,7 @@
             "description": "Implementation response; schema is not registered"
           }
         },
-        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:102",
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:101",
         "x-modula-auth": "none",
         "x-modula-rate-limit": null,
         "x-contract-completeness": "schema-missing",
@@ -31337,6 +31337,26 @@
           "idempotencyConcurrency": "Safe read; every request re-evaluates current trust and withdrawal state.",
           "versioningCompatibility": "Compatibility endpoint for native PackageManager; catalogue schema is fixed at modula.moliboo.catalog.1."
         }
+      }
+    },
+    "/v1/moliboos/wardrobe/catalogue": {
+      "get": {
+        "operationId": "get_v1_moliboos_wardrobe_catalogue",
+        "summary": "Platform: GET /v1/moliboos/wardrobe/catalogue",
+        "tags": [
+          "Platform"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Implementation response; schema is not registered"
+          }
+        },
+        "x-modula-source": "services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:152",
+        "x-modula-auth": "none",
+        "x-modula-rate-limit": null,
+        "x-contract-completeness": "schema-missing",
+        "x-modula-contract": null
       }
     },
     "/v1/monetisation/webhooks/stripe": {

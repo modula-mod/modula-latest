@@ -225,12 +225,12 @@ describeIfDb('Moliboo Marketplace integration', () => {
     }).execute()
     await db.insertInto('greenfield_moliboo_items').values({
       item_id: 'moliboo.item.test_cap', name: 'Test Cap', slot: 'headwear', rarity: 'rare',
-      access: 'earnable', icon_key: 'test-cap', item_type: 'cosmetic', character_id: null,
+      access: 'free', icon_key: 'test-cap', item_type: 'cosmetic', character_id: null,
       wearable: true, active: true,
     }).execute()
     await db.insertInto('greenfield_moliboo_items').values({
       item_id: 'moliboo.item.gold_crown', name: 'Gold Crown', slot: 'headwear', rarity: 'legendary',
-      access: 'earnable', icon_key: 'gold-crown', item_type: 'cosmetic', character_id: null,
+      access: 'free', icon_key: 'gold-crown', item_type: 'cosmetic', character_id: null,
       wearable: true, active: true,
     }).execute()
 
@@ -256,7 +256,7 @@ describeIfDb('Moliboo Marketplace integration', () => {
     const pricedAccessory = await app.inject({
       method: 'POST', url: '/v1/admin/moliboos/marketplace/accessories',
       headers: {authorization: `Bearer ${admin.accessToken}`},
-      payload: {itemId: 'moliboo.item.gold_crown', sku: 'gold-crown', priceAmountMinor: 50000, priceCurrency: 'GBP', distributionModel: 'limited'},
+      payload: {itemId: 'moliboo.item.gold_crown', sku: 'gold-crown', priceAmountMinor: 50000, priceCurrency: 'GBP', distributionModel: 'open'},
     })
     expect(pricedAccessory.statusCode).toBe(201)
     pricedAccessoryId = pricedAccessory.json().data.accessoryId
@@ -284,7 +284,7 @@ describeIfDb('Moliboo Marketplace integration', () => {
     freeAccessoryListingId = freeAccessoryListing.listingId
     await createListingAsAdmin({
       listingType: 'accessory', accessoryId: pricedAccessoryId, priceAmountMinor: 50000,
-      distributionModel: 'limited', rarity: 'legendary',
+      distributionModel: 'open', rarity: 'legendary',
     })
   }, 180_000)
 
@@ -357,9 +357,12 @@ describeIfDb('Moliboo Marketplace integration', () => {
     expect(cap.name).toBe('Test Cap')
     expect(cap.slot).toBe('headwear')
     expect(cap.rarity).toBe('rare')
-    expect(cap.priceAmountMinor).toBeNull()
+    // Public P0 reads omit prices entirely: no payment rails are chosen,
+    // so a recorded admin price is not an offer a caller can act on.
+    expect(cap).not.toHaveProperty('priceAmountMinor')
+    expect(cap).not.toHaveProperty('priceCurrency')
     const crown = accessories.json().data.items.find((item: any) => item.sku === 'gold-crown')
-    expect(crown.priceAmountMinor).toBe(50000)
+    expect(crown).not.toHaveProperty('priceAmountMinor')
   })
 
   it('adopts a free listing: certificate issued, hash verifies, transfer logged, item granted', async () => {
@@ -739,7 +742,7 @@ describeIfDb('Moliboo Marketplace integration', () => {
     const headers = {authorization: `Bearer ${account.accessToken}`}
     // An accessory listing is not adoptable as a character.
     const accessoryListings = await app.inject({method: 'GET', url: '/v1/moliboos/marketplace/listings?kind=accessory'})
-    const freeAccessoryListing = accessoryListings.json().data.items.find((item: any) => item.priceAmountMinor === 0)
+    const freeAccessoryListing = accessoryListings.json().data.items.find((item: any) => item.listingId === freeAccessoryListingId)
     expect(freeAccessoryListing).toBeDefined()
     const accessoryListingId = freeAccessoryListing.listingId as string
     const wrong = await app.inject({

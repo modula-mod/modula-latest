@@ -212,4 +212,26 @@ describeIfDb('MOLIBOO-GAME-SYSTEMS-01 inventory, outfits, skills, buffs and ques
     expect(results.filter(r => r.json().data.counted).length).toBe(10)
     expect(results.filter(r => !r.json().data.counted).length).toBe(6)
   })
+  it('game catalogue, inventory and equip fence out non-wearable and revoked cosmetics', async () => {
+    const service = new MolibooGameService(db as never, {premiumEnabled: false})
+    const revoked = 'moliboo.item.party_cone'
+    const nonWearable = 'moliboo.item.knit_beanie'
+    await db.updateTable('greenfield_moliboo_items').set({revoked_at: new Date()}).where('item_id', '=', revoked).execute()
+    await db.updateTable('greenfield_moliboo_items').set({wearable: false}).where('item_id', '=', nonWearable).execute()
+    try {
+      const items = await service.listItems({})
+      expect(items.items.some((x: any) => x.itemId === revoked || x.itemId === nonWearable)).toBe(false)
+      const inventory = await service.inventory('acct_wardrobe_fence_probe')
+      expect(inventory.entries.some((e: any) => e.item.itemId === revoked || e.item.itemId === nonWearable)).toBe(false)
+      await expect(service.equip('acct_wardrobe_fence_probe', 'moliboo.angels.aura', {itemIds: [revoked]})).rejects.toThrow()
+      await expect(service.equip('acct_wardrobe_fence_probe', 'moliboo.angels.aura', {itemIds: [nonWearable]})).rejects.toThrow()
+      // Earnable unlock is its direct quest, never the weekly pool quest.
+      const earnable = items.items.filter((x: any) => x.access === 'earnable')
+      expect(earnable.length).toBeGreaterThan(0)
+      expect(earnable.every((x: any) => x.unlockQuestId !== 'moliboo.quest.weekly_caretaker')).toBe(true)
+    } finally {
+      await db.updateTable('greenfield_moliboo_items').set({revoked_at: null}).where('item_id', '=', revoked).execute()
+      await db.updateTable('greenfield_moliboo_items').set({wearable: true}).where('item_id', '=', nonWearable).execute()
+    }
+  })
 })

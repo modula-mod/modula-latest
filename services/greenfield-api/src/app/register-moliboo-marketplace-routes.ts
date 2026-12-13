@@ -92,7 +92,6 @@ export async function registerMolibooMarketplaceRoutes(
           rarity,
           distribution: distributionModel,
           characterId: characterIdParam,
-          status: {type: 'string', enum: ['draft', 'active', 'paused', 'sold_out', 'withdrawn']},
         },
       },
     },
@@ -116,7 +115,6 @@ export async function registerMolibooMarketplaceRoutes(
         properties: {
           ...pageQuery.properties,
           characterId: characterIdParam,
-          status: {type: 'string', enum: ['upcoming', 'active', 'sold_out', 'closed']},
         },
       },
     },
@@ -147,6 +145,23 @@ export async function registerMolibooMarketplaceRoutes(
     },
   }), publicHandle('Unable to load marketplace accessory', request =>
     marketplace.getAccessory((request.params as {accessoryId: string}).accessoryId)))
+
+  // Read-only P0 wardrobe catalogue. Optional auth: unauthenticated
+  // callers see free/earnable, an authenticated caller also sees which
+  // exact pieces they already own. No prices or checkout exist here.
+  app.get('/v1/moliboos/wardrobe/catalogue', read({
+    schema: {
+      querystring: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          slot: {type: 'string', enum: ['headwear', 'hair', 'face', 'top', 'outerwear', 'bottom', 'footwear', 'back', 'handheld', 'aura']},
+          family: {type: 'string', minLength: 1, maxLength: 64},
+          access: {type: 'string', enum: ['free', 'earnable']},
+        },
+      },
+    },
+  }), publicHandle('Unable to load the Moliboo wardrobe catalogue', request =>
+    marketplace.wardrobeCatalogue(request.auth?.accountId ?? null, request.query as any)))
 
   // Public certificate verification (QR-code target). Registry facts only.
   app.get('/v1/moliboos/marketplace/certificates/:certificateId', read({

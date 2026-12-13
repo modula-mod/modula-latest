@@ -947,7 +947,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     moduleCommunityExecutionEnabled: Boolean(raw.GREENFIELD_MODULE_COMMUNITY_EXECUTION_ENABLED),
     moduleGithubSyncEnabled: Boolean(raw.GREENFIELD_MODULE_GITHUB_SYNC_ENABLED),
     vaultNotesReferenceEnabled: Boolean(raw.GREENFIELD_VAULT_NOTES_REFERENCE_ENABLED),
-    dimonEnabled: Boolean(raw.GREENFIELD_DIMON_ENABLED),
+    // Pinned false, whatever GREENFIELD_DIMON_ENABLED says: no DIMON
+    // coin, wallet, balance, ledger or chain exists in GreenField,
+    // so the public capability must never claim one. The env name
+    // stays parsed so existing deployments do not fail validation.
+    dimonEnabled: false,
     aiGatewayEnabled: raw.GREENFIELD_AI_GATEWAY_ENABLED !== false,
     adminHandles: (raw.MODULA_ADMIN_HANDLES ?? '')
       .split(',')
