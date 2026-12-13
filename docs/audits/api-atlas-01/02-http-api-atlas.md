@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-13T14:43:43.983Z for branch `feat/panel-theme-distribution-1213`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-13T15:47:45.991Z for branch `fix/bulk-signout-others-1213`; this does not claim deployment.
 
 - Runtime method routes: 1818
 - Application routes: 1296
@@ -2911,7 +2911,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - API version: v1
 - Source file: `services/greenfield-api/src/app/register-routes.ts:838`
 - Handler: inline
-- Controller/service calls: `greenfieldSessions.revokeAllForAccount`
+- Controller/service calls: `greenfieldSessions.revokeOtherSessions`
 - Authentication: greenfield bearer access session
 - Authorization: AUTHENTICATED
 - Ownership rule: authenticated account id is passed into the service/repository scope
@@ -2932,7 +2932,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/authRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`
-- Tests: `services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
+- Tests: `services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts`, `services/greenfield-api/tests/gf-auth-flows-01a.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -2981,7 +2981,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/authRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`
-- Tests: `services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
+- Tests: `services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts`, `services/greenfield-api/tests/gf-auth-flows-01a.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed

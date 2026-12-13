@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/panel-theme-distribution-1213",
-      "sourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef",
-      "capturedAt": "2026-12-13T14:43:43.983Z",
+      "branch": "fix/bulk-signout-others-1213",
+      "sourceSha256": "865b0f33b375721ee0a441105322299548b0b89be8078b1cf5445a7ec202f126",
+      "capturedAt": "2026-12-13T15:47:45.991Z",
       "routeCount": 1818
     },
     "status": "PASS"
@@ -6511,7 +6511,7 @@
       },
       "handler": "inline",
       "controllerServices": [
-        "greenfieldSessions.revokeAllForAccount"
+        "greenfieldSessions.revokeOtherSessions"
       ],
       "authentication": "greenfield bearer access session",
       "authorization": {
@@ -6578,8 +6578,8 @@
         ],
         "evidence": [
           "services/greenfield-api/src/sessions/service.ts#insertEvent",
-          "services/greenfield-api/src/sessions/service.ts#revokeAllForAccount",
-          "services/greenfield-api/src/sessions/service.ts#revokeFamily"
+          "services/greenfield-api/src/sessions/service.ts#revokeFamily",
+          "services/greenfield-api/src/sessions/service.ts#revokeOtherSessions"
         ],
         "confidence": "method-level-static"
       },
@@ -6597,6 +6597,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
@@ -6702,6 +6703,7 @@
         ],
         "tests": [
           "services/greenfield-api/tests/fix-192.module-delete-stepup.test.ts",
+          "services/greenfield-api/tests/gf-auth-flows-01a.test.ts",
           "tests/phase7l-b-auth-regression.test.ts"
         ]
       },
