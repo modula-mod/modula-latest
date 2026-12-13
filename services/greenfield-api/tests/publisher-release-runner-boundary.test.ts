@@ -92,7 +92,7 @@ describe('publisher signing governance static security boundary', () => {
   })
 })
 
-describeDb('publisher signing governance canonical-role PostgreSQL boundary through 186 (forward-only)', () => {
+describeDb('publisher signing governance canonical-role PostgreSQL boundary through 187 (forward-only)', () => {
   let admin: ModulaDb
   let superuser: ModulaDb
   let runner: ModulaDb
@@ -970,12 +970,12 @@ describeDb('publisher signing governance canonical-role PostgreSQL boundary thro
       .where('identity_id', '=', rotatedIdentityId).execute())
   }, 60_000)
 
-  it('refuses to roll back the forward-only signing issuance boundary', async () => {
-    await expect(migrateDown(adminUrl!)).rejects.toThrow(/unsafe automated downgrade of 186 is prohibited/i)
+  it('refuses to roll back the forward-only founder approval boundary', async () => {
+    await expect(migrateDown(adminUrl!)).rejects.toThrow(/Founder approval policy is forward-only/i)
     const sharedTip = await sql<{id: string}>`SELECT id FROM schema_migrations ORDER BY id DESC LIMIT 1`.execute(admin)
-    expect(sharedTip.rows[0]?.id).toBe('186_publisher_signing_issuance')
+    expect(sharedTip.rows[0]?.id).toBe('187_founder_signing_approval')
     const sharedVersion = await sql<{value: string}>`SELECT value FROM schema_metadata WHERE key = 'schema_version'`.execute(admin)
-    expect(sharedVersion.rows[0]?.value).toBe('186')
+    expect(sharedVersion.rows[0]?.value).toBe('187')
     // The 132..126 rollback coverage runs against a scratch database
     // migrated with the chain capped at 132: 132, 131, 130, 129, 128, 127
     // and 126 are reversible, so the first seven migrateDowns roll them

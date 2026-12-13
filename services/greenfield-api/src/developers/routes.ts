@@ -6,6 +6,7 @@ import {failureEnvelope, statusForError, successEnvelope} from '../transport/env
 import {DeveloperService} from './service.js'
 import {PublisherGovernanceService} from './publisher-governance-service.js'
 import {DeveloperBuildCoordinator} from './build-coordinator.js'
+import {AdminAccountOverviewService} from './admin-account-overview-service.js'
 import {GreenfieldGubicService} from '../modules/gubic-service.js'
 import {requireStepUp} from '../auth/step-up/http.js'
 
@@ -17,6 +18,7 @@ export async function registerDeveloperRoutes(
   routeConfig: {profileConfig: Record<string, unknown>; writeConfig: Record<string, unknown>},
 ) {
   const developers = new DeveloperService(db, config)
+  const accountOverview = new AdminAccountOverviewService(db, config)
   const governance = new PublisherGovernanceService(db, config)
   const builds = new DeveloperBuildCoordinator(db)
   const gubic = new GreenfieldGubicService(db, config)
@@ -51,6 +53,8 @@ export async function registerDeveloperRoutes(
   app.post('/v1/developer/programme/enrol', routeConfig.writeConfig, action((accountId) => developers.enrol(accountId), true))
   app.patch('/v1/admin/developer/programme/:accountId', routeConfig.writeConfig, action((operatorAccountId, request) => governance.setProgrammeState(operatorAccountId, String(request.params.accountId), String(request.body?.state), request.body?.reason), false, true))
   app.get('/v1/admin/developer/programme', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listProgrammeEnrolments(operatorAccountId, request.query ?? {})))
+  app.post('/v1/admin/developer/accounts/lookup', routeConfig.writeConfig,
+    action((operatorAccountId, request) => accountOverview.byHandle(operatorAccountId, request.body?.handle), false, true))
   app.get('/v1/admin/developer/organisations', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminOrganisations(operatorAccountId, request.query ?? {})))
   app.get('/v1/admin/developer/publishers', routeConfig.profileConfig, action((operatorAccountId, request) => developers.listAdminPublishers(operatorAccountId, request.query ?? {})))
   app.post('/v1/admin/developer/publishers/:publisherId/owners', routeConfig.writeConfig, action((operatorAccountId, request) => governance.linkPublisherOwner(operatorAccountId, String(request.params.publisherId), request.body ?? {}), true, true))

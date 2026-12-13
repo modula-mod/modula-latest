@@ -342,9 +342,16 @@ export class PublisherReleaseConsoleService {
       if (!currentGrant || currentGrant.state !== 'ACTIVE' || currentGrant.closed_at
         || currentGrant.valid_from > new Date() || currentGrant.valid_until <= new Date()
         || currentGrant.publisher_id !== fresh.publisher_id || currentGrant.account_id !== accountId
-        || currentGrant.granted_by_account_id === fresh.approved_by_account_id
         || currentProduct?.state !== 'ACTIVE' || Number(currentProduct.signing_epoch) !== authorization.productEpoch) {
         consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'The signing grant or product authority changed; reload the job')
+      }
+      if (currentGrant.granted_by_account_id === fresh.approved_by_account_id) {
+        const separation = await sql<{allowed: boolean}>`
+          SELECT public.greenfield_signing_approval_separation_satisfied(${jobId}, ${currentGrant.grant_id}) AS allowed
+        `.execute(trx)
+        if (separation.rows[0]?.allowed !== true) {
+          consoleError('SIGNING_AUTHORIZATION_REQUIRED', 'Grantor approval is not authorized for this exact release')
+        }
       }
       const recent = await trx.selectFrom('greenfield_publisher_signing_audit_events').select(({fn}) => fn.countAll().as('count'))
         .where('actor_account_id', '=', accountId).where('event_type', '=', 'signing_requested')

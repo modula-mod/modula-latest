@@ -87,11 +87,12 @@ release job. The archive must already be packaged and uploaded; this route
 does not upload it, sign it or approve it. A fresh release-job approval is
 required for the verified archive bytes.
 
-The grantor and release approver must differ. This is enforced by the database
-job gate as well as the API. For Vault Notes rc.6, if Andrei grants Muse, his
-existing approval cannot be used for online signing; an independent authorized
-approver must reapprove the exact candidate. An agent operating a grantor
-account does not count as a second human. Identity/key enrollment remains a
+The grantor and release approver ordinarily differ. The database job gate and
+API enforce this, with the narrow founder exception described below. For Vault
+Notes rc.6, if Andrei grants Muse, his older approval cannot be reused: the
+authorized approver must invalidate it, Muse must validate the job again, and
+the approver must record a fresh decision for the exact candidate. A grantor
+agent does not count as a second human. Identity/key enrollment remains a
 separate two-human procedure: record a proposed publisher, purpose, Vault key
 public fingerprint and validity window; obtain independent human approval;
 read the Vault public key again at execution; register only its public half;
@@ -118,13 +119,31 @@ the pilot. A human must still review the immutable candidate and supply a
 review evidence reference. A dummy account, shared credentials or an agent
 attestation cannot replace that human act.
 
-Disposable acceptance uses a fresh PostgreSQL instance migrated through 186,
+Migration 187 adds an explicit founder exception for `modula` first-party
+releases: `@modula.digital` may issue a grant to another builder and approve
+that builder's exact candidate. The same account still cannot grant to itself,
+create or request signing for a release it approves, verify its own signature,
+or publish directly. This removes account-level grantor/approver separation for
+this narrow case and is a deliberate governance trade-off. It requires the
+separate `r2_release_approver_founder` login, active principal binding and
+recorded exact-candidate decision from that role. Provision it with
+`ops/security/provision-founder-release-approver.sql` only after
+`@modula.digital` has a verified email, an active passkey or TOTP, and an
+active Andrei grantor binding. Configure
+`MODULA_RELEASE_APPROVER_FOUNDER_ACCOUNT_ID` and
+`MODULA_RELEASE_APPROVER_FOUNDER_DATABASE_URL` in the API process. The
+existing independent human approver remains available. The founder credential
+in the API process adds to credential concentration and needs an explicit
+deployment review. If the founder role is absent, same-account approval fails
+closed at sign request and at the database runner gate.
+
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 187,
 the eight original authority roles and the two new grantor logins. Seed the
 test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
 disposable database. Local test completion is distinct from independent
 security review, human governance, merge/CI, deployment and production pilot.
-Before a pilot, verify the signing worker has the provider configuration and
+Before a pilot, verify the signing runner has the provider configuration and
 restricted credentials by presence and role identity, confirm Vault policy
 and run the first grant through the authenticated operator route. After a
 governed first-party publication, verify Product Hub retrieval and installation

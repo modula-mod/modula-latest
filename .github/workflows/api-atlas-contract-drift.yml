@@ -396,7 +396,7 @@ jobs:
           && node -e "const report=require('/tmp/publisher-signing-boundary-vitest.json');
           if(report.numTotalTests!==18||report.numPassedTests!==18||report.numPendingTests!==0||report.numFailedTests!==0)
           {console.error('Expected canonical publisher boundary result 18 passed, 0 skipped, 0 failed');process.exit(1)}"
-      - name: Publisher grant lifecycle on restricted roles (7 tests, zero skips)
+      - name: Publisher grant lifecycle on restricted roles (8 tests, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
           MODULA_TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/modula_test
@@ -418,8 +418,8 @@ jobs:
           /tmp/signing-authorization-lifecycle-vitest.json
           tests/signing-authorization-lifecycle.integration.test.ts
           && node -e "const report=require('/tmp/signing-authorization-lifecycle-vitest.json');
-          if(report.numTotalTests!==7||report.numPassedTests!==7||report.numPendingTests!==0||report.numFailedTests!==0)
-          {console.error('Expected signing authorization lifecycle result 7 passed, 0 skipped, 0 failed');process.exit(1)}"
+          if(report.numTotalTests!==8||report.numPassedTests!==8||report.numPendingTests!==0||report.numFailedTests!==0)
+          {console.error('Expected signing authorization lifecycle result 8 passed, 0 skipped, 0 failed');process.exit(1)}"
       - name: Independent human release approval authority (1 test, zero skips)
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -627,12 +627,12 @@ jobs:
             --migrations-dir "${historical_migrations}" \
             --expected-tip 091_greenfield_online_signing_authority \
             --apply-baseline
-      - name: Primary CI database remains at schema 186
+      - name: Primary CI database remains at schema 187
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 186_publisher_signing_issuance
+          scripts/verify-migration-tip.ts 187_founder_signing_approval
       - name: Current-schema MP02 and MP02B database acceptance
         env:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
@@ -1373,7 +1373,7 @@ jobs:
           MODULA_TEST_DATABASE_URL: postgresql://modula_migrator:modula_ci_migrator@127.0.0.1:5432/modula_test
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec tsx
-          scripts/verify-migration-tip.ts 186_publisher_signing_issuance
+          scripts/verify-migration-tip.ts 187_founder_signing_approval
   # Durable fix for the #342 / delivery-package failure mode: CI never built
   # the API image, so a Dockerfile that omits a workspace package the API
   # imports only failed at deploy time (tsc TS2307). This job builds the

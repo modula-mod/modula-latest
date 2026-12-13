@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T19:41:21.750Z",
+  "capturedAt": "2026-12-13T20:48:34.763Z",
   "source": {
-    "branch": "feat/moliboo-wardrobe-truth-1213",
-    "headAtCapture": "77cea8ee713c892ab2514941de5016ac8ef45e30",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "c0fb2b62f7f806d09cef7de06862721a27ad5ce429ed8d5043ee5e15dd1326e3"
+    "branch": "feature/signing-control-plane-20261213",
+    "headAtCapture": "c4746e37d135c14de3fb3317c8c9a0ed4e5beddc",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "7b138023512a11a1641cb1182ef50c6d7f878f89870328232bd5a69fafafba8e"
   },
   "runtimeRoutes": [
     {
@@ -25097,6 +25097,15 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/accounts/lookup",
+      "path": "/v1/admin/developer/accounts/lookup",
       "prefix": "",
       "schema": null,
       "config": null,

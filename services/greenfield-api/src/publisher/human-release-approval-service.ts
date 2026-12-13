@@ -3,7 +3,7 @@ import type {AppConfig} from '../config/index.js'
 import {createDb, type ModulaDb} from '../database/client.js'
 import {moduleError} from '../modules/module-errors.js'
 
-/** Review of exact release bytes by a separately authenticated human approver. */
+/** Review of exact release bytes by a bound, strong-authenticated approver principal. */
 export class HumanReleaseApprovalService {
   constructor(private readonly db: ModulaDb, private readonly config: AppConfig) {}
 
@@ -61,15 +61,18 @@ export class HumanReleaseApprovalService {
   }
 
   private async requireApprover(accountId: string): Promise<string> {
-    if (!this.config.releaseApproverHumanAccountId || accountId !== this.config.releaseApproverHumanAccountId) {
-      throw moduleError('FORBIDDEN', 'Independent release approval requires its bound human account')
-    }
-    const url = this.config.releaseApproverHumanDatabaseUrl
-    if (!url || databasePrincipal(url) !== 'r2_release_approver_human'
+    const human = accountId === this.config.releaseApproverHumanAccountId
+    const founder = accountId === this.config.releaseApproverFounderAccountId
+    if (!human && !founder) throw moduleError('FORBIDDEN', 'Release approval requires a bound approver account')
+    const url = human ? this.config.releaseApproverHumanDatabaseUrl : this.config.releaseApproverFounderDatabaseUrl
+    const expectedRole = human ? 'r2_release_approver_human' : 'r2_release_approver_founder'
+    if (!url || databasePrincipal(url) !== expectedRole
       || databasePrincipal(url) === databasePrincipal(this.config.databaseUrl)
       || databasePrincipal(url) === databasePrincipal(this.config.signingGrantorAndreiDatabaseUrl)
-      || databasePrincipal(url) === databasePrincipal(this.config.signingGrantorMuseDatabaseUrl)) {
-      throw moduleError('CAPABILITY_UNAVAILABLE', 'Independent release approver principal is unavailable')
+      || databasePrincipal(url) === databasePrincipal(this.config.signingGrantorMuseDatabaseUrl)
+      || (human && databasePrincipal(url) === databasePrincipal(this.config.releaseApproverFounderDatabaseUrl))
+      || (founder && databasePrincipal(url) === databasePrincipal(this.config.releaseApproverHumanDatabaseUrl))) {
+      throw moduleError('CAPABILITY_UNAVAILABLE', 'Release approver principal is unavailable')
     }
     const account = await this.db.selectFrom('greenfield_accounts').select('status')
       .where('account_id', '=', accountId).executeTakeFirst()
@@ -80,7 +83,7 @@ export class HumanReleaseApprovalService {
       .where('account_id', '=', accountId).where('state', '=', 'active')
       .where('method_type', 'in', ['passkey', 'totp']).executeTakeFirst()
     if (account?.status !== 'active' || !verifiedEmail || !strongMethod) {
-      throw moduleError('FORBIDDEN', 'Independent approver account is not verified and strong-authenticated')
+      throw moduleError('FORBIDDEN', 'Approver account is not verified and strong-authenticated')
     }
     return url
   }

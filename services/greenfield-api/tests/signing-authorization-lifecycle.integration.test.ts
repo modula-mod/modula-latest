@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {spawnSync} from 'node:child_process'
 import Fastify from 'fastify'
 import {sql} from 'kysely'
 import pg from 'pg'
@@ -10,6 +11,7 @@ import {registerDeveloperRoutes} from '../src/developers/routes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {approvalFactsSha256, buildPublisherReleaseApprovalFacts} from '../src/modules/release-signing.js'
 import {PublisherReleaseConsoleService} from '../src/publisher/release-job-service.js'
+import {registerHumanReleaseApprovalRoutes} from '../src/publisher/human-release-approval-routes.js'
 import {registerSigningGrantRoutes} from '../src/publisher/signing-grant-routes.js'
 import {PublisherOnlineSigningAuthority} from '../src/publisher/signing-authority.js'
 import {DisposableEd25519SigningProvider} from '../src/publisher/signing-provider.js'
@@ -34,6 +36,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   let identity: ModulaDb
   let approver: ModulaDb
   let runner: ModulaDb
+  let founderApprover: ModulaDb
   let superuser: pg.Pool
   let app: ReturnType<typeof Fastify>
   let config: AppConfig
@@ -41,6 +44,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
   let museId: string
   let trustId: string
   let grantId: string
+  let founderApproverUrl: string
   const registeredIdentityIds: string[] = []
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12)
   const builderId = `lifecycle-builder-${suffix}`
@@ -95,6 +99,32 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     superuser = new pg.Pool({connectionString: required('MODULA_TEST_DATABASE_ADMIN_URL'), max: 1})
     andreiId = await actorFor(andreiUrl, 'SIGNING_AUTHORIZATION_AUTHORITY')
     museId = await actorFor(museUrl, 'SIGNING_AUTHORIZATION_AUTHORITY')
+    const founderEmail = await admin.selectFrom('greenfield_auth_identities').select('identity_id')
+      .where('account_id', '=', andreiId).where('kind', '=', 'email').where('verified_at', 'is not', null).executeTakeFirst()
+    if (!founderEmail) await admin.insertInto('greenfield_auth_identities').values({identity_id: randomUUID(),
+      account_id: andreiId, kind: 'email', identifier: `founder-${suffix}@example.test`, verified_at: new Date(),
+      metadata: {}, created_at: new Date(), updated_at: new Date()}).execute()
+    const founderMethod = await admin.selectFrom('greenfield_authentication_methods').select('method_id')
+      .where('account_id', '=', andreiId).where('state', '=', 'active')
+      .where('method_type', 'in', ['passkey', 'totp']).executeTakeFirst()
+    if (!founderMethod) await admin.insertInto('greenfield_authentication_methods').values({method_id: randomUUID(),
+      account_id: andreiId, method_type: 'totp', display_label: 'Disposable founder approval proof',
+      state: 'active', strength: 'strong', verified_at: new Date(), last_used_at: null,
+      created_at: new Date(), updated_at: new Date(), revoked_at: null, metadata: {}}).execute()
+    const founderPassword = randomUUID()
+    const superuserConnection = new URL(required('MODULA_TEST_DATABASE_ADMIN_URL'))
+    const provision = spawnSync('psql', ['-X', '-q', '-v', `founder_account_id=${andreiId}`,
+      '-f', new URL('../../../ops/security/provision-founder-release-approver.sql', import.meta.url).pathname], {
+      encoding: 'utf8', env: {...process.env, PGHOST: superuserConnection.hostname, PGPORT: superuserConnection.port || '5432',
+        PGDATABASE: superuserConnection.pathname.slice(1), PGUSER: decodeURIComponent(superuserConnection.username),
+        PGPASSWORD: decodeURIComponent(superuserConnection.password), MODULA_RELEASE_APPROVER_FOUNDER_PASSWORD: founderPassword},
+    })
+    expect(provision.status, `${provision.stdout}\n${provision.stderr}`.replaceAll(founderPassword, '[redacted]')).toBe(0)
+    const founderConnection = new URL(required('MODULA_TEST_DATABASE_ADMIN_URL'))
+    founderConnection.username = 'r2_release_approver_founder'
+    founderConnection.password = founderPassword
+    founderApproverUrl = founderConnection.toString()
+    founderApprover = createDb(founderApproverUrl, undefined, {max: 1})
     trustId = await actorFor(trustUrl, 'PUBLISHER_TRUST_AUTHORITY')
     const handles = await admin.selectFrom('greenfield_accounts').select(['account_id', 'primary_handle'])
       .where('account_id', 'in', [andreiId, museId, trustId]).execute()
@@ -108,6 +138,8 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       databaseUrl: apiUrl,
       signingGrantorAndreiDatabaseUrl: andreiUrl,
       signingGrantorMuseDatabaseUrl: museUrl,
+      releaseApproverFounderAccountId: andreiId,
+      releaseApproverFounderDatabaseUrl: founderApproverUrl,
       publisherGovernanceDatabaseUrl: trustUrl,
       adminHandles: ['modula.digital', 'muse', trustHandle.toLowerCase()],
     } as AppConfig
@@ -119,6 +151,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       authenticationStrength: 'strong',
     })} as GreenfieldSessionService
     await registerSigningGrantRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
+    await registerHumanReleaseApprovalRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
     await registerDeveloperRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
     await app.ready()
 
@@ -179,9 +212,30 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       }
     } finally {
       await app?.close()
-      await Promise.all([admin, api, worker, trust, andrei, muse, identity, approver, runner].filter(Boolean).map(db => db.destroy()))
+    await Promise.all([admin, api, worker, trust, andrei, muse, identity, approver, runner, founderApprover].filter(Boolean).map(db => db.destroy()))
       await superuser?.end()
     }
+  })
+
+  it('requires an authenticated operator step-up for exact-handle account inventory', async () => {
+    const url = '/v1/admin/developer/accounts/lookup'
+    expect((await app.inject({method: 'POST', url, payload: {handle: `life${suffix}`}})).statusCode).toBe(401)
+    expect((await app.inject({method: 'POST', url, headers: {authorization: 'Bearer builder'},
+      payload: {handle: `life${suffix}`}})).statusCode).toBe(403)
+    expect((await app.inject({method: 'POST', url, headers: {authorization: 'Bearer muse'},
+      payload: {handle: `life${suffix}`}})).statusCode).toBe(403)
+    expect((await app.inject({method: 'POST', url, headers: {authorization: 'Bearer andrei-stale'},
+      payload: {handle: `life${suffix}`}})).statusCode).toBe(401)
+    const response = await app.inject({method: 'POST', url, headers: {authorization: 'Bearer andrei'},
+      payload: {handle: `@life${suffix}`}})
+    expect(response.statusCode, response.body).toBe(200)
+    expect(response.json().data).toMatchObject({account: {accountId: builderId},
+      programme: {state: 'ACTIVE'}, profile: {status: 'ACTIVE'}})
+    expect(response.body).not.toContain('example.test')
+    const audit = await admin.selectFrom('audit_events').select('id')
+      .where('event_type', '=', 'admin.developer.account.access_viewed').where('actor_id', '=', andreiId)
+      .where('resource_id', '=', builderId).executeTakeFirst()
+    expect(audit).toBeTruthy()
   })
 
   it('refuses self-grant, half-onboarded builders, third-party elevation, cross-publisher grants, and unauthenticated callers', async () => {
@@ -602,13 +656,36 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       publication_authorized_by_account_id: null, publication_authorized_at: null,
       revision: 1, created_at: now, updated_at: now, published_at: null, cancelled_at: null,
     } as never).execute()
-    await sql`SELECT public.greenfield_release_approver_record(${jobId}, ${approvalSha},
-      'automated-test-policy', ${`test/first-party-identity/${suffix}`}, 'AUTOMATED_TEST_POLICY')`.execute(approver)
+    expect((await sql<{grant_dml: boolean; grant_issue: boolean; job_dml: boolean}>`
+      SELECT pg_catalog.has_table_privilege(SESSION_USER::NAME,
+          'public.greenfield_publisher_signing_grants', 'INSERT,UPDATE,DELETE') AS grant_dml,
+        pg_catalog.has_function_privilege(SESSION_USER::NAME,
+          'public.greenfield_signing_grant_issue(text,text,text,boolean,boolean,text)', 'EXECUTE') AS grant_issue,
+        pg_catalog.has_table_privilege(SESSION_USER::NAME,
+          'public.greenfield_publisher_release_jobs', 'INSERT,UPDATE,DELETE') AS job_dml
+    `.execute(founderApprover)).rows[0]).toEqual({grant_dml: false, grant_issue: false, job_dml: false})
+    expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_approval_separation_satisfied(
+      ${jobId}, ${firstPartyGrant}) AS allowed`.execute(api)).rows[0]?.allowed).toBe(false)
+    const approvalUrl = `/v1/admin/signing/approval-candidates/${jobId}/approve`
+    const approvalBody = {candidateSha256: approvalSha, evidenceReference: `review:founder-first-party/${suffix}`}
+    expect((await app.inject({method: 'POST', url: approvalUrl, headers: {authorization: 'Bearer andrei-stale'},
+      payload: approvalBody})).statusCode).toBe(401)
+    const approved = await app.inject({method: 'POST', url: approvalUrl,
+      headers: {authorization: 'Bearer andrei'}, payload: approvalBody})
+    expect(approved.statusCode, approved.body).toBe(200)
+    expect(approved.json().data).toMatchObject({jobId, approvedByAccountId: andreiId})
+    expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_approval_separation_satisfied(
+      ${jobId}, ${firstPartyGrant}) AS allowed`.execute(api)).rows[0]?.allowed).toBe(true)
+    await expect(sql`SELECT public.greenfield_release_approver_record_authenticated(
+      ${museId}, ${jobId}, ${approvalSha}, 'review:forged')`.execute(founderApprover))
+      .rejects.toMatchObject({code: '42501'})
     const signing = await new PublisherReleaseConsoleService(api, config, {} as never,
       {githubEnabled: false, onlineSigningEnabled: true}).requestSigning(museId, jobId, undefined, null)
     expect(signing.state).toBe('signing')
     expect((await admin.selectFrom('greenfield_publisher_release_jobs').select('signing_grant_id')
       .where('job_id', '=', jobId).executeTakeFirstOrThrow()).signing_grant_id).toBe(firstPartyGrant)
+    expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_job_authorized(${jobId}) AS allowed`
+      .execute(api)).rows[0]?.allowed).toBe(true)
     try {
       await expect(runner.transaction().execute(async trx => {
         const claimed = await sql<{identity_id: string; identity_purpose: string}>`
