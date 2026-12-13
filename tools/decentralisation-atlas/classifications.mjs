@@ -104,6 +104,7 @@ export const RULES = [
   {id: "R-forge-release-jobs", exact: "greenfield_forge_release_job_links", owner: "modules", privacy: "internal", replication: "non-replicable", notes: "Immutable local bridge between Forge review and the governed release job."},
   {id: "R-product-governance", prefix: "greenfield_product_governance_", owner: "developer", privacy: "internal", replication: "non-replicable"},
   {id: "R-programme-governance", prefix: "greenfield_programme_governance_", owner: "developer", privacy: "internal", replication: "non-replicable"},
+  {id: "R-catalogue-delistings", exact: "greenfield_catalogue_delistings", owner: "modules", privacy: "internal", replication: "non-replicable", notes: "Operator delisting episodes with actor and reason; local catalogue governance, never public catalogue content."},
   {id: "R-ext-catalogue", prefix: "greenfield_extension_catalogue", owner: "modules", privacy: "public", replication: "replicable"},
   {id: "R-extensions", prefix: "greenfield_extensions", owner: "modules", privacy: "public", replication: "replicable"},
   {id: "R-ext-versions", prefix: "greenfield_extension_versions", owner: "modules", privacy: "public", replication: "replicable"},

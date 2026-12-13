@@ -201,6 +201,7 @@ export class SearchRepository {
         WHERE greenfield_accounts.account_id = search_documents.account_id
           AND greenfield_accounts.is_test_account
       )`)
+      .where(notDelistedCatalogueDocument())
       .where(({eb, or}) =>
         or([
           eb(sql`lower(coalesce(title, ''))`, 'like', pattern),
@@ -618,6 +619,27 @@ function searchFilterValues(input: ParsedSearchRequest): SearchFilterValues {
   }
 }
 
+// Catalogue delisting (migration 187 provisional), as SQL so page,
+// totals and suggestions agree and a stale active document disappears
+// the moment the episode opens, before any reindex tombstones it.
+// Only discovery documents are filtered: module and module-release.
+// A person's own module-record documents stay searchable, because
+// delisting is not revocation. Search documents carry the catalogue
+// slug (module entity_id, module-release metadata.moduleId).
+function notDelistedCatalogueDocument() {
+  return sql<boolean>`NOT EXISTS (
+    SELECT 1
+    FROM greenfield_catalogue_delistings AS delisting
+    INNER JOIN greenfield_extension_catalogue AS catalogue
+      ON catalogue.extension_id = delisting.extension_id
+    WHERE delisting.relisted_at IS NULL
+      AND (
+        (search_documents.entity_type = 'module' AND catalogue.slug = search_documents.entity_id)
+        OR (search_documents.entity_type = 'module-release' AND catalogue.slug = search_documents.metadata->>'moduleId')
+      )
+  )`
+}
+
 // Shared match + visibility predicates for the page query and the per-type
 // totals query. Deliberately excludes the entity_type filter (totals cover
 // all types) and pagination.
@@ -625,6 +647,7 @@ function searchPredicates(input: ParsedSearchRequest, actor: SearchActorContext)
   const {tagFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, likePattern} = searchFilterValues(input)
   return sql`
     status = 'active'
+          AND ${notDelistedCatalogueDocument()}
           AND NOT EXISTS (
             SELECT 1
             FROM greenfield_accounts

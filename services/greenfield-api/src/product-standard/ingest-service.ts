@@ -12,6 +12,7 @@ import type {ModulaDb} from '../database/client.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import {moduleError} from '../modules/module-errors.js'
 import {isPublicRelease, ONCE_PUBLISHED_RELEASE_STATES, PUBLIC_RELEASE_STATES} from '../modules/catalogue-truth.js'
+import {isDelistedCatalogueId} from '../modules/catalogue-delisting.js'
 import {
   projectMpsRecordCollections,
   type MpsRecordCollectionProjection,
@@ -340,6 +341,8 @@ export class GreenfieldMpsIngestService {
    * `get`/`getLatest` stay unfiltered for the admin ingest path itself.
    */
   private async publicIngestions(productId: string) {
+    // Public MPS reads are a Hub surface: a delisted product has none.
+    if (await isDelistedCatalogueId(this.db, productId)) return []
     return this.db.selectFrom('greenfield_mps_ingestions')
       .innerJoin('greenfield_module_releases', 'greenfield_module_releases.release_id', 'greenfield_mps_ingestions.release_id')
       .select(['greenfield_mps_ingestions.product_id', 'greenfield_mps_ingestions.version', 'greenfield_mps_ingestions.ingested_at', 'greenfield_module_releases.release_state', 'greenfield_module_releases.published_at'])

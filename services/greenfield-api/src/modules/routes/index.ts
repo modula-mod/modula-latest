@@ -54,6 +54,7 @@ import {PackageResolutionError} from '../package-closure-resolver.js'
 import {validateHostCapabilityDescriptor, type HostCapabilityDescriptor} from '@modula/greenfield-module-ui-contracts'
 import {GreenfieldGubicService} from '../gubic-service.js'
 import {GreenfieldRegistryAuthorityService} from '../registry-authority-service.js'
+import {GreenfieldCatalogueDelistingService} from '../catalogue-delisting.js'
 
 type RouteConfig = Record<string, unknown>
 
@@ -180,6 +181,7 @@ export async function registerModuleRoutes(
   const distribution = new GreenfieldModuleDistributionService(db, config)
   const updateFeed = new ModuleUpdateFeedService(db)
   const gubic = new GreenfieldGubicService(db, config)
+  const catalogueDelisting = new GreenfieldCatalogueDelistingService(db)
   const artifactConfig = config.rateLimitEnabled ? {config: {rateLimit: {max: 240, timeWindow: '1 minute'}}} : {}
 
   const requireRegistry = (reply: FastifyReply, requestId: string) => {
@@ -423,6 +425,54 @@ export async function registerModuleRoutes(
       return reply.send(successEnvelope(await distribution.orphanArtifactReport(), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Artifact orphan report failed')
+    }
+  })
+
+  // Catalogue delisting (migration 187 provisional): reversible, audited
+  // operator state. Admin account only, a reason is mandatory, and the
+  // episode history is the audit. Nothing here deletes a catalogue row,
+  // changes publication state, or touches an existing installation.
+  app.post('/v1/admin/registry/catalogue/:catalogueId/delist', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      await publishers.requireAdminAccount(auth.accountId)
+      const catalogueId = String((request.params as any).catalogueId ?? '')
+      return reply.code(201).send(successEnvelope(
+        await catalogueDelisting.delist(auth.accountId, catalogueId, (request.body as any)?.reason),
+        request.id,
+      ))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Catalogue delisting failed')
+    }
+  })
+
+  app.post('/v1/admin/registry/catalogue/:catalogueId/relist', routeConfig.writeConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      await publishers.requireAdminAccount(auth.accountId)
+      const catalogueId = String((request.params as any).catalogueId ?? '')
+      return reply.send(successEnvelope(
+        await catalogueDelisting.relist(auth.accountId, catalogueId, (request.body as any)?.reason),
+        request.id,
+      ))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Catalogue relisting failed')
+    }
+  })
+
+  app.get('/v1/admin/registry/catalogue/:catalogueId/delistings', routeConfig.profileConfig, async (request, reply) => {
+    const auth = await requireGreenfieldAuth(request, reply, sessions)
+    if (!auth) return
+    try {
+      await publishers.requireAdminAccount(auth.accountId)
+      return reply.send(successEnvelope(
+        await catalogueDelisting.history(String((request.params as any).catalogueId ?? '')),
+        request.id,
+      ))
+    } catch (error) {
+      return sendMapped(reply, error, request.id, 'Catalogue delisting history failed')
     }
   })
 
