@@ -4787,8 +4787,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `022_phase7e_module_records_and_vault_notes.sql`
 - Routes reading: `GET /v1/modules/:moduleId/health`
 - Routes writing: `POST /v1/modules/:moduleId/export`
-- API/worker source reads: `services/greenfield-api/src/modules/health-service.ts`
-- API/worker source writes: `services/greenfield-api/src/modules/export-service.ts`
+- API/worker source reads: `services/greenfield-api/src/modules/health-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`, `services/greenfield-worker/src/modules/uninstall-handler.ts`
+- API/worker source writes: `services/greenfield-api/src/modules/export-service.ts`, `services/greenfield-api/src/modules/uninstall-service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_module_hook_registrations`

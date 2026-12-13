@@ -11,7 +11,7 @@ import {registerDeveloperRoutes} from '../src/developers/routes.js'
 import {GreenfieldModuleReleaseService} from '../src/modules/release-service.js'
 import {approvalFactsSha256, buildPublisherReleaseApprovalFacts} from '../src/modules/release-signing.js'
 import {PublisherReleaseConsoleService} from '../src/publisher/release-job-service.js'
-import {HumanReleaseApprovalService} from '../src/publisher/human-release-approval-service.js'
+import {registerHumanReleaseApprovalRoutes} from '../src/publisher/human-release-approval-routes.js'
 import {registerSigningGrantRoutes} from '../src/publisher/signing-grant-routes.js'
 import {PublisherOnlineSigningAuthority} from '../src/publisher/signing-authority.js'
 import {DisposableEd25519SigningProvider} from '../src/publisher/signing-provider.js'
@@ -151,6 +151,7 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       authenticationStrength: 'strong',
     })} as GreenfieldSessionService
     await registerSigningGrantRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
+    await registerHumanReleaseApprovalRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
     await registerDeveloperRoutes(app, api, config, sessions, {profileConfig: {}, writeConfig: {}})
     await app.ready()
 
@@ -655,7 +656,6 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
       publication_authorized_by_account_id: null, publication_authorized_at: null,
       revision: 1, created_at: now, updated_at: now, published_at: null, cancelled_at: null,
     } as never).execute()
-    const founderApproval = new HumanReleaseApprovalService(api, config)
     expect((await sql<{grant_dml: boolean; grant_issue: boolean; job_dml: boolean}>`
       SELECT pg_catalog.has_table_privilege(SESSION_USER::NAME,
           'public.greenfield_publisher_signing_grants', 'INSERT,UPDATE,DELETE') AS grant_dml,
@@ -666,9 +666,14 @@ describeIfDb('publisher-scoped signing authorization lifecycle on restricted Pos
     `.execute(founderApprover)).rows[0]).toEqual({grant_dml: false, grant_issue: false, job_dml: false})
     expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_approval_separation_satisfied(
       ${jobId}, ${firstPartyGrant}) AS allowed`.execute(api)).rows[0]?.allowed).toBe(false)
-    expect(await founderApproval.approve(andreiId, jobId, {
-      candidateSha256: approvalSha, evidenceReference: `review:founder-first-party/${suffix}`,
-    })).toMatchObject({jobId, approvedByAccountId: andreiId})
+    const approvalUrl = `/v1/admin/signing/approval-candidates/${jobId}/approve`
+    const approvalBody = {candidateSha256: approvalSha, evidenceReference: `review:founder-first-party/${suffix}`}
+    expect((await app.inject({method: 'POST', url: approvalUrl, headers: {authorization: 'Bearer andrei-stale'},
+      payload: approvalBody})).statusCode).toBe(401)
+    const approved = await app.inject({method: 'POST', url: approvalUrl,
+      headers: {authorization: 'Bearer andrei'}, payload: approvalBody})
+    expect(approved.statusCode, approved.body).toBe(200)
+    expect(approved.json().data).toMatchObject({jobId, approvedByAccountId: andreiId})
     expect((await sql<{allowed: boolean}>`SELECT public.greenfield_signing_approval_separation_satisfied(
       ${jobId}, ${firstPartyGrant}) AS allowed`.execute(api)).rows[0]?.allowed).toBe(true)
     await expect(sql`SELECT public.greenfield_release_approver_record_authenticated(

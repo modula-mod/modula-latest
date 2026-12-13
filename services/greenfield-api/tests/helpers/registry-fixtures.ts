@@ -81,6 +81,9 @@ export function fixtureProduct(productId: string, version = '0.1.0', mutate?: (m
   delete mps.identity.aliases
   delete mps.family
   mps.relationships = []
+  // Channel honesty: the reference fixture declares development; a fixture
+  // release that means stable must say so explicitly. Mutations may override.
+  mps.release = {...(mps.release ?? {}), channel: 'stable'}
   mutate?.(mps, frontendJson)
   const frontendBytes = Buffer.from(`${JSON.stringify(frontendJson, null, 2)}\n`)
   mps.frontend.artifact.sha256 = sha256(frontendBytes)
@@ -158,6 +161,7 @@ export function evidenceFor(manifest: GreenfieldModuleManifest, artifactSha256 =
     releaseCommit: manifest.source.commit,
     artifactSha256,
     manifestSha256: manifest.integrity.manifestSha256,
+    releaseChannel: 'stable',
   }
 }
 

@@ -152,7 +152,7 @@ export class GreenfieldGubicService {
     let items = candidates.flatMap(item => {
       const entry = entryById.get(resolveCanonicalModuleId(item.moduleId))
       const releaseId = String((item as any).registryReleaseId ?? '')
-      if (!entry || !releaseId || !(item as any).trustSummary?.verified) return []
+      if (!entry || !releaseId || !(item as any).trustSummary?.verified || !(item as any).releaseChannel) return []
       const product = productByRelease.get(releaseId)
       const gameRuntime = record(product?.gameRuntime)
       const distribution = record(product?.distribution)
@@ -181,7 +181,7 @@ export class GreenfieldGubicService {
         release: {
           releaseId,
           version: item.latestVersion!,
-          channel: String((item as any).releaseChannel ?? 'stable'),
+          channel: String((item as any).releaseChannel),
           publishedAt: publishedAt.get(releaseId)?.toISOString() ?? null,
         },
         compatibility: record(product?.compatibility) ?? (item.compatibility as Record<string, unknown>),

@@ -883,6 +883,7 @@ jobs:
           tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
+          tests/module-export-then-delete.test.ts
           --maxWorkers=1 --no-file-parallelism
           --reporter=default --reporter=json
           --outputFile.json=/tmp/gf-test-db-01-module-registry-vitest.json
@@ -911,6 +912,7 @@ jobs:
           tests/plugin-system.integration.test.ts
           tests/greenfield-product-frontend-v1.runtime.test.ts
           tests/fix-192.module-delete-stepup.test.ts
+          tests/module-export-then-delete.test.ts
 
       # GF-TEST-DB-01: remaining Phase 7, premium, GUBIC, PVP fabric, support and API integration suites.
       - name: GF-TEST-DB-01 phase 7, premium, GUBIC and API integration

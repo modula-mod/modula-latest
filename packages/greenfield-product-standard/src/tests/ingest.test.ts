@@ -362,3 +362,58 @@ test('legacy module.manifest.json keeps a monetisation declaration through the a
   assert.equal(result.product?.monetisation?.mode, 'premium')
   assert.equal(result.product?.monetisation?.premium?.priceMinor, 299)
 })
+
+test('utility panels are bounded shell-owned declarations', () => {
+  const view = (artifact: Record<string, unknown>) => (artifact.views as Record<string, unknown>[])[0]!
+  const add = (artifact: Record<string, unknown>, nodes: unknown[], capabilities: string[]) => {
+    artifact.capabilities = {required: capabilities}
+    const root = view(artifact).root as Record<string, unknown>
+    ;(root.children as unknown[]).push(...nodes)
+  }
+  const timer = {id: 'timer', type: 'utilityTimer', text: 'Timer', presets: [60, 300]}
+  const calc = {id: 'calc', type: 'utilityCalculator', text: 'Calculator', accessibility: {label: 'Calculator', role: 'group'}}
+  const conv = {id: 'conv', type: 'utilityConverter', text: 'Convert', category: 'length'}
+  const allCaps = ['ui.utilityTimer@1', 'ui.utilityCalculator@1', 'ui.utilityConverter@1']
+  const ok = validateFrontendMutation(a => add(a, [timer, calc, conv], allCaps))
+  assert.equal(ok.ok, true, ok.diagnostics.map(i => i.message).join('; '))
+  // A utility in a view state is inspected and accepted on the same terms.
+  const inState = validateFrontendMutation(a => {
+    a.capabilities = {required: ['ui.utilityTimer@1']}
+    view(a).states = {empty: timer}
+  })
+  assert.equal(inState.ok, true, inState.diagnostics.map(i => i.message).join('; '))
+  const rejected = (mutator: (artifact: Record<string, unknown>) => void) => {
+    const bad = validateFrontendMutation(mutator)
+    assert.equal(bad.diagnostics.some(i => i.code === 'MPS-FRONTEND-UTILITY-001'), true,
+      bad.diagnostics.map(i => `${i.code} ${i.path}`).join('; ') || 'accepted')
+  }
+  for (const [nodes, caps] of [
+    [[{id: 'timer', type: 'utilityTimer', presets: [999999]}], ['ui.utilityTimer@1']],
+    [[{id: 'calc', type: 'utilityCalculator', formula: '1+1'}], ['ui.utilityCalculator@1']],
+    [[{id: 'conv', type: 'utilityConverter', category: 'currency'}], ['ui.utilityConverter@1']],
+    [[{id: 'timer', type: 'utilityTimer'}], []],
+    // Ids are state keys: duplicates and a 17th utility are rejected.
+    [[timer, {...calc, id: 'timer'}], allCaps],
+    [Array.from({length: 17}, (_, i) => ({id: `u${i}`, type: 'utilityTimer'})), ['ui.utilityTimer@1']],
+    // One declaration must never render per record.
+    [[{id: 'rows', type: 'recordList', children: [timer]}], ['ui.utilityTimer@1']],
+    // Wrong-kind keys, and presets that are empty, fractional, duplicated or not an array.
+    [[{...calc, presets: [60]}], ['ui.utilityCalculator@1']],
+    [[{...timer, category: 'length'}], ['ui.utilityTimer@1']],
+    [[{...timer, presets: []}], ['ui.utilityTimer@1']],
+    [[{...timer, presets: [1.5]}], ['ui.utilityTimer@1']],
+    [[{...timer, presets: [60, 60]}], ['ui.utilityTimer@1']],
+    [[{...timer, presets: '60'}], ['ui.utilityTimer@1']],
+    // text and accessibility are typed and bounded, never arbitrary content.
+    [[{...timer, text: {en: 'Timer'}}], ['ui.utilityTimer@1']],
+    [[{...timer, text: 'x'.repeat(121)}], ['ui.utilityTimer@1']],
+    [[{...timer, accessibility: {label: 'Timer', tree: {deep: true}}}], ['ui.utilityTimer@1']],
+    [[{...timer, accessibility: {label: 'x'.repeat(201)}}], ['ui.utilityTimer@1']],
+    [[{...timer, accessibility: 'Timer'}], ['ui.utilityTimer@1']],
+  ] as const) {
+    rejected(a => add(a, [...nodes], [...caps]))
+  }
+  // Duplicates are document-wide: a state or fallback cannot reuse a root id.
+  rejected(a => { add(a, [timer], ['ui.utilityTimer@1']); view(a).states = {empty: timer} })
+  rejected(a => add(a, [timer, {id: 'wrap', type: 'section', fallback: timer}], ['ui.utilityTimer@1']))
+})

@@ -12,6 +12,7 @@ const COMPONENTS = new Set([
   'section', 'text', 'label', 'metadata', 'badge', 'image', 'icon', 'divider', 'stack', 'row', 'grid', 'scroll',
   'recordList', 'recordRow', 'field', 'button', 'menu', 'search', 'filter', 'sort', 'tabs', 'picker', 'toolbar',
   'emptyState', 'errorState', 'loadingState', 'media', 'progress',
+  'utilityTimer', 'utilityCalculator', 'utilityConverter',
   ...PRODUCT_UI_PRIMITIVES,
 ])
 // Vault-compat (MPS PR #11, standalone modula-product-standard c8d8721):
@@ -35,6 +36,23 @@ const FORBIDDEN_FIELDS = new Set([
   'script', 'rawjs', 'rawhtml', 'html', 'jsx', 'tsx', 'css', 'style', 'remotebundle', 'remoteentry',
   'customcomponentname', 'webview', 'unsafewebview', 'networkurl', 'eval',
 ])
+// Shell-owned utilities: packages declare a kind and bounded options only.
+// No formula, factor, code, action, binding or child tree is accepted; the
+// native host owns arithmetic, conversion tables and private state.
+const UTILITY_CAPABILITIES: Record<string, string> = {
+  utilityTimer: 'ui.utilityTimer@1',
+  utilityCalculator: 'ui.utilityCalculator@1',
+  utilityConverter: 'ui.utilityConverter@1',
+}
+// Utility ids are private-state keys on device, so they are unique across
+// the whole frontend (roots, states and fallbacks), never per view, and
+// the total is small: 16 utilities x 3 state keys stays inside the host's
+// 64-key state file. A utility is never a per-record template: one
+// declaration would render one state-sharing instance per record. The
+// native parser enforces this exact contract again (fail closed).
+const MAX_UTILITIES = 16
+const UTILITY_TEMPLATE_TYPES = new Set(['recordList', 'list'])
+type UtilityRegistry = {ids: Set<string>; count: number}
 const ROUTE_PATTERN = /^\/$|^\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*)(?:\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*))*\/?$/
 const SHA256_PATTERN = /^[a-f0-9]{64}$/
 const SAFE_PATH_PATTERN = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[A-Za-z0-9._/-]+$/
@@ -140,6 +158,7 @@ export function validateMpsFrontendArtifact(input: {
     if (route.viewId && !viewIds.has(route.viewId)) diagnostics.push(error('MPS-FRONTEND-104', `routes/${index}/viewId`, 'Frontend route references an unknown view.'))
   }
   const declaredCapabilities = validateCapabilities(artifact.capabilities, diagnostics)
+  const utilities: UtilityRegistry = {ids: new Set(), count: 0}
   for (const [index, view] of views.entries()) {
     if (!VIEW_KINDS.has(String(view.kind))) diagnostics.push(error('MPS-FRONTEND-105', `views/${index}/kind`, 'Frontend view kind is unsupported.'))
     const bindings = Array.isArray(view.bindings) ? view.bindings.filter(isRecord) : []
@@ -147,8 +166,8 @@ export function validateMpsFrontendArtifact(input: {
       if (!DATA_SOURCES.has(String(binding.source))) diagnostics.push(error('MPS-FRONTEND-106', `views/${index}/bindings/${bindingIndex}`, 'Frontend data binding source is unsupported.'))
       inspectRecordQuery(binding.query, `views/${index}/bindings/${bindingIndex}/query`, diagnostics)
     }
-    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1)
-    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1)
+    inspectComponent(view.root, `views/${index}/root`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false)
+    if (isRecord(view.states)) for (const [state, component] of Object.entries(view.states)) inspectComponent(component, `views/${index}/states/${state}`, actionIds, resourceIds, declaredCapabilities, diagnostics, {nodes: 0}, 1, utilities, false)
   }
   for (const [index, action] of actions.entries()) {
     if (!ACTIONS.has(String(action.family))) diagnostics.push(error('MPS-FRONTEND-107', `actions/${index}/family`, 'Frontend action family is unsupported.'))
@@ -247,7 +266,7 @@ function inspectForbiddenFields(value: unknown, path: string, diagnostics: Inges
   }
 }
 
-function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number): void {
+function inspectComponent(value: unknown, path: string, actions: Set<string>, resources: Set<string>, capabilities: Set<string>, diagnostics: IngestDiagnostic[], counter: {nodes: number}, depth: number, utilities: UtilityRegistry, inTemplate: boolean): void {
   counter.nodes += 1
   if (depth > 24 || counter.nodes > 2_048) {
     diagnostics.push(error('MPS-FRONTEND-114', path, 'Frontend component tree exceeds safety limits.'))
@@ -265,6 +284,34 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
       diagnostics.push(error('MPS-FRONTEND-SEMANTIC-002', `${path}/capability`, 'Semantic component capability must be declared by the frontend artifact.'))
     }
   }
+  const utilityCapability = UTILITY_CAPABILITIES[String(value.type)]
+  if (utilityCapability) {
+    utilities.count += 1
+    const allowed = new Set(['id', 'type', 'text', 'accessibility', 'presets', 'category'])
+    const presets = value.presets
+    const a11y = value.accessibility
+    const bad = Object.keys(value).some(key => !allowed.has(key))
+      || inTemplate
+      || utilities.count > MAX_UTILITIES
+      || typeof value.id !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(value.id)
+      || (typeof value.id === 'string' && utilities.ids.has(value.id))
+      || !capabilities.has(utilityCapability)
+      || (value.text !== undefined
+        && (typeof value.text !== 'string' || value.text.length < 1 || value.text.length > 120))
+      || (a11y !== undefined && (!isRecord(a11y)
+        || Object.keys(a11y).some(key => key !== 'label' && key !== 'role')
+        || (a11y.label !== undefined && (typeof a11y.label !== 'string' || a11y.label.length < 1 || a11y.label.length > 200))
+        || (a11y.role !== undefined && (typeof a11y.role !== 'string' || a11y.role.length < 1 || a11y.role.length > 32))))
+      || (value.type === 'utilityTimer' && presets !== undefined
+        && (!Array.isArray(presets) || presets.length < 1 || presets.length > 8
+          || new Set(presets).size !== presets.length
+          || presets.some(item => typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 86400)))
+      || (value.type === 'utilityConverter' && !['length', 'mass', 'temperature'].includes(String(value.category)))
+      || (value.type !== 'utilityTimer' && presets !== undefined)
+      || (value.type !== 'utilityConverter' && value.category !== undefined)
+    if (typeof value.id === 'string') utilities.ids.add(value.id)
+    if (bad) diagnostics.push(error('MPS-FRONTEND-UTILITY-001', path, 'Utility panel declaration is invalid or undeclared.'))
+  }
   if (typeof value.action === 'string' && !actions.has(value.action)) diagnostics.push(error('MPS-FRONTEND-116', `${path}/action`, 'Frontend component references an unknown action.'))
   for (const key of ['actionId', 'submitActionId', 'restoreActionId', 'rowActionId', 'moveActionId']) {
     if (typeof value[key] === 'string' && !actions.has(value[key])) diagnostics.push(error('MPS-FRONTEND-116', `${path}/${key}`, 'Frontend component references an unknown action.'))
@@ -274,8 +321,8 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
   }
   if (typeof value.resource === 'string' && !resources.has(value.resource)) diagnostics.push(error('MPS-FRONTEND-117', `${path}/resource`, 'Frontend component references an unknown resource.'))
   if (typeof value.icon === 'string' && /^(?:https?:|data:|javascript:)/i.test(value.icon)) diagnostics.push(error('MPS-FRONTEND-SECURITY-002', `${path}/icon`, 'Remote and executable icon URLs are forbidden.'))
-  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1))
-  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1)
+  if (Array.isArray(value.children)) value.children.forEach((child, index) => inspectComponent(child, `${path}/children/${index}`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate || UTILITY_TEMPLATE_TYPES.has(String(value.type))))
+  if (value.fallback !== undefined) inspectComponent(value.fallback, `${path}/fallback`, actions, resources, capabilities, diagnostics, counter, depth + 1, utilities, inTemplate)
 }
 
 function validateCapabilities(
