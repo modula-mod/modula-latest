@@ -367,7 +367,7 @@ export class DailyDigestService {
           installedVersion: row.version,
           version: release.version,
           releaseId: release.release_id,
-          releaseChannel: release.release_channel ?? 'stable',
+          releaseChannel: release.release_channel,
           publishedAt: release.published_at.toISOString(),
         })
       }
