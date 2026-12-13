@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-13T15:47:45.991Z for branch `fix/bulk-signout-others-1213`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-13T16:09:11.142Z for branch `fix/bulk-signout-others-1213`; this does not claim deployment.
 
 - Runtime method routes: 1818
 - Application routes: 1296
