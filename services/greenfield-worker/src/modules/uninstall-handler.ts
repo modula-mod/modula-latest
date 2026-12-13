@@ -41,6 +41,31 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
       .execute()
     bindingModes.set(resource.resource_id, bindings.map(binding => binding.storage_mode))
   }
+  // Export-then-delete must never delete on trust: the API exports inline and
+  // commits a completed export job atomically with the uninstall transition.
+  // Without that exact job, or if the live record count no longer matches it,
+  // fail closed before touching anything -- never a false completed retention.
+  let verifiedExportId: string | null = null
+  if (choice === 'exportThenDelete') {
+    if (typeof p.exportId !== 'string' || !p.exportId) {
+      throw permanentModuleJob('VALIDATION_FAILED', 'exportThenDelete uninstall has no exportId; refusing to delete unexported records')
+    }
+    const exportJob = await db.selectFrom('greenfield_module_export_jobs').selectAll()
+      .where('export_id', '=', p.exportId)
+      .where('account_id', '=', installed.account_id)
+      .where('module_id', '=', moduleId)
+      .where('installation_id', '=', p.installationId)
+      .where('state', '=', 'completed')
+      .executeTakeFirst()
+    if (!exportJob) {
+      throw permanentModuleJob('VALIDATION_FAILED', 'exportThenDelete export job is missing or not completed; refusing to delete unexported records')
+    }
+    if (exportJob.record_count !== Number(count?.count ?? 0)) {
+      throw permanentModuleJob('VALIDATION_FAILED', 'Module records changed after the uninstall export; refusing to delete unexported records')
+    }
+    verifiedExportId = exportJob.export_id
+  }
+  const deletesData = choice === 'deleteData' || choice === 'exportThenDelete'
   await db.transaction().execute(async trx => {
     if (release) await unregisterModuleContributions(trx as any, release.release_id)
     await setStandard2RuntimeStatus(trx as any, {
@@ -58,7 +83,7 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
       productId: moduleId,
       state: 'NOT_INSTALLED',
     })
-    if (choice === 'deleteData') {
+    if (deletesData) {
       await trx
         .updateTable('greenfield_module_records')
         .set({deleted_at: new Date(), updated_at: new Date()})
@@ -78,15 +103,13 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
     for (const resource of ledgerResources) {
       const modes = bindingModes.get(resource.resource_id) ?? []
       const greenfieldOnly = modes.length > 0 && modes.every(mode => mode === 'greenfield-records')
-      const lifecycleState = choice === 'exportThenDelete'
-        ? 'EXPORT_PENDING'
-        : choice === 'deleteData' && resource.legal_hold
-          ? 'RETAINED'
-          : choice === 'deleteData' && greenfieldOnly
-            ? 'DELETED'
-            : choice === 'deleteData'
-              ? 'DELETE_PENDING'
-              : 'RETAINED'
+      const lifecycleState = deletesData && resource.legal_hold
+        ? 'RETAINED'
+        : deletesData && greenfieldOnly
+          ? 'DELETED'
+          : deletesData
+            ? 'DELETE_PENDING'
+            : 'RETAINED'
       await trx
         .updateTable('greenfield_data_resources')
         .set({
@@ -120,7 +143,7 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
         installation_id: p.installationId,
         choice,
         record_count: Number(count?.count ?? 0),
-        export_id: null,
+        export_id: verifiedExportId,
         completed_at: new Date(),
         created_at: new Date(),
       })
