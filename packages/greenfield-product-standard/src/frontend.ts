@@ -51,6 +51,13 @@ const UTILITY_CAPABILITIES: Record<string, string> = {
 // declaration would render one state-sharing instance per record. The
 // native parser enforces this exact contract again (fail closed).
 const MAX_UTILITIES = 16
+// Exact parity with native UtilityPanelLogic.converterCategories: the
+// shell owns every table (exact definitions, no currency or other
+// changing rate), a package chooses only a category name.
+export const UTILITY_CONVERTER_CATEGORIES = [
+  'length', 'mass', 'temperature', 'volume', 'area', 'speed',
+  'time', 'data', 'pressure', 'energy', 'power', 'angle',
+] as const
 const UTILITY_TEMPLATE_TYPES = new Set(['recordList', 'list'])
 type UtilityRegistry = {ids: Set<string>; count: number}
 const ROUTE_PATTERN = /^\/$|^\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*)(?:\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*))*\/?$/
@@ -306,7 +313,7 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
         && (!Array.isArray(presets) || presets.length < 1 || presets.length > 8
           || new Set(presets).size !== presets.length
           || presets.some(item => typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 86400)))
-      || (value.type === 'utilityConverter' && !['length', 'mass', 'temperature'].includes(String(value.category)))
+      || (value.type === 'utilityConverter' && !(UTILITY_CONVERTER_CATEGORIES as readonly string[]).includes(String(value.category)))
       || (value.type !== 'utilityTimer' && presets !== undefined)
       || (value.type !== 'utilityConverter' && value.category !== undefined)
     if (typeof value.id === 'string') utilities.ids.add(value.id)

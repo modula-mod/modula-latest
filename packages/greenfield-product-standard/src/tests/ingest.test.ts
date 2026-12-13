@@ -6,7 +6,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {ingestProductManifest} from '../ingest.js'
 import {projectGreenfieldProduct} from '../mapping.js'
-import {validateMpsFrontendArtifact} from '../frontend.js'
+import {UTILITY_CONVERTER_CATEGORIES, validateMpsFrontendArtifact} from '../frontend.js'
 import {toMpsEventType} from '../adapters.js'
 import {greenfieldBackendModeFromMps, registryKindFromDeclared} from '../kinds.js'
 
@@ -382,6 +382,14 @@ test('utility panels are bounded shell-owned declarations', () => {
     view(a).states = {empty: timer}
   })
   assert.equal(inState.ok, true, inState.diagnostics.map(i => i.message).join('; '))
+  assert.deepEqual([...UTILITY_CONVERTER_CATEGORIES], [
+    'length', 'mass', 'temperature', 'volume', 'area', 'speed',
+    'time', 'data', 'pressure', 'energy', 'power', 'angle',
+  ])
+  for (const category of UTILITY_CONVERTER_CATEGORIES) {
+    const result = validateFrontendMutation(a => add(a, [{...conv, category}], ['ui.utilityConverter@1']))
+    assert.equal(result.ok, true, category + ': ' + result.diagnostics.map(i => i.message).join('; '))
+  }
   const rejected = (mutator: (artifact: Record<string, unknown>) => void) => {
     const bad = validateFrontendMutation(mutator)
     assert.equal(bad.diagnostics.some(i => i.code === 'MPS-FRONTEND-UTILITY-001'), true,
