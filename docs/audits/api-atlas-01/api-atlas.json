@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/dimon-slices1-2-1213",
-      "sourceSha256": "bca1b17f37fc4e9e7e05b1c902149bf45bc34ac41dfd9892e6782032935aabe6",
-      "capturedAt": "2026-12-13T17:57:02.630Z",
+      "branch": "feat/moliboo-wardrobe-truth-1213",
+      "sourceSha256": "c0fb2b62f7f806d09cef7de06862721a27ad5ce429ed8d5043ee5e15dd1326e3",
+      "capturedAt": "2026-12-13T19:41:21.750Z",
       "routeCount": 1820
     },
     "status": "PASS"

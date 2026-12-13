@@ -9,6 +9,7 @@ import {
   CARE_ACTIONS,
   CARE_COUNT_WINDOW_SECONDS,
   CHARACTER_ID,
+  chosenRewardItem,
   familyOf,
   friendshipBonusPct,
   friendshipLevel,
@@ -16,7 +17,6 @@ import {
   MAX_SAVED_OUTFITS,
   periodEndsAt,
   periodKey,
-  pickSurprise,
   setCompletion,
   SLOTS,
   validateLoadout,
@@ -85,7 +85,7 @@ export class MolibooGameService {
     const nowMs = this.options.now ? this.options.now() : Date.now()
     if (this.cache && nowMs - this.cacheLoadedAt < ttlMs) return this.cache
     const [items, sets, buffs, quests] = await Promise.all([
-      sql<ItemRow>`SELECT * FROM greenfield_moliboo_items ORDER BY sort_order, item_id`.execute(this.exec),
+      sql<ItemRow>`SELECT * FROM greenfield_moliboo_items WHERE item_type = 'cosmetic' AND wearable AND revoked_at IS NULL ORDER BY sort_order, item_id`.execute(this.exec),
       sql<SetRow>`SELECT * FROM greenfield_moliboo_outfit_sets WHERE active ORDER BY sort_order, set_id`.execute(this.exec),
       sql<any>`SELECT * FROM greenfield_moliboo_buff_definitions`.execute(this.exec),
       sql<QuestRow>`SELECT * FROM greenfield_moliboo_quests WHERE active ORDER BY sort_order, quest_id`.execute(this.exec),
@@ -115,7 +115,9 @@ export class MolibooGameService {
   }
 
   private unlockQuestFor(itemId: string, quests: QuestRow[]): string | null {
-    return quests.find(q => q.reward?.itemId === itemId || (q.reward?.type === 'surprise_item' && q.reward.pool?.includes(itemId)))?.quest_id ?? null
+    // Only a direct exact-piece quest is an unlock; a pool quest is a
+    // choice among pieces, never the named route to one of them.
+    return quests.find(q => q.reward?.type === 'item' && q.reward?.itemId === itemId)?.quest_id ?? null
   }
 
   async listItems(query: {slot?: string; family?: string}) {
@@ -443,7 +445,7 @@ export class MolibooGameService {
       const pk = periodKey(q.kind, now)
       const p: any = byKey.get(`${q.quest_id}|${pk}`)
       const reward = q.reward?.type === 'item' ? {...q.reward, item: cat.items.get(q.reward.itemId) ? itemDto(cat.items.get(q.reward.itemId)!) : null}
-        : q.reward?.type === 'surprise_item' ? {...q.reward, poolItems: (q.reward.pool as string[]).map(id => cat.items.get(id)).filter(Boolean).map(i => itemDto(i!))}
+        : q.reward?.type === 'surprise_item' ? {...q.reward, requiresChoice: true, poolItems: (q.reward.pool as string[]).map(id => cat.items.get(id)).filter(Boolean).map(i => itemDto(i!))}
         : q.reward
       return {questId: q.quest_id, kind: q.kind, title: q.title, description: q.description, eventType: q.event_type, familyFilter: q.family_filter,
         target: q.target, progress: p?.progress ?? 0, completed: Boolean(p?.completed_at), claimed: Boolean(p?.claimed_at), rewardGrant: p?.reward_grant ?? null,
@@ -452,7 +454,7 @@ export class MolibooGameService {
     return {quests, rules: {streaksRequired: false, missedDaysPenalty: false, rewardsDisclosed: true, careCountWindowSeconds: CARE_COUNT_WINDOW_SECONDS, activityDailyCountLimit: ACTIVITY_DAILY_COUNT_LIMIT}}
   }
 
-  async claimQuest(accountId: string, questId: string, body: {characterId?: unknown}) {
+  async claimQuest(accountId: string, questId: string, body: {characterId?: unknown; chosenItemId?: unknown}) {
     const cat = await this.catalogue()
     const q = cat.quests.find(x => x.quest_id === questId)
     if (!q) throw new GameRuleError('NOT_FOUND', 'Quest not found')
@@ -466,7 +468,19 @@ export class MolibooGameService {
       let grant: any
       const owned = await this.ownedSet(t, accountId)
       if (q.reward.type === 'item' || q.reward.type === 'surprise_item') {
-        const itemId = q.reward.type === 'item' ? q.reward.itemId : pickSurprise(q.reward.pool, new Set(owned.keys()), `${accountId}|${questId}|${pk}`)
+        // Catalogue here is already cosmetic + wearable + unrevoked; a
+        // reward naming anything else (character, revoked, inactive,
+        // premium) fails closed instead of granting it.
+        const grantable = (id: unknown): id is string => typeof id === 'string'
+          && Boolean(cat.items.get(id)?.active) && cat.items.get(id)!.access !== 'premium'
+        let itemId: string | null
+        if (q.reward.type === 'item') {
+          if (!grantable(q.reward.itemId)) throw new GameRuleError('CONFLICT', 'This reward item is not available')
+          itemId = q.reward.itemId
+        } else {
+          const pool = (Array.isArray(q.reward.pool) ? q.reward.pool : []).filter(grantable)
+          itemId = chosenRewardItem(pool, new Set(owned.keys()), body.chosenItemId)
+        }
         if (itemId && !owned.has(itemId)) {
           await sql`INSERT INTO greenfield_moliboo_inventory (account_id, item_id, source, source_ref) VALUES (${accountId}, ${itemId}, ${source}, ${`${questId}|${pk}`})
             ON CONFLICT (account_id, item_id) DO NOTHING`.execute(t)
