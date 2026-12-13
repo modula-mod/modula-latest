@@ -25,4 +25,6 @@ export {
 } from './kinds.js'
 export type {MpsProductKind, RegistryProductKind} from './kinds.js'
 export {validateMpsFrontendArtifact} from './frontend.js'
+export {THEME_API, THEME_MAXIMUM_BYTES, THEME_SCHEMA, themeContrast, themeLuminance, validateThemeArtifact} from './theme.js'
+export type {ModulaThemeArtifact, ModulaThemeTokens, ThemeValidation} from './theme.js'
 export type {MpsFrontendArtifact, MpsFrontendArtifactMetadata, MpsFrontendValidation} from './frontend.js'
