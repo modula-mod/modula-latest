@@ -381,6 +381,7 @@ export class GreenfieldGithubReleaseSyncService {
           !['public-immutable', 'account-private'].includes(distribution.sharing)) {
         throw moduleError('VALIDATION_FAILED', 'Optional package metadata is invalid')
       }
+      assertPanelThemeOwnCategory(product, distribution.category)
       const bytes = file(path)
       if (!bytes || bytes.length !== meta!.compressedSizeBytes || sha256(bytes) !== digest) {
         throw moduleError('VALIDATION_FAILED', 'Optional package artifact is missing or has a mismatched size or digest')
@@ -770,6 +771,21 @@ export function verifyOptionalArchive(bytes: Buffer, category: 'module' | 'panel
 }
 
 export const PANEL_FRONTEND_PATH = 'frontend/frontend.manifest.json'
+
+/**
+ * The reverse of the category check in assertPanelThemeDistribution:
+ * a panel or theme product that declares a distribution must declare
+ * its own category. Without this, a panel/theme declaring module or
+ * asset-pack would get only the generic archive check, and one
+ * declaring model-data no archive verification beyond the artifact
+ * path extension, while the install plan took the category straight
+ * from the distribution. Other kinds keep their existing categories.
+ */
+export function assertPanelThemeOwnCategory(product: NormalizedMpsProduct, category: unknown): void {
+  if ((product.kind === 'panel' || product.kind === 'theme') && category !== product.kind) {
+    throw moduleError('VALIDATION_FAILED', 'A ' + product.kind + ' product must declare its own distribution category')
+  }
+}
 
 /**
  * Bind a panel/theme distribution archive to the canonical product

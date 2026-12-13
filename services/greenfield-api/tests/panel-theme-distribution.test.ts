@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {describe, expect, it} from 'vitest'
 import type {PackageReleaseDescriptor} from '@modula/greenfield-module-registry-contracts'
-import {assertPanelThemeDistribution, verifyOptionalArchive} from '../src/modules/github-release-sync-service.js'
+import {assertPanelThemeDistribution, assertPanelThemeOwnCategory, verifyOptionalArchive} from '../src/modules/github-release-sync-service.js'
 import {resolvePackageClosure} from '../src/modules/package-closure-resolver.js'
 
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
@@ -101,6 +101,26 @@ describe('panel and theme package archives', () => {
       category: 'theme', product: product({kind: 'theme', productId: 'digital.modula.themes.other', frontendMode: 'none'}),
       distribution: distribution('theme'), frontendBytes: null, files,
     })).toThrow(/identity/)
+  })
+
+  it('panel and theme products must declare their own category', () => {
+    // The reverse gap: a panel/theme product relabelling its distribution
+    // as another category must fail before any archive check, including
+    // model-data, which has no archive verification of its own.
+    for (const kind of ['panel', 'theme']) {
+      for (const category of ['module', 'model-data', 'asset-pack', 'web-runtime', 'game-content']) {
+        expect(() => assertPanelThemeOwnCategory(product({kind}), category))
+          .toThrow(/must declare its own distribution category/)
+      }
+      const other = kind === 'panel' ? 'theme' : 'panel'
+      expect(() => assertPanelThemeOwnCategory(product({kind}), other))
+        .toThrow(/must declare its own distribution category/)
+      expect(() => assertPanelThemeOwnCategory(product({kind}), kind)).not.toThrow()
+    }
+    // Other kinds keep their existing categories.
+    expect(() => assertPanelThemeOwnCategory(product({kind: 'module'}), 'module')).not.toThrow()
+    expect(() => assertPanelThemeOwnCategory(product({kind: 'module'}), 'model-data')).not.toThrow()
+    expect(() => assertPanelThemeOwnCategory(product({kind: 'game'}), 'game-content')).not.toThrow()
   })
 })
 
