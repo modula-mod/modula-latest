@@ -257,6 +257,43 @@ describeIfDb('Messaging v3: groups, mentions, voice notes, privacy, receipts, se
     expect((await authed(a.accessToken, 'GET', '/v1/messages/search?q=%25%25')).json().data.items).toEqual([])
   })
 
+  it('never returns encrypted conversations from search, even with a plaintext row present (find 181a)', async () => {
+    const [a, b, c] = [await user('e181a'), await user('e181b'), await user('e181c')]
+    await follow(b, a)
+    await follow(c, a)
+    const token = `quokka${runSuffix}`
+    // A direct chat and a group that each gain a plaintext row first, then
+    // become encrypted — the pre-encryption / mixed-mode rows the native
+    // thread guard hides and search used to surface as snippets.
+    const direct = (await authed(a.accessToken, 'POST', '/v1/conversations', {handle: b.handle})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${direct.id}/messages`, {text: `${token} before encryption`})
+    const group = (await authed(a.accessToken, 'POST', '/v1/groups', {title: 'Sealed', handles: [b.handle, c.handle]})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${group.id}/messages`, {text: `${token} group before encryption`})
+    // Sanity: while plaintext, both rows really are searchable, so the
+    // empty results below are the encryption predicate, not a bad setup.
+    expect((await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}`)).json().data.items).toHaveLength(2)
+    await db.updateTable('greenfield_conversations').set({encryption: 'e2ee'})
+      .where('conversation_id', 'in', [direct.id, group.id]).execute()
+    // Plaintext search is unchanged: a third, still-plaintext chat with
+    // the same token keeps matching, globally and scoped.
+    const plain = (await authed(a.accessToken, 'POST', '/v1/conversations', {handle: c.handle})).json().data.conversation
+    await authed(a.accessToken, 'POST', `/v1/conversations/${plain.id}/messages`, {text: `${token} still plaintext`})
+
+    const global = (await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}`)).json().data
+    expect(global.items.map((h: any) => h.conversationId)).toEqual([plain.id])
+    expect(global.items[0].snippet).toBe(`${token} still plaintext`)
+    expect(JSON.stringify(global)).not.toContain('before encryption')
+    // Scoped to an encrypted chat the viewer belongs to: an empty page,
+    // not an error and not the hidden words — for every member.
+    for (const [who, id] of [[a, direct.id], [b, direct.id], [a, group.id], [c, group.id]] as const) {
+      const res = await authed(who.accessToken, 'GET', `/v1/messages/search?q=${token}&conversationId=${id}`)
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data).toMatchObject({items: [], hasMore: false, nextCursor: null})
+    }
+    const scopedPlain = (await authed(a.accessToken, 'GET', `/v1/messages/search?q=${token}&conversationId=${plain.id}`)).json().data.items
+    expect(scopedPlain.map((h: any) => h.snippet)).toEqual([`${token} still plaintext`])
+  })
+
   it('answers presence only for contacts and honours nobody both ways', async () => {
     const [a, b, stranger] = [await user('pa'), await user('pb'), await user('pc')]
     await follow(b, a)
