@@ -1389,84 +1389,98 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 352,
+      "line": 53,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "const placeholder = await this.db"
+      "excerpt": "// its releases, and a delisted placeholder must not list at all."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 357,
+      "line": 257,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 358,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 359,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 364,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+      "excerpt": "// public reads, whether it has releases or is only a placeholder."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 365,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+      "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 366,
+      "line": 370,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "productKind: placeholder.kind,"
+      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 367,
+      "line": 371,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "name: placeholder.name,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 368,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "description: placeholder.description,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 369,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "trust: placeholder.trust,"
+      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 377,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 378,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 379,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 380,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "name: placeholder.name,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 381,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "description: placeholder.description,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 382,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 385,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "trust: placeholder.trust,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 390,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"
@@ -5395,84 +5409,98 @@
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 352,
+      "line": 53,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "const placeholder = await this.db"
+      "excerpt": "// its releases, and a delisted placeholder must not list at all."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 357,
+      "line": 257,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 358,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 359,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 364,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+      "excerpt": "// public reads, whether it has releases or is only a placeholder."
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 365,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+      "excerpt": "const placeholder = await this.db"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 366,
+      "line": 370,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "productKind: placeholder.kind,"
+      "excerpt": "if (!placeholder) throw moduleError('NOT_FOUND', `Module ${moduleId} not found`)"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 367,
+      "line": 371,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "name: placeholder.name,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 368,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "description: placeholder.description,"
-    },
-    {
-      "file": "services/greenfield-api/src/modules/registry-service.ts",
-      "line": 369,
-      "marker": "placeholder",
-      "classification": "possible-runtime-placeholder",
-      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+      "excerpt": "const manifest = (placeholder.manifest ?? {}) as Record<string, unknown>"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 372,
       "marker": "placeholder",
       "classification": "possible-runtime-placeholder",
-      "excerpt": "trust: placeholder.trust,"
+      "excerpt": "const status = (manifest.state === 'planned' ? 'planned' : placeholder.catalogue_status) as GreenfieldRegistryModuleSummary['status']"
     },
     {
       "file": "services/greenfield-api/src/modules/registry-service.ts",
       "line": 377,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// Slug is unique, so the placeholder that listed is the one that"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 378,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "// opens — a non-module placeholder used to list and then 404 on tap."
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 379,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "productKind: placeholder.kind,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 380,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "name: placeholder.name,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 381,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "description: placeholder.description,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 382,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "publisher: {publisherId: 'modula', displayName: placeholder.publisher},"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 385,
+      "marker": "placeholder",
+      "classification": "possible-runtime-placeholder",
+      "excerpt": "trust: placeholder.trust,"
+    },
+    {
+      "file": "services/greenfield-api/src/modules/registry-service.ts",
+      "line": 390,
       "marker": "placeholder",
       "classification": "contract-or-ui-placeholder-field",
       "excerpt": "placeholder: manifest,"

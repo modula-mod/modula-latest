@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T14:43:43.983Z",
+  "capturedAt": "2026-12-13T16:20:40.866Z",
   "source": {
-    "branch": "feat/panel-theme-distribution-1213",
-    "headAtCapture": "63ab57303f10d95d864c1ec2d6e73fba20d1891a",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef"
+    "branch": "feat/catalogue-delisting-1213",
+    "headAtCapture": "5f39d1cae32034f6db9bc92575dbbd2138daf2a4",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "0fc6440f23a35496ddf93a7718744d5a7651ed1c63a6ce9d72b70835c2de0d12"
   },
   "runtimeRoutes": [
     {
@@ -5271,6 +5271,42 @@
       "method": "HEAD",
       "url": "/v1/admin/registry/artifacts/orphans",
       "path": "/v1/admin/registry/artifacts/orphans",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/registry/catalogue/:catalogueId/delist",
+      "path": "/v1/admin/registry/catalogue/:catalogueId/delist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/registry/catalogue/:catalogueId/relist",
+      "path": "/v1/admin/registry/catalogue/:catalogueId/relist",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/admin/registry/catalogue/:catalogueId/delistings",
+      "path": "/v1/admin/registry/catalogue/:catalogueId/delistings",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/admin/registry/catalogue/:catalogueId/delistings",
+      "path": "/v1/admin/registry/catalogue/:catalogueId/delistings",
       "prefix": "",
       "schema": null,
       "config": null,

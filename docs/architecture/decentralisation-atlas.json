@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "44d47b63a2d1827e671a8372cb9fc1c486831dd9",
+    "migrationTip": "187_catalogue_delisting",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 593,
       "byPrivacy": {
         "public": 107,
         "account-private": 284,
         "secret": 30,
-        "internal": 171
+        "internal": 172
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 337
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 458,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -44,7 +44,7 @@
         "mail": 11,
         "media": 2,
         "messaging": 22,
-        "modules": 98,
+        "modules": 99,
         "moliboo": 33,
         "newsroom": 3,
         "notifications": 12,
@@ -1598,6 +1598,19 @@
       "replication": "non-replicable",
       "classificationRule": "R-calls",
       "classificationSource": "rule"
+    },
+    {
+      "table": "greenfield_catalogue_delistings",
+      "introducedIn": "187_catalogue_delisting.sql",
+      "source": "migration",
+      "owner": "modules",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "internal",
+      "replication": "non-replicable",
+      "classificationRule": "R-catalogue-delistings",
+      "classificationSource": "rule",
+      "notes": "Operator delisting episodes with actor and reason; local catalogue governance, never public catalogue content."
     },
     {
       "table": "greenfield_chat_folder_items",
