@@ -6,7 +6,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {ingestProductManifest} from '../ingest.js'
 import {projectGreenfieldProduct} from '../mapping.js'
-import {validateMpsFrontendArtifact} from '../frontend.js'
+import {UTILITY_CONVERTER_CATEGORIES, validateMpsFrontendArtifact} from '../frontend.js'
 import {toMpsEventType} from '../adapters.js'
 import {greenfieldBackendModeFromMps, registryKindFromDeclared} from '../kinds.js'
 
@@ -382,6 +382,14 @@ test('utility panels are bounded shell-owned declarations', () => {
     view(a).states = {empty: timer}
   })
   assert.equal(inState.ok, true, inState.diagnostics.map(i => i.message).join('; '))
+  assert.deepEqual([...UTILITY_CONVERTER_CATEGORIES], [
+    'length', 'mass', 'temperature', 'volume', 'area', 'speed',
+    'time', 'data', 'pressure', 'energy', 'power', 'angle',
+  ])
+  for (const category of UTILITY_CONVERTER_CATEGORIES) {
+    const result = validateFrontendMutation(a => add(a, [{...conv, category}], ['ui.utilityConverter@1']))
+    assert.equal(result.ok, true, category + ': ' + result.diagnostics.map(i => i.message).join('; '))
+  }
   const rejected = (mutator: (artifact: Record<string, unknown>) => void) => {
     const bad = validateFrontendMutation(mutator)
     assert.equal(bad.diagnostics.some(i => i.code === 'MPS-FRONTEND-UTILITY-001'), true,
@@ -391,6 +399,15 @@ test('utility panels are bounded shell-owned declarations', () => {
     [[{id: 'timer', type: 'utilityTimer', presets: [999999]}], ['ui.utilityTimer@1']],
     [[{id: 'calc', type: 'utilityCalculator', formula: '1+1'}], ['ui.utilityCalculator@1']],
     [[{id: 'conv', type: 'utilityConverter', category: 'currency'}], ['ui.utilityConverter@1']],
+    // Category is never coerced: ["volume"] stringifies to a listed name,
+    // and native rejects a non-string category on device.
+    [[{...conv, category: ['volume']}], ['ui.utilityConverter@1']],
+    [[{...conv, category: {name: 'volume'}}], ['ui.utilityConverter@1']],
+    [[{...conv, category: 1}], ['ui.utilityConverter@1']],
+    // Ids, presets and accessibility labels are typed, not stringified.
+    [[{...timer, id: ['timer']}], ['ui.utilityTimer@1']],
+    [[{...timer, presets: ['60']}], ['ui.utilityTimer@1']],
+    [[{...calc, accessibility: {label: ['Calculator']}}], ['ui.utilityCalculator@1']],
     [[{id: 'timer', type: 'utilityTimer'}], []],
     // Ids are state keys: duplicates and a 17th utility are rejected.
     [[timer, {...calc, id: 'timer'}], allCaps],
@@ -413,6 +430,30 @@ test('utility panels are bounded shell-owned declarations', () => {
   ] as const) {
     rejected(a => add(a, [...nodes], [...caps]))
   }
+  // Component type is never coerced either: an array type that stringifies
+  // to a utility name is an unknown component, not a utility that slips
+  // past the per-kind checks (a converter with no category at all), and an
+  // array recordList type cannot smuggle a utility into a template.
+  for (const node of [
+    {id: 'conv', type: ['utilityConverter']},
+    {id: 'calc', type: ['utilityCalculator']},
+    {id: 'timer', type: ['utilityTimer']},
+    {id: 'rows', type: ['recordList'], children: [timer]},
+    {id: 'conv', type: 1},
+  ]) {
+    const bad = validateFrontendMutation(a => add(a, [node], allCaps))
+    assert.equal(bad.ok, false)
+    assert.equal(bad.diagnostics.some(i => i.code === 'MPS-FRONTEND-115'), true,
+      bad.diagnostics.map(i => `${i.code} ${i.path}`).join('; ') || 'accepted')
+  }
+  // Capability references are typed too: a nested array declares nothing.
+  const badCapability = validateFrontendMutation(a => {
+    add(a, [conv], [])
+    a.capabilities = {required: [['ui.utilityConverter@1']]}
+  })
+  assert.equal(badCapability.ok, false)
+  assert.equal(badCapability.diagnostics.some(i => i.code === 'MPS-FRONTEND-110'), true,
+    badCapability.diagnostics.map(i => `${i.code} ${i.path}`).join('; ') || 'accepted')
   // Duplicates are document-wide: a state or fallback cannot reuse a root id.
   rejected(a => { add(a, [timer], ['ui.utilityTimer@1']); view(a).states = {empty: timer} })
   rejected(a => add(a, [timer, {id: 'wrap', type: 'section', fallback: timer}], ['ui.utilityTimer@1']))
