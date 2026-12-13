@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-12T23:19:39.845Z for branch `fix/screen-event-privacy-1212`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-13T12:06:05.408Z for branch `feat/moliboo-unique-dna-slice-a-1213`; this does not claim deployment.
 
 - Runtime method routes: 1818
 - Application routes: 1296
@@ -42223,7 +42223,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`, `the`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
 - Events produced: none observed
@@ -42370,7 +42370,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `401`, `403`, `404`, `500`
-- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`, `the`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
 - Events produced: none observed
@@ -42419,7 +42419,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`, `the`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
 - Events produced: none observed
@@ -42468,7 +42468,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Response schema: not declared in Fastify
 - Success codes: `200`
 - Expected errors: `400`, `401`, `403`, `404`, `409`, `500`
-- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
+- Database reads: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`, `the`
 - Database writes: `greenfield_moliboo_genesis_certificates`, `greenfield_moliboo_genesis_dna`, `greenfield_moliboo_genesis_instances`
 - Storage: none observed
 - Events produced: none observed

@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/screen-event-privacy-1212",
-      "sourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658",
-      "capturedAt": "2026-12-12T23:19:39.845Z",
+      "branch": "feat/moliboo-unique-dna-slice-a-1213",
+      "sourceSha256": "c8e82022d5b93aac9926aa57cdb8ee16f45e4c47c22cf56c3c2db102d70a08d1",
+      "capturedAt": "2026-12-13T12:06:05.408Z",
       "routeCount": 1818
     },
     "status": "PASS"
@@ -95621,7 +95621,8 @@
         "reads": [
           "greenfield_moliboo_genesis_certificates",
           "greenfield_moliboo_genesis_dna",
-          "greenfield_moliboo_genesis_instances"
+          "greenfield_moliboo_genesis_instances",
+          "the"
         ],
         "writes": [
           "greenfield_moliboo_genesis_certificates",
@@ -95944,7 +95945,8 @@
         "reads": [
           "greenfield_moliboo_genesis_certificates",
           "greenfield_moliboo_genesis_dna",
-          "greenfield_moliboo_genesis_instances"
+          "greenfield_moliboo_genesis_instances",
+          "the"
         ],
         "writes": [
           "greenfield_moliboo_genesis_certificates",
@@ -96062,7 +96064,8 @@
         "reads": [
           "greenfield_moliboo_genesis_certificates",
           "greenfield_moliboo_genesis_dna",
-          "greenfield_moliboo_genesis_instances"
+          "greenfield_moliboo_genesis_instances",
+          "the"
         ],
         "writes": [
           "greenfield_moliboo_genesis_certificates",
@@ -96175,7 +96178,8 @@
         "reads": [
           "greenfield_moliboo_genesis_certificates",
           "greenfield_moliboo_genesis_dna",
-          "greenfield_moliboo_genesis_instances"
+          "greenfield_moliboo_genesis_instances",
+          "the"
         ],
         "writes": [
           "greenfield_moliboo_genesis_certificates",
@@ -188446,6 +188450,29 @@
         "POST /v1/me/moliboo/genesis/reveal"
       ],
       "orphanCandidate": false,
+      "writeOnlyCandidate": false,
+      "readOnlyCandidate": false
+    },
+    {
+      "name": "greenfield_moliboo_genesis_trait_claims",
+      "columns": [],
+      "primaryKey": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "uniqueConstraints": [],
+      "sourceState": "declared-in-migration-not-yet-captured-in-production",
+      "purpose": "application state for greenfield moliboo genesis trait claims",
+      "ownershipColumns": [],
+      "softDelete": false,
+      "timestamps": [],
+      "migrationIntroduced": "187_moliboo_genesis_uniqueness.sql",
+      "sourceReads": [],
+      "sourceWrites": [],
+      "jobReads": [],
+      "jobWrites": [],
+      "routeReads": [],
+      "routeWrites": [],
+      "orphanCandidate": true,
       "writeOnlyCandidate": false,
       "readOnlyCandidate": false
     },
