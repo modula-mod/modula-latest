@@ -13,6 +13,12 @@ import {
   verifyMarketplaceCertificateSignature,
   type MarketplaceCertificateType,
 } from './certificates.js'
+import {
+  buildMolibooWardrobeCatalogueItem,
+  MOLIBOO_WARDROBE_CATALOGUE_SCHEMA,
+  type MolibooWardrobeAccess,
+} from './p0-catalogue.js'
+import {SLOTS} from '../moliboo-game/rules.js'
 
 type Exec = Kysely<any> | Transaction<any>
 
@@ -99,6 +105,8 @@ type ItemRow = {
   item_type: string
   character_id: string | null
   active: boolean
+  wearable?: boolean
+  revoked_at?: Date | null
 }
 
 type CharacterRow = {
@@ -164,8 +172,10 @@ export type MarketplaceListing = {
   creatorCharacterId: string | null
   editionId: string | null
   accessoryId: string | null
-  priceAmountMinor: number | null
-  priceCurrency: string
+  /** Admin create responses only. Public P0 reads omit prices entirely:
+   * no payment rails have been chosen, so a price is not an offer. */
+  priceAmountMinor?: number | null
+  priceCurrency?: string
   distributionModel: string
   rarity: string | null
   supplyTotal: number | null
@@ -198,8 +208,10 @@ export type MarketplaceAccessory = {
   slot: string
   rarity: string
   iconKey: string
-  priceAmountMinor: number | null
-  priceCurrency: string
+  /** Admin create responses only. Public P0 reads omit prices entirely:
+   * no payment rails have been chosen, so a price is not an offer. */
+  priceAmountMinor?: number | null
+  priceCurrency?: string
   distributionModel: string
   active: boolean
   createdAt: string
@@ -281,6 +293,7 @@ function characterSummary(row: CharacterRow | null) {
 function listingDto(
   row: ListingRow,
   target: Record<string, unknown> | null,
+  options: {includePrice?: boolean} = {},
 ): MarketplaceListing {
   return {
     listingId: row.listing_id,
@@ -290,8 +303,9 @@ function listingDto(
     creatorCharacterId: row.creator_character_id,
     editionId: row.edition_id,
     accessoryId: row.accessory_id,
-    priceAmountMinor: row.price_amount_minor,
-    priceCurrency: row.price_currency,
+    ...(options.includePrice
+      ? {priceAmountMinor: row.price_amount_minor, priceCurrency: row.price_currency}
+      : {}),
     distributionModel: row.distribution_model,
     rarity: row.rarity,
     supplyTotal: row.supply_total,
@@ -319,7 +333,11 @@ function editionDto(row: EditionRow, character: CharacterRow | null): Marketplac
   }
 }
 
-function accessoryDto(row: AccessoryRow, item: ItemRow): MarketplaceAccessory {
+function accessoryDto(
+  row: AccessoryRow,
+  item: ItemRow,
+  options: {includePrice?: boolean} = {},
+): MarketplaceAccessory {
   return {
     accessoryId: row.accessory_id,
     itemId: row.item_id,
@@ -328,8 +346,9 @@ function accessoryDto(row: AccessoryRow, item: ItemRow): MarketplaceAccessory {
     slot: item.slot,
     rarity: item.rarity,
     iconKey: item.icon_key,
-    priceAmountMinor: row.price_amount_minor,
-    priceCurrency: row.price_currency,
+    ...(options.includePrice
+      ? {priceAmountMinor: row.price_amount_minor, priceCurrency: row.price_currency}
+      : {}),
     distributionModel: row.distribution_model,
     active: row.active,
     createdAt: row.created_at.toISOString(),
@@ -500,6 +519,44 @@ function requiredCharacterId(value: unknown, field: string): string {
  *   inside one transaction; the edition_number UNIQUE guard is the
  *   final backstop against a double claim.
  */
+
+/** Statuses a public caller may ever see. Caller-supplied status is not
+ * accepted on public reads: draft, paused, withdrawn, upcoming and closed
+ * rows are not public because someone asked for them by name. */
+const PUBLIC_LISTING_STATUSES = ['active', 'sold_out'] as const
+const PUBLIC_EDITION_STATUSES = ['active', 'sold_out'] as const
+
+/**
+ * The P0 accessory fence (083 audit, 2026-12-13). A marketplace accessory
+ * grants inventory on acquire, so only a free, active, wearable,
+ * unrevoked cosmetic may ever be one. Earnable items stay earned through
+ * their exact quest (the shop is not a shortcut around care), premium
+ * items stay out until payment rails are separately chosen, and character
+ * items are never accessories. Checked at create, at listing, on public
+ * reads and again at acquire, so a row created before this fence fails
+ * closed instead of being grandfathered in.
+ */
+function isP0AccessoryItem(item: ItemRow): boolean {
+  return item.item_type === 'cosmetic'
+    && item.access === 'free'
+    && item.active
+    && item.wearable !== false
+    && !item.revoked_at
+}
+
+function requireP0AccessoryItem(item: ItemRow): void {
+  if (item.item_type !== 'cosmetic') {
+    fail('VALIDATION_FAILED', 'Only cosmetic items can be marketplace accessories')
+  }
+  if (!item.active) fail('VALIDATION_FAILED', 'Only active items can be marketplace accessories')
+  if (item.access !== 'free') {
+    fail('VALIDATION_FAILED', 'Only free items can be marketplace accessories; earnable items are earned through their quest and premium items are not offered')
+  }
+  if (item.wearable === false || item.revoked_at) {
+    fail('VALIDATION_FAILED', 'Only wearable, unrevoked items can be marketplace accessories')
+  }
+}
+
 export class MolibooMarketplaceService {
   constructor(private readonly db: ModulaDb) {}
 
@@ -526,7 +583,8 @@ export class MolibooMarketplaceService {
     const characterId = input.characterId === undefined || input.characterId === null || input.characterId === ''
       ? null
       : requiredCharacterId(input.characterId, 'characterId')
-    const status = optionalEnum(input.status, 'status', LISTING_STATUSES) ?? 'active'
+    // input.status is deliberately not honoured on a public read.
+    void input.status
     let query = this.exec
       .selectFrom('greenfield_moliboo_marketplace_listings as listing')
       .leftJoin('greenfield_moliboo_characters as character', 'character.character_id', 'listing.character_id')
@@ -562,14 +620,45 @@ export class MolibooMarketplaceService {
         'edition.name as edition_name',
         'edition.supply_total as edition_supply_total',
         'edition.claimed_count as edition_claimed_count',
+        'edition.status as edition_status',
         'accessory.accessory_id as accessory_row_id',
         'accessory.sku as accessory_sku',
         'item.name as item_name',
         'item.slot as item_slot',
         'item.rarity as item_rarity',
         'item.icon_key as item_icon_key',
+        'accessory.active as accessory_active',
+        'accessory.distribution_model as accessory_distribution',
+        'item.access as item_access',
+        'item.item_type as item_item_type',
+        'item.active as item_active',
+        'item.wearable as item_wearable',
+        'item.revoked_at as item_revoked_at',
       ])
-      .where('listing.status', '=', status)
+      .where('listing.status', 'in', [...PUBLIC_LISTING_STATUSES])
+      // An accessory listing is public only while the listing and the
+      // accessory itself pass the P0 fence; legacy earnable/premium rows
+      // and legacy non-open listings (an unprovable scarcity claim, since
+      // accessory supply is enforced nowhere) fail closed.
+      .where(eb => eb.or([
+        eb('listing.listing_type', '!=', 'accessory'),
+        eb.and([
+          eb('listing.distribution_model', '=', 'open'),
+          eb('accessory.active', '=', true),
+          eb('accessory.distribution_model', '=', 'open'),
+          eb('item.item_type', '=', 'cosmetic'),
+          eb('item.access', '=', 'free'),
+          eb('item.active', '=', true),
+          eb('item.wearable', '=', true),
+          eb('item.revoked_at', 'is', null),
+        ]),
+      ]))
+      // A limited-edition listing must not expose an edition that a
+      // direct public edition read would hide (upcoming/closed).
+      .where(eb => eb.or([
+        eb('listing.listing_type', '!=', 'limited_edition'),
+        eb('edition.status', 'in', [...PUBLIC_EDITION_STATUSES]),
+      ]))
     if (kind) query = query.where('listing.listing_type', '=', kind)
     if (rarity) query = query.where('listing.rarity', '=', rarity)
     if (distribution) query = query.where('listing.distribution_model', '=', distribution)
@@ -604,8 +693,35 @@ export class MolibooMarketplaceService {
   async getListing(listingIdInput: unknown): Promise<MarketplaceListing> {
     const listingId = requiredUuid(listingIdInput, 'listingId')
     const row = await this.loadListingRow(this.exec, listingId)
-    if (!row) fail('NOT_FOUND', 'Marketplace listing not found')
+    if (!row || !(PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status)) {
+      fail('NOT_FOUND', 'Marketplace listing not found')
+    }
+    if (row.listing_type === 'accessory' && !this.publicAccessoryListing(row as any)) {
+      fail('NOT_FOUND', 'Marketplace listing not found')
+    }
+    if (row.listing_type === 'limited_edition'
+      && !(PUBLIC_EDITION_STATUSES as readonly string[]).includes((row as any).edition_status)) {
+      fail('NOT_FOUND', 'Marketplace listing not found')
+    }
     return listingDto(row, listingTarget(row as unknown as Record<string, any>))
+  }
+
+  private publicAccessoryListing(row: Record<string, any>): boolean {
+    return row.distribution_model === 'open'
+      && row.accessory_active === true
+      && row.accessory_distribution === 'open'
+      && isP0AccessoryItem({
+        item_id: '', name: '', slot: '', rarity: '', icon_key: '', character_id: null,
+        access: row.item_access, item_type: row.item_item_type, active: row.item_active,
+        wearable: row.item_wearable, revoked_at: row.item_revoked_at,
+      })
+  }
+
+  /** Admin create response: the row just created, whatever its status. */
+  private async listingById(listingId: string): Promise<MarketplaceListing> {
+    const row = await this.loadListingRow(this.exec, listingId)
+    if (!row) fail('NOT_FOUND', 'Marketplace listing not found')
+    return listingDto(row, listingTarget(row as unknown as Record<string, any>), {includePrice: true})
   }
 
   async listEditions(input: {cursor?: unknown; limit?: unknown; characterId?: unknown; status?: unknown} = {}) {
@@ -614,7 +730,7 @@ export class MolibooMarketplaceService {
     const characterId = input.characterId === undefined || input.characterId === null || input.characterId === ''
       ? null
       : requiredCharacterId(input.characterId, 'characterId')
-    const status = optionalEnum(input.status, 'status', EDITION_STATUSES)
+    void input.status // public statuses are forced, never caller-chosen
     let query = this.exec
       .selectFrom('greenfield_moliboo_marketplace_editions as edition')
       .leftJoin('greenfield_moliboo_characters as character', 'character.character_id', 'edition.character_id')
@@ -626,8 +742,8 @@ export class MolibooMarketplaceService {
         'character.family_id as character_family_id',
         'character.series as character_series',
       ])
+    query = query.where('edition.status', 'in', [...PUBLIC_EDITION_STATUSES])
     if (characterId) query = query.where('edition.character_id', '=', characterId)
-    if (status) query = query.where('edition.status', '=', status)
     if (after) {
       query = query.where(eb =>
         eb.or([
@@ -668,6 +784,26 @@ export class MolibooMarketplaceService {
       ])
       .where('edition.edition_id', '=', editionId)
       .executeTakeFirst()
+    if (!row || !(PUBLIC_EDITION_STATUSES as readonly string[]).includes((row as any).status)) {
+      fail('NOT_FOUND', 'Marketplace edition not found')
+    }
+    return editionDto(row as unknown as EditionRow, characterRowFrom(row as any))
+  }
+
+  private async editionById(editionId: string): Promise<MarketplaceEdition> {
+    const row = await this.exec
+      .selectFrom('greenfield_moliboo_marketplace_editions as edition')
+      .leftJoin('greenfield_moliboo_characters as character', 'character.character_id', 'edition.character_id')
+      .selectAll('edition')
+      .select([
+        'character.character_number as character_number',
+        'character.character_key as character_key',
+        'character.display_name as character_display_name',
+        'character.family_id as character_family_id',
+        'character.series as character_series',
+      ])
+      .where('edition.edition_id', '=', editionId)
+      .executeTakeFirst()
     if (!row) fail('NOT_FOUND', 'Marketplace edition not found')
     return editionDto(row as unknown as EditionRow, characterRowFrom(row as any))
   }
@@ -684,8 +820,19 @@ export class MolibooMarketplaceService {
         'item.slot as item_slot',
         'item.rarity as item_rarity',
         'item.icon_key as item_icon_key',
+        'item.access as item_access',
+        'item.item_type as item_item_type',
+        'item.active as item_active',
+        'item.wearable as item_wearable',
+        'item.revoked_at as item_revoked_at',
       ])
       .where('accessory.active', '=', true)
+      .where('accessory.distribution_model', '=', 'open')
+      .where('item.item_type', '=', 'cosmetic')
+      .where('item.access', '=', 'free')
+      .where('item.active', '=', true)
+      .where('item.wearable', '=', true)
+      .where('item.revoked_at', 'is', null)
     if (after) {
       query = query.where(eb =>
         eb.or([
@@ -711,11 +858,13 @@ export class MolibooMarketplaceService {
           name: (row as any).item_name,
           slot: (row as any).item_slot,
           rarity: (row as any).item_rarity,
-          access: '',
+          access: (row as any).item_access,
           icon_key: (row as any).item_icon_key,
-          item_type: 'cosmetic',
+          item_type: (row as any).item_item_type,
           character_id: null,
-          active: true,
+          active: (row as any).item_active,
+          wearable: (row as any).item_wearable,
+          revoked_at: (row as any).item_revoked_at,
         }),
       ),
       nextCursor: hasMore ? encodeCursor(page.at(-1)!.created_at, page.at(-1)!.accessory_id) : null,
@@ -726,8 +875,79 @@ export class MolibooMarketplaceService {
   async getAccessory(accessoryIdInput: unknown): Promise<MarketplaceAccessory> {
     const accessoryId = requiredUuid(accessoryIdInput, 'accessoryId')
     const row = await this.loadAccessoryRow(this.exec, accessoryId)
-    if (!row) fail('NOT_FOUND', 'Marketplace accessory not found')
+    if (!row || !row.accessory.active || row.accessory.distribution_model !== 'open'
+      || !isP0AccessoryItem(row.item)) {
+      fail('NOT_FOUND', 'Marketplace accessory not found')
+    }
     return accessoryDto(row.accessory, row.item)
+  }
+
+  /**
+   * Read-only P0 wardrobe catalogue over the server rows that already
+   * exist: active, wearable, unrevoked cosmetics whose access is free or
+   * earnable (migration 083 seed truth: 36 free + 27 earnable). Premium
+   * rows, character rows, buffs, skills and quests-as-goods are excluded
+   * by construction; the #720 district wardrobe is not in the server
+   * catalogue and is not represented here until real rows exist.
+   *
+   * No prices, supply, rarity, checkout or grant: free means usable
+   * without an inventory row, earnable names its direct exact-piece quest
+   * (never a surprise pool), and owned appears only for the authenticated
+   * caller's own unrevoked inventory.
+   */
+  async wardrobeCatalogue(
+    accountId: string | null,
+    input: {slot?: unknown; family?: unknown; access?: unknown} = {},
+  ) {
+    const slot = input.slot === undefined || input.slot === null || input.slot === ''
+      ? null : requiredEnum(input.slot, 'slot', SLOTS)
+    const access = input.access === undefined || input.access === null || input.access === ''
+      ? null : requiredEnum(input.access, 'access', ['free', 'earnable'] as const)
+    const family = input.family === undefined || input.family === null || input.family === ''
+      ? null : requiredText(input.family, 'family', 64)
+    const rows = await sql<{
+      item_id: string; name: string; slot: string; access: MolibooWardrobeAccess
+      family: string | null; set_id: string | null; icon_key: string; palette: string[]
+    }>`
+      SELECT item_id, name, slot, access, family, set_id, icon_key, palette
+      FROM greenfield_moliboo_items
+      WHERE active AND wearable AND revoked_at IS NULL
+        AND item_type = 'cosmetic' AND access IN ('free', 'earnable')
+        AND (${slot}::text IS NULL OR slot = ${slot})
+        AND (${access}::text IS NULL OR access = ${access})
+        AND (${family}::text IS NULL OR family = ${family})
+      ORDER BY sort_order, item_id`.execute(this.exec)
+    const quests = await sql<{quest_id: string; reward: any}>`
+      SELECT quest_id, reward FROM greenfield_moliboo_quests
+      WHERE active AND reward->>'type' = 'item'
+      ORDER BY sort_order, quest_id`.execute(this.exec)
+    const unlockQuest = new Map<string, string>()
+    for (const quest of quests.rows) {
+      const itemId = quest.reward?.itemId
+      if (typeof itemId === 'string' && !unlockQuest.has(itemId)) unlockQuest.set(itemId, quest.quest_id)
+    }
+    const owned = new Set<string>()
+    if (accountId) {
+      const inventory = await sql<{item_id: string}>`
+        SELECT item_id FROM greenfield_moliboo_inventory
+        WHERE account_id = ${accountId} AND revoked_at IS NULL`.execute(this.exec)
+      for (const row of inventory.rows) owned.add(row.item_id)
+    }
+    return {
+      schema: MOLIBOO_WARDROBE_CATALOGUE_SCHEMA,
+      items: rows.rows.map(row => buildMolibooWardrobeCatalogueItem({
+        itemId: row.item_id,
+        name: row.name,
+        slot: row.slot,
+        family: row.family,
+        setId: row.set_id,
+        iconKey: row.icon_key,
+        palette: Array.isArray(row.palette) ? row.palette : [],
+        access: row.access,
+        owned: owned.has(row.item_id),
+        unlockQuestId: unlockQuest.get(row.item_id) ?? null,
+      })),
+    }
   }
 
   // ---- admin catalogue management ----
@@ -761,7 +981,7 @@ export class MolibooMarketplaceService {
         updated_at: now,
       })
       .execute()
-    return this.getEdition(editionId)
+    return this.editionById(editionId)
   }
 
   async createAccessory(_adminAccountId: string, input: unknown): Promise<MarketplaceAccessory> {
@@ -785,10 +1005,12 @@ export class MolibooMarketplaceService {
       .where('item_id', '=', itemId)
       .executeTakeFirst()
     if (!item) fail('NOT_FOUND', 'Moliboo item not found')
-    if ((item as unknown as ItemRow).item_type !== 'cosmetic') {
-      fail('VALIDATION_FAILED', 'Only cosmetic items can be marketplace accessories')
+    requireP0AccessoryItem(item as unknown as ItemRow)
+    // Accessory supply/windows are not enforced anywhere, so a limited or
+    // one-of-one label would be a claim the registry cannot prove.
+    if (distributionModel !== 'open') {
+      fail('VALIDATION_FAILED', 'Accessories are open distribution only; limited accessory supply is not enforced')
     }
-    if (!(item as unknown as ItemRow).active) fail('VALIDATION_FAILED', 'Only active items can be marketplace accessories')
     const now = new Date()
     const accessoryId = uuidv7()
     try {
@@ -810,7 +1032,9 @@ export class MolibooMarketplaceService {
       if (isUniqueViolation(error)) fail('CONFLICT', 'An accessory already exists for this item or sku')
       throw error
     }
-    return this.getAccessory(accessoryId)
+    const created = await this.loadAccessoryRow(this.exec, accessoryId)
+    if (!created) fail('NOT_FOUND', 'Marketplace accessory not found')
+    return accessoryDto(created.accessory, created.item, {includePrice: true})
   }
 
   async createListing(_adminAccountId: string, input: unknown): Promise<MarketplaceListing> {
@@ -861,6 +1085,11 @@ export class MolibooMarketplaceService {
       accessoryId = requiredUuid(body.accessoryId, 'accessoryId')
       const accessory = await this.loadAccessoryRow(this.exec, accessoryId)
       if (!accessory) fail('NOT_FOUND', 'Marketplace accessory not found')
+      requireP0AccessoryItem(accessory.item)
+      if (!accessory.accessory.active || accessory.accessory.distribution_model !== 'open'
+        || distributionModel !== 'open') {
+        fail('VALIDATION_FAILED', 'Accessory listings are open distribution only; limited accessory supply is not enforced')
+      }
     }
     if (listingType !== 'limited_edition' && body.supplyTotal !== undefined && body.supplyTotal !== null) {
       fail('VALIDATION_FAILED', 'supplyTotal only applies to limited-edition listings')
@@ -887,7 +1116,7 @@ export class MolibooMarketplaceService {
         updated_at: now,
       })
       .execute()
-    return this.getListing(listingId)
+    return this.listingById(listingId)
   }
 
   // ---- creator characters ----
@@ -1458,6 +1687,11 @@ export class MolibooMarketplaceService {
       if (!loaded) fail('NOT_FOUND', 'Marketplace accessory not found')
       const {accessory, item} = loaded
       if (!accessory.active) fail('CONFLICT', 'This accessory is not available')
+      // Re-checked here, not only at create: a legacy accessory row over
+      // an earnable/premium/revoked item must never grant inventory.
+      if (accessory.distribution_model !== 'open' || !isP0AccessoryItem(item)) {
+        fail('CONFLICT', 'This accessory is not available')
+      }
       if (accessory.price_amount_minor !== null && accessory.price_amount_minor > 0) {
         fail('PURCHASE_NOT_AVAILABLE', PURCHASE_NOT_AVAILABLE_MESSAGE)
       }
@@ -1472,7 +1706,7 @@ export class MolibooMarketplaceService {
         if (listingRow.accessory_id !== accessoryId) {
           fail('VALIDATION_FAILED', 'Listing does not offer this accessory')
         }
-        if (listingRow.status !== 'active') {
+        if (listingRow.status !== 'active' || listingRow.distribution_model !== 'open') {
           fail('CONFLICT', 'Listing is not active')
         }
         if (listingRow.price_amount_minor !== null && listingRow.price_amount_minor > 0) {
@@ -1666,12 +1900,20 @@ export class MolibooMarketplaceService {
         'edition.name as edition_name',
         'edition.supply_total as edition_supply_total',
         'edition.claimed_count as edition_claimed_count',
+        'edition.status as edition_status',
         'accessory.accessory_id as accessory_row_id',
         'accessory.sku as accessory_sku',
         'item.name as item_name',
         'item.slot as item_slot',
         'item.rarity as item_rarity',
         'item.icon_key as item_icon_key',
+        'accessory.active as accessory_active',
+        'accessory.distribution_model as accessory_distribution',
+        'item.access as item_access',
+        'item.item_type as item_item_type',
+        'item.active as item_active',
+        'item.wearable as item_wearable',
+        'item.revoked_at as item_revoked_at',
       ])
       .where('listing.listing_id', '=', listingId)
       .executeTakeFirst()
@@ -1693,6 +1935,8 @@ export class MolibooMarketplaceService {
         'item.item_type as row_item_type',
         'item.character_id as row_item_character_id',
         'item.active as row_item_active',
+        'item.wearable as row_item_wearable',
+        'item.revoked_at as row_item_revoked_at',
       ])
       .where('accessory.accessory_id', '=', accessoryId)
       .executeTakeFirst()
@@ -1709,6 +1953,8 @@ export class MolibooMarketplaceService {
         item_type: (row as any).row_item_type,
         character_id: (row as any).row_item_character_id,
         active: (row as any).row_item_active,
+        wearable: (row as any).row_item_wearable,
+        revoked_at: (row as any).row_item_revoked_at,
       } as ItemRow,
     }
   }

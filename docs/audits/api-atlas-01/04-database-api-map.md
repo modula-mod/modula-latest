@@ -9,7 +9,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Production tables: 592
 - Tables with API/worker source references: 566
 - Orphan candidates requiring manual confirmation: 26
-- Write-only candidates: 46
+- Write-only candidates: 47
 - Read-only candidates: 41
 
 ## Table inventory
@@ -4481,8 +4481,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `161_m12_m13_sync_keys.sql`
 - Routes reading: `GET /v1/me/mascot-progress`, `PATCH /v1/me/mascot-progress`
 - Routes writing: `GET /v1/me/mascot-progress`, `PATCH /v1/me/mascot-progress`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/mascot-progress/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/mascot-progress/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/mascot-progress/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/mascot-progress/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_mentions`
@@ -5535,8 +5535,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `POST /v1/moliboo/quests/:questId/claim`
 - Routes writing: `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_buff_definitions`
@@ -5569,7 +5569,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `115_moliboo_care_actions.sql`
 - Routes reading: `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`
 - Routes writing: `POST /v1/me/moliboos/:instanceId/care`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-bonding/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5603,7 +5603,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `GET /v1/admin/moliboos/marketplace/creator-characters`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters/:id/submit`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
 - Routes writing: `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/me/moliboos/marketplace/creator-characters`, `POST /v1/me/moliboos/marketplace/creator-characters/:id/submit`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5620,8 +5620,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`
 - Routes writing: `PUT /v1/me/moliboos/outfit`, `POST /v1/moliboo/characters/:characterId/equip`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_events`
@@ -5637,7 +5637,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `GET /v1/me/moliboo/events`, `POST /v1/me/moliboo/events`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`, `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`
 - Routes writing: `POST /v1/me/moliboo/events`, `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `POST /v1/moliboo/outfits`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-celebrations/service.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-celebrations/service.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-celebrations/service.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5654,8 +5654,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`
 - Routes writing: `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `POST /v1/moliboo/quests/:questId/claim`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_genesis_certificates`
@@ -5669,9 +5669,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/digest/daily`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/moliboos/certificates/:certificateId`
+- Routes reading: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/moliboos/certificates/:certificateId`
 - Routes writing: `POST /v1/admin/moliboo/certificates/:certificateId/signature`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5686,9 +5686,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
+- Routes reading: `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
 - Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5703,10 +5703,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `099_moliboo_genesis_registry.sql`
-- Routes reading: `GET /v1/me/digest/daily`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`
+- Routes reading: `GET /v1/me/digest/daily`, `GET /v1/me/export`, `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`, `GET /v1/me/moliboos/:instanceId/bonding`, `GET /v1/me/moliboos/:instanceId/care`, `POST /v1/me/moliboos/:instanceId/care`, `GET /v1/me/recap/:year`, `POST /v1/me/recap/:year/regenerate`, `POST /v1/me/recap/:year/share`
 - Routes writing: `GET /v1/me/moliboo/certificates`, `GET /v1/me/moliboo/genesis`, `POST /v1/me/moliboo/genesis/name`, `POST /v1/me/moliboo/genesis/reveal`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/account-export/service.ts`, `services/greenfield-api/src/domains/daily-digest/service.ts`, `services/greenfield-api/src/domains/moliboo-bonding/service.ts`, `services/greenfield-api/src/domains/moliboo-genesis/service.ts`, `services/greenfield-api/src/domains/recap/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-genesis/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_inventory`
@@ -5720,10 +5720,10 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `POST /v1/moliboo/quests/:questId/claim`
+- Routes reading: `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `POST /v1/moliboo/quests/:questId/claim`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_items`
@@ -5737,7 +5737,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - API/worker source writes: none observed
@@ -5756,7 +5756,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
 - Routes writing: `POST /v1/admin/moliboos/marketplace/accessories`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5773,7 +5773,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`
 - Routes writing: `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5790,7 +5790,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`
 - Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5807,7 +5807,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/moliboos/marketplace/certificates/:certificateId`
 - Routes writing: `POST /v1/admin/moliboos/marketplace/certificates/:certificateId/signature`, `POST /v1/admin/moliboos/marketplace/creator-characters/:id/review`, `POST /v1/me/moliboos/marketplace/adoptions`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5824,7 +5824,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`
 - Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5841,7 +5841,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: `POST /v1/admin/moliboos/marketplace/editions`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/adoptions`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/moliboos/marketplace/editions`, `GET /v1/moliboos/marketplace/editions/:editionId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
 - Routes writing: `POST /v1/admin/moliboos/marketplace/editions`, `POST /v1/me/moliboos/marketplace/adoptions`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5875,9 +5875,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `112_moliboo_marketplace.sql`
 - Routes reading: none observed
 - Routes writing: `POST /v1/me/moliboos/marketplace/adoptions`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`
+- API/worker source reads: none observed
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
-- Disposition: active read/write or ledger/schema table
+- Disposition: WRITE-ONLY CANDIDATE
 
 ### `greenfield_moliboo_outfit_sets`
 
@@ -5943,8 +5943,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`
 - Routes writing: `POST /v1/moliboo/activities/complete`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `POST /v1/moliboo/outfits`, `POST /v1/moliboo/quests/:questId/claim`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_moliboo_quests`
@@ -5958,9 +5958,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`
+- Routes reading: `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
 
@@ -5994,8 +5994,8 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Migration introduced: `083_moliboo_game_systems.sql`
 - Routes reading: `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/outfits`, `POST /v1/moliboo/outfits`, `DELETE /v1/moliboo/outfits/:outfitId`, `PATCH /v1/moliboo/outfits/:outfitId`
 - Routes writing: `POST /v1/moliboo/outfits`, `DELETE /v1/moliboo/outfits/:outfitId`, `PATCH /v1/moliboo/outfits/:outfitId`
-- API/worker source reads: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
-- API/worker source writes: `services/greenfield-api/src/domains/account-export/moliboo-data.ts`, `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`
 - Disposition: active read/write or ledger/schema table
 
 ### `greenfield_mps_ingestions`
