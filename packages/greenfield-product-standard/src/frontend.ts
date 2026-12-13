@@ -12,6 +12,7 @@ const COMPONENTS = new Set([
   'section', 'text', 'label', 'metadata', 'badge', 'image', 'icon', 'divider', 'stack', 'row', 'grid', 'scroll',
   'recordList', 'recordRow', 'field', 'button', 'menu', 'search', 'filter', 'sort', 'tabs', 'picker', 'toolbar',
   'emptyState', 'errorState', 'loadingState', 'media', 'progress',
+  'utilityTimer', 'utilityCalculator', 'utilityConverter',
   ...PRODUCT_UI_PRIMITIVES,
 ])
 // Vault-compat (MPS PR #11, standalone modula-product-standard c8d8721):
@@ -35,6 +36,14 @@ const FORBIDDEN_FIELDS = new Set([
   'script', 'rawjs', 'rawhtml', 'html', 'jsx', 'tsx', 'css', 'style', 'remotebundle', 'remoteentry',
   'customcomponentname', 'webview', 'unsafewebview', 'networkurl', 'eval',
 ])
+// Shell-owned utilities: packages declare a kind and bounded options only.
+// No formula, factor, code, action, binding or child tree is accepted; the
+// native host owns arithmetic, conversion tables and private state.
+const UTILITY_CAPABILITIES: Record<string, string> = {
+  utilityTimer: 'ui.utilityTimer@1',
+  utilityCalculator: 'ui.utilityCalculator@1',
+  utilityConverter: 'ui.utilityConverter@1',
+}
 const ROUTE_PATTERN = /^\/$|^\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*)(?:\/(?:[a-z0-9-]+|:[a-z][a-zA-Z0-9]*))*\/?$/
 const SHA256_PATTERN = /^[a-f0-9]{64}$/
 const SAFE_PATH_PATTERN = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[A-Za-z0-9._/-]+$/
@@ -264,6 +273,20 @@ function inspectComponent(value: unknown, path: string, actions: Set<string>, re
     if (requirement && !capabilities.has(formatHostCapabilityReference(requirement))) {
       diagnostics.push(error('MPS-FRONTEND-SEMANTIC-002', `${path}/capability`, 'Semantic component capability must be declared by the frontend artifact.'))
     }
+  }
+  const utilityCapability = UTILITY_CAPABILITIES[String(value.type)]
+  if (utilityCapability) {
+    const allowed = new Set(['id', 'type', 'text', 'accessibility', 'presets', 'category'])
+    const bad = Object.keys(value).some(key => !allowed.has(key))
+      || typeof value.id !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(value.id)
+      || !capabilities.has(utilityCapability)
+      || (value.type === 'utilityTimer' && value.presets !== undefined
+        && (!Array.isArray(value.presets) || value.presets.length > 8
+          || value.presets.some(item => typeof item !== 'number' || item < 1 || item > 86400)))
+      || (value.type === 'utilityConverter' && !['length', 'mass', 'temperature'].includes(String(value.category)))
+      || (value.type !== 'utilityTimer' && value.presets !== undefined)
+      || (value.type !== 'utilityConverter' && value.category !== undefined)
+    if (bad) diagnostics.push(error('MPS-FRONTEND-UTILITY-001', path, 'Utility panel declaration is invalid or undeclared.'))
   }
   if (typeof value.action === 'string' && !actions.has(value.action)) diagnostics.push(error('MPS-FRONTEND-116', `${path}/action`, 'Frontend component references an unknown action.'))
   for (const key of ['actionId', 'submitActionId', 'restoreActionId', 'rowActionId', 'moveActionId']) {

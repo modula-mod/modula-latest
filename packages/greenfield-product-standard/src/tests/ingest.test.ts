@@ -362,3 +362,24 @@ test('legacy module.manifest.json keeps a monetisation declaration through the a
   assert.equal(result.product?.monetisation?.mode, 'premium')
   assert.equal(result.product?.monetisation?.premium?.priceMinor, 299)
 })
+
+test('utility panels are bounded shell-owned declarations', () => {
+  const add = (artifact: Record<string, unknown>, node: unknown, capabilities: string[]) => {
+    artifact.capabilities = {required: capabilities}
+    const views = artifact.views as Record<string, unknown>[]
+    const root = views[0]!.root as Record<string, unknown>
+    ;(root.children as unknown[]).push(node)
+  }
+  const ok = validateFrontendMutation(a => add(a,
+    {id: 'timer', type: 'utilityTimer', text: 'Timer', presets: [60, 300]}, ['ui.utilityTimer@1']))
+  assert.equal(ok.ok, true, ok.diagnostics.map(i => i.message).join('; '))
+  for (const [node, caps] of [
+    [{id: 'timer', type: 'utilityTimer', presets: [999999]}, ['ui.utilityTimer@1']],
+    [{id: 'calc', type: 'utilityCalculator', formula: '1+1'}, ['ui.utilityCalculator@1']],
+    [{id: 'conv', type: 'utilityConverter', category: 'currency'}, ['ui.utilityConverter@1']],
+    [{id: 'timer', type: 'utilityTimer'}, []],
+  ] as const) {
+    const bad = validateFrontendMutation(a => add(a, node, [...caps]))
+    assert.equal(bad.diagnostics.some(i => i.code === 'MPS-FRONTEND-UTILITY-001'), true)
+  }
+})
