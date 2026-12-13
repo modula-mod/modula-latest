@@ -8,7 +8,7 @@ Reserved capability and event identifiers for the future DIMON ownership layer o
 
 > DIMON is not active yet
 
-No balances, wallets, transfers, mining, staking, or blockchain dependencies are implemented here. Slices 5-6 (2026-12-13) added inactive preparation only: a versioned canonical wardrobe asset metadata document plus digest, and chain-agnostic external adapter types with no implementation anywhere in the repository (the only fake lives inside a test). Nothing is persisted, served, minted or promoted. See `docs/architecture/dimon-slices-5-6-external-asset-refs.md`.
+No balances, wallets, transfers, mining, staking, or blockchain dependencies are implemented here. Slices 5-6 (2026-12-13) added inactive preparation only: a versioned canonical wardrobe asset metadata document plus digest, and Dimon external adapter types (opaque Dimon-owned references; no Ethereum, EVM or other chain assumed) with no implementation anywhere in the repository (the only fake lives inside a test). Nothing is persisted, served, minted or promoted. See `docs/architecture/dimon-slices-5-6-external-asset-refs.md`.
 
 ## What this package is
 

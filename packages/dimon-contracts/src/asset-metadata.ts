@@ -6,6 +6,9 @@ import {canonicalMutationJsonStringify, sha256Hex} from '@modula/greenfield-prot
  * This is a versioned document shape plus a digest, and nothing else. No
  * digest is persisted by this package, no route serves it, and it implies no
  * token, wallet, balance, mint, sale or value. DIMON is not active yet.
+ * The document is chain-free: a GreenField registry document with no
+ * address, collection, token or network field, so it assumes neither
+ * Dimon's own future formats nor Ethereum, EVM or any other chain's.
  *
  * Canonicaliser decision, recorded once and pinned by tests: new asset
  * metadata uses the strict `canonicalMutationJsonStringify` from
@@ -23,14 +26,35 @@ import {canonicalMutationJsonStringify, sha256Hex} from '@modula/greenfield-prot
  *   Personal, its DNA or certificate, a character, an essential, an earned
  *   or soulbound piece, Awakening and Specialist unlocks have no kind here
  *   and therefore cannot be described by this schema at all.
- * - No personal data: no account id, name of a person, holder, DNA or
- *   address. The creator is either `official` or an opaque public registry
- *   id — never an account id.
+ * - No personal-data field: no account id, name of a person, holder, DNA or
+ *   address. The creator is either `official` or a public registry id in
+ *   its own `modula:moliboo:creator:` namespace, and an account-UUID-shaped
+ *   suffix is refused — a bare or re-prefixed account id does not parse.
  * - No commercial state: no price, access, listing, holder or transfer
  *   history. Changing how a piece is offered never rewrites what it is.
  * - No effects: `competitiveEffects` is pinned to `none`. Buff definitions
  *   (migration 083, unvalidated JSONB beyond "is an object") are not part of
  *   a collectible's metadata.
+ * - Traits are a closed v1 vocabulary, not free-form key/value text: the
+ *   four descriptive P0 catalogue columns that are not already top-level
+ *   fields (`family`, `setId`, `iconKey`, `palette`), each with its own
+ *   value shape. There is no trait key for a holder, an account, a price,
+ *   rarity, access or a buff, and no value shape that carries a sentence
+ *   or an account UUID. A new trait key means a new schema
+ *   version. A denylist was rejected on review (2026-12-13) as bypassable.
+ * - Derivation rule, because a parser proves shape and not provenance: a
+ *   document is built only from the reviewed registry and catalogue rows
+ *   for the copy — `name` (the one free-text field, 1–80 characters as in
+ *   migration 083) is that reviewed row's name verbatim, never caller text,
+ *   a holder, a profile or a listing title, and review must refuse a row
+ *   name that carries personal data, a price or an effects claim; traits
+ *   are each non-null descriptive column of that row (palette colours
+ *   upper-cased and comma-joined in row order); registry and creator ids
+ *   are the registry's own minted columns, never copied from, derived from
+ *   or a hash of an account id. Slice 3 storage must keep those columns
+ *   separate and prove the derivation before a digest is persisted. What
+ *   this parser guarantees on untrusted input is the closed shape above;
+ *   it cannot judge what a reviewed name means.
  * - Registry issuance only (Andrei, 2026-12-13): Official numbering is
  *   Modula-only and creator runs are registry-numbered, reviewed and under
  *   binding caps, so `editionIssuance` pins all three. Self-issued scarcity
@@ -77,11 +101,23 @@ export const WARDROBE_ASSET_SLOTS = [
 
 export type WardrobeAssetSlot = (typeof WARDROBE_ASSET_SLOTS)[number]
 
+/**
+ * The whole v1 trait vocabulary: the descriptive P0 catalogue columns
+ * (migration 083) that are not already top-level fields. `family` and
+ * `setId` are nullable on a catalogue row, so traits are a subset; rarity,
+ * access, sort order, unlocks and buffs are deliberately not descriptive
+ * metadata and have no key.
+ */
+export const WARDROBE_ASSET_TRAIT_KEYS = ['family', 'iconKey', 'palette', 'setId'] as const
+
+export type WardrobeAssetTraitKey = (typeof WARDROBE_ASSET_TRAIT_KEYS)[number]
+
 export type WardrobeAssetCreator =
   | {kind: 'official'}
+  /** `modula:moliboo:creator:<registry-minted id>` — see the header. */
   | {kind: 'creator'; publicRegistryId: string}
 
-export type WardrobeAssetTrait = {key: string; value: string}
+export type WardrobeAssetTrait = {key: WardrobeAssetTraitKey; value: string}
 
 export type WardrobeAssetMetadataV1 = {
   schema: typeof WARDROBE_ASSET_METADATA_SCHEMA
@@ -98,7 +134,7 @@ export type WardrobeAssetMetadataV1 = {
   creator: WardrobeAssetCreator
   /** Art bytes by digest, from the content-addressed blob chain (059). */
   art: {sha256: string; mediaType: string}
-  /** Sorted by key, keys unique — see the parser. */
+  /** Closed vocabulary, sorted by key, keys unique — see the parser. */
   traits: WardrobeAssetTrait[]
   /**
    * Resale royalty as accepted 2026-12-13: platform 10% fixed, creator
@@ -134,9 +170,21 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,191}$/
 const CATALOGUE_ID = /^modula:moliboo:wardrobe:moliboo\.item\.[a-z0-9_]+$/
 const SHA256 = /^[0-9a-f]{64}$/
 const MEDIA_TYPE = /^[a-z][a-z0-9-]*\/[a-z0-9][a-z0-9.+-]*$/
-const TRAIT_KEY = /^[a-z][a-z0-9_.-]{0,63}$/
+const CREATOR_REGISTRY_ID = /^modula:moliboo:creator:([a-z0-9][a-z0-9_-]{0,63})$/
+const ACCOUNT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/**
+ * One value shape per trait key, matching the catalogue row it is derived
+ * from: a family slug, an outfit set id, an icon key, and the palette
+ * colours upper-cased and comma-joined in row order (at most eight). None
+ * of these shapes admits whitespace or an account UUID.
+ */
+const TRAIT_VALUE: Record<WardrobeAssetTraitKey, RegExp> = {
+  family: /^[a-z][a-z0-9_]{0,63}$/,
+  iconKey: /^[a-z][a-z0-9_]{0,95}$/,
+  palette: /^#[0-9A-F]{6}(,#[0-9A-F]{6}){0,7}$/,
+  setId: /^moliboo\.outfit\.[a-z0-9_]+$/,
+}
 const CONTROL = /[\u0000-\u001f\u007f]/
-const MAX_TRAITS = 32
 
 function invalid(message: string): never {
   throw new WardrobeAssetMetadataError(message)
@@ -196,20 +244,37 @@ function parseCreator(value: unknown): WardrobeAssetCreator {
   }
   if (creator.kind === 'creator') {
     exactKeys(creator, ['kind', 'publicRegistryId'], 'creator')
-    return {kind: 'creator', publicRegistryId: identifier(creator.publicRegistryId, 'creator.publicRegistryId')}
+    const publicRegistryId = text(creator.publicRegistryId, 'creator.publicRegistryId', 192)
+    const match = CREATOR_REGISTRY_ID.exec(publicRegistryId)
+    if (!match) {
+      invalid('creator.publicRegistryId must be a modula:moliboo:creator: registry id; a bare account id is not one')
+    }
+    if (ACCOUNT_UUID.test(match[1] as string)) {
+      invalid('creator.publicRegistryId must be minted by the registry, not an account UUID with a prefix')
+    }
+    return {kind: 'creator', publicRegistryId}
   }
   return invalid('creator.kind must be official or creator')
 }
 
 function parseTraits(value: unknown): WardrobeAssetTrait[] {
   if (!Array.isArray(value)) invalid('traits must be an array')
-  if (value.length > MAX_TRAITS) invalid(`traits must have at most ${MAX_TRAITS} entries`)
+  if (value.length > WARDROBE_ASSET_TRAIT_KEYS.length) {
+    invalid(`traits must have at most ${WARDROBE_ASSET_TRAIT_KEYS.length} entries, one per v1 trait key`)
+  }
   const traits = value.map((entry, index) => {
     const trait = record(entry, `traits[${index}]`)
     exactKeys(trait, ['key', 'value'], `traits[${index}]`)
-    const key = text(trait.key, `traits[${index}].key`, 64)
-    if (!TRAIT_KEY.test(key)) invalid(`traits[${index}].key is not a trait key`)
-    return {key, value: text(trait.value, `traits[${index}].value`, 160)}
+    const key = trait.key
+    if (typeof key !== 'string' || !(WARDROBE_ASSET_TRAIT_KEYS as readonly string[]).includes(key)) {
+      invalid(`traits[${index}].key is not in the v1 trait vocabulary (${WARDROBE_ASSET_TRAIT_KEYS.join(', ')})`)
+    }
+    const traitKey = key as WardrobeAssetTraitKey
+    const traitValue = text(trait.value, `traits[${index}].value`, 160)
+    if (!TRAIT_VALUE[traitKey].test(traitValue)) {
+      invalid(`traits[${index}].value is not a ${traitKey} value`)
+    }
+    return {key: traitKey, value: traitValue}
   })
   const keys = new Set(traits.map(trait => trait.key))
   if (keys.size !== traits.length) invalid('traits keys must be unique')
@@ -301,7 +366,7 @@ export function parseWardrobeAssetMetadataV1(input: unknown): WardrobeAssetMetad
     registryId: identifier(document.registryId, 'registryId'),
     editionRegistryId: identifier(document.editionRegistryId, 'editionRegistryId'),
     catalogueId,
-    name: text(document.name, 'name', 160),
+    name: text(document.name, 'name', 80),
     slot: slot as WardrobeAssetSlot,
     copyNumber,
     supplyCap,
