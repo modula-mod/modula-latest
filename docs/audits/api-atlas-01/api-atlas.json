@@ -9,8 +9,8 @@
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
       "branch": "feat/moliboo-p0-catalogue-1213",
-      "sourceSha256": "0843ab923f8e9de3e0ffa478f112754335bae93fdabe037b81bafd400ed371ea",
-      "capturedAt": "2026-12-13T16:41:13.796Z",
+      "sourceSha256": "75d7081d418031f6e622c3e61858f6e3247b5f64dbbc3cbdbcd992ef432d6f87",
+      "capturedAt": "2026-12-13T17:00:51.029Z",
       "routeCount": 1820
     },
     "status": "PASS"
