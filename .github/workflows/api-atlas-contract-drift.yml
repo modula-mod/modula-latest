@@ -762,6 +762,7 @@ jobs:
           tests/greenfield.accounts.test.ts
           tests/gf-auth-flows-01a.test.ts
           tests/greenfield-backend-v1.account-data.test.ts
+          tests/dimon-slices-1-2.test.ts
           tests/greenfield-backend-v1.apple-auth.test.ts
           tests/push.routes.test.ts
           tests/messaging.integration.test.ts
@@ -783,6 +784,7 @@ jobs:
           tests/greenfield.accounts.test.ts
           tests/gf-auth-flows-01a.test.ts
           tests/greenfield-backend-v1.account-data.test.ts
+          tests/dimon-slices-1-2.test.ts
           tests/greenfield-backend-v1.apple-auth.test.ts
           tests/push.routes.test.ts
           tests/messaging.integration.test.ts

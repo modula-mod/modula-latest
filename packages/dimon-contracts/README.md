@@ -27,4 +27,6 @@ No balances, wallets, transfers, mining, staking, or blockchain dependencies are
 - A marketplace settlement runtime
 - A chain client, network implementation, or anything that can mint or transfer
 
+Slices 1-2 (2026-12-13) added no capability either: the policy engine denies every `dimon.*` action and `dimon:` capability (`DIMON_INACTIVE`), `greenfieldDimon` is pinned false whatever the environment says, the manifest package mirrors all nine reserved capabilities with a test pinning the lists equal, and `wardrobe-cosmetic-edition-copy` joined the reserved asset kinds. See `docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md`.
+
 See `docs/architecture/adr/ADR-009-dimon-on-greenfield.md` and `/settings/dimon` in the host.

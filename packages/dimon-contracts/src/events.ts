@@ -1,6 +1,9 @@
 /**
- * Reserved DIMON event type names for a future ledger service.
- * Phase 6R does not emit or persist these events.
+ * Reserved DIMON event type names. Nothing emits or persists these
+ * events, and no ledger or chain exists behind them. (Migration 019
+ * separately seeded dimon.* event schemas into the event registry;
+ * retiring those rows needs a migration, documented in
+ * docs/architecture/dimon-slices-1-2-export-deletion-and-stub-hygiene.md.)
  */
 import type {DimonAssetId, DimonCollectionId} from './identifiers.js'
 

@@ -1,6 +1,7 @@
 import {resolveCanonicalModuleId} from '@modula/greenfield-contracts'
 import type {ModulaDb} from '../../database/client.js'
 import {NOT_INSTALLED_STATUSES} from '../../modules/installation-status.js'
+import {readMolibooAccountData, type MolibooAccountData} from './moliboo-data.js'
 
 /**
  * ACCOUNT-EXPORT-01. An authenticated, account-scoped export of the
@@ -115,6 +116,7 @@ export type AccountExport = {
   moduleInstallationSettings: Record<string, unknown>[]
   defaultProviders: Record<string, unknown>[]
   moliboo: Record<string, unknown> | null
+  molibooData: Omit<MolibooAccountData, 'genesis'>
   appPreferences: Record<string, unknown> | null
   notificationPreferences: Record<string, unknown>[]
   pushNotificationPreferences: Record<string, unknown>[]
@@ -445,7 +447,12 @@ export class AccountExportService {
         .execute(),
     ])
 
-    const moliboo = await this.readMoliboo(accountId)
+    // Genesis keeps its legacy top-level shape; wardrobe, marketplace,
+    // mascot and creator rows ride beside it (moliboo-data.ts, shared
+    // with the Greenfield core data-request artifact).
+    const molibooRead = await readMolibooAccountData(this.db, accountId, ACCOUNT_EXPORT_SECTION_LIMIT)
+    Object.assign(truncated, molibooRead.truncated)
+    const {genesis: moliboo, ...molibooData} = molibooRead.data
 
     const [appPreferences, notificationPreferences, pushNotificationPreferences, callSettings, kaizenSettings, atprotoPreferences] = await Promise.all([
       this.db
@@ -888,6 +895,7 @@ export class AccountExportService {
         updatedAt: iso(row.updated_at),
       })),
       moliboo,
+      molibooData,
       appPreferences: appPreferences
         ? {preferences: appPreferences.preferences, version: appPreferences.version, updatedAt: iso(appPreferences.updated_at)}
         : null,
@@ -1148,76 +1156,5 @@ export class AccountExportService {
       out[key] = value instanceof Date ? value.toISOString() : value
     }
     return out
-  }
-
-  /**
-   * Read-only Moliboo read: plain selects, never
-   * ensureGenesisForAccount — an export must not birth a companion for
-   * an account that has none yet. The DNA seed and the certificate
-   * signature are never exported.
-   */
-  private async readMoliboo(accountId: string): Promise<Record<string, unknown> | null> {
-    const instance = await this.db
-      .selectFrom('greenfield_moliboo_genesis_instances')
-      .select(['instance_id', 'registry_id', 'character_id', 'name', 'origin', 'bond', 'transfer_status', 'born_at', 'revealed_at', 'created_at', 'updated_at'])
-      .where('account_id', '=', accountId)
-      .executeTakeFirst()
-    if (!instance) return null
-    const [dna, certificates] = await Promise.all([
-      this.db
-        .selectFrom('greenfield_moliboo_genesis_dna')
-        .select(['dna_version', 'appearance', 'temperament', 'personality', 'aptitudes', 'lineage', 'created_at', 'updated_at'])
-        .where('instance_id', '=', instance.instance_id)
-        .executeTakeFirst(),
-      this.db
-        .selectFrom('greenfield_moliboo_genesis_certificates')
-        .select(['certificate_id', 'registry_id', 'certificate_type', 'instance_registry_id', 'born_at', 'origin', 'family', 'bond', 'transfer_status', 'immutable_hash', 'signature_state', 'signature_key_id', 'issued_at', 'verified_at', 'created_at', 'updated_at'])
-        .where('instance_id', '=', instance.instance_id)
-        .orderBy('issued_at', 'asc')
-        .execute(),
-    ])
-    return {
-      instanceId: instance.instance_id,
-      registryId: instance.registry_id,
-      characterId: instance.character_id,
-      name: instance.name,
-      origin: instance.origin,
-      bond: instance.bond,
-      transferStatus: instance.transfer_status,
-      bornAt: iso(instance.born_at),
-      revealedAt: iso(instance.revealed_at),
-      createdAt: iso(instance.created_at),
-      updatedAt: iso(instance.updated_at),
-      dna: dna
-        ? {
-            dnaVersion: dna.dna_version,
-            appearance: dna.appearance,
-            temperament: dna.temperament,
-            personality: dna.personality,
-            aptitudes: dna.aptitudes,
-            lineage: dna.lineage,
-            createdAt: iso(dna.created_at),
-            updatedAt: iso(dna.updated_at),
-          }
-        : null,
-      certificates: certificates.map(certificate => ({
-        certificateId: certificate.certificate_id,
-        registryId: certificate.registry_id,
-        certificateType: certificate.certificate_type,
-        instanceRegistryId: certificate.instance_registry_id,
-        bornAt: iso(certificate.born_at),
-        origin: certificate.origin,
-        family: certificate.family,
-        bond: certificate.bond,
-        transferStatus: certificate.transfer_status,
-        immutableHash: certificate.immutable_hash,
-        signatureState: certificate.signature_state,
-        signatureKeyId: certificate.signature_key_id,
-        issuedAt: iso(certificate.issued_at),
-        verifiedAt: iso(certificate.verified_at),
-        createdAt: iso(certificate.created_at),
-        updatedAt: iso(certificate.updated_at),
-      })),
-    }
   }
 }
