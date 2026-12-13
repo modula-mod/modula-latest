@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T17:33:02.315Z",
+  "capturedAt": "2026-12-13T17:57:02.630Z",
   "source": {
-    "branch": "feat/calendar-substrate-1a-1213",
-    "headAtCapture": "ff1f5f365c237463cf7a85939e75882334baf623",
+    "branch": "feat/dimon-slices1-2-1213",
+    "headAtCapture": "037cdf361f370ca14e6900515d6301d3e59b5749",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "04efd8215305a6467c630a3322c2ebe472f0a909764488ef87e4f686c85a0e3a"
+    "apiSourceSha256": "bca1b17f37fc4e9e7e05b1c902149bf45bc34ac41dfd9892e6782032935aabe6"
   },
   "runtimeRoutes": [
     {
