@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import type {AppConfig} from '../config/index.js'
 import {uuidv7} from '../lib/uuidv7.js'
 import type {ModulaDb} from '../database/client.js'
@@ -17,19 +18,21 @@ export const MODULE_UNINSTALL_EXPORT_RECORD_LIMIT = 1000
 export type ModuleUninstallExport = {
   exportId: string
   format: 'json'
-  manifest: {moduleId: string; moduleVersion: string; exportedAt: string; recordCount: number; truncated: false}
+  manifest: {moduleId: string; moduleVersion: string; exportedAt: string; recordCount: number; truncated: false; purpose: 'uninstall'; scope: 'records-only'; recordSetHash: string; acknowledgementRequired: true}
   outputHash: string
   body: string
 }
 
 /**
  * Export the account's own live module records and record a completed export
- * job, using the caller's database handle so the uninstall path can run this
- * inside the same transaction that enqueues the transition. Export bodies are
- * not stored server-side (the export-job table holds only a hash), so the body
- * is returned inline to the caller; the worker later verifies this completed
- * job before deleting anything. Deliberately does not require the module to be
- * enabled, current or production-trusted: this is the user's own data, read
+ * job. Export bodies are not stored server-side (the export-job table holds only
+ * hashes), so the body is returned inline to the caller and NOTHING is
+ * enqueued yet: a lost response loses nothing, the installation is untouched
+ * and the client simply exports again. Deletion is only enqueued after the
+ * client acknowledges it saved this exact export (see
+ * acknowledgeModuleUninstallExport), and the worker re-verifies the
+ * acknowledged record-set hash inside its deletion transaction.
+ * Deliberately does not require the module to be enabled, current or production-trusted: this is the user's own data, read
  * after the route's step-up check, and a disabled or superseded installation
  * must still be exportable. Records only: media bytes, revisions and settings
  * are not included, matching the existing module export. Over the record limit
@@ -43,34 +46,23 @@ export async function createModuleUninstallExport(db: any, input: {
   version: string
 }): Promise<ModuleUninstallExport> {
   const canonicalId = resolveCanonicalModuleId(input.moduleId)
-  const rows = await db
-    .selectFrom('greenfield_module_records')
-    .selectAll()
-    .where('account_id', '=', input.accountId)
-    .where('module_id', 'in', [...moduleIdFamily(canonicalId)])
-    .where('deleted_at', 'is', null)
-    .orderBy('collection')
-    .orderBy('record_id')
-    .limit(MODULE_UNINSTALL_EXPORT_RECORD_LIMIT + 1)
-    .execute()
+  const rows = await liveModuleRecords(db, input.accountId, canonicalId)
   if (rows.length > MODULE_UNINSTALL_EXPORT_RECORD_LIMIT) {
     throw moduleError('VALIDATION_FAILED', `Export-then-delete is limited to ${MODULE_UNINSTALL_EXPORT_RECORD_LIMIT} records; nothing was exported or deleted`)
   }
+  const records = exportedRecords(rows)
   const manifest = {
     moduleId: canonicalId,
     moduleVersion: input.version,
     exportedAt: new Date().toISOString(),
     recordCount: rows.length,
     truncated: false as const,
+    purpose: 'uninstall' as const,
+    scope: 'records-only' as const,
+    recordSetHash: moduleUninstallRecordSetHash(records),
+    acknowledgementRequired: true as const,
   }
-  const body = JSON.stringify({manifest, records: rows.map((row: any) => ({
-    recordId: row.record_id,
-    collection: row.collection,
-    revision: row.revision,
-    createdAt: row.created_at.toISOString(),
-    updatedAt: row.updated_at.toISOString(),
-    data: row.data,
-  }))}, null, 2)
+  const body = JSON.stringify({manifest, records}, null, 2)
   const outputHash = createHash('sha256').update(body, 'utf8').digest('hex')
   const now = new Date()
   await db.insertInto('greenfield_module_export_jobs').values({
@@ -90,6 +82,84 @@ export async function createModuleUninstallExport(db: any, input: {
     completed_at: now,
   }).execute()
   return {exportId: input.exportId, format: 'json', manifest, outputHash, body}
+}
+
+function liveModuleRecords(db: any, accountId: string, canonicalId: string, lock = false) {
+  const query = db
+    .selectFrom('greenfield_module_records')
+    .selectAll()
+    .where('account_id', '=', accountId)
+    .where('module_id', 'in', [...moduleIdFamily(canonicalId)])
+    .where('deleted_at', 'is', null)
+    .orderBy('collection')
+    .orderBy('record_id')
+    .limit(MODULE_UNINSTALL_EXPORT_RECORD_LIMIT + 1)
+  return (lock ? query.forUpdate() : query).execute()
+}
+
+function exportedRecords(rows: any[]) {
+  return rows.map((row: any) => ({
+    recordId: row.record_id,
+    moduleId: row.module_id,
+    collection: row.collection,
+    revision: row.revision,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+    data: row.data,
+  }))
+}
+
+/**
+ * Hash of the exact exported record set (ids, revisions, timestamps and data,
+ * canonically serialised), so a same-count in-place update is detected, not
+ * just an insert or delete. The worker reconstructs the identical tuple list
+ * in uninstall-handler.ts; the export-then-delete test exercises both sides.
+ */
+export function moduleUninstallRecordSetHash(records: unknown): string {
+  return createHash('sha256').update(canonicalJsonStringify(records), 'utf8').digest('hex')
+}
+
+/**
+ * Phase two of export-then-delete: the client says it saved the export body.
+ * Runs inside the uninstall transition transaction. The job must be the exact
+ * completed uninstall export for this account/module/installation, not
+ * already acknowledged, and the live records (locked FOR UPDATE) must still
+ * hash to the exported set; otherwise nothing is enqueued and the client must
+ * export again. The acknowledgement is persisted in the job manifest so the
+ * worker can refuse any deletion that was never acknowledged.
+ */
+export async function acknowledgeModuleUninstallExport(db: any, input: {
+  exportId: string
+  accountId: string
+  moduleId: string
+  installationId: string
+}): Promise<string> {
+  const canonicalId = resolveCanonicalModuleId(input.moduleId)
+  const job = await db.selectFrom('greenfield_module_export_jobs').selectAll()
+    .where('export_id', '=', input.exportId)
+    .where('account_id', '=', input.accountId)
+    .where('module_id', '=', canonicalId)
+    .where('installation_id', '=', input.installationId)
+    .where('state', '=', 'completed')
+    .forUpdate()
+    .executeTakeFirst()
+  const manifest = (job?.manifest ?? {}) as any
+  if (!job || manifest.purpose !== 'uninstall' || typeof manifest.recordSetHash !== 'string') {
+    throw moduleError('VALIDATION_FAILED', 'Uninstall export is missing or not completed; export again before deleting')
+  }
+  if (manifest.acknowledgedAt) {
+    throw moduleError('CONFLICT', 'Uninstall export was already acknowledged; export again before deleting')
+  }
+  const rows = await liveModuleRecords(db, input.accountId, canonicalId, true)
+  if (rows.length !== job.record_count || moduleUninstallRecordSetHash(exportedRecords(rows)) !== manifest.recordSetHash) {
+    throw moduleError('CONFLICT', 'Module records changed after the uninstall export; export again before deleting')
+  }
+  const now = new Date()
+  await db.updateTable('greenfield_module_export_jobs')
+    .set({manifest: {...manifest, acknowledgedAt: now.toISOString()}, updated_at: now})
+    .where('export_id', '=', job.export_id)
+    .execute()
+  return job.export_id
 }
 
 export class GreenfieldModuleUninstallService {
@@ -132,7 +202,7 @@ export class GreenfieldModuleUninstallService {
     }
   }
 
-  async uninstall(accountId: string, moduleId: string, input: {choice?: GreenfieldModuleUninstallChoice; confirmDelete?: boolean; /** Set only by the route after the server-side step-up check; never from the request body. */ recentAuthVerified?: boolean; removeDependants?: boolean; idempotencyKey: string}) {
+  async uninstall(accountId: string, moduleId: string, input: {choice?: GreenfieldModuleUninstallChoice; confirmDelete?: boolean; /** Set only by the route after the server-side step-up check; never from the request body. */ recentAuthVerified?: boolean; removeDependants?: boolean; idempotencyKey: string; /** Phase two: the export the client saved. */ exportId?: string; /** Phase two: true only after the client saved the export body. */ exportAcknowledged?: boolean}) {
     const canonicalId = resolveCanonicalModuleId(moduleId)
     const choice = input.choice ?? 'keepData'
     if (choice === 'cancel') return {cancelled: true}
@@ -145,6 +215,28 @@ export class GreenfieldModuleUninstallService {
     if (choice === 'exportThenDelete' && (preview.dependantModules.length > 0 || preview.dependantExtensions.length > 0)) {
       // A cascade would delete dependants' records with no export for them.
       throw moduleError('CONFLICT', 'Export-then-delete cannot cascade to dependant products; export and remove dependants separately first')
+    }
+    if (choice === 'exportThenDelete' && !input.exportId) {
+      // Phase one: export only. Nothing is enqueued and the installation is
+      // untouched, so a lost response is recoverable by exporting again.
+      // Deletion requires a second call carrying this exportId plus
+      // exportAcknowledged, after the client has saved the body.
+      if (input.exportAcknowledged) {
+        throw moduleError('VALIDATION_FAILED', 'exportAcknowledged requires the exportId that was saved')
+      }
+      const installed = await new GreenfieldModuleInstallationService(this.db, this.config).getInstalled(accountId, canonicalId)
+      if (!installed) throw moduleError('NOT_FOUND', 'Module installation not found')
+      const moduleExport = await createModuleUninstallExport(this.db, {
+        exportId: uuidv7(), accountId, moduleId: canonicalId,
+        installationId: installed.installationId, version: preview.version,
+      })
+      return {
+        installationId: installed.installationId, moduleId: canonicalId, status: installed.status,
+        phase: 'export_ready', deletionEnqueued: false, acknowledgementRequired: true, export: moduleExport,
+      }
+    }
+    if (choice === 'exportThenDelete' && !input.exportAcknowledged) {
+      throw moduleError('VALIDATION_FAILED', 'Export-then-delete requires exportAcknowledged after saving the export body')
     }
     if (preview.dependantModules.length > 0 || preview.dependantExtensions.length > 0) {
       if (!input.removeDependants) throw moduleError('CONFLICT', 'Active dependant products must be removed with the target or cancelled')
@@ -171,8 +263,7 @@ export class GreenfieldModuleUninstallService {
         )
       }
     }
-    const exportId = choice === 'exportThenDelete' ? uuidv7() : null
-    let moduleExport: ModuleUninstallExport | null = null
+    const exportId = choice === 'exportThenDelete' ? input.exportId! : null
     const transition = await new GreenfieldModuleInstallationService(this.db, this.config).enqueueTransition(
       accountId,
       canonicalId,
@@ -186,19 +277,18 @@ export class GreenfieldModuleUninstallService {
       // transaction, so pins are removed exactly when the uninstall is
       // enqueued — never orphaned on success, never lost on failure.
       async (trx, installed) => {
-        // Export inside the transition transaction: if the export fails
-        // (for example over the record limit) nothing is enqueued, and the
-        // worker only ever sees an exportId whose completed job committed
-        // atomically with the uninstall.
+        // Acknowledge inside the transition transaction: the saved export is
+        // re-verified against the locked live records, so the worker only
+        // ever sees an acknowledged exportId committed atomically with the
+        // uninstall. A mismatch enqueues nothing.
         if (exportId) {
-          moduleExport = await createModuleUninstallExport(trx, {
-            exportId, accountId, moduleId: canonicalId,
-            installationId: installed.installationId, version: preview.version,
+          await acknowledgeModuleUninstallExport(trx, {
+            exportId, accountId, moduleId: canonicalId, installationId: installed.installationId,
           })
         }
         await new FeedService(trx as unknown as ModulaDb).removePinsForModule(accountId, canonicalId)
       },
     )
-    return moduleExport ? {...transition, export: moduleExport} : transition
+    return exportId ? {...transition, phase: 'deletion_enqueued', deletionEnqueued: true, exportId} : transition
   }
 }

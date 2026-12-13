@@ -13,7 +13,7 @@ import {randomUUID} from 'node:crypto'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {createDb} from '../src/database/client.js'
 import {migrateUp} from '../src/database/migrate.js'
-import {createModuleUninstallExport, MODULE_UNINSTALL_EXPORT_RECORD_LIMIT} from '../src/modules/uninstall-service.js'
+import {acknowledgeModuleUninstallExport, createModuleUninstallExport, MODULE_UNINSTALL_EXPORT_RECORD_LIMIT} from '../src/modules/uninstall-service.js'
 import {createDb as createWorkerDb, type ModulaWorkerDb} from '../../greenfield-worker/src/database.js'
 import {handleModuleUninstall} from '../../greenfield-worker/src/modules/uninstall-handler.js'
 
@@ -78,6 +78,8 @@ describeIfDb('module exportThenDelete: real export, verified before deletion', (
     .where('deleted_at', 'is', null).execute()
   const retention = async (installationId: string) => db.selectFrom('greenfield_module_data_retention')
     .selectAll().where('installation_id', '=', installationId).execute()
+  const acknowledge = (exportId: string, moduleId: string, installationId: string) =>
+    acknowledgeModuleUninstallExport(db, {exportId, accountId, moduleId, installationId})
   const status = async (installationId: string) => (await db.selectFrom('greenfield_extension_installations')
     .select('status').where('installation_id', '=', installationId).executeTakeFirstOrThrow()).status
 
@@ -90,6 +92,11 @@ describeIfDb('module exportThenDelete: real export, verified before deletion', (
     expect(moduleExport.manifest).toMatchObject({moduleId, recordCount: 3, truncated: false})
     const parsed = JSON.parse(moduleExport.body)
     expect(parsed.records.map((r: any) => r.data.title)).toEqual(['Note 0', 'Note 1', 'Note 2'])
+    expect(moduleExport.manifest).toMatchObject({purpose: 'uninstall', scope: 'records-only', acknowledgementRequired: true})
+    expect(moduleExport.manifest.recordSetHash).toMatch(/^[0-9a-f]{64}$/)
+    // Export alone enqueues/deletes nothing: records live until acknowledged.
+    expect(await liveRecords(moduleId)).toHaveLength(3)
+    await acknowledge(exportId, moduleId, installationId)
 
     await handleModuleUninstall(workerDb, {installationId, moduleId, dataRetentionChoice: 'exportThenDelete', exportId})
 
@@ -123,6 +130,7 @@ describeIfDb('module exportThenDelete: real export, verified before deletion', (
     const {moduleId, installationId} = await seedInstallation(1)
     const exportId = randomUUID()
     await createModuleUninstallExport(db, {exportId, accountId, moduleId, installationId, version: '1.0.0'})
+    await acknowledge(exportId, moduleId, installationId)
     const now = new Date()
     await db.insertInto('greenfield_module_records').values({
       record_id: `record-${suffix}-late-${n}`, account_id: accountId, module_id: moduleId,
@@ -165,5 +173,52 @@ describeIfDb('module exportThenDelete: real export, verified before deletion', (
       .rejects.toThrow(/limited to/)
     expect(await db.selectFrom('greenfield_module_export_jobs').selectAll()
       .where('export_id', '=', exportId).execute()).toEqual([])
+  })
+
+  it('refuses to delete an export the client never acknowledged as saved', async () => {
+    const {moduleId, installationId} = await seedInstallation(2)
+    const exportId = randomUUID()
+    await createModuleUninstallExport(db, {exportId, accountId, moduleId, installationId, version: '1.0.0'})
+    await expect(handleModuleUninstall(workerDb, {
+      installationId, moduleId, dataRetentionChoice: 'exportThenDelete', exportId,
+    })).rejects.toThrow(/never acknowledged/)
+    expect(await liveRecords(moduleId)).toHaveLength(2)
+    expect(await retention(installationId)).toEqual([])
+    expect(await status(installationId)).toBe('uninstalling')
+  })
+
+  it('refuses a same-count in-place update after acknowledgement (hash, not count)', async () => {
+    const {moduleId, installationId} = await seedInstallation(2)
+    const exportId = randomUUID()
+    await createModuleUninstallExport(db, {exportId, accountId, moduleId, installationId, version: '1.0.0'})
+    await acknowledge(exportId, moduleId, installationId)
+    const [row] = await liveRecords(moduleId)
+    await db.updateTable('greenfield_module_records')
+      .set({data: {title: 'Edited after export'}, revision: row.revision + 1, updated_at: new Date()} as any)
+      .where('record_id', '=', row.record_id).execute()
+    await expect(handleModuleUninstall(workerDb, {
+      installationId, moduleId, dataRetentionChoice: 'exportThenDelete', exportId,
+    })).rejects.toThrow(/changed after/)
+    expect(await liveRecords(moduleId)).toHaveLength(2)
+    expect(await retention(installationId)).toEqual([])
+  })
+
+  it('acknowledgement itself fails closed when records changed after the export', async () => {
+    const {moduleId, installationId} = await seedInstallation(1)
+    const exportId = randomUUID()
+    await createModuleUninstallExport(db, {exportId, accountId, moduleId, installationId, version: '1.0.0'})
+    const [row] = await liveRecords(moduleId)
+    await db.updateTable('greenfield_module_records')
+      .set({data: {title: 'Edited'}, revision: row.revision + 1, updated_at: new Date()} as any)
+      .where('record_id', '=', row.record_id).execute()
+    await expect(acknowledge(exportId, moduleId, installationId)).rejects.toThrow(/changed after/)
+    const job = await db.selectFrom('greenfield_module_export_jobs').selectAll()
+      .where('export_id', '=', exportId).executeTakeFirstOrThrow()
+    expect((job.manifest as any).acknowledgedAt).toBeUndefined()
+    // A fresh export of the current records can still be acknowledged.
+    const retryId = randomUUID()
+    await createModuleUninstallExport(db, {exportId: retryId, accountId, moduleId, installationId, version: '1.0.0'})
+    await expect(acknowledge(retryId, moduleId, installationId)).resolves.toBe(retryId)
+    await expect(acknowledge(retryId, moduleId, installationId)).rejects.toThrow(/already acknowledged/)
   })
 })

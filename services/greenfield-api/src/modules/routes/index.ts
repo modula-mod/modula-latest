@@ -1162,6 +1162,8 @@ export async function registerModuleRoutes(
             confirmDelete: Boolean(body.confirmDelete),
             recentAuthVerified: deletesData,
             removeDependants: Boolean(body.removeDependants),
+            exportId: typeof body.exportId === 'string' && body.exportId ? body.exportId : undefined,
+            exportAcknowledged: body.exportAcknowledged === true,
             idempotencyKey: idempotencyKey(request, body),
           }),
           request.id,
