@@ -1,6 +1,7 @@
 import type {GreenfieldSearchDocument} from '@modula/greenfield-contracts'
 import type {ModulaWorkerDb} from '../database.js'
 import {entityIdFromEvent, isSearchFixtureModuleId, SearchProjector, type SearchProjectionContext} from './projector.js'
+import {isDelistedCatalogueSlug} from './catalogue-delisting.js'
 
 export async function projectModuleRelease(db: ModulaWorkerDb, projector: SearchProjector, context: SearchProjectionContext): Promise<void> {
   const releaseId = entityIdFromEvent(context.event, context.event.aggregateId)
@@ -30,6 +31,15 @@ export async function projectModuleRelease(db: ModulaWorkerDb, projector: Search
   if (isSearchFixtureModuleId(row.module_id)) {
     await projector.tombstone({...context, entityId: row.release_id}, {
       sourceVersion: projector.sourceVersionFor(context, row.updated_at.getTime()),
+      visibility: 'public',
+      status: 'unavailable',
+    })
+    return
+  }
+
+  if (await isDelistedCatalogueSlug(db, row.module_id)) {
+    await projector.tombstone({...context, entityId: row.release_id}, {
+      sourceVersion: projector.sourceVersionFor(context, Date.now()),
       visibility: 'public',
       status: 'unavailable',
     })

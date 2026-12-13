@@ -2803,6 +2803,57 @@
       "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
     ]
   },
+  "POST /v1/admin/registry/catalogue/:catalogueId/delist": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_catalogue_delistings",
+      "greenfield_extension_catalogue"
+    ],
+    "writes": [
+      "greenfield_catalogue_delistings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#delist",
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#requireCatalogueRow",
+      "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "GET /v1/admin/registry/catalogue/:catalogueId/delistings": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_catalogue_delistings",
+      "greenfield_extension_catalogue"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#history",
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#requireCatalogueRow",
+      "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
+  "POST /v1/admin/registry/catalogue/:catalogueId/relist": {
+    "reads": [
+      "greenfield_accounts",
+      "greenfield_extension_catalogue"
+    ],
+    "writes": [
+      "greenfield_catalogue_delistings"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#relist",
+      "services/greenfield-api/src/modules/catalogue-delisting.ts#requireCatalogueRow",
+      "services/greenfield-api/src/modules/publisher-service.ts#requireAdminAccount"
+    ]
+  },
   "POST /v1/admin/registry/modules/import": {
     "reads": [
       "greenfield_accounts",
@@ -20784,6 +20835,7 @@
   },
   "GET /v1/registry/modules/:moduleId": {
     "reads": [
+      "a",
       "greenfield_extension_catalogue",
       "greenfield_module_releases",
       "greenfield_module_versions",
@@ -20934,6 +20986,7 @@
   },
   "GET /v1/registry/products/:productId": {
     "reads": [
+      "a",
       "greenfield_extension_catalogue",
       "greenfield_module_releases",
       "greenfield_module_versions",

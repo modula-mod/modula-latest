@@ -1172,6 +1172,16 @@ export interface Database {
     created_at: Date
     updated_at: Date
   }
+  greenfield_catalogue_delistings: {
+    delisting_id: string
+    extension_id: string
+    reason: string
+    delisted_by_account_id: string
+    delisted_at: Date
+    relist_reason: string | null
+    relisted_by_account_id: string | null
+    relisted_at: Date | null
+  }
   greenfield_extension_lifecycle_events: {
     event_id: string
     account_id: string
