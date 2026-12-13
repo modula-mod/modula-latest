@@ -20,6 +20,7 @@ import {AuditRepository} from '../domains/audit/repository.js'
 import {OutboxRepository} from '../domains/outbox/repository.js'
 import {GreenfieldEventBus} from '../events/index.js'
 import {moduleError} from './module-errors.js'
+import {importReleaseChannel} from './release-channel.js'
 import {GreenfieldModulePublisherService} from './publisher-service.js'
 import type {VerifiedGithubRelease} from './github-release-sync-service.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
@@ -65,6 +66,8 @@ export type GreenfieldModuleReleaseEvidence = {
   frontendSha256?: string | null
   /** Publisher Ed25519 signature from the provenance sidecar: {algorithm: 'Ed25519', keyId, value}. */
   signature?: unknown
+  /** Explicit release channel (stable/beta/rc/dev/development). Validated strictly; unstated imports land on dev, never stable. */
+  releaseChannel?: string
 }
 
 export type GreenfieldReleaseGovernanceAuthority = {
@@ -137,6 +140,7 @@ export class GreenfieldModuleReleaseService {
     // as JSON, so listings serve the declaration and clients never trust
     // the package's self-report. Absent means free (today's behaviour).
     const monetisationMode = monetisationModeOf(manifest.monetisation)
+    const releaseChannel = importReleaseChannel(evidence?.releaseChannel, manifest as unknown as Record<string, unknown>)
     const monetisationJson = manifest.monetisation ? JSON.parse(JSON.stringify(manifest.monetisation)) : null
     const signatureInput = releaseSignatureInput(manifest, evidence)
     const signing = new GreenfieldPublisherSigningKeyService(this.db)
@@ -205,6 +209,7 @@ export class GreenfieldModuleReleaseService {
           version: manifest.version,
           publisher_id: manifest.publisher.publisherId,
           release_state: 'pendingReview',
+          release_channel: releaseChannel,
           source_repository: manifest.source.repository,
           source_commit: sourceCommit,
           manifest_path: manifest.source.manifestPath,
@@ -510,6 +515,7 @@ export class GreenfieldModuleReleaseService {
     // carries none, which monetisationModeOf reads as free — the same
     // value the module path records for an undeclared module.
     const monetisationMode = monetisationModeOf(manifest.monetisation as GreenfieldModuleMonetisation | undefined)
+    const releaseChannel = importReleaseChannel(evidence?.releaseChannel, manifest)
     await this.db.transaction().execute(async trx => {
       await trx
         .insertInto('greenfield_extensions')
@@ -535,6 +541,7 @@ export class GreenfieldModuleReleaseService {
           version,
           publisher_id: publisherId,
           release_state: 'pendingReview',
+          release_channel: releaseChannel,
           source_repository: sourceRepository,
           source_commit: sourceCommit,
           manifest_path: source.manifestPath ?? '',
@@ -1320,7 +1327,7 @@ function mapRelease(row: any): GreenfieldModuleReleaseRecord {
     version: row.version,
     publisherId: row.publisher_id,
     releaseState: row.release_state,
-    releaseChannel: row.release_channel ?? 'stable',
+    releaseChannel: row.release_channel,
     manifest: row.manifest,
     manifestSha256: row.manifest_sha256,
     releaseSha256: row.release_sha256,

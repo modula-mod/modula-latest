@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T12:08:14.578Z",
+  "capturedAt": "2026-12-13T13:58:58.324Z",
   "source": {
-    "branch": "downloadable-export-then-delete-1213",
-    "headAtCapture": "e78a57c287fb17b0dbcd7f1ad211a58a581b5e94",
+    "branch": "feat/utility-panel-vocabulary-1213",
+    "headAtCapture": "f778342ec1460c9b6550c2b5f1fe938546179892",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "353d6653fcccdd66b5dd89581ea88654b725659fd96622bb84ac9088e1cda607"
+    "apiSourceSha256": "06522c2e30aefe96d6cb698bf74d12970d9a23a1b856dd23176197cc1bd94620"
   },
   "runtimeRoutes": [
     {
