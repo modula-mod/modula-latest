@@ -12931,9 +12931,6 @@
       "greenfield_message_pins",
       "greenfield_module_installation_settings",
       "greenfield_module_releases",
-      "greenfield_moliboo_genesis_certificates",
-      "greenfield_moliboo_genesis_dna",
-      "greenfield_moliboo_genesis_instances",
       "greenfield_nodus_backup_consents",
       "greenfield_nodus_backup_snapshots",
       "greenfield_post_drafts",
@@ -12967,8 +12964,7 @@
     "evidence": [
       "services/greenfield-api/src/domains/account-export/service.ts#datesToIso",
       "services/greenfield-api/src/domains/account-export/service.ts#getAccountExport",
-      "services/greenfield-api/src/domains/account-export/service.ts#profileToJson",
-      "services/greenfield-api/src/domains/account-export/service.ts#readMoliboo"
+      "services/greenfield-api/src/domains/account-export/service.ts#profileToJson"
     ]
   },
   "GET /v1/me/finance/activity": {

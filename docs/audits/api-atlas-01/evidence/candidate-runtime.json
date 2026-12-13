@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T16:25:39.587Z",
+  "capturedAt": "2026-12-13T17:13:23.362Z",
   "source": {
-    "branch": "fix/find181a-e2ee-search-1212",
-    "headAtCapture": "21c530487027a461ea6319549ec6429ee26d5ecd",
+    "branch": "feat/dimon-slices1-2-1213",
+    "headAtCapture": "1a8b0d32018ed94223db9b9c89af9aab920a723d",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1d41ad65d42e2cc57b358f7cff8133cefead571cd645f8fbb44d8fdacac142f2"
+    "apiSourceSha256": "5686820e3835fac1e49f32f526c2df31b462bd77f5a0ac95ea4702c79ebb7bb3"
   },
   "runtimeRoutes": [
     {
