@@ -105,7 +105,7 @@ This matrix distinguishes transport reachability from application authorization.
 | GET | `/v1/admin/moderation/reports/:reportId` | no | yes | no | no | no | admin:moderation | yes | no | no | `services/greenfield-api/src/app/register-routes.ts:3087` |
 | PATCH | `/v1/admin/moderation/reports/:reportId` | no | yes | no | yes | no | admin:moderation | yes | no | no | `services/greenfield-api/src/app/register-routes.ts:3098` |
 | POST | `/v1/admin/moderation/reports/:reportId/actions` | no | yes | no | yes | no | admin:moderation | yes | no | no | `services/greenfield-api/src/app/register-routes.ts:3116` |
-| POST | `/v1/admin/moliboo/certificates/:certificateId/signature` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:114` |
+| POST | `/v1/admin/moliboo/certificates/:certificateId/signature` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:136` |
 | POST | `/v1/admin/moliboos/marketplace/accessories` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:313` |
 | POST | `/v1/admin/moliboos/marketplace/certificates/:certificateId/signature` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:329` |
 | GET | `/v1/admin/moliboos/marketplace/creator-characters` | no | yes | no | yes | no | admin:ops | yes | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:240` |
@@ -838,12 +838,14 @@ This matrix distinguishes transport reachability from application authorization.
 | POST | `/v1/me/membership/apple-purchase-context` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/premium/routes.ts:107` |
 | PATCH | `/v1/me/membership/badge-visibility` | no | yes | no | yes | no | none | no | no | no | `services/greenfield-api/src/premium/routes.ts:94` |
 | GET | `/v1/me/miniapps` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-miniapps-routes.ts:139` |
-| GET | `/v1/me/moliboo/certificates` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:93` |
+| GET | `/v1/me/moliboo/certificates` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:115` |
 | GET | `/v1/me/moliboo/events` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-celebration-routes.ts:69` |
 | POST | `/v1/me/moliboo/events` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-celebration-routes.ts:46` |
-| GET | `/v1/me/moliboo/genesis` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:61` |
-| POST | `/v1/me/moliboo/genesis/name` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:69` |
-| POST | `/v1/me/moliboo/genesis/reveal` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:85` |
+| GET | `/v1/me/moliboo/genesis` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:63` |
+| POST | `/v1/me/moliboo/genesis/name` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:71` |
+| POST | `/v1/me/moliboo/genesis/reveal` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:87` |
+| GET | `/v1/me/moliboo/genesis/wardrobe` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:99` |
+| PUT | `/v1/me/moliboo/genesis/wardrobe` | no | yes | no | yes | no | profile:customize | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:102` |
 | GET | `/v1/me/moliboos/:instanceId/bonding` | no | yes | no | yes | no | moliboo:bonding | no | no | no | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:78` |
 | GET | `/v1/me/moliboos/:instanceId/care` | no | yes | no | yes | no | moliboo:bonding | no | no | no | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:88` |
 | POST | `/v1/me/moliboos/:instanceId/care` | no | yes | no | yes | no | moliboo:bonding | no | no | no | `services/greenfield-api/src/app/register-moliboo-bonding-routes.ts:58` |
@@ -1039,7 +1041,7 @@ This matrix distinguishes transport reachability from application authorization.
 | PATCH | `/v1/moliboo/outfits/:outfitId` | no | yes | no | yes | no | profile:update | no | no | no | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:56` |
 | GET | `/v1/moliboo/quests` | no | yes | no | yes | no | social:read | no | no | no | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:65` |
 | POST | `/v1/moliboo/quests/:questId/claim` | no | yes | no | yes | no | profile:update | no | no | no | `services/greenfield-api/src/app/register-moliboo-game-routes.ts:66` |
-| GET | `/v1/moliboos/certificates/:certificateId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:98` |
+| GET | `/v1/moliboos/certificates/:certificateId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:120` |
 | GET | `/v1/moliboos/marketplace/accessories` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:134` |
 | GET | `/v1/moliboos/marketplace/accessories/:accessoryId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:139` |
 | GET | `/v1/moliboos/marketplace/certificates/:certificateId` | yes | no | no | no | no | none | no | no | no | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:167` |

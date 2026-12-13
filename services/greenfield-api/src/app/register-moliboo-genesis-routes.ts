@@ -3,6 +3,7 @@ import type {FastifyInstance} from 'fastify'
 import type {AppConfig} from '../config/env.js'
 import type {ModulaDb} from '../database/client.js'
 import {MolibooGenesisService} from '../domains/moliboo-genesis/service.js'
+import {MolibooGenesisWardrobeService} from '../domains/moliboo-genesis/wardrobe.js'
 import {requireCapability} from '../security/auth-context.js'
 import {failureEnvelope, statusForError, successEnvelope} from '../transport/envelope.js'
 
@@ -40,6 +41,7 @@ export async function registerMolibooGenesisRoutes(
   options: {feedConfig: Record<string, any>; writeConfig: Record<string, any>},
 ): Promise<void> {
   const genesis = new MolibooGenesisService(db)
+  const wardrobe = new MolibooGenesisWardrobeService(db)
   const read = (extra: Record<string, any> = {}) => ({...options.feedConfig, ...extra})
   const write = (extra: Record<string, any> = {}) => ({...options.writeConfig, ...extra})
   const handle = (
@@ -89,6 +91,26 @@ export async function registerMolibooGenesisRoutes(
       reveal: {isNew: revealed, bornAt: companion.bornAt, certificateRegistryId: companion.certificate.registryId, revealedAt: companion.revealedAt},
     }
   }))
+
+  // Canonical Personal wardrobe: the caller's own Genesis instance only,
+  // resolved server-side. Free or owned fenced cosmetics; no premium,
+  // prices or client-supplied identity. PUT replays idempotently and a
+  // stale revision conflicts.
+  app.get('/v1/me/moliboo/genesis/wardrobe', read(), handle('social:read', 'Unable to load your Moliboo wardrobe', accountId =>
+    wardrobe.wardrobe(accountId)))
+
+  app.put('/v1/me/moliboo/genesis/wardrobe', write({
+    schema: {
+      body: {
+        type: 'object', additionalProperties: false, required: ['itemIds'],
+        properties: {
+          itemIds: {type: 'array', maxItems: 10, items: {type: 'string', minLength: 1, maxLength: 96}},
+          revision: {type: 'integer', minimum: 0},
+        },
+      },
+    },
+  }), handle('profile:customize', 'Unable to dress your Moliboo', (accountId, request) =>
+    wardrobe.equip(accountId, request.body ?? {})))
 
   app.get('/v1/me/moliboo/certificates', read(), handle('social:read', 'Unable to load your certificates', accountId =>
     genesis.listCertificatesForAccount(accountId).then(certificates => ({certificates}))))
