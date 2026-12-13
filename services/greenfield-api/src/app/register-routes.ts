@@ -833,13 +833,13 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
   app.get('/v1/accounts/me/sessions', profileConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
-    return reply.send(successEnvelope(await greenfieldSessions.listSessions(auth.accountId), request.id))
+    return reply.send(successEnvelope(await greenfieldSessions.listSessions(auth.accountId, auth.sessionId), request.id))
   })
   app.delete('/v1/accounts/me/sessions', writeConfig, async (request, reply) => {
     const auth = await requireGreenfieldAuth(request, reply)
     if (!auth) return
     if (!requireStepUp('revoke_all_sessions', auth, reply, request.id)) return
-    await greenfieldSessions.revokeAllForAccount(auth.accountId)
+    await greenfieldSessions.revokeOtherSessions(auth.accountId, auth.sessionId, 'session.revoked')
     return reply.send(successEnvelope({revoked: true}, request.id))
   })
 
