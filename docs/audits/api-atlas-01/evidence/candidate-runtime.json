@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T16:25:39.587Z",
+  "capturedAt": "2026-12-13T17:04:31.022Z",
   "source": {
-    "branch": "fix/find181a-e2ee-search-1212",
-    "headAtCapture": "21c530487027a461ea6319549ec6429ee26d5ecd",
+    "branch": "feat/calendar-substrate-1a-1213",
+    "headAtCapture": "f0ffaf4493bdcf8d72712fe391a75c25778eb31f",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "1d41ad65d42e2cc57b358f7cff8133cefead571cd645f8fbb44d8fdacac142f2"
+    "apiSourceSha256": "66840daf2cbf1c868a16bcb11ced384276b8e4f7f3fa838aa8279ac51f83c890"
   },
   "runtimeRoutes": [
     {

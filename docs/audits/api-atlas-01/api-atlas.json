@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "fix/find181a-e2ee-search-1212",
-      "sourceSha256": "1d41ad65d42e2cc57b358f7cff8133cefead571cd645f8fbb44d8fdacac142f2",
-      "capturedAt": "2026-12-13T16:25:39.587Z",
+      "branch": "feat/calendar-substrate-1a-1213",
+      "sourceSha256": "66840daf2cbf1c868a16bcb11ced384276b8e4f7f3fa838aa8279ac51f83c890",
+      "capturedAt": "2026-12-13T17:04:31.022Z",
       "routeCount": 1818
     },
     "status": "PASS"
