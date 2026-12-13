@@ -620,6 +620,7 @@ export class MolibooMarketplaceService {
         'edition.name as edition_name',
         'edition.supply_total as edition_supply_total',
         'edition.claimed_count as edition_claimed_count',
+        'edition.status as edition_status',
         'accessory.accessory_id as accessory_row_id',
         'accessory.sku as accessory_sku',
         'item.name as item_name',
@@ -635,11 +636,14 @@ export class MolibooMarketplaceService {
         'item.revoked_at as item_revoked_at',
       ])
       .where('listing.status', 'in', [...PUBLIC_LISTING_STATUSES])
-      // An accessory listing is public only while the accessory itself
-      // passes the P0 fence; legacy earnable/premium rows fail closed.
+      // An accessory listing is public only while the listing and the
+      // accessory itself pass the P0 fence; legacy earnable/premium rows
+      // and legacy non-open listings (an unprovable scarcity claim, since
+      // accessory supply is enforced nowhere) fail closed.
       .where(eb => eb.or([
         eb('listing.listing_type', '!=', 'accessory'),
         eb.and([
+          eb('listing.distribution_model', '=', 'open'),
           eb('accessory.active', '=', true),
           eb('accessory.distribution_model', '=', 'open'),
           eb('item.item_type', '=', 'cosmetic'),
@@ -648,6 +652,12 @@ export class MolibooMarketplaceService {
           eb('item.wearable', '=', true),
           eb('item.revoked_at', 'is', null),
         ]),
+      ]))
+      // A limited-edition listing must not expose an edition that a
+      // direct public edition read would hide (upcoming/closed).
+      .where(eb => eb.or([
+        eb('listing.listing_type', '!=', 'limited_edition'),
+        eb('edition.status', 'in', [...PUBLIC_EDITION_STATUSES]),
       ]))
     if (kind) query = query.where('listing.listing_type', '=', kind)
     if (rarity) query = query.where('listing.rarity', '=', rarity)
@@ -689,11 +699,16 @@ export class MolibooMarketplaceService {
     if (row.listing_type === 'accessory' && !this.publicAccessoryListing(row as any)) {
       fail('NOT_FOUND', 'Marketplace listing not found')
     }
+    if (row.listing_type === 'limited_edition'
+      && !(PUBLIC_EDITION_STATUSES as readonly string[]).includes((row as any).edition_status)) {
+      fail('NOT_FOUND', 'Marketplace listing not found')
+    }
     return listingDto(row, listingTarget(row as unknown as Record<string, any>))
   }
 
   private publicAccessoryListing(row: Record<string, any>): boolean {
-    return row.accessory_active === true
+    return row.distribution_model === 'open'
+      && row.accessory_active === true
       && row.accessory_distribution === 'open'
       && isP0AccessoryItem({
         item_id: '', name: '', slot: '', rarity: '', icon_key: '', character_id: null,
@@ -1885,6 +1900,7 @@ export class MolibooMarketplaceService {
         'edition.name as edition_name',
         'edition.supply_total as edition_supply_total',
         'edition.claimed_count as edition_claimed_count',
+        'edition.status as edition_status',
         'accessory.accessory_id as accessory_row_id',
         'accessory.sku as accessory_sku',
         'item.name as item_name',

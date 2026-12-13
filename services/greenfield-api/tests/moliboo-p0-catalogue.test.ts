@@ -192,4 +192,83 @@ describeIfDb('Moliboo wardrobe P0 catalogue integration', () => {
     expect(listings.json().data.items.every((i: any) =>
       (i.status === 'active' || i.status === 'sold_out') && !('priceAmountMinor' in i))).toBe(true)
   })
+
+  it('legacy non-open accessory listings and non-public editions fail closed on public listing reads', async () => {
+    const headers = {authorization: `Bearer ${admin.accessToken}`}
+    // Positive control: an open listing over an open free accessory.
+    const accessory = await app.inject({method: 'POST', url: '/v1/admin/moliboos/marketplace/accessories', headers,
+      payload: {itemId: 'moliboo.item.party_cone', sku: 'p0-party-cone-open', distributionModel: 'open'}})
+    expect(accessory.statusCode).toBe(201)
+    const accessoryId = accessory.json().data.accessoryId as string
+    const openListing = await app.inject({method: 'POST', url: '/v1/admin/moliboos/marketplace/listings', headers,
+      payload: {listingType: 'accessory', accessoryId, priceAmountMinor: 0,
+        distributionModel: 'open', status: 'active'}})
+    expect(openListing.statusCode).toBe(201)
+    const openListingId = openListing.json().data.listingId as string
+    // Legacy rows created before the fence: active non-open listings over
+    // that same open free accessory. Accessory supply is enforced nowhere,
+    // so neither scarcity claim may be shown publicly.
+    const legacyListingIds: string[] = []
+    for (const distributionModel of ['limited', 'one_of_one']) {
+      const listingId = uuidv7()
+      legacyListingIds.push(listingId)
+      await sql`INSERT INTO greenfield_moliboo_marketplace_listings
+        (listing_id, listing_type, status, accessory_id, distribution_model)
+        VALUES (${listingId}, 'accessory', 'active', ${accessoryId}, ${distributionModel})`.execute(db)
+    }
+    const accessoryListings = await app.inject({
+      method: 'GET', url: '/v1/moliboos/marketplace/listings?kind=accessory&limit=50'})
+    expect(accessoryListings.statusCode).toBe(200)
+    const accessoryListingIds = accessoryListings.json().data.items.map((i: any) => i.listingId)
+    expect(accessoryListingIds).toContain(openListingId)
+    for (const listingId of legacyListingIds) {
+      expect(accessoryListingIds).not.toContain(listingId)
+      expect((await app.inject({method: 'GET',
+        url: `/v1/moliboos/marketplace/listings/${listingId}`})).statusCode).toBe(404)
+    }
+    expect((await app.inject({method: 'GET',
+      url: `/v1/moliboos/marketplace/listings/${openListingId}`})).statusCode).toBe(200)
+
+    // An active listing must not expose an edition a direct public edition
+    // read would hide. Admin create still returns the row just created;
+    // the fence is on the public reads.
+    const editionListing = async (name: string, status: string) => {
+      const edition = await app.inject({method: 'POST', url: '/v1/admin/moliboos/marketplace/editions', headers,
+        payload: {characterId: 'moliboo.1', name, distributionModel: 'limited',
+          rarity: 'rare', supplyTotal: 2, status}})
+      expect(edition.statusCode).toBe(201)
+      const listing = await app.inject({method: 'POST', url: '/v1/admin/moliboos/marketplace/listings', headers,
+        payload: {listingType: 'limited_edition', editionId: edition.json().data.editionId,
+          priceAmountMinor: 0, distributionModel: 'limited', rarity: 'rare', status: 'active'}})
+      expect(listing.statusCode).toBe(201)
+      return {
+        editionId: edition.json().data.editionId as string,
+        listingId: listing.json().data.listingId as string,
+      }
+    }
+    const upcoming = await editionListing('P0 Upcoming Listing', 'upcoming')
+    const closed = await editionListing('P0 Closed Listing', 'closed')
+    const active = await editionListing('P0 Active Listing', 'active')
+    const soldOut = await editionListing('P0 Sold Out Listing', 'active')
+    await sql`UPDATE greenfield_moliboo_marketplace_editions
+      SET claimed_count = supply_total, status = 'sold_out'
+      WHERE edition_id = ${soldOut.editionId}`.execute(db)
+    const editionListings = await app.inject({
+      method: 'GET', url: '/v1/moliboos/marketplace/listings?kind=limited_edition&limit=50'})
+    expect(editionListings.statusCode).toBe(200)
+    const editionListingIds = editionListings.json().data.items.map((i: any) => i.listingId)
+    expect(editionListingIds).toContain(active.listingId)
+    expect(editionListingIds).toContain(soldOut.listingId)
+    for (const hidden of [upcoming, closed]) {
+      expect(editionListingIds).not.toContain(hidden.listingId)
+      expect(editionListings.json().data.items
+        .find((i: any) => i.target?.editionId === hidden.editionId)).toBeUndefined()
+      expect((await app.inject({method: 'GET',
+        url: `/v1/moliboos/marketplace/listings/${hidden.listingId}`})).statusCode).toBe(404)
+    }
+    for (const visible of [active, soldOut]) {
+      expect((await app.inject({method: 'GET',
+        url: `/v1/moliboos/marketplace/listings/${visible.listingId}`})).statusCode).toBe(200)
+    }
+  })
 })
