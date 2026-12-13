@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/utility-panel-vocabulary-1213",
-      "sourceSha256": "06522c2e30aefe96d6cb698bf74d12970d9a23a1b856dd23176197cc1bd94620",
-      "capturedAt": "2026-12-13T13:58:58.324Z",
+      "branch": "feat/panel-theme-distribution-1213",
+      "sourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef",
+      "capturedAt": "2026-12-13T14:21:25.700Z",
       "routeCount": 1818
     },
     "status": "PASS"

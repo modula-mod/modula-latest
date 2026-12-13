@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T13:58:58.324Z",
+  "capturedAt": "2026-12-13T14:21:25.700Z",
   "source": {
-    "branch": "feat/utility-panel-vocabulary-1213",
-    "headAtCapture": "f778342ec1460c9b6550c2b5f1fe938546179892",
+    "branch": "feat/panel-theme-distribution-1213",
+    "headAtCapture": "9cb875a0f9752430a823d91ccf9e35bb15205aab",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "06522c2e30aefe96d6cb698bf74d12970d9a23a1b856dd23176197cc1bd94620"
+    "apiSourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef"
   },
   "runtimeRoutes": [
     {
