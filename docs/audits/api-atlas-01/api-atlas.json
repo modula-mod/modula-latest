@@ -10,7 +10,7 @@
       "kind": "local-candidate-runtime",
       "branch": "feat/calendar-substrate-1a-1213",
       "sourceSha256": "22f90ae92fed3c55a9530f6b7e3d47d0a5f4e9b4f9f9ff48a754f78e5b495abb",
-      "capturedAt": "2026-12-13T16:39:19.479Z",
+      "capturedAt": "2026-12-13T16:42:41.617Z",
       "routeCount": 1818
     },
     "status": "PASS"
