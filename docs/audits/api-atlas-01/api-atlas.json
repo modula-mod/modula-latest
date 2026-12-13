@@ -8,9 +8,9 @@
     "publicApiBase": "https://api.modula.digital",
     "runtimeEvidence": {
       "kind": "local-candidate-runtime",
-      "branch": "feat/moliboo-p0-catalogue-1213",
-      "sourceSha256": "75d7081d418031f6e622c3e61858f6e3247b5f64dbbc3cbdbcd992ef432d6f87",
-      "capturedAt": "2026-12-13T17:00:51.029Z",
+      "branch": "feat/calendar-substrate-1a-1213",
+      "sourceSha256": "04efd8215305a6467c630a3322c2ebe472f0a909764488ef87e4f686c85a0e3a",
+      "capturedAt": "2026-12-13T17:33:02.315Z",
       "routeCount": 1820
     },
     "status": "PASS"

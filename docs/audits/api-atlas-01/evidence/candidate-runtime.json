@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T17:00:51.029Z",
+  "capturedAt": "2026-12-13T17:33:02.315Z",
   "source": {
-    "branch": "feat/moliboo-p0-catalogue-1213",
-    "headAtCapture": "e7acf8d7cda89f868560a15eb146859d878624e6",
+    "branch": "feat/calendar-substrate-1a-1213",
+    "headAtCapture": "ff1f5f365c237463cf7a85939e75882334baf623",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "75d7081d418031f6e622c3e61858f6e3247b5f64dbbc3cbdbcd992ef432d6f87"
+    "apiSourceSha256": "04efd8215305a6467c630a3322c2ebe472f0a909764488ef87e4f686c85a0e3a"
   },
   "runtimeRoutes": [
     {
