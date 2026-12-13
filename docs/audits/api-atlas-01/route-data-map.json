@@ -1691,7 +1691,6 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createAccessory",
-      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getAccessory",
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow"
     ]
   },
@@ -1751,7 +1750,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createEdition",
-      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getEdition",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#editionById",
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter"
     ]
   },
@@ -1772,7 +1771,7 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#createListing",
-      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#listingById",
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadAccessoryRow",
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow",
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#requireCharacter",
@@ -17925,7 +17924,8 @@
     "confidence": "method-level-static",
     "evidence": [
       "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#getListing",
-      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow"
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#loadListingRow",
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#publicAccessoryListing"
     ]
   },
   "GET /v1/moliboos/packs": {
@@ -18033,6 +18033,20 @@
       "services/greenfield-api/src/domains/moliboos/service.ts#packRows",
       "services/greenfield-api/src/domains/moliboos/service.ts#securityState",
       "services/greenfield-api/src/domains/moliboos/service.ts#trustedRows"
+    ]
+  },
+  "GET /v1/moliboos/wardrobe/catalogue": {
+    "reads": [
+      "greenfield_moliboo_inventory",
+      "greenfield_moliboo_items",
+      "greenfield_moliboo_quests"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-marketplace/service.ts#wardrobeCatalogue"
     ]
   },
   "POST /v1/monetisation/webhooks/stripe": {

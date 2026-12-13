@@ -5720,9 +5720,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `POST /v1/moliboo/quests/:questId/claim`
+- Routes reading: `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/equip`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `POST /v1/moliboo/quests/:questId/claim`
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - API/worker source writes: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - Disposition: active read/write or ledger/schema table
 
@@ -5737,7 +5737,7 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`
+- Routes reading: `POST /v1/admin/moliboos/marketplace/accessories`, `POST /v1/admin/moliboos/marketplace/listings`, `GET /v1/me/moliboos/marketplace/accessories`, `POST /v1/me/moliboos/marketplace/accessories/:accessoryId/acquire`, `POST /v1/me/moliboos/marketplace/adoptions`, `GET /v1/me/moliboos/outfit`, `PUT /v1/me/moliboos/outfit`, `GET /v1/me/moliboos/ownership`, `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/marketplace/accessories`, `GET /v1/moliboos/marketplace/accessories/:accessoryId`, `GET /v1/moliboos/marketplace/listings`, `GET /v1/moliboos/marketplace/listings/:listingId`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: none observed
 - API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`, `services/greenfield-api/src/domains/moliboos/service.ts`
 - API/worker source writes: none observed
@@ -5958,9 +5958,9 @@ No row values were collected. This inventory is PostgreSQL catalogue metadata pl
 - Soft delete: none
 - Timestamps: none observed
 - Migration introduced: `083_moliboo_game_systems.sql`
-- Routes reading: `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`
+- Routes reading: `POST /v1/moliboo/activities/complete`, `GET /v1/moliboo/catalogue/items`, `GET /v1/moliboo/catalogue/outfits`, `POST /v1/moliboo/characters/:characterId/care`, `POST /v1/moliboo/characters/:characterId/equip`, `POST /v1/moliboo/characters/:characterId/skills/:skillId/use`, `GET /v1/moliboo/characters/:characterId/state`, `GET /v1/moliboo/inventory`, `POST /v1/moliboo/outfits`, `PATCH /v1/moliboo/outfits/:outfitId`, `GET /v1/moliboo/quests`, `POST /v1/moliboo/quests/:questId/claim`, `GET /v1/moliboos/wardrobe/catalogue`
 - Routes writing: none observed
-- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`
+- API/worker source reads: `services/greenfield-api/src/domains/moliboo-game/service.ts`, `services/greenfield-api/src/domains/moliboo-marketplace/service.ts`
 - API/worker source writes: none observed
 - Disposition: READ-ONLY APPLICATION CANDIDATE
 

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T14:43:43.983Z",
+  "capturedAt": "2026-12-13T15:24:02.164Z",
   "source": {
-    "branch": "feat/panel-theme-distribution-1213",
-    "headAtCapture": "63ab57303f10d95d864c1ec2d6e73fba20d1891a",
+    "branch": "feat/moliboo-p0-catalogue-1213",
+    "headAtCapture": "0bcab225b384ada7bbaf1afde7451fd963ac9a62",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "4d45497f8f46db7cb08ee06c0e9604f9d153b1c4010b418268beea54ab05cfef"
+    "apiSourceSha256": "a105ccdc0a6f8d462fc6836962068be26c8dc9796eb327d26ed99d2024255b31"
   },
   "runtimeRoutes": [
     {
@@ -22442,16 +22442,6 @@
             "characterId": {
               "type": "string",
               "pattern": "^moliboo\\.[0-9]{1,4}$"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "draft",
-                "active",
-                "paused",
-                "sold_out",
-                "withdrawn"
-              ]
             }
           }
         }
@@ -22513,16 +22503,6 @@
             "characterId": {
               "type": "string",
               "pattern": "^moliboo\\.[0-9]{1,4}$"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "draft",
-                "active",
-                "paused",
-                "sold_out",
-                "withdrawn"
-              ]
             }
           }
         }
@@ -22599,15 +22579,6 @@
             "characterId": {
               "type": "string",
               "pattern": "^moliboo\\.[0-9]{1,4}$"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "upcoming",
-                "active",
-                "sold_out",
-                "closed"
-              ]
             }
           }
         }
@@ -22638,15 +22609,6 @@
             "characterId": {
               "type": "string",
               "pattern": "^moliboo\\.[0-9]{1,4}$"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "upcoming",
-                "active",
-                "sold_out",
-                "closed"
-              ]
             }
           }
         }
@@ -22791,6 +22753,92 @@
             "accessoryId": {
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/moliboos/wardrobe/catalogue",
+      "path": "/v1/moliboos/wardrobe/catalogue",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "slot": {
+              "type": "string",
+              "enum": [
+                "headwear",
+                "hair",
+                "face",
+                "top",
+                "outerwear",
+                "bottom",
+                "footwear",
+                "back",
+                "handheld",
+                "aura"
+              ]
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "access": {
+              "type": "string",
+              "enum": [
+                "free",
+                "earnable"
+              ]
+            }
+          }
+        }
+      },
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/moliboos/wardrobe/catalogue",
+      "path": "/v1/moliboos/wardrobe/catalogue",
+      "prefix": "",
+      "schema": {
+        "querystring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "slot": {
+              "type": "string",
+              "enum": [
+                "headwear",
+                "hair",
+                "face",
+                "top",
+                "outerwear",
+                "bottom",
+                "footwear",
+                "back",
+                "handheld",
+                "aura"
+              ]
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "access": {
+              "type": "string",
+              "enum": [
+                "free",
+                "earnable"
+              ]
             }
           }
         }
