@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T17:57:02.630Z",
+  "capturedAt": "2026-12-13T19:48:15.625Z",
   "source": {
-    "branch": "feat/dimon-slices1-2-1213",
-    "headAtCapture": "037cdf361f370ca14e6900515d6301d3e59b5749",
+    "branch": "feat/moliboo-genesis-equip-1213",
+    "headAtCapture": "ee0ef47c3f564f9276fbeded1bc1ecf468c191a0",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "bca1b17f37fc4e9e7e05b1c902149bf45bc34ac41dfd9892e6782032935aabe6"
+    "apiSourceSha256": "1f05b25b5706e9ccd01310b4b31ec071627df54693dd603101b342605d1a5dbd"
   },
   "runtimeRoutes": [
     {
@@ -20210,6 +20210,56 @@
       "path": "/v1/me/moliboo/genesis/reveal",
       "prefix": "",
       "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "GET",
+      "url": "/v1/me/moliboo/genesis/wardrobe",
+      "path": "/v1/me/moliboo/genesis/wardrobe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "HEAD",
+      "url": "/v1/me/moliboo/genesis/wardrobe",
+      "path": "/v1/me/moliboo/genesis/wardrobe",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "PUT",
+      "url": "/v1/me/moliboo/genesis/wardrobe",
+      "path": "/v1/me/moliboo/genesis/wardrobe",
+      "prefix": "",
+      "schema": {
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemIds"
+          ],
+          "properties": {
+            "itemIds": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
       "config": null,
       "handler": ""
     },

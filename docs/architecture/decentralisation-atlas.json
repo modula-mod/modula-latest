@@ -5,24 +5,24 @@
   "meta": {
     "generator": "tools/decentralisation-atlas/generate.mjs",
     "generatorVersion": 1,
-    "migrationsTreeSha": "9a42bc7fbc626e8e58db360217161bc7b79587bf",
-    "migrationTip": "186_publisher_signing_issuance",
-    "migrationCount": 186,
+    "migrationsTreeSha": "eca2716bf7d22eb0c38d838049c2e14739a8b204",
+    "migrationTip": "187_moliboo_genesis_wardrobe",
+    "migrationCount": 187,
     "counts": {
-      "tables": 592,
+      "tables": 593,
       "byPrivacy": {
         "public": 107,
-        "account-private": 284,
+        "account-private": 285,
         "secret": 30,
         "internal": 171
       },
       "byReplication": {
         "replicable": 162,
         "metadata-only": 94,
-        "non-replicable": 336
+        "non-replicable": 337
       },
       "byWriter": {
-        "greenfield-api": 457,
+        "greenfield-api": 458,
         "greenfield-worker": 27,
         "api+worker": 69,
         "system": 39
@@ -45,7 +45,7 @@
         "media": 2,
         "messaging": 22,
         "modules": 98,
-        "moliboo": 33,
+        "moliboo": 34,
         "newsroom": 3,
         "notifications": 12,
         "platform": 26,
@@ -4441,6 +4441,18 @@
       "classificationRule": "R-moliboo-dna",
       "classificationSource": "rule",
       "notes": "Holds dna_seed. The account export deliberately excludes it; it must never move."
+    },
+    {
+      "table": "greenfield_moliboo_genesis_equipped",
+      "introducedIn": "187_moliboo_genesis_wardrobe.sql",
+      "source": "migration",
+      "owner": "moliboo",
+      "writer": "greenfield-api",
+      "writerSource": "api-atlas-usage",
+      "privacy": "account-private",
+      "replication": "non-replicable",
+      "classificationRule": "R-moliboo-general",
+      "classificationSource": "rule"
     },
     {
       "table": "greenfield_moliboo_genesis_instances",

@@ -14178,6 +14178,42 @@
       "services/greenfield-api/src/domains/moliboo-genesis/service.ts#revealCompanion"
     ]
   },
+  "GET /v1/me/moliboo/genesis/wardrobe": {
+    "reads": [
+      "greenfield_moliboo_genesis_equipped",
+      "greenfield_moliboo_items"
+    ],
+    "writes": [],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#catalogue",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#dto",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#instanceFor",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#wardrobe"
+    ]
+  },
+  "PUT /v1/me/moliboo/genesis/wardrobe": {
+    "reads": [
+      "greenfield_moliboo_genesis_equipped",
+      "greenfield_moliboo_inventory",
+      "greenfield_moliboo_items"
+    ],
+    "writes": [
+      "SET",
+      "greenfield_moliboo_genesis_equipped"
+    ],
+    "emits": [],
+    "jobs": [],
+    "confidence": "method-level-static",
+    "evidence": [
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#catalogue",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#dto",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#equip",
+      "services/greenfield-api/src/domains/moliboo-genesis/wardrobe.ts#instanceFor"
+    ]
+  },
   "GET /v1/me/moliboos/:instanceId/bonding": {
     "reads": [
       "greenfield_moliboo_care_actions",
