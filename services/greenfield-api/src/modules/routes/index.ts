@@ -2124,9 +2124,15 @@ function withRecordMutationId(body: Record<string, unknown>, request: FastifyReq
 
 function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery {
   const reserved = new Set(['cursor', 'limit', 'sort', 'direction', 'q', 'folder', 'createdFrom', 'createdTo', 'updatedFrom', 'updatedTo', 'recordState'])
-  const filters: Record<string, unknown> = {}
-  const contains: Record<string, unknown> = {}
-  const ranges: NonNullable<ModuleRecordQuery['ranges']> = {}
+  // Null-prototype maps: field names are caller-controlled, so __proto__,
+  // constructor, and toString must land as ordinary own keys the service
+  // then refuses as unsupported fields. A plain object would let
+  // range.__proto__.gt write onto Object.prototype process-wide (and the
+  // param would vanish from the entries, silently ignored instead of
+  // refused), and filter./contains. __proto__ would be dropped the same way.
+  const filters: Record<string, unknown> = Object.create(null)
+  const contains: Record<string, unknown> = Object.create(null)
+  const ranges: NonNullable<ModuleRecordQuery['ranges']> = Object.create(null)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (key.startsWith('range.')) {
       // range.<field>.<op>=<canonical value>, parsed explicitly before the
@@ -2141,7 +2147,7 @@ function normalizeRecordQuery(query: Record<string, unknown>): ModuleRecordQuery
       if (!field || !['gt', 'gte', 'lt', 'lte'].includes(op) || typeof value !== 'string' || value.length === 0) {
         throw moduleError('VALIDATION_FAILED', 'Invalid module record range')
       }
-      const bounds = ranges[field] ?? {}
+      const bounds = Object.prototype.hasOwnProperty.call(ranges, field) ? ranges[field] : Object.create(null)
       bounds[op as 'gt' | 'gte' | 'lt' | 'lte'] = value
       ranges[field] = bounds
     } else if (key.startsWith('contains.')) {

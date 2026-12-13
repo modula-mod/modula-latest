@@ -411,6 +411,48 @@ describeIf('MODULE-PLATFORM-02 generic Tasks records', () => {
       expect(refused.json().error.code, name).toBe('VALIDATION_FAILED')
     }
 
+    // Prototype-shaped field names fail closed on every query surface and
+    // pollute nothing. The attacker-chosen gt sits after the lt-only window
+    // below, so a bound inherited from a polluted Object.prototype would
+    // make that window incoherent (400); it must return the exact lt-only
+    // result instead. filter.__proto__=null is included because a plain
+    // object would take it as a prototype write, not a filter.
+    const prototypeAttacks: Array<[string, Record<string, string>]> = [
+      ['range __proto__', {'range.__proto__.gt': '2030-03-11T00:00:00.000Z'}],
+      ['range constructor', {'range.constructor.gt': '2030-03-11T00:00:00.000Z'}],
+      ['range toString', {'range.toString.gt': '2030-03-11T00:00:00.000Z'}],
+      ['filter __proto__', {'filter.__proto__': '"polluted"'}],
+      ['filter __proto__ null', {'filter.__proto__': 'null'}],
+      ['filter constructor', {'filter.constructor': '"polluted"'}],
+      ['filter toString', {'filter.toString': '"polluted"'}],
+      ['contains __proto__', {'contains.__proto__': '"polluted"'}],
+      ['contains constructor', {'contains.constructor': '"polluted"'}],
+      ['contains toString', {'contains.toString': '"polluted"'}],
+      ['bare __proto__', {['__proto__']: 'polluted'}],
+    ]
+    for (const [name, params] of prototypeAttacks) {
+      const refused = await list(params)
+      expect(refused.statusCode, name).toBe(400)
+      expect(refused.json().error.code, name).toBe('VALIDATION_FAILED')
+    }
+    expect(({} as Record<string, unknown>).gt).toBeUndefined()
+    expect(Object.prototype).not.toHaveProperty('gt')
+    expect(typeof ({} as Record<string, unknown>).toString).toBe('function')
+
+    // A repeated range param arrives as an array and is refused, never
+    // merged or last-one-wins.
+    const repeatedParams = new URLSearchParams()
+    repeatedParams.append('range.startsAt.lt', '2030-03-10T00:00:00.000Z')
+    repeatedParams.append('range.startsAt.lt', '2030-03-12T00:00:00.000Z')
+    const repeated = await request('GET', `${base}?${repeatedParams.toString()}`)
+    expect(repeated.statusCode).toBe(400)
+    expect(repeated.json().error.code).toBe('VALIDATION_FAILED')
+
+    // The lt-only window after the attacks is unaffected: no inherited gt.
+    const ltOnly = await list({'range.startsAt.lt': '2030-03-10T00:00:00.000Z', sort: 'startsAt', direction: 'asc'})
+    expect(ltOnly.statusCode, ltOnly.body).toBe(200)
+    expect(idsOf(ltOnly)).toEqual([id('a-spanning'), id('e-ends-at-start'), id('b-started-before')])
+
     // Export carries the typed strings unchanged.
     const exported = await request('POST', `/v1/modules/${temporal.moduleId}/export`, {format: 'json'})
     expect(exported.statusCode, exported.body).toBe(200)

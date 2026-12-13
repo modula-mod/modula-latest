@@ -1182,7 +1182,9 @@ function validateRecordRanges(
     throw moduleError('VALIDATION_FAILED', `At most ${MAX_RANGE_FIELDS} range fields are supported`)
   }
   const fieldsByName = new Map(definition.fields.map(field => [field.name, field]))
-  const ranges: Record<string, ModuleRecordRange> = {}
+  // Null-prototype, like the route parser: a prototype-shaped field name is
+  // an ordinary own key here, never a prototype write or an inherited read.
+  const ranges: Record<string, ModuleRecordRange> = Object.create(null)
   for (const [name, bounds] of entries) {
     const field = fieldsByName.get(name)
     if (!definition.filterableFields.includes(name) || !field || (field.type !== 'date' && field.type !== 'dateTime')) {
@@ -1196,29 +1198,35 @@ function validateRecordRanges(
         throw moduleError('VALIDATION_FAILED', `Unsupported range operator ${key} for field ${name}`)
       }
     }
-    const present = RANGE_OPERATORS.filter(op => bounds[op] !== undefined)
+    // Own properties only, copied into a null-prototype object: an inherited
+    // gt/gte/lt/lte (however it got onto a prototype) is never a bound.
+    const ownBounds: ModuleRecordRange = Object.create(null)
+    for (const op of RANGE_OPERATORS) {
+      if (Object.prototype.hasOwnProperty.call(bounds, op) && bounds[op] !== undefined) ownBounds[op] = bounds[op]
+    }
+    const present = RANGE_OPERATORS.filter(op => ownBounds[op] !== undefined)
     if (present.length === 0) throw moduleError('VALIDATION_FAILED', `Range for field ${name} needs at least one bound`)
-    if (bounds.gt !== undefined && bounds.gte !== undefined) {
+    if (ownBounds.gt !== undefined && ownBounds.gte !== undefined) {
       throw moduleError('VALIDATION_FAILED', `Range for field ${name} must not combine gt and gte`)
     }
-    if (bounds.lt !== undefined && bounds.lte !== undefined) {
+    if (ownBounds.lt !== undefined && ownBounds.lte !== undefined) {
       throw moduleError('VALIDATION_FAILED', `Range for field ${name} must not combine lt and lte`)
     }
     const isCanonical = field.type === 'date' ? isCanonicalDate : isCanonicalDateTime
     for (const op of present) {
-      if (!isCanonical(bounds[op])) {
+      if (!isCanonical(ownBounds[op])) {
         throw moduleError('VALIDATION_FAILED', `Range bound ${name}.${op} must be ${field.type === 'date' ? 'a canonical date (YYYY-MM-DD)' : 'a canonical UTC dateTime (YYYY-MM-DDTHH:MM:SS.sssZ)'}`)
       }
     }
-    const lower = bounds.gt ?? bounds.gte
-    const upper = bounds.lt ?? bounds.lte
+    const lower = ownBounds.gt ?? ownBounds.gte
+    const upper = ownBounds.lt ?? ownBounds.lte
     if (lower !== undefined && upper !== undefined) {
-      const bothInclusive = bounds.gte !== undefined && bounds.lte !== undefined
+      const bothInclusive = ownBounds.gte !== undefined && ownBounds.lte !== undefined
       if (lower > upper || (lower === upper && !bothInclusive)) {
         throw moduleError('VALIDATION_FAILED', `Range for field ${name} is incoherent`)
       }
     }
-    ranges[name] = bounds
+    ranges[name] = ownBounds
   }
   return ranges
 }
