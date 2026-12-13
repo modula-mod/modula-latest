@@ -36,6 +36,7 @@ import {GreenfieldModulePublisherService} from '../modules/publisher-service.js'
 import {GreenfieldModuleReleaseService} from '../modules/release-service.js'
 import {GreenfieldMpsIngestService} from '../product-standard/ingest-service.js'
 import {moduleError} from '../modules/module-errors.js'
+import {parseReleaseChannel} from '../modules/release-channel.js'
 import {GreenfieldModuleDependencyResolver} from '../modules/dependency-resolver.js'
 import {
   collectOpeningAssets,
@@ -1070,6 +1071,7 @@ export class ForgeService {
         productManifestSha256: generated.productManifestSha256,
         frontendSha256: generated.frontendSha256,
         signature: signatureInput,
+        releaseChannel: parseReleaseChannel((generated.productManifest.release as {channel?: unknown} | undefined)?.channel),
       })
     } else {
       // Kind-aware import (R1): the same signature verification +
@@ -1087,6 +1089,7 @@ export class ForgeService {
         productManifestSha256: generated.productManifestSha256,
         frontendSha256: null,
         signature: signatureInput,
+        releaseChannel: parseReleaseChannel((generated.productManifest.release as {channel?: unknown} | undefined)?.channel),
       })
     }
     // Third verification, from registry facts, then the registry publish.

@@ -7,6 +7,7 @@ import {readTarGz, TarGzError, type TarEntries} from '../lib/tar-gz.js'
 import {GreenfieldMpsIngestService, verifyPresentationAssetBytes} from '../product-standard/ingest-service.js'
 import type {GreenfieldModuleReleaseRecord} from './module-domain.js'
 import {moduleError} from './module-errors.js'
+import {parseReleaseChannel, type GreenfieldReleaseChannel} from './release-channel.js'
 import {GreenfieldModuleManifestService} from './manifest-service.js'
 import {GreenfieldModuleReleaseService, type GreenfieldModuleReleaseEvidence} from './release-service.js'
 import {GreenfieldRegistryAuthorityService, type RegistryAuthorityConfig} from './registry-authority-service.js'
@@ -319,6 +320,10 @@ export class GreenfieldGithubReleaseSyncService {
     }
     const product = parsedProduct.product
     const mps = JSON.parse(mpsBytes.toString('utf8')) as Record<string, any>
+    // Channel honesty: a missing or unknown MPS channel fails here, before
+    // any import; `development` is `dev`, never `stable`.
+    releaseChannelFromMps(mpsBytes)
+    checks.push('release.channel')
 
     let manifest: GreenfieldModuleManifest
     try {
@@ -515,7 +520,14 @@ export class GreenfieldGithubReleaseSyncService {
     const releases = new GreenfieldModuleReleaseService(this.db, this.registryAuthority)
     const current = existing === undefined ? await releases.getRelease(verified.productId, verified.version) : existing
     if (current) assertStoredProvenance(verified, current)
-    let release = current ?? await releases.importPendingReview(verified.manifest, verified.evidence)
+    const channel = releaseChannelFromMps(verified.mpsBytes)
+    // A published or superseded release is never demoted or promoted by a
+    // re-sync: a channel that disagrees with the stored one surfaces as a
+    // conflict before any blob or ingestion row is written.
+    if (current && (current.releaseState === 'published' || current.releaseState === 'superseded') && current.releaseChannel !== channel) {
+      throw moduleError('CONFLICT', 'Published release channel is immutable')
+    }
+    let release = current ?? await releases.importPendingReview(verified.manifest, {...verified.evidence, releaseChannel: channel})
     if (release.releaseState === 'quarantined' || release.releaseState === 'revoked') throw moduleError('FORBIDDEN', `Release is ${release.releaseState}; sync will not change it`)
     await this.storePackageBlob(release.releaseId, verified)
     const ingested = await new GreenfieldMpsIngestService(this.db).ingest({
@@ -529,10 +541,7 @@ export class GreenfieldGithubReleaseSyncService {
       distributionVerified: true,
     })
     if (!ingested || ingested.productId !== verified.productId || ingested.version !== verified.version) throw moduleError('VALIDATION_FAILED', 'MPS ingest did not persist the release')
-    const channel = releaseChannelFromMps(verified.mpsBytes)
-    if (release.releaseState === 'published' || release.releaseState === 'superseded') {
-      if (release.releaseChannel !== channel) throw moduleError('CONFLICT', 'Published release channel is immutable')
-    } else {
+    if (release.releaseState !== 'published' && release.releaseState !== 'superseded') {
       await this.db.updateTable('greenfield_module_releases').set({release_channel: channel}).where('release_id', '=', release.releaseId).execute()
     }
     if (verifyPending && release.releaseState === 'pendingReview') {
@@ -738,10 +747,9 @@ function hasNativeExecutableMagic(bytes: Buffer): boolean {
     ['feedface', 'cefaedfe', 'feedfacf', 'cffaedfe', 'cafebabe', 'bebafeca'].includes(head)
 }
 
-export function releaseChannelFromMps(bytes: Buffer): 'stable' | 'beta' | 'rc' | 'dev' {
+export function releaseChannelFromMps(bytes: Buffer): GreenfieldReleaseChannel {
   const raw = parseJson(bytes, 'modula.product.json') as Record<string, any>
-  const channel = raw.release?.channel
-  return channel === 'beta' || channel === 'rc' || channel === 'dev' ? channel : 'stable'
+  return parseReleaseChannel(raw.release?.channel)
 }
 
 function safeArtifactFilename(value: string): string {
