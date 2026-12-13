@@ -1,7 +1,7 @@
 # Complete HTTP API Atlas
 
 Production facts captured: 2026-10-14T15:33:43.469Z
-Route evidence: local-candidate-runtime captured 2026-12-13T20:48:34.763Z for branch `feature/signing-control-plane-20261213`; this does not claim deployment.
+Route evidence: local-candidate-runtime captured 2026-12-13T23:36:42.517Z for branch `fix/profile-handle-stepup-1213`; this does not claim deployment.
 
 - Runtime method routes: 1821
 - Application routes: 1298
@@ -61,8 +61,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Authentication | POST | `/v1/accounts/me/modula-mail/forwarding` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:718` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/accounts/me/modula-mail/provision` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:708` | candidate-registered-not-production-probed |
 | Authentication | GET | `/v1/accounts/me/mutes` | AUTHENTICATED | none | `services/greenfield-api/src/settings-v2/routes.ts:64` | candidate-registered-not-production-probed |
-| Authentication | GET | `/v1/accounts/me/notification-preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3202` | candidate-registered-not-production-probed |
-| Authentication | PATCH | `/v1/accounts/me/notification-preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3212` | candidate-registered-not-production-probed |
+| Authentication | GET | `/v1/accounts/me/notification-preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3209` | candidate-registered-not-production-probed |
+| Authentication | PATCH | `/v1/accounts/me/notification-preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3219` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/accounts/me/password` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:801` | candidate-registered-not-production-probed |
 | Authentication | GET | `/v1/accounts/me/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:754` | candidate-registered-not-production-probed |
 | Authentication | PATCH | `/v1/accounts/me/privacy` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:768` | candidate-registered-not-production-probed |
@@ -74,7 +74,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Authentication | POST | `/v1/accounts/resend-verification` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:651` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/accounts/reset-password` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:677` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/accounts/verify-email` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:637` | candidate-registered-not-production-probed |
-| Activity | GET | `/v1/activity` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3350` | candidate-registered-not-production-probed |
+| Activity | GET | `/v1/activity` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3357` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ai/models` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:407` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ai/prompts` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:411` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ai/providers` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:403` | candidate-registered-not-production-probed |
@@ -132,10 +132,10 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | GET | `/v1/admin/moderation/product-page-revisions` | ADMIN | none | `services/greenfield-api/src/app/register-product-page-routes.ts:95` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moderation/product-page-revisions/:revisionId/approve` | ADMIN | none | `services/greenfield-api/src/app/register-product-page-routes.ts:105` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moderation/product-page-revisions/:revisionId/reject` | ADMIN | none | `services/greenfield-api/src/app/register-product-page-routes.ts:115` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/moderation/reports` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3068` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3087` | candidate-registered-not-production-probed |
-| Admin | PATCH | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3098` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/moderation/reports/:reportId/actions` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3116` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/moderation/reports` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3075` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3094` | candidate-registered-not-production-probed |
+| Admin | PATCH | `/v1/admin/moderation/reports/:reportId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3105` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/moderation/reports/:reportId/actions` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3123` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboo/certificates/:certificateId/signature` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-genesis-routes.ts:114` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/accessories` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:313` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/moliboos/marketplace/certificates/:certificateId/signature` | ADMIN | none | `services/greenfield-api/src/app/register-moliboo-marketplace-routes.ts:329` | candidate-registered-not-production-probed |
@@ -161,27 +161,27 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Admin | GET | `/v1/admin/ops/ai/providers/:providerId/health` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:423` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/ops/ai/providers/:providerId/verify` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:427` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/ops/ai/usage` | ADMIN | none | `services/greenfield-api/src/ai/routes.ts:458` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/atproto/connections/:connectionId/revoke` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3664` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/atproto/ingest` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3656` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/atproto/lexicons/:collection/disable` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3958` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/atproto/publish` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3648` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/engines` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3802` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/engines/:engineId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3812` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/events/dead-letters/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3925` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/events/replay` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3900` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/events/replay/:replayId/cancel` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3945` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/events/subscriber-failures` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3781` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/jobs/reaction-dead-letters/:jobId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3719` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/mail/identities/adopt` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3690` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/mail/summary` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3684` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/policy/evaluate` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3870` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/queue/dead-letters/:deadLetterId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3735` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/queue/drain` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3676` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/search/failures` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3835` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/search/failures/:failureId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3857` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/search/health` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3792` | candidate-registered-not-production-probed |
-| Admin | GET | `/v1/admin/ops/search/projections` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3825` | candidate-registered-not-production-probed |
-| Admin | POST | `/v1/admin/ops/search/reindex` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3845` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/atproto/connections/:connectionId/revoke` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3671` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/atproto/ingest` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3663` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/atproto/lexicons/:collection/disable` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3965` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/atproto/publish` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3655` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/engines` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3809` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/engines/:engineId` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3819` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/events/dead-letters/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3932` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/events/replay` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3907` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/events/replay/:replayId/cancel` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3952` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/events/subscriber-failures` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3788` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/jobs/reaction-dead-letters/:jobId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3726` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/mail/identities/adopt` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3697` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/mail/summary` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3691` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/policy/evaluate` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3877` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/queue/dead-letters/:deadLetterId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3742` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/queue/drain` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3683` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/search/failures` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3842` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/search/failures/:failureId/retry` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3864` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/search/health` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3799` | candidate-registered-not-production-probed |
+| Admin | GET | `/v1/admin/ops/search/projections` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3832` | candidate-registered-not-production-probed |
+| Admin | POST | `/v1/admin/ops/search/reindex` | ADMIN | none | `services/greenfield-api/src/app/register-routes.ts:3852` | candidate-registered-not-production-probed |
 | Admin | POST | `/v1/admin/product-standard/ingest` | ADMIN | none | `services/greenfield-api/src/modules/routes/index.ts:383` | candidate-registered-not-production-probed |
 | Admin | GET | `/v1/admin/push/rules` | ADMIN | none | `services/greenfield-api/src/app/register-admin-push-rules-routes.ts:92` | candidate-registered-not-production-probed |
 | Admin | PATCH | `/v1/admin/push/rules/:key` | ADMIN | none | `services/greenfield-api/src/app/register-admin-push-rules-routes.ts:102` | candidate-registered-not-production-probed |
@@ -250,15 +250,15 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Intelligence | POST | `/v1/ai/streams/:streamId/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:350` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/ai/streams/:streamId/reconnect` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:362` | candidate-registered-not-production-probed |
 | Intelligence | POST | `/v1/ai/tools/:toolId/validate` | AUTHENTICATED | none | `services/greenfield-api/src/ai/routes.ts:373` | candidate-registered-not-production-probed |
-| AT Protocol | GET | `/v1/atproto/connections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3511` | candidate-registered-not-production-probed |
-| AT Protocol | POST | `/v1/atproto/connections/:connectionId/disconnect` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3576` | candidate-registered-not-production-probed |
-| AT Protocol | POST | `/v1/atproto/connections/:connectionId/refresh` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3588` | candidate-registered-not-production-probed |
-| AT Protocol | GET | `/v1/atproto/connections/:connectionId/status` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3600` | candidate-registered-not-production-probed |
-| AT Protocol | GET | `/v1/atproto/feed` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3623` | candidate-registered-not-production-probed |
-| AT Protocol | GET | `/v1/atproto/oauth/callback` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3543` | candidate-registered-not-production-probed |
-| AT Protocol | POST | `/v1/atproto/oauth/start` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3518` | candidate-registered-not-production-probed |
-| AT Protocol | GET | `/v1/atproto/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3609` | candidate-registered-not-production-probed |
-| AT Protocol | PATCH | `/v1/atproto/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3616` | candidate-registered-not-production-probed |
+| AT Protocol | GET | `/v1/atproto/connections` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3518` | candidate-registered-not-production-probed |
+| AT Protocol | POST | `/v1/atproto/connections/:connectionId/disconnect` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3583` | candidate-registered-not-production-probed |
+| AT Protocol | POST | `/v1/atproto/connections/:connectionId/refresh` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3595` | candidate-registered-not-production-probed |
+| AT Protocol | GET | `/v1/atproto/connections/:connectionId/status` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3607` | candidate-registered-not-production-probed |
+| AT Protocol | GET | `/v1/atproto/feed` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3630` | candidate-registered-not-production-probed |
+| AT Protocol | GET | `/v1/atproto/oauth/callback` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3550` | candidate-registered-not-production-probed |
+| AT Protocol | POST | `/v1/atproto/oauth/start` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3525` | candidate-registered-not-production-probed |
+| AT Protocol | GET | `/v1/atproto/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3616` | candidate-registered-not-production-probed |
+| AT Protocol | PATCH | `/v1/atproto/preferences` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3623` | candidate-registered-not-production-probed |
 | Media | DELETE | `/v1/attachments/:attachmentId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-attachment-routes.ts:199` | candidate-registered-not-production-probed |
 | Media | GET | `/v1/attachments/:attachmentId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-attachment-routes.ts:188` | candidate-registered-not-production-probed |
 | Media | GET | `/v1/attachments/:attachmentId/content` | PUBLIC | none | `services/greenfield-api/src/app/register-attachment-routes.ts:212` | candidate-registered-not-production-probed |
@@ -538,8 +538,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/directory/rotations` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:240` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/directory/trust-roots` | PUBLIC | none | `services/greenfield-api/src/directory/routes.ts:236` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/directory/trust-roots/rollover` | AUTHENTICATED | none | `services/greenfield-api/src/directory/routes.ts:324` | candidate-registered-not-production-probed |
-| Discover | GET | `/v1/discover` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3345` | candidate-registered-not-production-probed |
-| Discover | GET | `/v1/discover/explore` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3431` | candidate-registered-not-production-probed |
+| Discover | GET | `/v1/discover` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3352` | candidate-registered-not-production-probed |
+| Discover | GET | `/v1/discover/explore` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3438` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/e2ee/devices/:userId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:104` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/e2ee/envelopes/:envelopeId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:153` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/e2ee/keys` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-e2ee-routes.ts:37` | candidate-registered-not-production-probed |
@@ -660,10 +660,10 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/gubic/sessions/:sessionId/end` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:64` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/gubic/sessions/:sessionId/heartbeat` | AUTHENTICATED | none | `services/greenfield-api/src/gubic/routes.ts:63` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/handles/check` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-handles-routes.ts:72` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/hashtags/:tag` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3388` | candidate-registered-not-production-probed |
-| Social | DELETE | `/v1/hashtags/:tag/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3419` | candidate-registered-not-production-probed |
-| Social | POST | `/v1/hashtags/:tag/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3407` | candidate-registered-not-production-probed |
-| Social | GET | `/v1/hashtags/following` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3377` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/hashtags/:tag` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3395` | candidate-registered-not-production-probed |
+| Social | DELETE | `/v1/hashtags/:tag/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3426` | candidate-registered-not-production-probed |
+| Social | POST | `/v1/hashtags/:tag/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3414` | candidate-registered-not-production-probed |
+| Social | GET | `/v1/hashtags/following` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3384` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/hashtags/suggest` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-composer-routes.ts:84` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/health/live` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:428` | candidate-registered-not-production-probed |
 | Operations | GET | `/v1/health/ready` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:432` | candidate-registered-not-production-probed |
@@ -741,7 +741,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Intelligence | PATCH | `/v1/intelligence/objectives/:objectiveId` | AUTHENTICATED | none | `services/greenfield-api/src/intelligence/governance/routes.ts:63` | candidate-registered-not-production-probed |
 | Internal | POST | `/v1/internal/build-service/builds/:buildId/result` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/developers/routes.ts:108` | candidate-registered-not-production-probed |
 | Internal | POST | `/v1/internal/build-service/claims` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/developers/routes.ts:107` | candidate-registered-not-production-probed |
-| Internal | GET | `/v1/internal/ssrf-check` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/app/register-routes.ts:3993` | candidate-registered-not-production-probed |
+| Internal | GET | `/v1/internal/ssrf-check` | INTERNAL (nginx-reachable; handler/service guard applies) | none | `services/greenfield-api/src/app/register-routes.ts:4000` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/legal/policies` | PUBLIC | none | `services/greenfield-api/src/app/register-legal-policy-routes.ts:79` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/legal/policies/:documentId` | PUBLIC | none | `services/greenfield-api/src/app/register-legal-policy-routes.ts:95` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/legal/policies/:documentId/diff` | PUBLIC | none | `services/greenfield-api/src/app/register-legal-policy-routes.ts:110` | candidate-registered-not-production-probed |
@@ -782,9 +782,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/me/affiliations/:id/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:126` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/affiliations/:id/decline` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:128` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/affiliations/:id/revoke` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:130` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/me/algorithm/topics` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3475` | candidate-registered-not-production-probed |
-| Platform | DELETE | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3499` | candidate-registered-not-production-probed |
-| Platform | PUT | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3486` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/me/algorithm/topics` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3482` | candidate-registered-not-production-probed |
+| Platform | DELETE | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3506` | candidate-registered-not-production-probed |
+| Platform | PUT | `/v1/me/algorithm/topics/:tag` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3493` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/audio-rooms` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-audio-rooms-routes.ts:111` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/me/call-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:317` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/me/call-settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-calls-routes.ts:327` | candidate-registered-not-production-probed |
@@ -936,7 +936,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/me/verification/impersonation-reports` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:262` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/verification/paid-tier/cancel` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:292` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/me/verification/paid-tier/enroll` | AUTHENTICATED | none | `services/greenfield-api/src/premium/routes.ts:279` | candidate-registered-not-production-probed |
-| Media | GET | `/v1/media/:mediaFile` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3318` | candidate-registered-not-production-probed |
+| Media | GET | `/v1/media/:mediaFile` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3325` | candidate-registered-not-production-probed |
 | Media | GET | `/v1/media/stories/:mediaFile` | PUBLIC | none | `services/greenfield-api/src/app/register-phase7f-stories-routes.ts:513` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/message-requests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:697` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/message-requests/:id/accept` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-messaging-routes.ts:707` | candidate-registered-not-production-probed |
@@ -1093,12 +1093,12 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | POST | `/v1/newsroom/release-notes/:editionId/schedule` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:355` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/newsroom/release-notes/:editionId/send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:375` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/newsroom/release-notes/:editionId/test-send` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-newsroom-routes.ts:345` | candidate-registered-not-production-probed |
-| Activity | GET | `/v1/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3134` | candidate-registered-not-production-probed |
-| Activity | POST | `/v1/notifications/:notificationId/priority-correction` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3178` | candidate-registered-not-production-probed |
-| Activity | POST | `/v1/notifications/:notificationId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3149` | candidate-registered-not-production-probed |
-| Activity | GET | `/v1/notifications/priority-rules` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3168` | candidate-registered-not-production-probed |
-| Activity | DELETE | `/v1/notifications/priority-rules/:ruleId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3192` | candidate-registered-not-production-probed |
-| Activity | POST | `/v1/notifications/read-all` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3158` | candidate-registered-not-production-probed |
+| Activity | GET | `/v1/notifications` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3141` | candidate-registered-not-production-probed |
+| Activity | POST | `/v1/notifications/:notificationId/priority-correction` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3185` | candidate-registered-not-production-probed |
+| Activity | POST | `/v1/notifications/:notificationId/read` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3156` | candidate-registered-not-production-probed |
+| Activity | GET | `/v1/notifications/priority-rules` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3175` | candidate-registered-not-production-probed |
+| Activity | DELETE | `/v1/notifications/priority-rules/:ruleId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3199` | candidate-registered-not-production-probed |
+| Activity | POST | `/v1/notifications/read-all` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3165` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/pages/:actorId/affiliations` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:118` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/pages/:actorId/communities` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:115` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/pages/:actorId/roles` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-company-pages-routes.ts:97` | candidate-registered-not-production-probed |
@@ -1153,17 +1153,17 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Reactions | GET | `/v1/profiles/:handle/likes` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2768` | candidate-registered-not-production-probed |
 | Profile | GET | `/v1/profiles/:handle/posts` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2736` | candidate-registered-not-production-probed |
 | Comments | GET | `/v1/profiles/:handle/replies` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:2752` | candidate-registered-not-production-probed |
-| Social | DELETE | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2993` | candidate-registered-not-production-probed |
-| Social | POST | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2977` | candidate-registered-not-production-probed |
+| Social | DELETE | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3000` | candidate-registered-not-production-probed |
+| Social | POST | `/v1/profiles/:profileId/block` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2984` | candidate-registered-not-production-probed |
 | Social | DELETE | `/v1/profiles/:profileId/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2842` | candidate-registered-not-production-probed |
 | Social | POST | `/v1/profiles/:profileId/follow` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2817` | candidate-registered-not-production-probed |
-| Social | DELETE | `/v1/profiles/:profileId/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3023` | candidate-registered-not-production-probed |
-| Social | POST | `/v1/profiles/:profileId/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3008` | candidate-registered-not-production-probed |
+| Social | DELETE | `/v1/profiles/:profileId/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3030` | candidate-registered-not-production-probed |
+| Social | POST | `/v1/profiles/:profileId/mute` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3015` | candidate-registered-not-production-probed |
 | Profile | PATCH | `/v1/profiles/me` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2917` | candidate-registered-not-production-probed |
-| Profile | DELETE | `/v1/profiles/me/avatar` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2962` | candidate-registered-not-production-probed |
-| Profile | POST | `/v1/profiles/me/avatar` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2945` | candidate-registered-not-production-probed |
-| Profile | DELETE | `/v1/profiles/me/cover` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2962` | candidate-registered-not-production-probed |
-| Profile | POST | `/v1/profiles/me/cover` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2945` | candidate-registered-not-production-probed |
+| Profile | DELETE | `/v1/profiles/me/avatar` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2969` | candidate-registered-not-production-probed |
+| Profile | POST | `/v1/profiles/me/avatar` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2952` | candidate-registered-not-production-probed |
+| Profile | DELETE | `/v1/profiles/me/cover` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2969` | candidate-registered-not-production-probed |
+| Profile | POST | `/v1/profiles/me/cover` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2952` | candidate-registered-not-production-probed |
 | Profile | GET | `/v1/profiles/me/follow-requests` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:2867` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/providers/:capabilityRole` | AUTHENTICATED | none | `services/greenfield-api/src/providers/routes.ts:28` | candidate-registered-not-production-probed |
 | Modules | PUT | `/v1/providers/:capabilityRole/default` | AUTHENTICATED | none | `services/greenfield-api/src/providers/routes.ts:32` | candidate-registered-not-production-probed |
@@ -1196,7 +1196,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:145` | candidate-registered-not-production-probed |
 | Platform | POST | `/v1/push/web-subscriptions` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-push-routes.ts:134` | candidate-registered-not-production-probed |
 | Sharing | GET | `/v1/recap/share/:shareToken` | PUBLIC | none | `services/greenfield-api/src/app/register-recap-routes.ts:114` | candidate-registered-not-production-probed |
-| Feed | GET | `/v1/reels` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3355` | candidate-registered-not-production-probed |
+| Feed | GET | `/v1/reels` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3362` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels/:id` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-native-endpoint-routes.ts:107` | candidate-registered-not-production-probed |
 | Feed | POST | `/v1/reels/:id/remix` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-reels-routes.ts:107` | candidate-registered-not-production-probed |
 | Feed | GET | `/v1/reels/:id/remix-settings` | PUBLIC | none | `services/greenfield-api/src/app/register-reels-routes.ts:144` | candidate-registered-not-production-probed |
@@ -1249,8 +1249,8 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Modules | GET | `/v1/registry/releases/:releaseId/artifact` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:458` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/releases/:releaseId/assets/:assetId` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:497` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/registry/releases/:releaseId/descriptor` | PUBLIC | none | `services/greenfield-api/src/modules/routes/index.ts:472` | candidate-registered-not-production-probed |
-| Moderation | POST | `/v1/reports` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3038` | candidate-registered-not-production-probed |
-| Moderation | GET | `/v1/reports/me` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3057` | candidate-registered-not-production-probed |
+| Moderation | POST | `/v1/reports` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3045` | candidate-registered-not-production-probed |
+| Moderation | GET | `/v1/reports/me` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3064` | candidate-registered-not-production-probed |
 | Account | GET | `/v1/repositories/me` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1349` | candidate-registered-not-production-probed |
 | Account | POST | `/v1/repositories/me/exports` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1438` | candidate-registered-not-production-probed |
 | Account | GET | `/v1/repositories/me/exports/:exportId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1447` | candidate-registered-not-production-probed |
@@ -1263,15 +1263,15 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Platform | GET | `/v1/safety/me/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-teen-safety-routes.ts:107` | candidate-registered-not-production-probed |
 | Platform | PATCH | `/v1/safety/me/settings` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-teen-safety-routes.ts:117` | candidate-registered-not-production-probed |
 | Posts | GET | `/v1/saves` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-phase6s-routes.ts:283` | candidate-registered-not-production-probed |
-| Search | GET | `/v1/search` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3228` | candidate-registered-not-production-probed |
-| Search | DELETE | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3265` | candidate-registered-not-production-probed |
-| Search | GET | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3245` | candidate-registered-not-production-probed |
-| Search | POST | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3255` | candidate-registered-not-production-probed |
-| Search | GET | `/v1/search/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3276` | candidate-registered-not-production-probed |
-| Search | POST | `/v1/search/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3286` | candidate-registered-not-production-probed |
-| Search | DELETE | `/v1/search/saved/:savedSearchId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3307` | candidate-registered-not-production-probed |
-| Search | PATCH | `/v1/search/saved/:savedSearchId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3296` | candidate-registered-not-production-probed |
-| Search | GET | `/v1/search/suggestions` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3237` | candidate-registered-not-production-probed |
+| Search | GET | `/v1/search` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3235` | candidate-registered-not-production-probed |
+| Search | DELETE | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3272` | candidate-registered-not-production-probed |
+| Search | GET | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3252` | candidate-registered-not-production-probed |
+| Search | POST | `/v1/search/recent` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3262` | candidate-registered-not-production-probed |
+| Search | GET | `/v1/search/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3283` | candidate-registered-not-production-probed |
+| Search | POST | `/v1/search/saved` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3293` | candidate-registered-not-production-probed |
+| Search | DELETE | `/v1/search/saved/:savedSearchId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3314` | candidate-registered-not-production-probed |
+| Search | PATCH | `/v1/search/saved/:savedSearchId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:3303` | candidate-registered-not-production-probed |
+| Search | GET | `/v1/search/suggestions` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3244` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/sessions` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1059` | candidate-registered-not-production-probed |
 | Authentication | DELETE | `/v1/sessions/:sessionId` | AUTHENTICATED | none | `services/greenfield-api/src/app/register-routes.ts:1296` | candidate-registered-not-production-probed |
 | Authentication | POST | `/v1/sessions/apple` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1233` | candidate-registered-not-production-probed |
@@ -1321,9 +1321,9 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 | Support | GET | `/v1/support/contact` | PUBLIC | none | `services/greenfield-api/src/support/routes.ts:29` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/tools` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1520` | candidate-registered-not-production-probed |
 | Modules | GET | `/v1/tools/:toolId` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:1524` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/topics` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3443` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/topics/:slug` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3452` | candidate-registered-not-production-probed |
-| Platform | GET | `/v1/topics/:slug/items` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3461` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/topics` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3450` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/topics/:slug` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3459` | candidate-registered-not-production-probed |
+| Platform | GET | `/v1/topics/:slug/items` | PUBLIC | none | `services/greenfield-api/src/app/register-routes.ts:3468` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/verification/tiers` | PUBLIC | none | `services/greenfield-api/src/premium/routes.ts:207` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/verification/trusted-verifiers` | PUBLIC | none | `services/greenfield-api/src/premium/routes.ts:213` | candidate-registered-not-production-probed |
 | Platform | GET | `/v1/verification/trusted-verifiers/:orgId` | PUBLIC | none | `services/greenfield-api/src/premium/routes.ts:218` | candidate-registered-not-production-probed |
@@ -2666,7 +2666,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/accounts/me/notification-preferences`
 - Public URL: `https://api.modula.digital/v1/accounts/me/notification-preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3202`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3209`
 - Handler: inline
 - Controller/service calls: `notificationPreferences.get`
 - Authentication: greenfield bearer access session
@@ -2715,7 +2715,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/accounts/me/notification-preferences`
 - Public URL: `https://api.modula.digital/v1/accounts/me/notification-preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3212`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3219`
 - Handler: inline
 - Controller/service calls: `notificationPreferences.patch`
 - Authentication: greenfield bearer access session
@@ -3303,7 +3303,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/activity`
 - Public URL: `https://api.modula.digital/v1/activity`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3350`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3357`
 - Handler: inline
 - Controller/service calls: `discovery.listActivity`
 - Authentication: none
@@ -6145,7 +6145,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/moderation/reports`
 - Public URL: `https://api.modula.digital/v1/admin/moderation/reports`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3068`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3075`
 - Handler: inline
 - Controller/service calls: `moderation.listReports`
 - Authentication: legacy or bridged bearer session
@@ -6194,7 +6194,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/moderation/reports/:reportId`
 - Public URL: `https://api.modula.digital/v1/admin/moderation/reports/:reportId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3087`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3094`
 - Handler: inline
 - Controller/service calls: `moderation.getReport`
 - Authentication: legacy or bridged bearer session
@@ -6243,7 +6243,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/moderation/reports/:reportId`
 - Public URL: `https://api.modula.digital/v1/admin/moderation/reports/:reportId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3098`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3105`
 - Handler: inline
 - Controller/service calls: `moderation.reviewReport`
 - Authentication: legacy or bridged bearer session
@@ -6292,7 +6292,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/moderation/reports/:reportId/actions`
 - Public URL: `https://api.modula.digital/v1/admin/moderation/reports/:reportId/actions`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3116`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3123`
 - Handler: inline
 - Controller/service calls: `moderation.applyAction`
 - Authentication: legacy or bridged bearer session
@@ -7566,7 +7566,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/atproto/connections/:connectionId/revoke`
 - Public URL: `https://api.modula.digital/v1/admin/ops/atproto/connections/:connectionId/revoke`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3664`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3671`
 - Handler: inline
 - Controller/service calls: `atproto.adminRevokeConnection`
 - Authentication: legacy or bridged bearer session
@@ -7615,7 +7615,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/atproto/ingest`
 - Public URL: `https://api.modula.digital/v1/admin/ops/atproto/ingest`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3656`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3663`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -7664,7 +7664,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/atproto/lexicons/:collection/disable`
 - Public URL: `https://api.modula.digital/v1/admin/ops/atproto/lexicons/:collection/disable`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3958`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3965`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -7713,7 +7713,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/atproto/publish`
 - Public URL: `https://api.modula.digital/v1/admin/ops/atproto/publish`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3648`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3655`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -7762,7 +7762,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/engines`
 - Public URL: `https://api.modula.digital/v1/admin/ops/engines`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3802`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3809`
 - Handler: inline
 - Controller/service calls: `engines.list`
 - Authentication: legacy or bridged bearer session
@@ -7811,7 +7811,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/engines/:engineId`
 - Public URL: `https://api.modula.digital/v1/admin/ops/engines/:engineId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3812`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3819`
 - Handler: inline
 - Controller/service calls: `engines.get`
 - Authentication: legacy or bridged bearer session
@@ -7860,7 +7860,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/events/dead-letters/retry`
 - Public URL: `https://api.modula.digital/v1/admin/ops/events/dead-letters/retry`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3925`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3932`
 - Handler: inline
 - Controller/service calls: `eventReplays.retryDeadLetters`
 - Authentication: legacy or bridged bearer session
@@ -7909,7 +7909,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/events/replay`
 - Public URL: `https://api.modula.digital/v1/admin/ops/events/replay`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3900`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3907`
 - Handler: inline
 - Controller/service calls: `eventReplays.replay`
 - Authentication: legacy or bridged bearer session
@@ -7958,7 +7958,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/events/replay/:replayId/cancel`
 - Public URL: `https://api.modula.digital/v1/admin/ops/events/replay/:replayId/cancel`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3945`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3952`
 - Handler: inline
 - Controller/service calls: `eventReplays.cancelReplay`
 - Authentication: legacy or bridged bearer session
@@ -8007,7 +8007,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/events/subscriber-failures`
 - Public URL: `https://api.modula.digital/v1/admin/ops/events/subscriber-failures`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3781`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3788`
 - Handler: inline
 - Controller/service calls: `eventReplays.inspectSubscriberFailures`
 - Authentication: legacy or bridged bearer session
@@ -8056,7 +8056,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/jobs/reaction-dead-letters/:jobId/retry`
 - Public URL: `https://api.modula.digital/v1/admin/ops/jobs/reaction-dead-letters/:jobId/retry`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3719`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3726`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -8105,7 +8105,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/mail/identities/adopt`
 - Public URL: `https://api.modula.digital/v1/admin/ops/mail/identities/adopt`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3690`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3697`
 - Handler: inline
 - Controller/service calls: `mailIdentities.adopt`
 - Authentication: greenfield bearer access session
@@ -8154,7 +8154,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/mail/summary`
 - Public URL: `https://api.modula.digital/v1/admin/ops/mail/summary`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3684`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3691`
 - Handler: inline
 - Controller/service calls: `mail.summary`
 - Authentication: legacy or bridged bearer session
@@ -8203,7 +8203,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/policy/evaluate`
 - Public URL: `https://api.modula.digital/v1/admin/ops/policy/evaluate`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3870`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3877`
 - Handler: inline
 - Controller/service calls: `policies.evaluateAndAudit`
 - Authentication: legacy or bridged bearer session
@@ -8252,7 +8252,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/queue/dead-letters/:deadLetterId/retry`
 - Public URL: `https://api.modula.digital/v1/admin/ops/queue/dead-letters/:deadLetterId/retry`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3735`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3742`
 - Handler: inline
 - Controller/service calls: `db.transaction`, `now.getTime`, `trx.updateTable`
 - Authentication: legacy or bridged bearer session
@@ -8301,7 +8301,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/queue/drain`
 - Public URL: `https://api.modula.digital/v1/admin/ops/queue/drain`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3676`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3683`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: legacy or bridged bearer session
@@ -8350,7 +8350,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/search/failures`
 - Public URL: `https://api.modula.digital/v1/admin/ops/search/failures`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3835`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3842`
 - Handler: inline
 - Controller/service calls: `search.projectionFailures`
 - Authentication: legacy or bridged bearer session
@@ -8399,7 +8399,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/search/failures/:failureId/retry`
 - Public URL: `https://api.modula.digital/v1/admin/ops/search/failures/:failureId/retry`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3857`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3864`
 - Handler: inline
 - Controller/service calls: `search.retryFailure`
 - Authentication: legacy or bridged bearer session
@@ -8448,7 +8448,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/search/health`
 - Public URL: `https://api.modula.digital/v1/admin/ops/search/health`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3792`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3799`
 - Handler: inline
 - Controller/service calls: `search.health`
 - Authentication: legacy or bridged bearer session
@@ -8497,7 +8497,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/search/projections`
 - Public URL: `https://api.modula.digital/v1/admin/ops/search/projections`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3825`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3832`
 - Handler: inline
 - Controller/service calls: `search.projectionStates`
 - Authentication: legacy or bridged bearer session
@@ -8546,7 +8546,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/admin/ops/search/reindex`
 - Public URL: `https://api.modula.digital/v1/admin/ops/search/reindex`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3845`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3852`
 - Handler: inline
 - Controller/service calls: `search.requestReindex`
 - Authentication: legacy or bridged bearer session
@@ -11927,7 +11927,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/connections`
 - Public URL: `https://api.modula.digital/v1/atproto/connections`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3511`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3518`
 - Handler: inline
 - Controller/service calls: `atproto.listConnections`
 - Authentication: legacy or bridged bearer session
@@ -11976,7 +11976,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/connections/:connectionId/disconnect`
 - Public URL: `https://api.modula.digital/v1/atproto/connections/:connectionId/disconnect`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3576`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3583`
 - Handler: inline
 - Controller/service calls: `atproto.disconnect`
 - Authentication: legacy or bridged bearer session
@@ -12025,7 +12025,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/connections/:connectionId/refresh`
 - Public URL: `https://api.modula.digital/v1/atproto/connections/:connectionId/refresh`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3588`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3595`
 - Handler: inline
 - Controller/service calls: `atproto.getConnection`
 - Authentication: legacy or bridged bearer session
@@ -12074,7 +12074,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/connections/:connectionId/status`
 - Public URL: `https://api.modula.digital/v1/atproto/connections/:connectionId/status`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3600`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3607`
 - Handler: inline
 - Controller/service calls: `atproto.getConnection`
 - Authentication: legacy or bridged bearer session
@@ -12123,7 +12123,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/feed`
 - Public URL: `https://api.modula.digital/v1/atproto/feed`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3623`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3630`
 - Handler: inline
 - Controller/service calls: `atproto.atmosphereFeed`
 - Authentication: none
@@ -12172,7 +12172,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/oauth/callback`
 - Public URL: `https://api.modula.digital/v1/atproto/oauth/callback`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3543`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3550`
 - Handler: inline
 - Controller/service calls: `actorId.replace`, `atproto.completePreviewOAuth`, `atproto.consumeOAuthState`
 - Authentication: legacy or bridged bearer session
@@ -12221,7 +12221,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/oauth/start`
 - Public URL: `https://api.modula.digital/v1/atproto/oauth/start`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3518`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3525`
 - Handler: inline
 - Controller/service calls: `atproto.startOAuth`
 - Authentication: legacy or bridged bearer session
@@ -12270,7 +12270,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/preferences`
 - Public URL: `https://api.modula.digital/v1/atproto/preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3609`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3616`
 - Handler: inline
 - Controller/service calls: `atproto.getPreferences`
 - Authentication: legacy or bridged bearer session
@@ -12319,7 +12319,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/atproto/preferences`
 - Public URL: `https://api.modula.digital/v1/atproto/preferences`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3616`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3623`
 - Handler: inline
 - Controller/service calls: `atproto.updatePreferences`
 - Authentication: legacy or bridged bearer session
@@ -26039,7 +26039,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/discover`
 - Public URL: `https://api.modula.digital/v1/discover`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3345`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3352`
 - Handler: inline
 - Controller/service calls: `discovery.getDiscover`
 - Authentication: none
@@ -26088,7 +26088,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/discover/explore`
 - Public URL: `https://api.modula.digital/v1/discover/explore`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3431`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3438`
 - Handler: inline
 - Controller/service calls: `explore.getExplore`
 - Authentication: none
@@ -32017,7 +32017,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/hashtags/:tag`
 - Public URL: `https://api.modula.digital/v1/hashtags/:tag`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3388`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3395`
 - Handler: inline
 - Controller/service calls: `hashtagDiscovery.getTimeline`
 - Authentication: none
@@ -32066,7 +32066,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/hashtags/:tag/follow`
 - Public URL: `https://api.modula.digital/v1/hashtags/:tag/follow`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3419`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3426`
 - Handler: inline
 - Controller/service calls: `hashtagDiscovery.unfollowTag`
 - Authentication: greenfield bearer access session
@@ -32115,7 +32115,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/hashtags/:tag/follow`
 - Public URL: `https://api.modula.digital/v1/hashtags/:tag/follow`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3407`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3414`
 - Handler: inline
 - Controller/service calls: `hashtagDiscovery.followTag`
 - Authentication: greenfield bearer access session
@@ -32164,7 +32164,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/hashtags/following`
 - Public URL: `https://api.modula.digital/v1/hashtags/following`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3377`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3384`
 - Handler: inline
 - Controller/service calls: `hashtagDiscovery.listFollowedTags`
 - Authentication: greenfield bearer access session
@@ -35986,7 +35986,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/internal/ssrf-check`
 - Public URL: `https://api.modula.digital/v1/internal/ssrf-check`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3993`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:4000`
 - Handler: inline
 - Controller/service calls: none observed
 - Authentication: none
@@ -37995,7 +37995,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/algorithm/topics`
 - Public URL: `https://api.modula.digital/v1/me/algorithm/topics`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3475`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3482`
 - Handler: inline
 - Controller/service calls: `algorithmControls.listControls`
 - Authentication: greenfield bearer access session
@@ -38044,7 +38044,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/algorithm/topics/:tag`
 - Public URL: `https://api.modula.digital/v1/me/algorithm/topics/:tag`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3499`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3506`
 - Handler: inline
 - Controller/service calls: `algorithmControls.deleteControl`
 - Authentication: greenfield bearer access session
@@ -38093,7 +38093,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/me/algorithm/topics/:tag`
 - Public URL: `https://api.modula.digital/v1/me/algorithm/topics/:tag`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3486`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3493`
 - Handler: inline
 - Controller/service calls: `algorithmControls.setControl`
 - Authentication: greenfield bearer access session
@@ -45541,7 +45541,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/media/:mediaFile`
 - Public URL: `https://api.modula.digital/v1/media/:mediaFile`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3318`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3325`
 - Handler: inline
 - Controller/service calls: `i.exec`, `postMediaStorage.readPostMedia`, `posts.getById`
 - Authentication: none
@@ -53234,7 +53234,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications`
 - Public URL: `https://api.modula.digital/v1/notifications`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3134`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3141`
 - Handler: inline
 - Controller/service calls: `notifications.listForActor`
 - Authentication: legacy or bridged bearer session
@@ -53283,7 +53283,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications/:notificationId/priority-correction`
 - Public URL: `https://api.modula.digital/v1/notifications/:notificationId/priority-correction`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3178`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3185`
 - Handler: inline
 - Controller/service calls: `notificationPriorityRules.correct`
 - Authentication: legacy or bridged bearer session
@@ -53332,7 +53332,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications/:notificationId/read`
 - Public URL: `https://api.modula.digital/v1/notifications/:notificationId/read`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3149`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3156`
 - Handler: inline
 - Controller/service calls: `notifications.markRead`
 - Authentication: legacy or bridged bearer session
@@ -53381,7 +53381,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications/priority-rules`
 - Public URL: `https://api.modula.digital/v1/notifications/priority-rules`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3168`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3175`
 - Handler: inline
 - Controller/service calls: `notificationPriorityRules.list`
 - Authentication: legacy or bridged bearer session
@@ -53430,7 +53430,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications/priority-rules/:ruleId`
 - Public URL: `https://api.modula.digital/v1/notifications/priority-rules/:ruleId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3192`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3199`
 - Handler: inline
 - Controller/service calls: `notificationPriorityRules.remove`
 - Authentication: legacy or bridged bearer session
@@ -53479,7 +53479,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/notifications/read-all`
 - Public URL: `https://api.modula.digital/v1/notifications/read-all`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3158`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3165`
 - Handler: inline
 - Controller/service calls: `notifications.markAllRead`
 - Authentication: legacy or bridged bearer session
@@ -55756,7 +55756,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: PASS (404)
 - Status: candidate-registered-not-production-probed
@@ -55805,7 +55805,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -55854,7 +55854,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -55903,7 +55903,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -55952,7 +55952,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56001,7 +56001,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56050,7 +56050,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56099,7 +56099,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56148,7 +56148,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56174,7 +56174,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/:profileId/block`
 - Public URL: `https://api.modula.digital/v1/profiles/:profileId/block`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2993`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3000`
 - Handler: inline
 - Controller/service calls: `moderation.unblock`, `profileWrites.actorIdForProfileId`
 - Authentication: legacy or bridged bearer session
@@ -56197,7 +56197,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56223,7 +56223,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/:profileId/block`
 - Public URL: `https://api.modula.digital/v1/profiles/:profileId/block`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2977`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:2984`
 - Handler: inline
 - Controller/service calls: `log.warn`, `moderation.block`, `profileWrites.actorIdForProfileId`
 - Authentication: legacy or bridged bearer session
@@ -56246,7 +56246,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56295,7 +56295,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56344,7 +56344,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56370,7 +56370,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/:profileId/mute`
 - Public URL: `https://api.modula.digital/v1/profiles/:profileId/mute`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3023`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3030`
 - Handler: inline
 - Controller/service calls: `moderation.unmute`, `profileWrites.actorIdForProfileId`
 - Authentication: legacy or bridged bearer session
@@ -56393,7 +56393,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56419,7 +56419,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/:profileId/mute`
 - Public URL: `https://api.modula.digital/v1/profiles/:profileId/mute`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3008`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3015`
 - Handler: inline
 - Controller/service calls: `moderation.mute`, `profileWrites.actorIdForProfileId`
 - Authentication: legacy or bridged bearer session
@@ -56442,7 +56442,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiAuthRepository.ts`, `src/data/repositories/api/ApiModerationRepository.ts`, `src/data/repositories/api/ApiProfileRepository.ts`, `src/data/repositories/api/ApiSocialGraphRepository.ts`
-- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
+- Tests: `scripts/verify-phase5-backend.mjs`, `scripts/verify-phase6-greenfield-backend.mjs`, `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `scripts/verify-phase7c-social-core.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/api.integration.test.ts`, `services/greenfield-api/tests/calls.integration.test.ts`, `services/greenfield-api/tests/company-pages.integration.test.ts`, `services/greenfield-api/tests/discovery-p10.test.ts`, `services/greenfield-api/tests/feeds-custom.test.ts`, `services/greenfield-api/tests/feeds-routes.test.ts`, `services/greenfield-api/tests/feeds-service.test.ts`, `services/greenfield-api/tests/greenfield.accounts.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/identity-transfer.integration.test.ts`, `services/greenfield-api/tests/live.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase6s.social.test.ts`, `services/greenfield-api/tests/phase7i.f5-stories.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post-long-form.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/premium.verification-p19.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-packages-tabs-roundtrip.integration.test.ts`, `services/greenfield-api/tests/profile-packages.integration.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/profile-tabs.integration.test.ts`, `services/greenfield-api/tests/social-gaps-v1.integration.test.ts`, `services/greenfield-api/tests/stories-interactivity-p8.test.ts`, `services/greenfield-api/tests/story-dm-replies.integration.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/konsta-web-presentation.test.ts`, `tests/phase7l-b-auth-regression.test.ts`, `tests/phase7l-b-public-routes.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56491,7 +56491,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Jobs produced: none observed
 - External integrations: none observed
 - Known clients: `src/api/local/routes/profileRoutes.ts`, `src/data/repositories/api/ApiProfileRepository.ts`
-- Tests: `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
+- Tests: `scripts/verify-phase7c-api-parity.mjs`, `scripts/verify-phase7c-profile.mjs`, `services/greenfield-api/tests/api-baseline-02.security-acceptance.test.ts`, `services/greenfield-api/tests/api-fix-01.follow-privacy.test.ts`, `services/greenfield-api/tests/handles.integration.test.ts`, `services/greenfield-api/tests/phase6.security.test.ts`, `services/greenfield-api/tests/phase7l.profile-update.test.ts`, `services/greenfield-api/tests/post04.attachments.test.ts`, `services/greenfield-api/tests/premium.integration.test.ts`, `services/greenfield-api/tests/profile-not-visible.test.ts`, `services/greenfield-api/tests/profile-replies-likes.test.ts`, `services/greenfield-api/tests/teen-safety.test.ts`, `tests/phase7l-b-auth-regression.test.ts`
 - Runtime registration: yes
 - Live probe: not executed
 - Status: candidate-registered-not-production-probed
@@ -56517,7 +56517,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/me/avatar`
 - Public URL: `https://api.modula.digital/v1/profiles/me/avatar`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2962`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:2969`
 - Handler: inline
 - Controller/service calls: `profileWrites.updateMedia`
 - Authentication: legacy or bridged bearer session
@@ -56566,7 +56566,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/me/avatar`
 - Public URL: `https://api.modula.digital/v1/profiles/me/avatar`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2945`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:2952`
 - Handler: inline
 - Controller/service calls: `profileWrites.updateMedia`
 - Authentication: legacy or bridged bearer session
@@ -56615,7 +56615,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/me/cover`
 - Public URL: `https://api.modula.digital/v1/profiles/me/cover`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2962`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:2969`
 - Handler: inline
 - Controller/service calls: `profileWrites.updateMedia`
 - Authentication: legacy or bridged bearer session
@@ -56664,7 +56664,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/profiles/me/cover`
 - Public URL: `https://api.modula.digital/v1/profiles/me/cover`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:2945`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:2952`
 - Handler: inline
 - Controller/service calls: `profileWrites.updateMedia`
 - Authentication: legacy or bridged bearer session
@@ -58281,7 +58281,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reels`
 - Public URL: `https://api.modula.digital/v1/reels`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3355`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3362`
 - Handler: inline
 - Controller/service calls: `discovery.listReels`
 - Authentication: none
@@ -60878,7 +60878,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reports`
 - Public URL: `https://api.modula.digital/v1/reports`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3038`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3045`
 - Handler: inline
 - Controller/service calls: `moderation.createReport`, `teenSafety.assertCanReportOnBehalf`
 - Authentication: legacy or bridged bearer session
@@ -60927,7 +60927,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/reports/me`
 - Public URL: `https://api.modula.digital/v1/reports/me`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3057`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3064`
 - Handler: inline
 - Controller/service calls: `moderation.listForReporter`
 - Authentication: legacy or bridged bearer session
@@ -61564,7 +61564,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search`
 - Public URL: `https://api.modula.digital/v1/search`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3228`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3235`
 - Handler: inline
 - Controller/service calls: `search.search`
 - Authentication: none
@@ -61613,7 +61613,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/recent`
 - Public URL: `https://api.modula.digital/v1/search/recent`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3265`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3272`
 - Handler: inline
 - Controller/service calls: `search.deleteRecent`
 - Authentication: greenfield bearer access session
@@ -61662,7 +61662,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/recent`
 - Public URL: `https://api.modula.digital/v1/search/recent`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3245`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3252`
 - Handler: inline
 - Controller/service calls: `search.listRecent`
 - Authentication: greenfield bearer access session
@@ -61711,7 +61711,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/recent`
 - Public URL: `https://api.modula.digital/v1/search/recent`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3255`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3262`
 - Handler: inline
 - Controller/service calls: `search.recordRecent`
 - Authentication: greenfield bearer access session
@@ -61760,7 +61760,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/saved`
 - Public URL: `https://api.modula.digital/v1/search/saved`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3276`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3283`
 - Handler: inline
 - Controller/service calls: `search.listSaved`
 - Authentication: greenfield bearer access session
@@ -61809,7 +61809,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/saved`
 - Public URL: `https://api.modula.digital/v1/search/saved`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3286`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3293`
 - Handler: inline
 - Controller/service calls: `search.createSaved`
 - Authentication: greenfield bearer access session
@@ -61858,7 +61858,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/saved/:savedSearchId`
 - Public URL: `https://api.modula.digital/v1/search/saved/:savedSearchId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3307`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3314`
 - Handler: inline
 - Controller/service calls: `search.deleteSaved`
 - Authentication: greenfield bearer access session
@@ -61907,7 +61907,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/saved/:savedSearchId`
 - Public URL: `https://api.modula.digital/v1/search/saved/:savedSearchId`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3296`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3303`
 - Handler: inline
 - Controller/service calls: `search.patchSaved`
 - Authentication: greenfield bearer access session
@@ -61956,7 +61956,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/search/suggestions`
 - Public URL: `https://api.modula.digital/v1/search/suggestions`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3237`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3244`
 - Handler: inline
 - Controller/service calls: `search.suggestions`
 - Authentication: none
@@ -64406,7 +64406,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/topics`
 - Public URL: `https://api.modula.digital/v1/topics`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3443`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3450`
 - Handler: inline
 - Controller/service calls: `topicFeeds.listTopicFeeds`
 - Authentication: none
@@ -64455,7 +64455,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/topics/:slug`
 - Public URL: `https://api.modula.digital/v1/topics/:slug`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3452`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3459`
 - Handler: inline
 - Controller/service calls: `topicFeeds.getTopicFeed`
 - Authentication: none
@@ -64504,7 +64504,7 @@ Shared cursor pagination uses default 20, maximum 50, a maximum 512-byte opaque 
 - Effective route: `/v1/topics/:slug/items`
 - Public URL: `https://api.modula.digital/v1/topics/:slug/items`
 - API version: v1
-- Source file: `services/greenfield-api/src/app/register-routes.ts:3461`
+- Source file: `services/greenfield-api/src/app/register-routes.ts:3468`
 - Handler: inline
 - Controller/service calls: `topicFeeds.resolveTopicFeedItems`
 - Authentication: none

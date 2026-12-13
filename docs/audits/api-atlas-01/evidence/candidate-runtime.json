@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-13T20:48:34.763Z",
+  "capturedAt": "2026-12-13T23:36:42.517Z",
   "source": {
-    "branch": "feature/signing-control-plane-20261213",
-    "headAtCapture": "c4746e37d135c14de3fb3317c8c9a0ed4e5beddc",
-    "worktreeDirtyAtCapture": true,
-    "apiSourceSha256": "7b138023512a11a1641cb1182ef50c6d7f878f89870328232bd5a69fafafba8e"
+    "branch": "fix/profile-handle-stepup-1213",
+    "headAtCapture": "c0d3d73926f4f66cec4f69736a774c312199fce3",
+    "worktreeDirtyAtCapture": false,
+    "apiSourceSha256": "71338968dad89873861bbde8e135a0c42f4f91610268a379b3f597a47e2becde"
   },
   "runtimeRoutes": [
     {
