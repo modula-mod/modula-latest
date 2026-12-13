@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-12T23:19:39.845Z",
+  "capturedAt": "2026-12-13T15:03:02.052Z",
   "source": {
-    "branch": "fix/screen-event-privacy-1212",
-    "headAtCapture": "3e9666a6af18609de4b366b8d71a4fe1599f9c7a",
-    "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "3563742f08b9fa2bb49c9669d1af2e6861f83064f8289479a6390e116d2db658"
+    "branch": "feature/signing-control-plane-20261213",
+    "headAtCapture": "e88aa60bd17418526a727751f5a81bc1aef8bbfe",
+    "worktreeDirtyAtCapture": true,
+    "apiSourceSha256": "2d4345337ca4a0ea2fe4688e1175fcde363be908b54acee077cbbdb77d04244b"
   },
   "runtimeRoutes": [
     {
@@ -25049,6 +25049,15 @@
       "method": "HEAD",
       "url": "/v1/admin/developer/programme",
       "path": "/v1/admin/developer/programme",
+      "prefix": "",
+      "schema": null,
+      "config": null,
+      "handler": ""
+    },
+    {
+      "method": "POST",
+      "url": "/v1/admin/developer/accounts/lookup",
+      "path": "/v1/admin/developer/accounts/lookup",
       "prefix": "",
       "schema": null,
       "config": null,

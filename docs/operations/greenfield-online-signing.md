@@ -118,7 +118,25 @@ the pilot. A human must still review the immutable candidate and supply a
 review evidence reference. A dummy account, shared credentials or an agent
 attestation cannot replace that human act.
 
-Disposable acceptance uses a fresh PostgreSQL instance migrated through 186,
+Migration 187 adds an explicit founder exception for `modula` first-party
+releases: `@modula.digital` may issue a grant to another builder and approve
+that builder's exact candidate. The same account still cannot grant to itself,
+create or request signing for a release it approves, verify its own signature,
+or publish directly. This removes account-level grantor/approver separation for
+this narrow case and is a deliberate governance trade-off. It requires the
+separate `r2_release_approver_founder` login, active principal binding and
+recorded exact-candidate decision from that role. Provision it with
+`ops/security/provision-founder-release-approver.sql` only after
+`@modula.digital` has a verified email, an active passkey or TOTP, and an
+active Andrei grantor binding. Configure
+`MODULA_RELEASE_APPROVER_FOUNDER_ACCOUNT_ID` and
+`MODULA_RELEASE_APPROVER_FOUNDER_DATABASE_URL` in the API process. The
+existing independent human approver remains available. The founder credential
+in the API process adds to credential concentration and needs an explicit
+deployment review. If the founder role is absent, same-account approval fails
+closed at sign request and at the database runner gate.
+
+Disposable acceptance uses a fresh PostgreSQL instance migrated through 187,
 the eight original authority roles and the two new grantor logins. Seed the
 test actor accounts and apply both role installers. Run the lifecycle and
 canonical runner suites with zero skips, then the Forge suite in its separate
