@@ -237,10 +237,25 @@ describeIfDb('#192 module data deletion requires server-side step-up', () => {
     expect(await installationStatus(installationId)).toBe('enabled')
   })
 
-  it('accepts exportThenDelete on a fresh session with confirmDelete', async () => {
+  it('accepts exportThenDelete on a fresh session with confirmDelete, in two phases', async () => {
     const session = await signIn()
     const {moduleId, installationId} = await installEnabled(session.accountId, 'export-fresh')
-    const accepted = await uninstall(session.token, moduleId, {choice: 'exportThenDelete', confirmDelete: true})
+    // Phase one exports only: nothing enqueued, so a lost response is safe.
+    const exported = await uninstall(session.token, moduleId, {choice: 'exportThenDelete', confirmDelete: true})
+    expect(exported.statusCode).toBe(202)
+    expect(exported.json().data).toMatchObject({phase: 'export_ready', deletionEnqueued: false, acknowledgementRequired: true})
+    expect(exported.json().data.export.body).toContain('records-only')
+    expect(await installationStatus(installationId)).toBe('enabled')
+    // An unacknowledged exportId still deletes nothing.
+    const unacknowledged = await uninstall(session.token, moduleId, {
+      choice: 'exportThenDelete', confirmDelete: true, exportId: exported.json().data.export.exportId,
+    })
+    expect(unacknowledged.statusCode).toBe(400)
+    expect(await installationStatus(installationId)).toBe('enabled')
+    const accepted = await uninstall(session.token, moduleId, {
+      choice: 'exportThenDelete', confirmDelete: true,
+      exportId: exported.json().data.export.exportId, exportAcknowledged: true,
+    })
     expect(accepted.statusCode).toBe(202)
     expect(accepted.json().data.status).toBe('uninstalling')
     expect(await installationStatus(installationId)).toBe('uninstalling')

@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {canonicalJsonStringify} from '@modula/greenfield-protocol'
 import type {ModulaWorkerDb} from '../database.js'
 import {unregisterModuleContributions} from './contribution-registration-handler.js'
 import {permanentModuleJob} from './module-job-errors.js'
@@ -41,7 +43,52 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
       .execute()
     bindingModes.set(resource.resource_id, bindings.map(binding => binding.storage_mode))
   }
+  let verifiedExportId: string | null = null
+  let verifiedRecordIds: string[] | null = null
+  let recordCount = Number(count?.count ?? 0)
+  const deletesData = choice === 'deleteData' || choice === 'exportThenDelete'
   await db.transaction().execute(async trx => {
+    // Export-then-delete must never delete on trust, and the check belongs
+    // INSIDE this transaction: the exact completed, client-acknowledged
+    // uninstall export and the live records are locked FOR UPDATE, and the
+    // live set must still hash to the exported set (ids, revisions,
+    // timestamps, data) -- a same-count in-place update or a concurrent
+    // insert is caught, and any refusal rolls the whole uninstall back.
+    if (choice === 'exportThenDelete') {
+      if (typeof p.exportId !== 'string' || !p.exportId) {
+        throw permanentModuleJob('VALIDATION_FAILED', 'exportThenDelete uninstall has no exportId; refusing to delete unexported records')
+      }
+      const exportJob = await trx.selectFrom('greenfield_module_export_jobs').selectAll()
+        .where('export_id', '=', p.exportId)
+        .where('account_id', '=', installed.account_id)
+        .where('module_id', '=', moduleId)
+        .where('installation_id', '=', p.installationId)
+        .where('state', '=', 'completed')
+        .forUpdate()
+        .executeTakeFirst()
+      const manifest = (exportJob?.manifest ?? {}) as any
+      if (!exportJob || manifest.purpose !== 'uninstall' || typeof manifest.recordSetHash !== 'string') {
+        throw permanentModuleJob('VALIDATION_FAILED', 'exportThenDelete export job is missing or not completed; refusing to delete unexported records')
+      }
+      if (typeof manifest.acknowledgedAt !== 'string' || !manifest.acknowledgedAt) {
+        throw permanentModuleJob('VALIDATION_FAILED', 'exportThenDelete export was never acknowledged as saved; refusing to delete unexported records')
+      }
+      const rows = await trx.selectFrom('greenfield_module_records').selectAll()
+        .where('account_id', '=', installed.account_id)
+        .where('module_id', 'in', family)
+        .where('deleted_at', 'is', null)
+        .orderBy('collection')
+        .orderBy('record_id')
+        .limit(1001)
+        .forUpdate()
+        .execute()
+      if (rows.length !== exportJob.record_count || uninstallRecordSetHash(rows) !== manifest.recordSetHash) {
+        throw permanentModuleJob('VALIDATION_FAILED', 'Module records changed after the uninstall export; refusing to delete unexported records')
+      }
+      verifiedExportId = exportJob.export_id
+      verifiedRecordIds = rows.map(row => row.record_id)
+      recordCount = rows.length
+    }
     if (release) await unregisterModuleContributions(trx as any, release.release_id)
     await setStandard2RuntimeStatus(trx as any, {
       installationId: p.installationId,
@@ -58,14 +105,19 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
       productId: moduleId,
       state: 'NOT_INSTALLED',
     })
-    if (choice === 'deleteData') {
-      await trx
-        .updateTable('greenfield_module_records')
-        .set({deleted_at: new Date(), updated_at: new Date()})
-        .where('account_id', '=', installed.account_id)
-        .where('module_id', 'in', family)
-        .where('deleted_at', 'is', null)
-        .execute()
+    if (deletesData) {
+      // Export-then-delete deletes exactly the verified exported ids, never a
+      // broad sweep that could catch a record inserted after verification.
+      if (verifiedRecordIds === null || verifiedRecordIds.length > 0) {
+        let deletion = trx
+          .updateTable('greenfield_module_records')
+          .set({deleted_at: new Date(), updated_at: new Date()})
+          .where('account_id', '=', installed.account_id)
+          .where('module_id', 'in', family)
+          .where('deleted_at', 'is', null)
+        if (verifiedRecordIds !== null) deletion = deletion.where('record_id', 'in', verifiedRecordIds)
+        await deletion.execute()
+      }
     } else {
       await trx
         .updateTable('greenfield_module_records')
@@ -78,15 +130,13 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
     for (const resource of ledgerResources) {
       const modes = bindingModes.get(resource.resource_id) ?? []
       const greenfieldOnly = modes.length > 0 && modes.every(mode => mode === 'greenfield-records')
-      const lifecycleState = choice === 'exportThenDelete'
-        ? 'EXPORT_PENDING'
-        : choice === 'deleteData' && resource.legal_hold
-          ? 'RETAINED'
-          : choice === 'deleteData' && greenfieldOnly
-            ? 'DELETED'
-            : choice === 'deleteData'
-              ? 'DELETE_PENDING'
-              : 'RETAINED'
+      const lifecycleState = deletesData && resource.legal_hold
+        ? 'RETAINED'
+        : deletesData && greenfieldOnly
+          ? 'DELETED'
+          : deletesData
+            ? 'DELETE_PENDING'
+            : 'RETAINED'
       await trx
         .updateTable('greenfield_data_resources')
         .set({
@@ -119,8 +169,8 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
         module_id: moduleId,
         installation_id: p.installationId,
         choice,
-        record_count: Number(count?.count ?? 0),
-        export_id: null,
+        record_count: recordCount,
+        export_id: verifiedExportId,
         completed_at: new Date(),
         created_at: new Date(),
       })
@@ -129,4 +179,22 @@ export async function handleModuleUninstall(db: ModulaWorkerDb, payload: unknown
     // D-PLUG-4: uninstalling the host uninstalls its plugins.
     await cascadeHostLifecycle(trx as any, {accountId: installed.account_id, hostModuleId: moduleId, action: 'uninstall'})
   })
+}
+
+/**
+ * Identical tuple list and hash to moduleUninstallRecordSetHash in the API's
+ * uninstall-service.ts (export side); the export-then-delete test exercises
+ * both sides, so drift fails the suite.
+ */
+function uninstallRecordSetHash(rows: any[]): string {
+  const records = rows.map((row: any) => ({
+    recordId: row.record_id,
+    moduleId: row.module_id,
+    collection: row.collection,
+    revision: row.revision,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+    data: row.data,
+  }))
+  return createHash('sha256').update(canonicalJsonStringify(records), 'utf8').digest('hex')
 }
