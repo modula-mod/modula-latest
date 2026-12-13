@@ -11,6 +11,7 @@ import {GreenfieldModuleInstallationService} from '../installation-service.js'
 import {GreenfieldModuleDependencyResolutionService} from '../dependency-resolution-service.js'
 import {GreenfieldModuleManifestService} from '../manifest-service.js'
 import {moduleError} from '../module-errors.js'
+import {parseReleaseChannel} from '../release-channel.js'
 import {requireStepUp} from '../../auth/step-up/http.js'
 import {GreenfieldModulePublisherService} from '../publisher-service.js'
 import {GreenfieldModuleRecordService} from '../record-service.js'
@@ -1919,7 +1920,8 @@ export async function registerModuleRoutes(
       await publishers.requireAdminAccount(auth.accountId)
       const body = (request.body as any) ?? {}
       const manifest = new GreenfieldModuleManifestService().parse(body.manifest ?? request.body)
-      return reply.code(201).send(successEnvelope(await releases.importPendingReview(manifest, body.releaseEvidence), request.id))
+      const releaseChannel = parseReleaseChannel(body.releaseChannel ?? body.releaseEvidence?.releaseChannel)
+      return reply.code(201).send(successEnvelope(await releases.importPendingReview(manifest, {...(body.releaseEvidence ?? {}), releaseChannel}), request.id))
     } catch (error) {
       return sendMapped(reply, error, request.id, 'Registry import failed')
     }

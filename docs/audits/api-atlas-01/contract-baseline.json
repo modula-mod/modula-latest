@@ -9812,7 +9812,7 @@
           "any) ?? {}"
         ],
         "explicitFastifySchema": false,
-        "manualValidationObserved": false,
+        "manualValidationObserved": true,
         "pagination": {
           "style": "none observed",
           "defaultPageSize": null,
@@ -9828,7 +9828,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "177678855c748f4512b0311f9ef82bcd1143fd56c3eb14bd7b8f09c2faf2fe90"
+      "sourceContractSha256": "c9b74ec93a60dc1deea1967ad548d6cad40932669c81f4695ea530b22f74e34e"
     },
     {
       "id": "POST /v1/admin/registry/publishers/:publisherId/revoke",

@@ -666,7 +666,7 @@ export class GreenfieldModuleDistributionService {
         version: row.version,
         publisherId: row.publisher_id,
         releaseState: row.release_state,
-        releaseChannel: row.release_channel ?? 'stable',
+        releaseChannel: row.release_channel,
         manifest: row.manifest,
         manifestSha256: row.manifest_sha256,
         releaseSha256: row.release_sha256,
