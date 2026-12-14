@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "local-candidate-runtime",
-  "capturedAt": "2026-12-14T19:32:53.294Z",
+  "capturedAt": "2026-12-14T20:19:43.759Z",
   "source": {
-    "branch": "fix/chat-media-e2ee-server-1214",
-    "headAtCapture": "c27d5afb1af3873b5b576aba96d9d9673cfaa80e",
+    "branch": "feat/inmail-external-mail-policy-1214",
+    "headAtCapture": "28e875a0840f17c148a1756cbc5bb13968a75680",
     "worktreeDirtyAtCapture": false,
-    "apiSourceSha256": "b379be21e58929c1238b6d5a872982c0c521a15b605fb8b55349bfe38a9af8fd"
+    "apiSourceSha256": "837925a86d80926998fa91d458566c576325a6d0a4d7aae8635d0606bb27dccb"
   },
   "runtimeRoutes": [
     {
