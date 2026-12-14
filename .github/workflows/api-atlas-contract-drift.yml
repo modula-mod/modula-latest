@@ -671,6 +671,7 @@ jobs:
         run: >-
           CI=true pnpm --filter @modula/greenfield-api exec vitest run
           tests/messaging-v3.integration.test.ts
+          tests/chat-media-e2ee.test.ts
           tests/calls.integration.test.ts
           tests/social-gaps-v1.integration.test.ts
           tests/messaging-features-4.integration.test.ts
@@ -679,6 +680,7 @@ jobs:
           --outputFile.json=/tmp/gf-call-01-api-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/gf-call-01-api-vitest.json
           tests/messaging-v3.integration.test.ts
+          tests/chat-media-e2ee.test.ts
           tests/calls.integration.test.ts
           tests/social-gaps-v1.integration.test.ts
           tests/messaging-features-4.integration.test.ts
@@ -724,6 +726,7 @@ jobs:
         run: >-
           CI=true pnpm --filter @modula/greenfield-worker exec vitest run
           tests/lease.test.ts
+          tests/e2ee-sweep.test.ts
           tests/outbox-atomicity.test.ts
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts
@@ -737,6 +740,7 @@ jobs:
           --outputFile.json=/tmp/gf-test-db-01-worker-vitest.json
           && node scripts/assert-vitest-db-suites-ran.mjs /tmp/gf-test-db-01-worker-vitest.json
           tests/lease.test.ts
+          tests/e2ee-sweep.test.ts
           tests/outbox-atomicity.test.ts
           tests/phase7e.event-delivery.test.ts
           tests/phase7e.search-projector.test.ts

@@ -7312,12 +7312,16 @@
   },
   "POST /v1/conversations/:id/e2ee/envelopes": {
     "reads": [
+      "attachments",
       "blocks",
       "e2ee_envelopes",
+      "e2ee_tombstones",
       "greenfield_conversation_members",
-      "greenfield_conversations"
+      "greenfield_conversations",
+      "the"
     ],
     "writes": [
+      "attachments",
       "e2ee_envelopes",
       "e2ee_tombstones"
     ],
@@ -7325,9 +7329,10 @@
     "jobs": [],
     "confidence": "method-level-static",
     "evidence": [
+      "services/greenfield-api/src/domains/e2ee/service.ts#boundAttachmentIds",
       "services/greenfield-api/src/domains/e2ee/service.ts#directConversation",
-      "services/greenfield-api/src/domains/e2ee/service.ts#getEnvelope",
-      "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope"
+      "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelope",
+      "services/greenfield-api/src/domains/e2ee/service.ts#sendEnvelopeOnce"
     ]
   },
   "GET /v1/conversations/:id/messages": {
@@ -15403,7 +15408,7 @@
     "writes": [],
     "emits": [],
     "jobs": [],
-    "confidence": "method-level-static",
+    "confidence": "unresolved",
     "evidence": []
   },
   "GET /v1/messaging/folders": {

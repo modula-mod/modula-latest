@@ -1,7 +1,8 @@
 import {createHash, randomUUID} from 'node:crypto'
-import {sql} from 'kysely'
+import {sql, type Transaction} from 'kysely'
 
 import type {ModulaDb} from '../../database/client.js'
+import type {Database} from '../../database/types.js'
 
 const jsonb = (value: unknown) => sql<unknown>`${JSON.stringify(value)}::jsonb`
 
@@ -25,6 +26,55 @@ export const E2EE_EDIT_WINDOW_MS = 60 * 60 * 1000
 export const E2EE_EDIT_MAX = 5
 /** Section 5.3: warn the client to top up one-time prekeys below this count. */
 export const E2EE_OPK_LOW_STOCK = 20
+/** Encrypted media blobs ride the opaque octet-stream attachment kind. */
+export const E2EE_MEDIA_MAX_ATTACHMENTS = 4
+export const E2EE_MEDIA_MAX_BLOB_BYTES = 50 * 1024 * 1024
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export type E2eeAttachmentBinding = {v: 1; conversationId: string; envelopeId: string; position: number}
+
+/**
+ * Strict read of the JSONB envelope binding stored on a blob row.
+ *
+ * Deliberate debt, recorded plainly: the right shape is a dedicated
+ * e2ee envelope-attachments table with foreign keys. This slice adds no
+ * migration because the migration tip is fenced and draft work already
+ * claims provisional numbers, so the binding lives in attachments.metadata
+ * instead. It is safe to trust only because upload metadata is rebuilt
+ * server-side from a numeric allowlist (clientMetadata), so a client can
+ * never forge an e2eeAttachment key, and every reader here re-validates
+ * the shape and the live envelope, membership and blocks. When the tip
+ * unfences, move this to a table and backfill from this key.
+ */
+export function e2eeAttachmentBinding(metadata: unknown): E2eeAttachmentBinding | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null
+  const raw = (metadata as Record<string, unknown>).e2eeAttachment
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const binding = raw as Record<string, unknown>
+  if (binding.v !== 1) return null
+  if (typeof binding.conversationId !== 'string' || !UUID_RE.test(binding.conversationId)) return null
+  if (typeof binding.envelopeId !== 'string' || !UUID_RE.test(binding.envelopeId)) return null
+  if (!Number.isInteger(binding.position) || (binding.position as number) < 0 || (binding.position as number) >= E2EE_MEDIA_MAX_ATTACHMENTS) return null
+  return {v: 1, conversationId: binding.conversationId, envelopeId: binding.envelopeId, position: binding.position as number}
+}
+
+function parseAttachmentIds(raw: unknown): string[] {
+  if (raw === undefined || raw === null) return []
+  if (!Array.isArray(raw) || raw.length > E2EE_MEDIA_MAX_ATTACHMENTS) fail('VALIDATION_FAILED', 'Invalid attachmentIds')
+  const ids = (raw as unknown[]).map(item => {
+    if (typeof item !== 'string' || !UUID_RE.test(item)) fail('VALIDATION_FAILED', 'Invalid attachmentIds')
+    return (item as string).toLowerCase()
+  })
+  if (new Set(ids).size !== ids.length) fail('VALIDATION_FAILED', 'Duplicate attachment')
+  return ids
+}
+
+function parseClientEnvelopeId(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null
+  if (typeof raw !== 'string' || !UUID_RE.test(raw)) fail('VALIDATION_FAILED', 'Invalid clientEnvelopeId')
+  return raw.toLowerCase()
+}
 
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
 
@@ -288,14 +338,14 @@ export class E2eeService {
     }))
   }
 
-  private async directConversation(conversationId: string, actorId: string) {
-    const conversation = await this.db
+  private async directConversation(conversationId: string, actorId: string, db: ModulaDb | Transaction<Database> = this.db) {
+    const conversation = await db
       .selectFrom('greenfield_conversations')
       .select(['conversation_id', 'kind', 'encryption'])
       .where('conversation_id', '=', conversationId)
       .executeTakeFirst()
     if (!conversation || conversation.kind !== 'direct') fail('NOT_FOUND', 'Conversation not found')
-    const members = await this.db
+    const members = await db
       .selectFrom('greenfield_conversation_members')
       .select(['actor_id', 'state'])
       .where('conversation_id', '=', conversationId)
@@ -331,85 +381,327 @@ export class E2eeService {
     ephemeralPublic?: string | null
     targetEnvelopeId?: string | null
     disappearingSeconds?: number | null
-  }) {
-    const {conversation, otherActorId} = await this.directConversation(conversationId, actorId)
-    if (conversation.encryption !== 'e2ee') fail('FORBIDDEN', 'Conversation is not end-to-end encrypted')
+    /** Opaque encrypted blob ids, message envelopes only, at most four. */
+    attachmentIds?: string[] | null
+    /** Client-chosen envelope UUID; makes a retry of the same payload idempotent. */
+    clientEnvelopeId?: string | null
+  }, context: {accountId?: string} = {}) {
+    try {
+      return await this.sendEnvelopeOnce(actorId, conversationId, input, context)
+    } catch (error: any) {
+      // Sends with a clientEnvelopeId serialise on an advisory lock inside
+      // the transaction (below), so this is only a backstop for an envelope
+      // inserted by a path that does not take that lock: the loser hits the
+      // primary key, then the idempotency read sees the winner and either
+      // returns it or refuses a different payload with 409.
+      if (input?.clientEnvelopeId && error?.code === '23505') {
+        return this.sendEnvelopeOnce(actorId, conversationId, input, context)
+      }
+      throw error
+    }
+  }
+
+  private async sendEnvelopeOnce(actorId: string, conversationId: string, input: {
+    senderDeviceId: string
+    contentType: E2eeContentType
+    ciphertext: string
+    ephemeralPublic?: string | null
+    targetEnvelopeId?: string | null
+    disappearingSeconds?: number | null
+    attachmentIds?: string[] | null
+    clientEnvelopeId?: string | null
+  }, context: {accountId?: string}) {
     if (!E2EE_CONTENT_TYPES.includes(input?.contentType)) fail('VALIDATION_FAILED', 'Invalid contentType')
     // Ciphertext is opaque bytes (base64 on the wire). The relay validates
     // shape and size only; it never inspects content (section 6.1).
     if (!isBase64(input?.ciphertext, 1, 200_000)) fail('VALIDATION_FAILED', 'Invalid ciphertext')
     const senderDeviceId = boundedText(input?.senderDeviceId, 128, 'senderDeviceId')
-    const blocked = await this.db
-      .selectFrom('blocks')
-      .select('id')
-      .where('deleted_at', 'is', null)
-      .where(eb => eb.or([
-        eb.and([eb('blocker_actor_id', '=', actorId), eb('blocked_actor_id', '=', otherActorId)]),
-        eb.and([eb('blocker_actor_id', '=', otherActorId), eb('blocked_actor_id', '=', actorId)]),
-      ]))
-      .executeTakeFirst()
-    if (blocked) fail('FORBIDDEN', 'Messages cannot be delivered to this conversation')
     const disappearing = input.disappearingSeconds ?? null
     if (disappearing !== null && !(E2EE_DISAPPEARING_SECONDS as readonly number[]).includes(disappearing)) {
       fail('VALIDATION_FAILED', 'Invalid disappearingSeconds')
     }
     const targetEnvelopeId = input.targetEnvelopeId ?? null
-    if (input.contentType === 'edit' || input.contentType === 'delete') {
-      if (!targetEnvelopeId) fail('VALIDATION_FAILED', 'targetEnvelopeId is required')
-      const target = await this.db
-        .selectFrom('e2ee_envelopes')
-        .selectAll()
-        .where('envelope_id', '=', targetEnvelopeId)
-        .where('conversation_id', '=', conversationId)
+    const attachmentIds = parseAttachmentIds(input.attachmentIds)
+    // content_type is DB-CHECK-constrained (migration 165) and this slice
+    // adds no migration, so there is no dedicated media content type yet:
+    // blobs bind to an ordinary message envelope and the media descriptor
+    // lives inside the ciphertext. See the PR body for the old-client risk
+    // that a future migration should close with a real media type.
+    if (attachmentIds.length > 0 && input.contentType !== 'message') {
+      fail('VALIDATION_FAILED', 'attachmentIds are only for message envelopes')
+    }
+    if (attachmentIds.length > 0 && !context.accountId) fail('FORBIDDEN', 'Attachment unavailable')
+    const clientEnvelopeId = parseClientEnvelopeId(input.clientEnvelopeId)
+
+    // One transaction for the whole send: conversation and block checks,
+    // the idempotency read, attachment validation, the envelope insert and
+    // the blob claims. Any conflict rolls everything back, so an envelope
+    // can never exist pointing at blobs it failed to claim, and a blob can
+    // never be claimed by an envelope that does not exist.
+    return this.db.transaction().execute(async trx => {
+      const {conversation, otherActorId} = await this.directConversation(conversationId, actorId, trx)
+      if (conversation.encryption !== 'e2ee') fail('FORBIDDEN', 'Conversation is not end-to-end encrypted')
+      const blocked = await trx
+        .selectFrom('blocks')
+        .select('id')
+        .where('deleted_at', 'is', null)
+        .where(eb => eb.or([
+          eb.and([eb('blocker_actor_id', '=', actorId), eb('blocked_actor_id', '=', otherActorId)]),
+          eb.and([eb('blocker_actor_id', '=', otherActorId), eb('blocked_actor_id', '=', actorId)]),
+        ]))
         .executeTakeFirst()
-      if (!target) fail('NOT_FOUND', 'Message not found')
-      if (input.contentType === 'edit') {
-        if (target.sender_actor_id !== actorId) fail('FORBIDDEN', 'Only the sender can edit a message')
-        if (Date.now() - new Date(target.created_at).getTime() > E2EE_EDIT_WINDOW_MS) fail('FORBIDDEN', 'The edit window has closed')
-        const edits = await this.db
+      if (blocked) fail('FORBIDDEN', 'Messages cannot be delivered to this conversation')
+
+      if (clientEnvelopeId) {
+        // Serialise every send carrying this id before the idempotency
+        // read. Without this, two overlapping media retries both see no
+        // envelope, the attachment row lock serialises them instead, and
+        // the loser fails with Attachment is already used for a message
+        // that was in fact delivered (review B1) -- it never reaches the
+        // envelope primary key, so the 23505 retry above cannot save it.
+        // Holding the advisory lock for the whole transaction means the
+        // second send only reads once the first has committed or rolled
+        // back, so an identical retry returns the winner (text or media)
+        // and a different payload still gets its 409 from the comparison
+        // below. The key is the id alone because the primary key is
+        // global; conversation and block reads above take no locks, and
+        // attachment rows are locked in id order below, so lock ordering
+        // stays consistent.
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'e2ee-envelope:' + clientEnvelopeId}, 0))`.execute(trx)
+        // A deleted id stays deleted: a delayed retry must not recreate
+        // an envelope its sender deleted for everyone. The tombstone and
+        // the envelope delete commit together, but the reads below are
+        // separate READ COMMITTED statements, so a delete committing
+        // between them could leave neither visible to its own statement.
+        // Re-checking the tombstone when no envelope was found closes
+        // that window: an envelope read after the delete commits means
+        // the tombstone committed with it is visible too.
+        const readTombstone = () => trx
+          .selectFrom('e2ee_tombstones')
+          .select('envelope_id')
+          .where('envelope_id', '=', clientEnvelopeId)
+          .executeTakeFirst()
+        if (await readTombstone()) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
+        const existing = await trx
           .selectFrom('e2ee_envelopes')
-          .select(eb => eb.fn.countAll<string>().as('count'))
-          .where('target_envelope_id', '=', targetEnvelopeId)
-          .where('content_type', '=', 'edit')
-          .executeTakeFirstOrThrow()
-        if (Number(edits.count) >= E2EE_EDIT_MAX) fail('FORBIDDEN', 'The edit limit for this message has been reached')
+          .selectAll()
+          .where('envelope_id', '=', clientEnvelopeId)
+          .executeTakeFirst()
+        if (!existing && await readTombstone()) fail('CONFLICT', 'clientEnvelopeId refers to a deleted envelope')
+        if (existing) {
+          const boundIds = await this.boundAttachmentIds(trx, clientEnvelopeId)
+          const samePayload =
+            existing.conversation_id === conversationId
+            && existing.sender_actor_id === actorId
+            && existing.recipient_actor_id === otherActorId
+            && existing.sender_device_id === senderDeviceId
+            && existing.content_type === input.contentType
+            && existing.ciphertext === input.ciphertext
+            && (existing.ephemeral_public ?? null) === (input.ephemeralPublic ?? null)
+            && (existing.target_envelope_id ?? null) === targetEnvelopeId
+            && (existing.disappearing_seconds ?? null) === disappearing
+            && boundIds.length === attachmentIds.length
+            && boundIds.every((id, index) => id === attachmentIds[index])
+          if (!samePayload) fail('CONFLICT', 'clientEnvelopeId was already used for a different envelope')
+          return mapEnvelope(existing)
+        }
       }
-      if (input.contentType === 'delete') {
-        if (target.sender_actor_id !== actorId) fail('FORBIDDEN', 'Only the sender can delete a message for everyone')
-        // Delete-for-everyone (section 8): drop the ciphertext now and keep
-        // only a content-free tombstone so late devices stay consistent.
-        await this.db.transaction().execute(async trx => {
+
+      if (input.contentType === 'edit' || input.contentType === 'delete') {
+        if (!targetEnvelopeId) fail('VALIDATION_FAILED', 'targetEnvelopeId is required')
+        const target = await trx
+          .selectFrom('e2ee_envelopes')
+          .selectAll()
+          .where('envelope_id', '=', targetEnvelopeId)
+          .where('conversation_id', '=', conversationId)
+          .executeTakeFirst()
+        if (!target) fail('NOT_FOUND', 'Message not found')
+        if (input.contentType === 'edit') {
+          if (target.sender_actor_id !== actorId) fail('FORBIDDEN', 'Only the sender can edit a message')
+          if (Date.now() - new Date(target.created_at).getTime() > E2EE_EDIT_WINDOW_MS) fail('FORBIDDEN', 'The edit window has closed')
+          const edits = await trx
+            .selectFrom('e2ee_envelopes')
+            .select(eb => eb.fn.countAll<string>().as('count'))
+            .where('target_envelope_id', '=', targetEnvelopeId)
+            .where('content_type', '=', 'edit')
+            .executeTakeFirstOrThrow()
+          if (Number(edits.count) >= E2EE_EDIT_MAX) fail('FORBIDDEN', 'The edit limit for this message has been reached')
+        }
+        if (input.contentType === 'delete') {
+          if (target.sender_actor_id !== actorId) fail('FORBIDDEN', 'Only the sender can delete a message for everyone')
+          // Delete-for-everyone (section 8): drop the ciphertext now and keep
+          // only a content-free tombstone so late devices stay consistent.
+          // Bound blobs lose their envelope here, so the download gate
+          // denies them at once; the worker sweep then deletes bytes and rows.
           await trx.deleteFrom('e2ee_envelopes').where('envelope_id', '=', targetEnvelopeId).execute()
           await trx
             .insertInto('e2ee_tombstones')
             .values({envelope_id: targetEnvelopeId, conversation_id: conversationId, deleted_by_actor_id: actorId, deleted_at: new Date()})
             .onConflict(oc => oc.column('envelope_id').doNothing())
             .execute()
-        })
+        }
       }
-    }
-    const envelopeId = randomUUID()
-    const now = new Date()
-    await this.db
-      .insertInto('e2ee_envelopes')
-      .values({
-        envelope_id: envelopeId,
-        conversation_id: conversationId,
-        sender_actor_id: actorId,
-        sender_device_id: senderDeviceId,
-        recipient_actor_id: otherActorId,
-        content_type: input.contentType,
-        ciphertext: input.ciphertext,
-        ephemeral_public: input.ephemeralPublic ?? null,
-        target_envelope_id: targetEnvelopeId,
-        disappearing_seconds: disappearing,
-        created_at: now,
-        delivered_at: null,
-        read_at: null,
-        expires_at: null,
-      })
+
+      if (attachmentIds.length > 0) {
+        const rows = await trx
+          .selectFrom('attachments')
+          .select(['attachment_id', 'owner_account_id', 'kind', 'mime_type', 'byte_size', 'status', 'attached_at'])
+          .where('attachment_id', 'in', attachmentIds)
+          .orderBy('attachment_id', 'asc')
+          .forUpdate()
+          .execute()
+        for (const attachmentId of attachmentIds) {
+          const row = rows.find(item => item.attachment_id === attachmentId)
+          // Never reveal whether someone else's attachment id exists.
+          if (!row || row.owner_account_id !== context.accountId) fail('NOT_FOUND', 'Attachment not found')
+          if (row!.kind !== 'unknown' || row!.mime_type !== 'application/octet-stream') {
+            fail('VALIDATION_FAILED', 'Encrypted media must be an opaque blob')
+          }
+          if (Number(row!.byte_size) > E2EE_MEDIA_MAX_BLOB_BYTES) fail('VALIDATION_FAILED', 'Encrypted media blob is too large')
+          if (row!.status !== 'ready') fail('CONFLICT', 'Attachment is not ready')
+          if (row!.attached_at) fail('CONFLICT', 'Attachment is already used')
+        }
+      }
+
+      const envelopeId = clientEnvelopeId ?? randomUUID()
+      const now = new Date()
+      const inserted = await trx
+        .insertInto('e2ee_envelopes')
+        .values({
+          envelope_id: envelopeId,
+          conversation_id: conversationId,
+          sender_actor_id: actorId,
+          sender_device_id: senderDeviceId,
+          recipient_actor_id: otherActorId,
+          content_type: input.contentType,
+          ciphertext: input.ciphertext,
+          ephemeral_public: input.ephemeralPublic ?? null,
+          target_envelope_id: targetEnvelopeId,
+          disappearing_seconds: disappearing,
+          created_at: now,
+          delivered_at: null,
+          read_at: null,
+          expires_at: null,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow()
+      for (const [position, attachmentId] of attachmentIds.entries()) {
+        // Claim atomically under the same conditions just validated. The
+        // original filename is scrubbed and client metadata replaced: the
+        // real name, type and file key exist only inside the ciphertext,
+        // never in a server row.
+        const claimed = await trx
+          .updateTable('attachments')
+          .set({
+            attached_at: now,
+            updated_at: now,
+            original_filename: 'blob.bin',
+            metadata: jsonb({e2eeAttachment: {v: 1, conversationId, envelopeId, position}}),
+          })
+          .where('attachment_id', '=', attachmentId)
+          .where('owner_account_id', '=', context.accountId ?? '')
+          .where('kind', '=', 'unknown')
+          .where('mime_type', '=', 'application/octet-stream')
+          .where('status', '=', 'ready')
+          .where('attached_at', 'is', null)
+          .executeTakeFirst()
+        if (claimed.numUpdatedRows !== 1n) fail('CONFLICT', 'Attachment is not available')
+      }
+      return mapEnvelope(inserted)
+    })
+  }
+
+  private async boundAttachmentIds(db: ModulaDb | Transaction<Database>, envelopeId: string): Promise<string[]> {
+    const rows = await db
+      .selectFrom('attachments')
+      .select(['attachment_id', 'metadata'])
+      .where(sql<boolean>`metadata -> 'e2eeAttachment' ->> 'envelopeId' = ${envelopeId}`)
       .execute()
-    return this.getEnvelope(envelopeId)
+    return rows
+      .map(row => ({id: row.attachment_id, binding: e2eeAttachmentBinding(row.metadata)}))
+      .filter((row): row is {id: string; binding: E2eeAttachmentBinding} => row.binding !== null && row.binding.envelopeId === envelopeId)
+      .sort((a, b) => a.binding.position - b.binding.position)
+      .map(row => row.id)
+  }
+
+  /**
+   * Is this attachment a bound encrypted blob, and if so is its envelope
+   * still live? Null means not a bound blob, so ordinary attachment rules
+   * apply. False denies everyone, the sender included: the disappearing
+   * and delete-for-everyone promise cuts the owner at once too, not only
+   * the recipient, instead of leaving their own ciphertext downloadable
+   * until the worker sweep. A malformed binding fails closed the same way.
+   */
+  async boundE2eeBlobIsLive(attachmentId: string): Promise<boolean | null> {
+    const attachment = await this.db
+      .selectFrom('attachments')
+      .select(['kind', 'mime_type', 'attached_at', 'metadata'])
+      .where('attachment_id', '=', attachmentId)
+      .executeTakeFirst()
+    if (!attachment || attachment.kind !== 'unknown' || attachment.mime_type !== 'application/octet-stream') return null
+    if (!attachment.attached_at) return null
+    const metadata = attachment.metadata
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) || !('e2eeAttachment' in metadata)) return null
+    const binding = e2eeAttachmentBinding(metadata)
+    if (!binding) return false
+    const envelope = await this.db
+      .selectFrom('e2ee_envelopes')
+      .select(['conversation_id', 'content_type', 'expires_at'])
+      .where('envelope_id', '=', binding.envelopeId)
+      .executeTakeFirst()
+    if (!envelope || envelope.conversation_id !== binding.conversationId || envelope.content_type !== 'message') return false
+    return !envelope.expires_at || new Date(envelope.expires_at) > new Date()
+  }
+
+  /**
+   * Download gate for an encrypted blob (see register-attachment-routes).
+   * The sender reaches their own live blob through the ordinary owner
+   * check; this branch is for the recipient only and fails closed on every other
+   * state: no or malformed binding, a missing, deleted or expired
+   * envelope, a conversation that is not the bound encrypted direct chat,
+   * inactive membership, or a block either way.
+   */
+  async canViewE2eeAttachment(actorId: string, attachmentId: string): Promise<boolean> {
+    const attachment = await this.db
+      .selectFrom('attachments')
+      .select(['kind', 'mime_type', 'status', 'attached_at', 'metadata'])
+      .where('attachment_id', '=', attachmentId)
+      .executeTakeFirst()
+    if (!attachment || attachment.kind !== 'unknown' || attachment.mime_type !== 'application/octet-stream') return false
+    if (attachment.status !== 'ready' || !attachment.attached_at) return false
+    const binding = e2eeAttachmentBinding(attachment.metadata)
+    if (!binding) return false
+    const envelope = await this.db
+      .selectFrom('e2ee_envelopes')
+      .select(['conversation_id', 'sender_actor_id', 'recipient_actor_id', 'content_type', 'expires_at'])
+      .where('envelope_id', '=', binding.envelopeId)
+      .executeTakeFirst()
+    if (!envelope || envelope.conversation_id !== binding.conversationId || envelope.content_type !== 'message') return false
+    if (envelope.recipient_actor_id !== actorId || envelope.sender_actor_id === actorId) return false
+    if (envelope.expires_at && new Date(envelope.expires_at) <= new Date()) return false
+    const conversation = await this.db
+      .selectFrom('greenfield_conversations')
+      .select(['kind', 'encryption'])
+      .where('conversation_id', '=', binding.conversationId)
+      .executeTakeFirst()
+    if (!conversation || conversation.kind !== 'direct' || conversation.encryption !== 'e2ee') return false
+    const member = await this.db
+      .selectFrom('greenfield_conversation_members')
+      .select('state')
+      .where('conversation_id', '=', binding.conversationId)
+      .where('actor_id', '=', actorId)
+      .executeTakeFirst()
+    if (!member || member.state !== 'active') return false
+    const blocked = await this.db
+      .selectFrom('blocks')
+      .select('id')
+      .where('deleted_at', 'is', null)
+      .where(eb => eb.or([
+        eb.and([eb('blocker_actor_id', '=', actorId), eb('blocked_actor_id', '=', envelope.sender_actor_id)]),
+        eb.and([eb('blocker_actor_id', '=', envelope.sender_actor_id), eb('blocked_actor_id', '=', actorId)]),
+      ]))
+      .executeTakeFirst()
+    return !blocked
   }
 
   async getEnvelope(envelopeId: string) {
@@ -483,7 +775,12 @@ export class E2eeService {
     return this.getEnvelope(envelopeId)
   }
 
-  /** Worker/test hook: delete ciphertext whose disappearing timer elapsed (section 7). */
+  /**
+   * Worker/test hook: delete ciphertext whose disappearing timer elapsed
+   * (section 7). Bound blobs are denied by the download gate the moment
+   * the envelope goes; the worker sweep, which owns the media root,
+   * deletes their bytes and rows.
+   */
   async sweepExpired(now = new Date()): Promise<number> {
     const result = await this.db
       .deleteFrom('e2ee_envelopes')

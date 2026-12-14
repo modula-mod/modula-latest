@@ -4119,6 +4119,7 @@ export async function registerRoutes(app: FastifyInstance, db: ModulaDb, config:
     messagingFeatures: config.messagingFeatures,
     teenSafety: config.teenSafety,
     e2eePqCapabilities: config.e2eePq ?? {enabled: false, kem: 'ML-KEM-1024'},
+    e2eeEnabled: config.e2ee?.enabled === true,
   })
   const e2eeRegistration = await registerE2eeRoutes(app, db, {feedConfig, writeConfig, enabled: config.e2ee?.enabled === true})
   app.decorate('e2eeHooks', e2eeRegistration)

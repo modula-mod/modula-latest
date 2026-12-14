@@ -40,6 +40,10 @@ export class AttachmentService {
     const definition = AttachmentPolicy.definition(typeof input?.mimeType === 'string' ? input.mimeType : '')
     const size = typeof input?.size === 'number' ? input.size : Number.NaN
     AttachmentPolicy.validateSize(definition, size)
+    // An opaque blob never carries a client name server-side, not even
+    // between upload and claim: the real name exists only inside the
+    // ciphertext, and an abandoned blob keeps nothing to leak.
+    const storedFilename = definition.kind === 'unknown' ? 'blob.bin' : filename
     const checksum = normalizeChecksum(input?.checksum)
     const now = new Date()
     const attachmentId = randomUUID()
@@ -51,7 +55,7 @@ export class AttachmentService {
         owner_account_id: accountId,
         kind: definition.kind,
         mime_type: definition.mimeType,
-        original_filename: filename,
+        original_filename: storedFilename,
         byte_size: String(size),
         checksum,
         storage_key: null,

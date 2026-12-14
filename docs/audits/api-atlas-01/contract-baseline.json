@@ -23752,8 +23752,8 @@
         "moduleInstallationRequired": false,
         "modulePermissionRequired": false,
         "ownership": {
-          "rule": "authenticated actor id is passed into the service/repository scope",
-          "accountScoped": false,
+          "rule": "authenticated account id is passed into the service/repository scope",
+          "accountScoped": true,
           "actorScoped": true,
           "workspaceScoped": false,
           "parameterizedResource": true,
@@ -23761,8 +23761,8 @@
         }
       },
       "ownership": {
-        "rule": "authenticated actor id is passed into the service/repository scope",
-        "accountScoped": false,
+        "rule": "authenticated account id is passed into the service/repository scope",
+        "accountScoped": true,
         "actorScoped": true,
         "workspaceScoped": false,
         "parameterizedResource": true,
@@ -23774,7 +23774,7 @@
         ],
         "query": [],
         "body": [
-          "never), request.id))"
+          "never, {accountId: auth.accountId}), request.id))"
         ],
         "explicitFastifySchema": false,
         "manualValidationObserved": false,
@@ -23793,7 +23793,7 @@
         "envelope": "Greenfield success/failure envelope (statically inferred)"
       },
       "contract": null,
-      "sourceContractSha256": "6102b16497692ce30f914bcaac743469626faa655dd614c4d0c7801cef375fb2"
+      "sourceContractSha256": "b528717be5353676302fcc3aa813e8367d81b4b4f8626adb26bc9f83239d1bd9"
     },
     {
       "id": "GET /v1/conversations/:id/messages",
